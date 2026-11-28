@@ -1688,6 +1688,15 @@
       "contributions": [
         "doc"
       ]
+    },
+    {
+      "login": "SotosTz",
+      "name": "SotosTz",
+      "avatar_url": "https://avatars.githubusercontent.com/u/190775158?v=4",
+      "profile": "https://github.com/SotosTz",
+      "contributions": [
+        "code"
+      ]
     }
   ],
   "commitType": "docs",
