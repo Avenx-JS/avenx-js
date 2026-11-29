@@ -14,7 +14,7 @@ Avenx-JS provides a dedicated custom ESLint parser (`avenxTemplateParser`) and r
 In Avenx-JS templates, static template validation catches syntax and design defects at build time before deployment:
 
 - **PascalCase Component Tags**: Registered custom components must use PascalCase (e.g. `<UserProfileCard />` instead of `<user-profile-card>`).
-- **Static Accessibility Validation**: Statically decidable accessibility rules catch missing `alt` attributes, unlabelled form controls, buttons without names, non-interactive click handlers without ARIA roles, anchors without `href`, and positive `tabindex` values.
+- **Static Accessibility Validation**: Statically decidable accessibility rules catch missing `alt` attributes, unlabelled form controls, buttons without names, non-interactive click handlers without ARIA roles, anchors without `href`, positive `tabindex` values, unknown ARIA roles, unknown `aria-*` attributes, invalid `aria-*` values, and focusable elements with `aria-hidden="true"`.
 
 ### How ESLint Validates Avenx Templates
 

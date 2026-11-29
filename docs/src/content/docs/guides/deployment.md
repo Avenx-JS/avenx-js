@@ -131,8 +131,8 @@ app.registerPage("Home", () => import("./pages/home.page.js"));
 
 The router fetches a page's chunk on the first navigation to it, so the initial
 download is the runtime, the components and `main.app.js`. Components, bridges
-and stylesheets are not split. The output shape, how the chunks are named and
-loaded, and the current limitation on template expressions in a split page are
+and stylesheets are not split. The output shape and how the chunks are named and
+loaded are
 documented under
 [Code splitting](/getting-started/configuration#code-splitting-codesplitting).
 

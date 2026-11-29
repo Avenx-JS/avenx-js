@@ -10,6 +10,8 @@ import path from 'path';
 import assert from 'assert';
 import { spawnSync } from 'child_process';
 import { fileURLToPath } from 'url';
+import { A11Y_WARNING_CODES } from '../../lib/core/diagnostics/accessibilityRules.js';
+import { getDiagnostic } from '../../lib/core/diagnostics/catalogue.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const BIN_PATH = path.join(__dirname, '../../bin/avenx.js');
@@ -138,6 +140,43 @@ try {
     const { status, output } = avenx(['check']);
     assert.strictEqual(status, 1, `standard warning must still fail check:\n${output}`);
     console.log('  ✅ Standard compiler warnings still exit 1');
+  }
+
+  // 8. Every accessibility rule prints its code, silencing hint and a resolvable `avenx explain` entry
+  {
+    writeConfig({});
+    page([
+      '<div>',
+      '  <img src="logo.png" />',
+      '  <div @click="go()">open</div>',
+      '  <a>link</a>',
+      '  <input type="text" />',
+      '  <button></button>',
+      '  <p tabindex="2">tab</p>',
+      '  <p role="buton">unknown role</p>',
+      '  <p aria-labeledby="x">unknown attr</p>',
+      '  <p aria-expanded="maybe">bad value</p>',
+      '  <button aria-hidden="true">hidden</button>',
+      '</div>',
+    ].join('\n'));
+    const { output } = avenx(['check']);
+    for (const code of A11Y_WARNING_CODES) {
+      assert.ok(output.includes(`[${code}]`), `human output must carry the [${code}] code:\n${output}`);
+      assert.ok(output.includes(`"warnings": { "${code}": "off" }`), `human output must carry the ${code} silencing hint:\n${output}`);
+    }
+    // `avenx explain` resolves each code with getDiagnostic (bin/commands/explain.js); check it in-process
+    // because a CLI spawn per code is too slow on the WSL /mnt mount.
+    for (const code of A11Y_WARNING_CODES) {
+      const diagnostic = getDiagnostic(code);
+      assert.ok(
+        diagnostic && diagnostic.summary && diagnostic.causes.length > 0 && diagnostic.remedies.length > 0,
+        `avenx explain must resolve ${code} with a summary, causes and remedies`,
+      );
+    }
+    assert.ok(output.includes('Did you mean "button"?'), `human output must keep the role suggestion:\n${output}`);
+    assert.ok(output.includes('Did you mean "aria-labelledby"?'), `human output must keep the attribute suggestion:\n${output}`);
+    assert.ok(output.includes('Expected one of "true", "false"'), `human output must keep the expected value:\n${output}`);
+    console.log('  ✅ Every accessibility rule prints its code, silencing hint and suggestions; avenx explain resolves each');
   }
 
   console.log('🎉 All avenx check accessibility system tests passed!');

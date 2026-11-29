@@ -157,13 +157,22 @@ export function traceView(cli, id, args = []) {
 }
 
 /**
+ * Tells an exported trace file apart from an id in the trace store.
+ * @param {string} reference - Trace id or file path.
+ * @returns {boolean} True when the reference names a file.
+ */
+function isFileReference(reference) {
+  return /\.json$/i.test(reference) || reference.includes('/') || reference.includes('\\');
+}
+
+/**
  * Loads an id/latest recording or an explicitly named exported JSON file.
  * @param {object} cli - The CLI instance.
  * @param {string} reference - Trace id or file path.
  * @returns {object|null} The recording, when found.
  */
 function loadComparisonTrace(cli, reference) {
-  if (/\.json$/i.test(reference) || reference.includes('/') || reference.includes('\\')) {
+  if (isFileReference(reference)) {
     return JSON.parse(fs.readFileSync(path.resolve(cli.baseDir, reference), 'utf8'));
   }
   return loadTrace(cli.baseDir, reference)?.trace || null;
@@ -183,11 +192,18 @@ export function traceDiff(cli, references, args = []) {
     process.exitCode = 1;
     return;
   }
+  const stored = references.some((reference) => !isFileReference(reference)) ? listTraces(cli.baseDir) : null;
+  if (stored && stored.length === 0) {
+    printNoTraces();
+    process.exitCode = 1;
+    return;
+  }
   try {
     const traces = references.map((reference) => loadComparisonTrace(cli, reference));
     const missing = traces.findIndex((trace) => !trace);
     if (missing >= 0) {
-      console.error(`No trace called "${references[missing]}". Run \`avenx trace list\` to see what is stored.`);
+      const known = stored?.length ? ` Stored traces: ${stored.map((entry) => entry.id).join(', ')}.` : '';
+      console.error(`No trace called "${references[missing]}".${known}`);
       process.exitCode = 1;
       return;
     }

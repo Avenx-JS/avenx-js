@@ -6,7 +6,7 @@
  * therefore became a block nobody can name, AVX_W55 reported it as unused, and the
  * emitter dropped it. The same at-rule nested inside a named block already scopes
  * correctly. A top-level `@media` or `@supports` has to reach that path, and a
- * top-level `@keyframes` has to be emitted unchanged.
+ * top-level `@keyframes` has to be scoped the same way a nested one is.
  */
 
 import assert from 'node:assert';
@@ -75,12 +75,12 @@ console.log('Testing top-level at-rules inside <@css>...');
   assert.ok(css.includes(`${hash} { width: 10px; }`), `media rule was not scoped:\n${css}`);
   assert.ok(css.includes('@supports (display: grid) {'), `supports query missing from:\n${css}`);
   assert.ok(css.includes(`${hash} { display: grid; }`), `supports rule was not scoped:\n${css}`);
-  const keyframeAt = css.indexOf('@keyframes fade {');
+  const keyframeAt = css.search(/@keyframes fade-[0-9a-f]+ \{/);
   const scopedAt = css.indexOf('/* Scoped Styles */');
-  assert.ok(keyframeAt !== -1, `keyframes missing from:\n${css}`);
+  assert.ok(keyframeAt !== -1, `keyframes missing or not scoped:\n${css}`);
   assert.ok(css.includes('from { opacity: 0; }'), `keyframe body was rewritten:\n${css}`);
   const keyframes = scopedAt > keyframeAt ? css.slice(keyframeAt, scopedAt) : css.slice(keyframeAt);
-  assert.ok(!keyframes.includes('.avenx-'), `keyframes must stay unscoped:\n${keyframes}`);
+  assert.ok(!keyframes.includes('.avenx-'), `keyframes body must not gain selectors:\n${keyframes}`);
   const unused = args.filter((_, index) => codes[index] === AvenxErrorCodes.COMPILER_UNUSED_STYLE_BLOCK);
   assert.deepStrictEqual(unused, [], `at-rules must not be reported as unused style blocks: ${JSON.stringify(args)}`);
   console.log('  ✅ top-level @media, @supports and @keyframes are emitted');
