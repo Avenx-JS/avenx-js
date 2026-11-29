@@ -1706,6 +1706,15 @@
       "contributions": [
         "doc"
       ]
+    },
+    {
+      "login": "ColumbusLabs",
+      "name": "Columbus Labs",
+      "avatar_url": "https://avatars.githubusercontent.com/u/287001685?v=4",
+      "profile": "https://columbus-labs.com",
+      "contributions": [
+        "code"
+      ]
     }
   ],
   "commitType": "docs",
