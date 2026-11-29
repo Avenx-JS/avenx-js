@@ -75,4 +75,40 @@ test.describe('code-split pages in the browser', () => {
 
     expect(renderWarnings, 'no AVX_R08 should be logged for a split page').toEqual([]);
   });
+
+  test('applies a directive binding on a split page', async ({ page, app }) => {
+    await app.open('code-splitting');
+    await expect(page.getByTestId('count')).toHaveText('0');
+
+    // data-ax-show compiles to a closure like the interpolations do, so it
+    // needs the same helpers from window.Avenx. Hidden at 0, shown after one
+    // click: a binding that never evaluated would stay one way or the other.
+    await expect(page.getByTestId('positive')).toBeHidden();
+    await page.getByTestId('increment').click();
+    await expect(page.getByTestId('positive')).toBeVisible();
+  });
+
+  test('fetches each chunk once across repeat navigation', async ({ page, app }) => {
+    const fetched = {};
+    page.on('request', (request) => {
+      const match = /\/dist\/pages\/([^/]+\.page\.js)$/.exec(request.url());
+      if (match) fetched[match[1]] = (fetched[match[1]] ?? 0) + 1;
+    });
+
+    await app.open('code-splitting');
+    await expect(page.getByTestId('title')).toHaveText('Split home');
+
+    // configuration.md: the router keeps the loaded class in place, so each
+    // chunk is fetched once. Go back and forth twice and render both pages
+    // every time, so a refetch or a lost class would show either way.
+    for (let round = 0; round < 2; round++) {
+      await page.getByTestId('nav-about').click();
+      await expect(page.getByTestId('description')).toHaveText('Loaded from a second chunk');
+      await page.getByTestId('nav-home').click();
+      await expect(page.getByTestId('title')).toHaveText('Split home');
+      await expect(page.getByTestId('doubled')).toHaveText('0');
+    }
+
+    expect(fetched).toEqual({ 'home.page.js': 1, 'about.page.js': 1 });
+  });
 });
