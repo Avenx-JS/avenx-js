@@ -89,6 +89,7 @@ export default defineConfig({
 					items: [
 						{ label: 'VirtualList Performance Guide', slug: 'guides/virtual-list' },
 						{ label: 'ESLint Template Validation', slug: 'guides/eslint' },
+						{ label: 'Prettier Formatting', slug: 'guides/prettier' },
 						{ label: 'Deployment & Production Builds', slug: 'guides/deployment' },
 						{ label: 'State Persistence (@avenx/persistence)', slug: 'guides/persistence' },
 						{ label: 'Charts (@avenx/charts)', slug: 'guides/charts' },
