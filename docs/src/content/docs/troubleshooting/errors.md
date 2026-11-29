@@ -4690,6 +4690,21 @@ Keep a reactive condition as the only value, for example `when="rows.length"`.
 The diagnostic includes the block's complete `when` value and the offending
 entry. See [Multiple Triggers](/core-concepts/defer/#multiple-triggers).
 
+### AVX_C35 — COMPILER_DECLARATION_MISSING_ATTRIBUTE
+
+A `<state>` or `<computed>` tag has a body, or a `<computed>` has no `name` or
+`value` attribute. Both tags read their values from attributes only, so a body
+is never read. A body is refused even on a tag that also has its attributes, so
+its text cannot be silently ignored.
+
+Write a computed as `<computed name="doubled" value="a * 2" />`, and write state
+as attributes, for example `<state a="2" />`. The diagnostic names the tag, the
+component and the problem, and points at the tag's line.
+
+This is a breaking change for components that already contained a body on these
+tags. Such a component used to build, and now fails. Delete the body, or move its
+code into a `value` attribute.
+
 ### AVX_R39 — ROUTER_UNAVAILABLE
 
 The router capability was not linked, but the application called `initRouter()`
