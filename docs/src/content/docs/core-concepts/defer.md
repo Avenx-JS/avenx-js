@@ -60,27 +60,38 @@ The `visible` trigger loads content as soon as the defer container becomes visib
 
 ```html
 <@defer when="visible">
+  <@placeholder>
+    <p>Scroll down to load chart...</p>
+  </@placeholder>
   <HeavyChart />
 </@defer>
 ```
 
-Avenx.js uses an `IntersectionObserver` for this. Once the container becomes visible, the observer is disconnected and the deferred content is loaded.
+Avenx.js uses an `IntersectionObserver` for this. When a `<@placeholder>` (or `<@loading>`) element is present, the observer watches that placeholder element; without one, it watches an empty marker element at the block's position in the document rather than the enclosing parent. Once it becomes visible, the observer is disconnected and the deferred content is loaded.
 
 ### `interaction`
 
-The `interaction` trigger loads content as soon as the user interacts with the defer container.
+The `interaction` trigger loads content as soon as the user interacts with the block's `<@placeholder>` element.
 
 Currently, both `click` and `mouseenter` trigger loading of the content. The trigger values `click` and `hover` are also supported as interaction triggers.
 
 ```html
 <@defer when="click">
+  <@placeholder>
+    <button type="button">Load chart</button>
+  </@placeholder>
   <HeavyChart />
 </@defer>
 
 <@defer when="hover">
+  <@placeholder>
+    <div>Hover to load chart</div>
+  </@placeholder>
   <HeavyChart />
 </@defer>
 ```
+
+> **Placeholder required for user interaction:** `interaction`, `click`, and `hover` attach their event listeners to the `<@placeholder>` (or `<@loading>`) element. Without a placeholder, the trigger attaches to the block's own empty marker rather than widening to the enclosing parent—so interactions elsewhere in the parent will not reveal it, and there is no visible element for the user to click or hover. Always pair `interaction`, `click`, and `hover` with a `<@placeholder>`.
 
 ### `timer`
 
@@ -113,6 +124,11 @@ Optional sub-tags can be used within `<@defer>`.
 ### `<@placeholder>`
 
 `<@placeholder>` defines the content displayed while waiting for the configured trigger.
+
+For `visible`, `interaction`, `click`, and `hover`, `<@placeholder>` also supplies the DOM element that the trigger watches or listens on:
+
+- **`interaction` / `click` / `hover`**: The event listener is attached to the placeholder's element, so a `<@placeholder>` is needed to give the user something visible to point at or click. Without one, the listener sits on an empty marker at the block's position and never triggers from clicks or hovers on surrounding elements.
+- **`visible`**: `IntersectionObserver` observes the placeholder's element, or an empty marker at the block's position if no placeholder was written.
 
 ```html
 <@defer when="visible">
