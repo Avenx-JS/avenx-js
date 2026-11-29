@@ -124,7 +124,7 @@ console.log('Testing top-level @keyframes inside <@css> across components...');
 `,
   );
   const warnings = [];
-  let bundle = '';
+  let bundle;
   const originalWarn = logger.warn;
   logger.warn = (...args) => {
     warnings.push(args.join(' '));
