@@ -1715,6 +1715,15 @@
       "contributions": [
         "code"
       ]
+    },
+    {
+      "login": "arpitgoswami",
+      "name": "Arpit Goswami",
+      "avatar_url": "https://avatars.githubusercontent.com/u/71710858?v=4",
+      "profile": "http://arpitgoswami.me",
+      "contributions": [
+        "doc"
+      ]
     }
   ],
   "commitType": "docs",
