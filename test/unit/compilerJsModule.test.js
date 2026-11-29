@@ -105,7 +105,7 @@ try {
   const validSfcFile = path.join(workDir, 'validSfc.component.js');
   fs.writeFileSync(
     validSfcFile,
-    '<state count="0" />\n<computed doubled="count * 2" />\n<action name="inc">count++</action>\n<div><button @click="inc()">{{ count }}</button></div>',
+    '<state count="0" />\n<computed name="doubled" value="count * 2" />\n<action name="inc">count++</action>\n<div><button @click="inc()">{{ count }}</button></div>',
   );
 
   const sfcWarnings = captureWarnings(() => {
