@@ -73,9 +73,19 @@ fs.writeFileSync(process.argv[2] + '.trace.json', JSON.stringify(recorder.toJSON
 `,
   );
 
+  let run = cli(['latest', 'latest']);
+  assert.strictEqual(run.status, 1);
+  assert.ok(run.stdout.includes('No traces recorded yet.'), 'an empty store explains how to record a trace');
+  assert.ok(run.stdout.includes('npx avenx serve --trace'));
+  assert.ok(!run.stderr.includes('No trace called'), run.stderr);
+  run = cli(['nowhere.trace.json', 'elsewhere.trace.json']);
+  assert.strictEqual(run.status, 1);
+  assert.ok(run.stderr.includes('no such file'), 'a missing exported file keeps its own message');
+  assert.ok(!run.stdout.includes('No traces recorded yet.'), 'a missing file is not about the store');
+
   const baseline = record('before');
   record('unchanged');
-  let run = cli(['before.trace.json', 'unchanged.trace.json', '--json', '--fail-on-change']);
+  run = cli(['before.trace.json', 'unchanged.trace.json', '--json', '--fail-on-change']);
   assert.strictEqual(run.status, 0, run.stderr);
   assert.strictEqual(JSON.parse(run.stdout).changed, false, 'unchanged real recordings have no noise diff');
 
@@ -106,7 +116,13 @@ fs.writeFileSync(process.argv[2] + '.trace.json', JSON.stringify(recorder.toJSON
   assert.strictEqual(run.status, 1);
   assert.strictEqual(JSON.parse(run.stdout).comparable, false);
   assert.strictEqual(cli(['before']).status, 1);
-  assert.strictEqual(cli(['missing', 'latest']).status, 1);
+  run = cli(['missing', 'latest']);
+  assert.strictEqual(run.status, 1);
+  assert.ok(run.stderr.includes('No trace called "missing". Stored traces: after, before.'), run.stderr);
+  run = cli(['nowhere.trace.json', 'latest']);
+  assert.strictEqual(run.status, 1);
+  assert.ok(run.stderr.includes('no such file'), 'a missing exported file keeps its own message');
+  assert.ok(!run.stderr.includes('No trace called'), run.stderr);
   fs.writeFileSync(path.join(workDir, 'invalid.trace.json'), '{invalid');
   assert.strictEqual(cli(['invalid.trace.json', 'latest']).status, 1);
   console.log('Trace diff records, recompiles and compares a real interaction successfully.');
