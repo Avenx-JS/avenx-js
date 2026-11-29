@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import '../helpers/register-happy-dom.js';
+import { compileComponent } from '../../benches/support/compileFixture.js';
 import { parseDeferTriggers } from '../../lib/compiler/utils/deferTriggers.js';
 import { buildTemplateIR } from '../../lib/compiler/ir/build.js';
 import { lowerToProgram } from '../../lib/compiler/ir/lower.js';
@@ -209,4 +210,228 @@ for (const engine of ['compiled', 'fallback']) {
     }
   }, true);
 }
+
+// --- Issue #2043: interaction and visible without <@placeholder> must not widen to parent ---
+
+let deferSeq = 0;
+
+/**
+ * Mounts a compiled component on either the compiled or fallback rendering path.
+ * @param {string} source - Component `.avenx` source.
+ * @param {boolean} compiled - Whether to keep `__axProgram`.
+ * @returns {{host: Element, component: object}} The mount.
+ */
+function mountDeferComponent(source, compiled) {
+  const ComponentClass = compileComponent(source, `DeferScope${deferSeq++}`);
+  const program = ComponentClass.__axProgram;
+  if (!compiled) {
+    delete ComponentClass.__axProgram;
+  }
+  const host = document.createElement('div');
+  document.body.appendChild(host);
+  const component = new ComponentClass({}, {});
+  component.mount(host);
+  ComponentClass.__axProgram = program;
+  assert.equal(component.$compiled, compiled);
+  return { host, component };
+}
+
+for (const compiled of [true, false]) {
+  const engine = compiled ? 'compiled' : 'fallback';
+
+  for (const trigger of ['interaction', 'click', 'hover']) {
+    const source = `
+      <state n="0" />
+      <action name="bump">
+        this.state.n = this.state.n + 1;
+      </action>
+      <div id="wrap">
+        <p id="count">{{ n }}</p>
+        <button id="far" @click="bump()">unrelated button</button>
+        <@defer when="${trigger}">
+          <p id="inter">interaction content</p>
+        </@defer>
+      </div>
+    `;
+    const { host, component } = mountDeferComponent(source, compiled);
+    try {
+      assert.equal(host.querySelector('#inter'), null, `${engine} (${trigger}, no placeholder): withheld initially`);
+      const far = host.querySelector('#far');
+      far.dispatchEvent(new window.Event('click', { bubbles: true }));
+      far.dispatchEvent(new window.Event('mouseenter', { bubbles: true }));
+      await component.$nextTick();
+      assert.equal(
+        host.querySelector('#count').textContent.trim(),
+        '1',
+        `${engine} (${trigger}): unrelated button still works`,
+      );
+      assert.equal(
+        host.querySelector('#inter'),
+        null,
+        `${engine} (${trigger}, no placeholder): interacting with unrelated sibling must not reveal defer block`,
+      );
+    } finally {
+      component.unmount();
+      host.remove();
+    }
+  }
+
+  {
+    const withPlaceholderSource = `
+      <state n="0" />
+      <action name="bump">
+        this.state.n = this.state.n + 1;
+      </action>
+      <div id="wrap">
+        <p id="count">{{ n }}</p>
+        <button id="far" @click="bump()">unrelated button</button>
+        <@defer when="interaction">
+          <@placeholder><p id="ph">hover or click me</p></@placeholder>
+          <p id="inter">interaction content</p>
+        </@defer>
+      </div>
+    `;
+    const { host, component } = mountDeferComponent(withPlaceholderSource, compiled);
+    try {
+      assert.ok(host.querySelector('#ph'), `${engine} (interaction, with placeholder): placeholder shown`);
+      assert.equal(host.querySelector('#inter'), null, `${engine} (interaction, with placeholder): content withheld`);
+      const far = host.querySelector('#far');
+      far.dispatchEvent(new window.Event('click', { bubbles: true }));
+      await component.$nextTick();
+      assert.equal(host.querySelector('#count').textContent.trim(), '1');
+      assert.equal(
+        host.querySelector('#inter'),
+        null,
+        `${engine} (interaction, with placeholder): unrelated button does not reveal`,
+      );
+      if (compiled) {
+        host.querySelector('#ph').dispatchEvent(new window.Event('click', { bubbles: true }));
+        assert.ok(
+          host.querySelector('#inter'),
+          `${engine} (interaction, with placeholder): clicking placeholder reveals content`,
+        );
+        assert.equal(host.querySelector('#ph'), null, `${engine} (interaction, with placeholder): placeholder removed`);
+      }
+    } finally {
+      component.unmount();
+      host.remove();
+    }
+  }
+
+  subscriptions((api) => {
+    const noPlaceholderVisible = `
+      <div id="wrap">
+        <p id="above">above</p>
+        <@defer when="visible">
+          <p id="vis">visible content</p>
+        </@defer>
+      </div>
+    `;
+    const { host, component } = mountDeferComponent(noPlaceholderVisible, compiled);
+    try {
+      const wrap = host.querySelector('#wrap');
+      assert.equal(host.querySelector('#vis'), null, `${engine} (visible, no placeholder): withheld initially`);
+      assert.equal(api.observers.length, 1);
+      const target = api.observers[0].target;
+      assert.ok(
+        target && target !== wrap && target !== host,
+        `${engine} (visible, no placeholder): observes block anchor, not parent`,
+      );
+      assert.equal(
+        target.parentNode,
+        wrap,
+        `${engine} (visible, no placeholder): anchor lives inside parent at block position`,
+      );
+      api.observers[0].callback([{ isIntersecting: true }]);
+      assert.ok(host.querySelector('#vis'), `${engine} (visible, no placeholder): reveals when anchor intersects`);
+      assert.equal(api.observers[0].active, false);
+      if (compiled) {
+        assert.equal(
+          target.parentNode,
+          null,
+          'compiled (visible, no placeholder): marker element is removed on reveal',
+        );
+      }
+    } finally {
+      component.unmount();
+      host.remove();
+    }
+  });
+
+  subscriptions((api) => {
+    const withPlaceholderVisible = `
+      <div id="wrap">
+        <p id="above">above</p>
+        <@defer when="visible">
+          <@placeholder><p id="ph">waiting for visible</p></@placeholder>
+          <p id="vis">visible content</p>
+        </@defer>
+      </div>
+    `;
+    const { host, component } = mountDeferComponent(withPlaceholderVisible, compiled);
+    try {
+      assert.ok(host.querySelector('#ph'));
+      assert.equal(host.querySelector('#vis'), null);
+      assert.equal(api.observers.length, 1);
+      const ph = host.querySelector('#ph');
+      if (compiled) {
+        assert.equal(api.observers[0].target, ph, 'compiled (visible, with placeholder): observes placeholder element');
+      } else {
+        assert.ok(
+          api.observers[0].target.contains(ph),
+          'fallback (visible, with placeholder): observes defer container',
+        );
+      }
+      api.observers[0].callback([{ isIntersecting: true }]);
+      assert.ok(host.querySelector('#vis'));
+      assert.equal(host.querySelector('#ph'), null);
+    } finally {
+      component.unmount();
+      host.remove();
+    }
+  });
+}
+
+// Combined visible; interaction without placeholder reuses one marker and cleans it up on unmount.
+subscriptions((api) => {
+  const root = document.createElement('section');
+  const unrelated = document.createElement('button');
+  root.appendChild(unrelated);
+  const anchor = document.createTextNode('');
+  root.appendChild(anchor);
+  document.body.appendChild(root);
+  const binding = new DeferBinding(
+    anchor,
+    () => ({
+      usable: true,
+      create() {
+        const fragment = document.createDocumentFragment();
+        const span = document.createElement('span');
+        span.className = 'loaded';
+        fragment.appendChild(span);
+        return fragment;
+      },
+      dispose() {},
+    }),
+    [{ name: 'loaded' }],
+    null,
+  );
+  try {
+    binding.update({ when: ['visible', 'interaction'], b: 0 }, () => false);
+    assert.equal(api.observers.length, 1);
+    const marker = api.observers[0].target;
+    assert.notEqual(marker, root);
+    assert.equal(marker.parentNode, root);
+    unrelated.dispatchEvent(new window.Event('click', { bubbles: true }));
+    assert.equal(root.querySelector('.loaded'), null);
+    binding.dispose();
+    assert.equal(marker.parentNode, null, 'marker element is removed on dispose');
+    assert.equal(api.observers[0].active, false);
+    assert.equal(api.listeners.size, 0);
+  } finally {
+    binding.dispose();
+    root.remove();
+  }
+});
+
 console.log('Combined defer compiler, first-trigger wins and teardown tests passed on both renderers.');
