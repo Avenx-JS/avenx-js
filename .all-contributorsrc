@@ -1724,6 +1724,15 @@
       "contributions": [
         "doc"
       ]
+    },
+    {
+      "login": "Sravan1011",
+      "name": "Sravan Avvaru",
+      "avatar_url": "https://avatars.githubusercontent.com/u/81159574?v=4",
+      "profile": "http://sravanavvaru.vercel.app",
+      "contributions": [
+        "code"
+      ]
     }
   ],
   "commitType": "docs",
