@@ -107,6 +107,16 @@ app.mixin({
 
 All registered components automatically gain access to `this.state.appName` and `this.formatCurrency()` inside their templates, actions, or methods.
 
+The compiler cannot see what a mixin provides at runtime, so a template that uses a mixin name directly, such as `{{ appName }}` or `{{ formatCurrency(5) }}`, is reported as an undeclared reference (`AVX_W03`). A mixin that publishes template-visible names must declare them in `avenx.config.json` under `templateGlobals`:
+
+```json
+{
+  "templateGlobals": ["appName", "formatCurrency"]
+}
+```
+
+Declare only the names your mixins publish into templates. Every other identifier is still checked. Mixins registered from a plugin or built dynamically cannot be analysed statically, so they always need this declaration. See [Plugin-provided template globals](/getting-started/configuration#plugin-provided-template-globals).
+
 ---
 
 ### Option Merging & Inheritance Rules
