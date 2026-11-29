@@ -15,6 +15,7 @@
   <h1 data-testid="title">{{ title }}</h1>
   <p data-testid="count">{{ count }}</p>
   <p data-testid="doubled">{{ doubled }}</p>
+  <p data-testid="positive" data-ax-show="count > 0">Counted at least once</p>
   <button data-testid="increment" @click="increment()">Increment</button>
   <a data-testid="nav-about" href="#/about">About</a>
 </main>
