@@ -21,7 +21,7 @@ If you have questions or want to contribute, feel free to reach out.
 ## 🌟 Contributors
 
 <!-- ALL-CONTRIBUTORS-BADGE:START - Do not remove or modify this section -->
-[![All Contributors](https://img.shields.io/badge/all_contributors-187-orange.svg?style=flat-square)](#contributors-)
+[![All Contributors](https://img.shields.io/badge/all_contributors-188-orange.svg?style=flat-square)](#contributors-)
 <!-- ALL-CONTRIBUTORS-BADGE:END -->
 
 <!-- ALL-CONTRIBUTORS-LIST:START - Do not remove or modify this section -->
@@ -269,6 +269,7 @@ If you have questions or want to contribute, feel free to reach out.
       <td align="center" valign="top" width="14.28%"><a href="https://github.com/SotosTz"><img src="https://avatars.githubusercontent.com/u/190775158?v=4&size=100" width="100px" height="100px" alt="SotosTz"/><br /><sub><b>SotosTz</b></sub></a><br /><a href="https://github.com/Avenx-JS/avenx-js/commits?author=SotosTz" title="Code">💻</a></td>
       <td align="center" valign="top" width="14.28%"><a href="https://github.com/kalidatuna"><img src="https://avatars.githubusercontent.com/u/216437718?v=4&size=100" width="100px" height="100px" alt="DatunaJamburia"/><br /><sub><b>DatunaJamburia</b></sub></a><br /><a href="https://github.com/Avenx-JS/avenx-js/commits?author=kalidatuna" title="Documentation">📖</a></td>
       <td align="center" valign="top" width="14.28%"><a href="https://columbus-labs.com"><img src="https://avatars.githubusercontent.com/u/287001685?v=4&size=100" width="100px" height="100px" alt="Columbus Labs"/><br /><sub><b>Columbus Labs</b></sub></a><br /><a href="https://github.com/Avenx-JS/avenx-js/commits?author=ColumbusLabs" title="Code">💻</a></td>
+      <td align="center" valign="top" width="14.28%"><a href="http://arpitgoswami.me"><img src="https://avatars.githubusercontent.com/u/71710858?v=4&size=100" width="100px" height="100px" alt="Arpit Goswami"/><br /><sub><b>Arpit Goswami</b></sub></a><br /><a href="https://github.com/Avenx-JS/avenx-js/commits?author=arpitgoswami" title="Documentation">📖</a></td>
     </tr>
   </tbody>
 </table>
