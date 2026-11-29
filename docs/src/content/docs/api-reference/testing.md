@@ -689,33 +689,13 @@ const wrapper = await mountTestComponent(MyComponent, {
 
 // Asserts against __snapshots__/<testfile>.snap
 wrapper.toMatchSnapshot('initial render');
-
-
-## Snapshot Testing
-
-Avenx includes a zero-dependency DOM serializer and snapshot engine designed for component contract testing without external runners.
-
-### Usage in Mounted Components
-Use `.toMatchSnapshot()` directly on the wrapper returned by `mountTestComponent`:
-
-`/*
-avenx-core/testing exports matchers */
-import { mountTestComponent } from 'avenx-core/testing';
-import { MyComponent } from './MyComponent.js';
-
-const wrapper = await mountTestComponent(MyComponent, {
-  props: { title: 'Welcome' }
-});
-
-// Asserts against __snapshots__/<testfile>.snap
-wrapper.toMatchSnapshot('initial render');
-`` 
+```
 
 ### Standalone Assertion
 
 Use `assertSnapshot` to test raw markup or detached DOM nodes:
 
-``` 
+```javascript
 import { assertSnapshot } from 'avenx-core/testing';
 
 assertSnapshot(myElement, 'custom element state', {
@@ -723,7 +703,7 @@ assertSnapshot(myElement, 'custom element state', {
     { match: /id-[0-9]+/g, replace: 'id-[mask]' }
   ]
 });
-``` 
+```
 
 ### Dynamic Content & Masking
 

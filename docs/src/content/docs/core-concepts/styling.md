@@ -81,9 +81,13 @@ Both forms produce the same scoped class and can be used interchangeably; choose
 
 ## 3. Scoping Limitations and Nesting Rules
 
-Nested selectors are scoped by prefixing the generated component class. Selectors that do not use the `&` nesting reference are scoped directly and are **not** interpreted as descendant selectors.
+The `StyleProcessor` scopes selectors declared inside `<@css>` blocks by prepending the generated component hash to nested selectors that do not contain the nesting reference character `&`.
 
-For example, the following does **not** target `h1` elements inside the component:
+Because of this scoping behavior, descendant selectors must use `&` explicitly. Writing a nested selector without `&` does not produce a descendant selector.
+
+### Nested Selectors Without `&`
+
+Consider the following scoped style:
 
 ```css
 <@css>
@@ -95,7 +99,11 @@ For example, the following does **not** target `h1` elements inside the componen
 </@css>
 ```
 
-To target descendant elements, use the `&` nesting reference:
+The nested `h1` selector does not contain `&`, so the compiler prepends the generated scope class directly to the selector (`.avenx-hashh1`). There is no space between the generated scope class and `h1`. As a result, this selector does not target an `h1` element that is a descendant of the scoped `card` block.
+
+### Descendant Selectors With `&`
+
+To target an element inside the scoped block, use the `&` nesting reference character:
 
 ```css
 <@css>
@@ -105,6 +113,14 @@ To target descendant elements, use the `&` nesting reference:
         }
     }
 </@css>
+```
+
+The `&` refers to the generated scoped selector (`.avenx-hash`). Conceptually, this compiles to `.avenx-hash h1`, creating a descendant selector that correctly targets `h1` elements inside the scoped block.
+
+```html
+<div @css card>
+  <h1>Card title</h1>
+</div>
 ```
 
 ### Parent Selectors
@@ -139,7 +155,7 @@ A top-level `@media`, `@supports`, `@container`, or `@document` in `<@css>` is t
 </@css>
 ```
 
-## 4b. Deep Scoped Selectors (`:deep()` & `::v-deep`)
+## 4. Deep Scoped Selectors (`:deep()` & `::v-deep`)
 
 Scoped CSS keeps rules inside the component. Use **deep selectors** when a parent stylesheet must style child-component DOM or slotted content across that boundary—without switching the whole block to `<@global>`.
 
@@ -188,33 +204,96 @@ instead of attaching the scope attribute to `.badge` itself.
 
 Use deep selectors sparingly: they intentionally pierce encapsulation. Prefer props, slots, or CSS variables when a child can own its own styles.
 
-## 4c. Inline Component CSS (`static styles`)
+### Target Patterns for Child Components and Slots
 
-Besides companion `.component.css` / `<@css>` blocks, a component **class** may declare a static `styles` string. At runtime, `StyleMountManager` injects that CSS into a shared `<style data-avenx-style="...">` element in `document.head` (one element per component class, reference-counted across instances).
+By default, scoped component styles only apply to elements defined directly within that component's template. When you need a parent component's styles to affect elements inside a child component, transcluded slot content, or third-party DOM elements, use deep selector patterns with the `&` nesting character.
 
-```javascript
-import { AvenxComponent } from 'avenx-core/runtime';
 
-export class Badge extends AvenxComponent {
-  static styles = `
-    .badge {
-      display: inline-block;
-      padding: 0.15rem 0.5rem;
-      border-radius: 999px;
-      background: #eef2ff;
-      color: #3730a3;
+#### Targeting Transcluded Slot Content
+
+Elements passed into a child component via slots are rendered inside the child, but can be styled from the parent component using `&` descendant selectors:
+
+```css
+/* parent-component.component.css */
+<@css>
+    modal-wrapper {
+        & .slot-header {
+            font-size: 1.25rem;
+            font-weight: bold;
+            color: #1e293b;
+        }
+
+        & p {
+            line-height: 1.6;
+        }
     }
-  `;
-}
+</@css>
 ```
 
-Notes:
+```html
+<!-- parent-component.component.js -->
+<div @css modal-wrapper>
+  <CardDialog>
+    <template data-slot-props="slotProps">
+      <h2 class="slot-header">Modal Title</h2>
+      <p>Transcluded slot body content styled by parent modal wrapper.</p>
+    </template>
+  </CardDialog>
+</div>
+```
 
-- `styles` must be a non-empty **string** on the constructor (`componentClass.styles`). Empty or non-string values are ignored.
-- Mount increments a ref-count; unmount decrements and removes the `<style>` node when no instances remain.
-- Prefer `<@css>` / scoped stylesheets for compile-time scoping hashes; use `static styles` for simple runtime-injected class CSS shared by all instances of that class.
+#### Targeting Child Component Elements (Deep Styling)
 
-## 4. Global CSS & Custom Variables (`<@global>`)
+To target elements inside a child component's DOM tree from a parent component's `<@css>` block, use `&` followed by the child's class or element selector:
+
+```css
+<@css>
+    parent-container {
+        /* Styles the child component's root or child nodes */
+        & .child-badge {
+            background-color: #e0e7ff;
+            color: #3730a3;
+            border-radius: 9999px;
+            padding: 0.25rem 0.75rem;
+        }
+
+        /* Targets third-party or child SVG icons */
+        & svg {
+            width: 1.25rem;
+            height: 1.25rem;
+            fill: currentColor;
+        }
+    }
+</@css>
+```
+
+#### Combining Scoped CSS with Global Tokens
+
+For complete design control, combine component-scoped styles with global design tokens declared inside `<@global>`:
+
+```css
+<@global>
+    @def primary-color #6366f1;
+    @def radius-md 8px;
+</@global>
+
+<@css>
+    badge-card {
+        border-radius: @radius-md;
+        border: 1px solid #cbd5e1;
+
+        & .badge-title {
+            color: @primary-color;
+        }
+
+        &:hover {
+            border-color: @primary-color;
+        }
+    }
+</@css>
+```
+
+## 5. Global CSS & Custom Variables (`<@global>`)
 
 Declare global styles or design token variables using the `<@global>` block. Use the `@def` directive to define custom color codes or measurements. The compiler replaces these variables statically at build time.
 
@@ -237,7 +316,11 @@ Declare global styles or design token variables using the `<@global>` block. Use
 </@css>
 ```
 
-## 5. Native CSS Custom Properties (Variables) Scoping
+### `<@global>` escape hatch
+
+Rules inside `<@global>` are **not** rewritten with the component scope hash. They apply application-wide (design tokens, resets, utility classes). Prefer keeping component-private rules in `<@css>` so they do not leak.
+
+### Native CSS Custom Properties (Variables) Scoping
 
 In addition to `@def` static macros, Avenx-JS also scopes **native CSS custom properties** (the standard `--variable-name: value;` / `var(--variable-name)` syntax) that are declared inside a `<@css>` block.
 
@@ -272,7 +355,7 @@ Conceptually, this compiles to something like:
 
 The `--ax-<hashId>-` prefix is derived from the same per-component hash used to scope class selectors, so a custom property named `--color-primary` in one component never collides with a `--color-primary` declared in another component's `<@css>` block, even though both are written identically in source.
 
-### Scoped vs. Global Variables
+#### Scoped vs. Global Variables
 
 This automatic renaming only applies to custom properties declared **inside** a `<@css>` block. It does **not** apply to variables declared in `<@global>` or on `:root`, which are compiled as-is and remain globally accessible:
 
@@ -301,7 +384,7 @@ This automatic renaming only applies to custom properties declared **inside** a 
 | Visible outside the component | Yes | No â€” effectively private to that component |
 | Typical use | Design tokens / theme variables shared across the app | Component-local values, including ones derived from props or state |
 
-### Native Variables vs. `@def` Macros
+#### Native Variables vs. `@def` Macros
 
 It's worth distinguishing the two variable systems available inside `<@css>` and `<@global>` blocks:
 
@@ -310,7 +393,7 @@ It's worth distinguishing the two variable systems available inside `<@css>` and
 
 Use `@def` macros for static design tokens that never need to change at runtime, and native custom properties when you need actual runtime-computed or overridable CSS variables scoped to a component.
 
-## 5b. CSS Animations & `@keyframes` Scoping
+## 6. CSS Animations & `@keyframes` Scoping
 
 Avenx-JS automatically scopes `@keyframes` and `@-webkit-keyframes` at-rules declared inside `<@css>` blocks. When two different components declare an animation with the same name (such as `spin` or `fade-in`), their keyframe rules no longer collide in the compiled `bundle.css`.
 
@@ -394,142 +477,6 @@ Keep animations in `<@css>` by default for clean encapsulation. Move an animatio
 
 - **Shared across components:** The animation (e.g. `skeleton-shimmer`, `bounce-in`) is part of your global design system and used by many independent components.
 - **Dynamic inline styles (`data-ax-style`):** Inline style bindings in templates (e.g. `<div data-ax-style="{{ { animation: 'globalPulse 1s' } }}">`) are evaluated dynamically at runtime by JavaScript. Because the compiler cannot rewrite dynamic runtime strings, dynamic animation bindings should target unscoped animations declared in `<@global>`.
-
-## 6. Scoping Limitations and Nesting Rules
-
-The `StyleProcessor` scopes selectors declared inside `<@css>` blocks by prepending the generated component hash to nested selectors that do not contain the nesting reference character `&`.
-
-Because of this scoping behavior, descendant selectors must use `&` explicitly. Writing a nested selector without `&` does not produce a descendant selector.
-
-### Nested Selectors Without `&`
-
-Consider the following scoped style:
-
-```css
-<@css>
-    card {
-        h1 {
-            color: red;
-        }
-    }
-</@css>
-```
-
-The nested `h1` selector does not contain `&`, so the compiler prepends the generated scope class directly to the selector (`.avenx-hashh1`). There is no space between the generated scope class and `h1`. As a result, this selector does not target an `h1` element that is a descendant of the scoped `card` block.
-
-### Descendant Selectors With `&`
-
-To target an element inside the scoped block, use the `&` nesting reference character:
-
-```css
-<@css>
-    card {
-        & h1 {
-            color: red;
-        }
-    }
-</@css>
-```
-
-The `&` refers to the generated scoped selector (`.avenx-hash`). Conceptually, this compiles to `.avenx-hash h1`, creating a descendant selector that correctly targets `h1` elements inside the scoped block.
-
-```html
-<div @css card>
-  <h1>Card title</h1>
-</div>
-```
-
----
-
-## 6. Deep Selectors & Target Patterns for Child Components / Slots
-
-By default, scoped component styles only apply to elements defined directly within that component's template. When you need a parent component's styles to affect elements inside a child component, transcluded slot content, or third-party DOM elements, use deep selector patterns with the `&` nesting character.
-
-
-### 1. Targeting Transcluded Slot Content
-
-Elements passed into a child component via slots are rendered inside the child, but can be styled from the parent component using `&` descendant selectors:
-
-```css
-/* parent-component.component.css */
-<@css>
-    modal-wrapper {
-        & .slot-header {
-            font-size: 1.25rem;
-            font-weight: bold;
-            color: #1e293b;
-        }
-
-        & p {
-            line-height: 1.6;
-        }
-    }
-</@css>
-```
-
-```html
-<!-- parent-component.component.js -->
-<div @css modal-wrapper>
-  <CardDialog>
-    <template data-slot-props="slotProps">
-      <h2 class="slot-header">Modal Title</h2>
-      <p>Transcluded slot body content styled by parent modal wrapper.</p>
-    </template>
-  </CardDialog>
-</div>
-```
-
-### 2. Targeting Child Component Elements (Deep Styling)
-
-To target elements inside a child component's DOM tree from a parent component's `<@css>` block, use `&` followed by the child's class or element selector:
-
-```css
-<@css>
-    parent-container {
-        /* Styles the child component's root or child nodes */
-        & .child-badge {
-            background-color: #e0e7ff;
-            color: #3730a3;
-            border-radius: 9999px;
-            padding: 0.25rem 0.75rem;
-        }
-
-        /* Targets third-party or child SVG icons */
-        & svg {
-            width: 1.25rem;
-            height: 1.25rem;
-            fill: currentColor;
-        }
-    }
-</@css>
-```
-
-### 3. Combining Scoped CSS with Global Tokens
-
-For complete design control, combine component-scoped styles with global design tokens declared inside `<@global>`:
-
-```css
-<@global>
-    @def primary-color #6366f1;
-    @def radius-md 8px;
-</@global>
-
-<@css>
-    badge-card {
-        border-radius: @radius-md;
-        border: 1px solid #cbd5e1;
-
-        & .badge-title {
-            color: @primary-color;
-        }
-
-        &:hover {
-            border-color: @primary-color;
-        }
-    }
-</@css>
-```
-
 
 ## 7. CSS Preprocessors (Sass, SCSS, PostCSS, Less)
 
@@ -625,6 +572,15 @@ Avenx-JS is designed to fail gracefully if preprocessor tools are misconfigured 
 > [!TIP]
 > If your project uses vanilla CSS, omit the `style.preprocessor` field or set it explicitly to `"none"` to prevent preprocessor checks.
 
+### Preprocessor troubleshooting
+
+| Warning | Identifier | When it appears | What to do |
+| :--- | :--- | :--- | :--- |
+| `AVX_W24` | `COMPILER_PREPROCESSOR_MISSING` | Configured preprocessor package is not installed | Install the package (e.g. `sass`) or remove the `style.preprocessor` setting |
+| `AVX_W31` | `COMPILER_PREPROCESSOR_FAILED` | Preprocessor throws (syntax error, bad hook return) | Fix the stylesheet/source; compiler falls back to raw CSS |
+
+Full details: [Compiler Warnings](/troubleshooting/errors#avx_w24--compiler_preprocessor_missing).
+
 ---
 
 ## 8. Debugging Scoped CSS with Source Maps
@@ -644,34 +600,41 @@ To trace compiled CSS rules in browser developer tools directly back to your ori
 2. When inspecting elements in Chrome DevTools, Firefox Developer Tools, or Safari Web Inspector, CSS declarations point directly to the exact file and line number of the source `.component.css` file (e.g. `user-card.component.css:14`) rather than line numbers in `bundle.css`.
 3. In development mode or when `"sourceMap": "inline"` / `"inlineSourceMap": true` is set, source maps are embedded directly as base64 comments (`/*# sourceMappingURL=data:application/json... */`). In production builds (`avenx build`), separate external map files (e.g. `bundle.css.map`) are generated alongside `bundle.css`.
 
-## 8. Advanced Scoping Notes
-
-### `<@global>` escape hatch
-
-Rules inside `<@global>` are **not** rewritten with the component scope hash. They apply application-wide (design tokens, resets, utility classes). Prefer keeping component-private rules in `<@css>` so they do not leak.
-
-### Reactive inline styles (`data-ax-style`)
-
-For per-instance dynamic CSS values, use the [`data-ax-style`](/core-concepts/templates#5-reactive-style-bindings-data-ax-style) template directive with a JavaScript object. Prefer scoped classes for static layout; use `data-ax-style` for values that change with reactive state (colors, transforms, dimensions).
-
-### Preprocessor troubleshooting
-
-| Warning | Identifier | When it appears | What to do |
-| :--- | :--- | :--- | :--- |
-| `AVX_W24` | `COMPILER_PREPROCESSOR_MISSING` | Configured preprocessor package is not installed | Install the package (e.g. `sass`) or remove the `style.preprocessor` setting |
-| `AVX_W31` | `COMPILER_PREPROCESSOR_FAILED` | Preprocessor throws (syntax error, bad hook return) | Fix the stylesheet/source; compiler falls back to raw CSS |
-
-Full details: [Compiler Warnings](/troubleshooting/errors#avx_w24--compiler_preprocessor_missing).
-
----
-
 ## 9. StyleMountManager & Dynamic Runtime Style Lifecycle
 
 In addition to static compile-time stylesheet bundling, Avenx-JS provides dynamic runtime CSS injection through the `StyleMountManager` module (`lib/core/runtime/StyleMountManager.js`), exported via `avenx-core/runtime`.
 
 `StyleMountManager` ensures that when components declare runtime styles (such as `static styles = '...'` on class components or dynamically generated CSS), exactly **one** `<style>` element per component class exists in `document.head`, and that styles are automatically cleaned up when all instances of that component unmount.
 
----
+### Inline Component CSS (`static styles`)
+
+Besides companion `.component.css` / `<@css>` blocks, a component **class** may declare a static `styles` string. At runtime, `StyleMountManager` injects that CSS into a shared `<style data-avenx-style="...">` element in `document.head` (one element per component class, reference-counted across instances).
+
+```javascript
+import { AvenxComponent } from 'avenx-core/runtime';
+
+export class Badge extends AvenxComponent {
+  static styles = `
+    .badge {
+      display: inline-block;
+      padding: 0.15rem 0.5rem;
+      border-radius: 999px;
+      background: #eef2ff;
+      color: #3730a3;
+    }
+  `;
+}
+```
+
+Notes:
+
+- `styles` must be a non-empty **string** on the constructor (`componentClass.styles`). Empty or non-string values are ignored.
+- Mount increments a ref-count; unmount decrements and removes the `<style>` node when no instances remain.
+- Prefer `<@css>` / scoped stylesheets for compile-time scoping hashes; use `static styles` for simple runtime-injected class CSS shared by all instances of that class.
+
+### Reactive inline styles (`data-ax-style`)
+
+For per-instance dynamic CSS values, use the [`data-ax-style`](/core-concepts/templates#5-reactive-style-bindings-data-ax-style) template directive with a JavaScript object. Prefer scoped classes for static layout; use `data-ax-style` for values that change with reactive state (colors, transforms, dimensions).
 
 ### Reference Counting Architecture
 
@@ -807,4 +770,3 @@ export function registerDynamicPluginTheme(pluginName, cssString) {
   };
 }
 ```
-
