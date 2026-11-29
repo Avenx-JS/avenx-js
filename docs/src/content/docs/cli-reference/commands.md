@@ -1363,7 +1363,7 @@ npx avenx why cart.total --graph --format dot --out why.dot
 
 ### 19. `avenx format`
 
-Formats project components, pages, stylesheets, JavaScript, Markdown and JSON files in place with Prettier. The command loads Avenx's Prettier plugin so Prettier can parse Avenx template syntax in component and page files.
+Formats project components, pages, stylesheets, JavaScript, Markdown and JSON files in place with Prettier. The command loads Avenx's Prettier plugin (`avenx-core/tooling/prettierPlugin`) so Prettier can parse Avenx template syntax in component and page files as well as `<@global>` / `<@css>` blocks in `.component.css` and `.page.css` files. See the [Prettier Formatting guide](/guides/prettier) to configure `.prettierrc` for editor format-on-save.
 
 #### Modes
 
