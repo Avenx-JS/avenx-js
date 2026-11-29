@@ -404,10 +404,6 @@ Nothing changes in `index.html`: it loads `<distDir>/<outputName>.js` with the s
 
 Page names, routes and `initRouter` are the ones of an unsplit build. Components and bridges are never split: they are bundled into `<outputName>.js` whichever pages use them. A dynamic `import()` in your own code is still bundled eagerly, as described in [Dynamic imports, and code splitting](/guides/deployment#dynamic-imports-and-code-splitting).
 
-:::caution
-A split page whose template contains an expression (`{{ title }}`, a directive binding, an inline handler) currently renders it empty in the browser and logs `AVX_R08` with `axGet is not a function`: the chunk looks for the compiled-expression helpers on the `Avenx` global, and the bundle does not put them there. Static markup in a split page renders, and the same page renders fully in an unsplit build. Until that is fixed, treat `codeSplitting` as experimental and verify a split build in a browser before deploying it.
-:::
-
 ## CSS Preprocessor & Style Settings (`style`)
 
 Avenx-JS supports configuring CSS preprocessors and source maps through the `style` object in `avenx.config.json`.
