@@ -166,4 +166,32 @@ async function lint(source) {
   console.log('  ✅ Custom components are ignored by accessibility rules');
 }
 
+// ----------------------------------------------------
+// Test 9: Messages name the real component, not a placeholder
+// ----------------------------------------------------
+{
+  const pageEslint = new ESLint({
+    overrideConfigFile: true,
+    overrideConfig: [
+      {
+        files: ['**/*.component.js', '**/*.page.js'],
+        languageOptions: { parser: avenxTemplateParser },
+        plugins: { avenx: { rules: { 'template-accessibility': templateAccessibilityRule } } },
+        rules: { 'avenx/template-accessibility': 'warn' },
+      },
+    ],
+  });
+
+  const [pageResult] = await pageEslint.lintText('<img src="/hero.png">', {
+    filePath: 'src/pages/home.page.js',
+  });
+  assert.match(pageResult.messages[0].message, /\(in component <Home>\)/);
+
+  const [componentResult] = await pageEslint.lintText('<button class="icon-trash"></button>', {
+    filePath: 'src/components/user-card/user-card.component.js',
+  });
+  assert.match(componentResult.messages[0].message, /\(in component <UserCard>\)/);
+  console.log('  ✅ Messages name the component derived from the file name');
+}
+
 console.log('🎉 All ESLint templateAccessibilityRule tests passed!');
