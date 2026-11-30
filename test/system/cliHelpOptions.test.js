@@ -65,6 +65,10 @@ const NOT_AVENX_FLAGS = new Set([
   '--no-error-on-unmatched-pattern',
   '--list-different',
   '--write',
+  // Arguments `avenx init --git` passes through to git (bin/commands/init.js).
+  '--is-inside-work-tree',
+  '-A',
+  '-m',
 ]);
 
 /**

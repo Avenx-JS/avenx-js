@@ -1,5 +1,6 @@
 import fs from 'fs';
 import path from 'path';
+import { execFileSync } from 'child_process';
 import { fileURLToPath } from 'url';
 import { validateComponentName } from '../utils.js';
 import loadConfig from '../../lib/config.js';
@@ -81,12 +82,78 @@ function projectDirectoryFor(name, force) {
 }
 
 /**
+ * Probes whether `cwd` is already inside a git work tree.
+ * @param {string} cwd - Directory to inspect.
+ * @returns {{missing: boolean, inside: boolean}}
+ */
+function gitWorkTreeState(cwd) {
+  // --dry-run does not create a named project directory, so probe its parent.
+  const probe = fs.existsSync(cwd) ? cwd : path.dirname(cwd);
+  try {
+    const output = execFileSync('git', ['rev-parse', '--is-inside-work-tree'], {
+      cwd: probe,
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'ignore'],
+    });
+    return { missing: false, inside: output.trim() === 'true' };
+  } catch (error) {
+    if (error && (error.code === 'ENOENT' || error.status === 127)) {
+      return { missing: true, inside: false };
+    }
+    return { missing: false, inside: false };
+  }
+}
+
+/**
+ * Initializes a repository in the scaffolded project, or explains why not.
+ *
+ * Git being absent, or the directory already being inside a repository, is a
+ * note rather than an error: scaffolding has already succeeded. `--dry-run`
+ * reports the commands and runs none of them.
+ * @param {string} cwd - Project directory.
+ * @param {(message: string) => void} report - Writes a progress line, including dry-run labels.
+ * @param {boolean} dryRun - Preview without running git.
+ * @returns {void}
+ */
+function initializeGitRepository(cwd, report, dryRun) {
+  const state = gitWorkTreeState(cwd);
+  if (state.missing) {
+    report(gray('   Git is unavailable; skipped initializing a repository.'));
+    return;
+  }
+  if (state.inside) {
+    report(gray('   Already inside a git repository; skipped initializing one.'));
+    return;
+  }
+  if (dryRun) {
+    report('Would run: git init');
+    report('Would run: git add -A');
+    report('Would run: git commit -m "Initial commit from avenx init"');
+    return;
+  }
+  try {
+    const options = { cwd, stdio: 'ignore' };
+    execFileSync('git', ['init'], options);
+    execFileSync('git', ['add', '-A'], options);
+    execFileSync('git', ['commit', '-m', 'Initial commit from avenx init'], options);
+    report('  Created: git repository');
+  } catch (error) {
+    if (error && (error.code === 'ENOENT' || error.status === 127)) {
+      report(gray('   Git is unavailable; skipped initializing a repository.'));
+      return;
+    }
+    report(gray('   Could not complete the git commit; set user.name and user.email, then commit.'));
+  }
+}
+
+/**
  * Initializes a new Avenx project structure.
  * @param {object} cli - AvenxCLI instance.
  * @param {string[]} [args] - CLI arguments.
  * @param {boolean} [dryRun] - Preview the scaffold without writing files.
+ * @param {boolean} [gitFlag] - Whether `--git` was passed.
  */
-export async function initProject(cli, args = [], dryRun = false) {
+export async function initProject(cli, args = [], dryRun = false, gitFlag = false) {
   const writeFile = (target, content) => {
     if (!dryRun) fs.writeFileSync(target, typeof content === 'string' ? content.replace(/\r\n/g, '\n') : content);
   };
@@ -116,7 +183,8 @@ export async function initProject(cli, args = [], dryRun = false) {
     return;
   }
 
-  const { stylePreprocessor, layoutTemplate, isInteractive } = await runWizard(args);
+  const { stylePreprocessor, layoutTemplate, isInteractive, initGit: wizardGit } = await runWizard(args);
+  const initGit = gitFlag || wizardGit;
 
   if (projectDir) {
     // Everything below writes under cli.baseDir, and the package.json name is
@@ -399,6 +467,12 @@ export async function initProject(cli, args = [], dryRun = false) {
     writeFile(prettierPath, template);
 
     report('  Created: .prettierrc');
+  }
+
+  // After every file is written, so a git failure cannot leave a
+  // half-scaffolded project. The success line stays last.
+  if (initGit) {
+    initializeGitRepository(cli.baseDir, report, dryRun);
   }
 
   // Last, so the success line is the last thing printed. It used to be

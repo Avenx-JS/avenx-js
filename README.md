@@ -744,6 +744,7 @@ compresses best, so the gap on the wire is much narrower than on disk.
 | `--version`, `-v` | — | Print the version. |
 | `--layout <name>` | `init` | Project layout template (`blank`, `routing`). |
 | `--style <preprocessor>` | `init` | CSS preprocessor (`none`, `sass`, `less`, `postcss`). |
+| `--git` | `init` | Initialize a git repository and make the first commit. Off by default. |
 | `--yes`, `-y` | `init` | Skip interactive prompts and use default values. |
 | `--dev` / `--prod` | `build` | Development build (readable runtime, inline CSS source maps) or production (the default). |
 | `--dry-run`, `-d` | `generate`, `destroy` | Preview without writing or deleting anything. |
