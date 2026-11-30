@@ -79,6 +79,28 @@ try {
     console.log('  ✅ a near miss suggests the intended command');
   }
 
+  // --- `dev` points at the dev server, not at `destroy` ------------------
+  {
+    // `avenx dev` used to be answered with `avenx d`, the alias for destroy,
+    // because a one-letter alias is within edit distance of almost anything.
+    const { status, output } = runCli(['dev']);
+    assert.strictEqual(status, 1, '"avenx dev" is still not a command');
+    assert.ok(/avenx serve/.test(output), `"dev" should suggest "avenx serve". Got:\n${output}`);
+    console.log('  ✅ "dev" suggests "avenx serve"');
+  }
+
+  // --- a multi-letter typo is never answered with a one-letter alias -----
+  {
+    for (const typo of ['dev', 'del', 'dx', 'bx', 'ix', 'sx', 'wx']) {
+      const { output } = runCli([typo]);
+      assert.ok(
+        !/"avenx [a-z]"/.test(output),
+        `"${typo}" should not be answered with a one-letter alias. Got:\n${output}`,
+      );
+    }
+    console.log('  ✅ multi-letter typos never suggest a one-letter alias');
+  }
+
   // --- a command nothing resembles just fails ----------------------------
   {
     const { status, output } = runCli(['zzzzzzzzzzzz']);

@@ -638,7 +638,7 @@ When active, the framework outputs detailed logs to the browser console for Prox
 
 Avenx-JS includes a configurable logging system that can be customized through the `logging` section in `avenx.config.json`.
 
-This setting only controls the **CLI's build-time output** — the messages printed to your terminal while running commands like `avenx build` or `avenx dev`. It has no effect on logging inside your compiled application (the `logger` calls that run in the browser). To configure logging for your running app, pass a `logging` option to the `AvenxApp` constructor, or use the `AvenxLogger` class directly — see [AvenxLogger](/api-reference/utils/#9-avenxlogger) in the API reference.
+This setting only controls the **CLI's build-time output** — the messages printed to your terminal while running commands like `avenx build` or `avenx serve`. It has no effect on logging inside your compiled application (the `logger` calls that run in the browser). To configure logging for your running app, pass a `logging` option to the `AvenxApp` constructor, or use the `AvenxLogger` class directly — see [AvenxLogger](/api-reference/utils/#9-avenxlogger) in the API reference.
 
 ### Configuration
 
@@ -962,7 +962,7 @@ For day-to-day local development, no environment variables need to be set manual
 
 ```bash
 # Uses fallbacks: port 3000, host localhost, outDir dist
-avenx dev
+avenx serve
 ```
 
 #### 2. Docker Containers
