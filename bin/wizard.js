@@ -50,11 +50,12 @@ function validateOption(flagName, value, validOptions) {
 /**
  * Runs the interactive project wizard prompts if interactive mode is enabled.
  * @param {string[]} [args] - CLI arguments.
- * @returns {Promise<{stylePreprocessor: string, layoutTemplate: string, isInteractive: boolean}>}
+ * @returns {Promise<{stylePreprocessor: string, layoutTemplate: string, isInteractive: boolean, initGit: boolean}>}
  */
 export async function runWizard(args = []) {
   const cliLayout = parseFlagValue(args, 'layout');
   const cliStyle = parseFlagValue(args, 'style');
+  const cliGit = args.includes('--git');
 
   if (cliLayout) {
     validateOption('layout', cliLayout, VALID_LAYOUTS);
@@ -71,11 +72,13 @@ export async function runWizard(args = []) {
 
   let stylePreprocessor = cliStyle || 'none';
   let layoutTemplate = cliLayout || 'blank';
+  let initGit = cliGit;
 
   if (isInteractive) {
     const needsStylePrompt = !cliStyle;
     const needsLayoutPrompt = !cliLayout;
-    const needsPrompt = needsStylePrompt || needsLayoutPrompt;
+    const needsGitPrompt = !cliGit;
+    const needsPrompt = needsStylePrompt || needsLayoutPrompt || needsGitPrompt;
     const promptSession = needsPrompt ? createPromptSession() : null;
 
     if (needsPrompt) {
@@ -119,10 +122,22 @@ export async function runWizard(args = []) {
         );
         layoutTemplate = layoutInput === '2' ? 'routing' : 'blank';
       }
+
+      // Only ask when --git was not already provided. --yes takes the default,
+      // which is no, because this question is skipped then.
+      if (needsGitPrompt) {
+        const gitInput = await promptQuestion(
+          'Initialize a git repository?\n' + '  1. No\n' + '  2. Yes\n' + 'Choose an option (1-2, default: 1): ',
+          '1',
+          (val) => (['1', '2'].includes(val) ? true : 'Please enter 1 or 2'),
+          promptSession,
+        );
+        initGit = gitInput === '2';
+      }
     } finally {
       promptSession?.close();
     }
   }
 
-  return { stylePreprocessor, layoutTemplate, isInteractive };
+  return { stylePreprocessor, layoutTemplate, isInteractive, initGit };
 }

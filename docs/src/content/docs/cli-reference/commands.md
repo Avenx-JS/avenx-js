@@ -157,7 +157,7 @@ logStatus('Checking bundle size', false);
 Scaffolds a new Avenx-JS application workspace structure in the current working directory, or with a name, in a new directory of that name.
 
 ```bash
-avenx init [name] [--layout …] [--style …] [-y]
+avenx init [name] [--layout …] [--style …] [--git] [-y]
 ```
 
 - With no name, the project is scaffolded into the current directory.
@@ -183,6 +183,11 @@ When invoked in an interactive terminal, `avenx init` launches an interactive se
    - `1. Blank (Minimal setup)` (Default)
    - `2. Routing (Basic navigation with Navbar, Home, and About pages)`
 
+3. **Initialize a git repository?**
+   - `1. No` (Default)
+   - `2. Yes`
+     _(Runs `git init`, `git add -A`, and one commit, `Initial commit from avenx init`. Skipped, with a note, if git is unavailable or the directory is already inside a repository.)_
+
 #### Generated Structure
 
 - `src/components/`, `src/pages/`, `src/global/`, `src/guards/`, `dist/`
@@ -194,7 +199,8 @@ When invoked in an interactive terminal, `avenx init` launches an interactive se
 | :----------------------- | :---- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `--layout <name>`        |       | Specifies the starter project template layout (`blank` or `routing`). Default is `blank`.                                                                                     |
 | `--style <preprocessor>` |       | Configures the CSS preprocessor in `avenx.config.json` (`none`, `sass`, `less`, or `postcss`). Default is `none`.                                                             |
-| `-y`, `--yes`            |       | Bypasses interactive wizard prompts in TTY terminals and uses default choices (`none` preprocessor, `blank` layout). Recommended for CI/CD and automated scaffolding scripts. |
+| `--git`                  |       | After scaffolding, initializes a git repository and makes the first commit. Off by default.                                                                                   |
+| `-y`, `--yes`            |       | Bypasses interactive wizard prompts in TTY terminals and uses default choices (`none` preprocessor, `blank` layout, no git repository). Recommended for CI/CD and automated scaffolding scripts. |
 | `-i`, `--interactive`    |       | Forces interactive wizard prompts to run, even in non-TTY or piped terminal environments.                                                                                     |
 | `-f`, `--force`          |       | Overwrites existing files or bypasses uncommitted Git working tree status checks.                                                                                             |
 
@@ -213,6 +219,9 @@ npx avenx init my-app
 
 # Non-interactive / CI scaffolding with default options
 npx avenx init -y
+
+# Also initialize a git repository and make the first commit
+npx avenx init my-app --yes --git
 
 # Force interactive wizard in piped or scripted environments
 npx avenx init --interactive --force

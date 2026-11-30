@@ -261,7 +261,7 @@ export class AvenxCLI {
             process.exit(1);
           }
         }
-        await initProject(this, args, dryRun);
+        await initProject(this, args, dryRun, args.includes('--git'));
         break;
       case 'generate':
       case 'g': {
