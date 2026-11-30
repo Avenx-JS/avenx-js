@@ -157,9 +157,9 @@ export function handleAvenxHotUpdate(ctx) {
 2. **WebSocket Notification:** The plugin intercepts the update and sends a `{ type: 'full-reload' }` WebSocket signal to the client browser.
 3. **Empty Module Array:** Returning `[]` instructs Vite to bypass standard module invalidation for that file, preventing duplicate re-execution during full reload.
 
-### Vite Dev Server vs. Standalone `avenx dev` CLI
+### Vite Dev Server vs. Standalone `avenx serve` CLI
 
-| Feature | `@avenx/vite` (Vite) | `avenx dev` (CLI Dashboard) |
+| Feature | `@avenx/vite` (Vite) | `avenx serve` (CLI Dashboard) |
 | :--- | :--- | :--- |
 | **Development Server** | Vite Connect dev server | Native Node.js CLI server & dashboard |
 | **Hot Reloading** | Vite WebSocket full reload (`server.ws`) | Custom SSE / polling reload server |
