@@ -122,12 +122,39 @@ export const KNOWN_COMMANDS = [
 ];
 
 /**
+ * Commands from other tools that people type out of habit, mapped to the Avenx
+ * command that does the same job. Edit distance cannot find these: `dev` is
+ * closer to `env` (and to the one-letter `d`) than to `serve`.
+ * @type {Record<string, string>}
+ */
+const COMMAND_SYNONYMS = {
+  dev: 'serve',
+};
+
+/**
+ * Picks the command to suggest for one the CLI does not recognise.
+ *
+ * One-letter aliases are only considered when the typed command is itself one
+ * letter. A single character is within edit distance of almost any short word,
+ * so ranking `d` against `dev` offered the alias for `destroy` — a command that
+ * deletes files — as the fix for a typo.
+ * @param {string} command - The command as typed.
+ * @returns {string|null} The suggested command, or null when nothing is close.
+ */
+export function suggestCommand(command) {
+  const typed = command.toLowerCase();
+  if (Object.hasOwn(COMMAND_SYNONYMS, typed)) return COMMAND_SYNONYMS[typed];
+  const candidates = typed.length > 1 ? KNOWN_COMMANDS.filter((name) => name.length > 1) : KNOWN_COMMANDS;
+  return getClosestKey(typed, candidates);
+}
+
+/**
  * Reports a command the CLI does not recognise, with a correction when one is near.
  * @param {string} command - The command as typed.
  * @returns {void}
  */
 function reportUnknownCommand(command) {
-  const closest = getClosestKey(command, KNOWN_COMMANDS);
+  const closest = suggestCommand(command);
   console.error(red(`Unknown command: "${command}"`));
   if (closest) {
     console.error(gray(`Did you mean "avenx ${closest}"?`));
