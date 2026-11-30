@@ -1,4 +1,4 @@
-import { broadcastLiveReload } from './liveReload.js';
+import { broadcastLiveReload, holdWarningsForReload } from './liveReload.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import { runBuildPass } from '../build.js';
@@ -149,8 +149,13 @@ export function watchProject(cli, { mode = 'serve' } = {}) {
       const next = getBundleHashes(cli);
       cli.liveReloadHashes = next;
       if (previous && previous.js === next.js && previous.css !== next.css) {
+        cli.pendingWarnings = null;
         sendEvent({ type: 'css' });
       } else {
+        // The reload navigates the page away, and the overlay goes with it.
+        // The warnings are held for the pages that reload, which
+        // connectLiveReload hands over once each.
+        holdWarningsForReload(cli, status);
         sendEvent({ type: 'reload' });
       }
     }, 100);

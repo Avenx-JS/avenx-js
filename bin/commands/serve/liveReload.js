@@ -46,11 +46,47 @@ export function connectLiveReload(cli, req, res) {
     }
   }
 
+  // The warnings of a rebuild that reloaded the page are handed to the pages
+  // that reload loads: one per client the reload was sent to, and only within
+  // a short window, so an unrelated page load later on never receives them.
+  const held = cli.pendingWarnings;
+  if (held) {
+    const open = Date.now() <= held.expires;
+    if (open) {
+      res.write(formatSseMessage(held.message));
+      held.remaining -= 1;
+    }
+    if (!open || held.remaining <= 0) {
+      cli.pendingWarnings = null;
+    }
+  }
+
   cli.liveReloadClients.push(res);
 
   req.on('close', () => {
     cli.liveReloadClients = cli.liveReloadClients.filter((client) => client !== res);
   });
+}
+
+/** How long a page that reloads for a rebuild may take to reconnect. */
+const RELOAD_WARNING_WINDOW_MS = 10000;
+
+/**
+ * Holds a rebuild's warnings for the pages that the reload about to be sent
+ * will load. Only a clean build with warnings is held, and only when at least
+ * one client is connected to reload; each of those clients gets the warnings
+ * once when it reconnects.
+ * @param {object} cli - The dev server state.
+ * @param {object} status - The status of the rebuild that just passed.
+ */
+export function holdWarningsForReload(cli, status) {
+  cli.pendingWarnings = null;
+  const message = isErrorOverlayEnabled(cli) && status.ok ? overlayMessageFor(status) : null;
+  const recipients = cli.liveReloadClients ? cli.liveReloadClients.length : 0;
+  if (!message || recipients === 0) {
+    return;
+  }
+  cli.pendingWarnings = { message, remaining: recipients, expires: Date.now() + RELOAD_WARNING_WINDOW_MS };
 }
 
 /** Sends one frame to the currently connected clients. */
