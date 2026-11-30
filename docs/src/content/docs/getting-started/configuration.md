@@ -638,7 +638,7 @@ When active, the framework outputs detailed logs to the browser console for Prox
 
 Avenx-JS includes a configurable logging system that can be customized through the `logging` section in `avenx.config.json`.
 
-This setting only controls the **CLI's build-time output** — the messages printed to your terminal while running commands like `avenx build` or `avenx dev`. It has no effect on logging inside your compiled application (the `logger` calls that run in the browser). To configure logging for your running app, pass a `logging` option to the `AvenxApp` constructor, or use the `AvenxLogger` class directly — see [AvenxLogger](/api-reference/utils/#9-avenxlogger) in the API reference.
+This setting only controls the **CLI's build-time output** — the messages printed to your terminal while running commands like `avenx build` or `avenx serve`. It has no effect on logging inside your compiled application (the `logger` calls that run in the browser). To configure logging for your running app, pass a `logging` option to the `AvenxApp` constructor, or use the `AvenxLogger` class directly — see [AvenxLogger](/api-reference/utils/#9-avenxlogger) in the API reference.
 
 ### Configuration
 
@@ -931,7 +931,7 @@ Config options that expect numeric values (such as `server.port`) are automatica
 
 ### Sample Parameterized Configuration
 
-The following `avenx.config.json` snippet illustrates how to parameterize server, build outDir, and bundle budget settings with fallback values:
+The following `avenx.config.json` snippet illustrates how to parameterize server and output directory settings with fallback values:
 
 ```json
 {
@@ -940,13 +940,7 @@ The following `avenx.config.json` snippet illustrates how to parameterize server
     "host": "${HOST:-localhost}",
     "open": false
   },
-  "build": {
-    "outDir": "${BUILD_OUT_DIR:-dist}",
-    "bundleBudget": {
-      "javascript": "${MAX_JS_SIZE:-500}",
-      "css": "${MAX_CSS_SIZE:-100}"
-    }
-  }
+  "distDir": "${BUILD_OUT_DIR:-dist}"
 }
 ```
 
@@ -961,8 +955,8 @@ Using environment variable interpolation allows a single `avenx.config.json` fil
 For day-to-day local development, no environment variables need to be set manually if default fallbacks are provided:
 
 ```bash
-# Uses fallbacks: port 3000, host localhost, outDir dist
-avenx dev
+# Uses fallbacks: port 3000, host localhost, distDir dist
+avenx serve
 ```
 
 #### 2. Docker Containers
