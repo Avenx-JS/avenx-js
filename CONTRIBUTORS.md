@@ -21,7 +21,7 @@ If you have questions or want to contribute, feel free to reach out.
 ## 🌟 Contributors
 
 <!-- ALL-CONTRIBUTORS-BADGE:START - Do not remove or modify this section -->
-[![All Contributors](https://img.shields.io/badge/all_contributors-190-orange.svg?style=flat-square)](#contributors-)
+[![All Contributors](https://img.shields.io/badge/all_contributors-191-orange.svg?style=flat-square)](#contributors-)
 <!-- ALL-CONTRIBUTORS-BADGE:END -->
 
 <!-- ALL-CONTRIBUTORS-LIST:START - Do not remove or modify this section -->
@@ -274,6 +274,7 @@ If you have questions or want to contribute, feel free to reach out.
     </tr>
     <tr>
       <td align="center" valign="top" width="14.28%"><a href="https://github.com/diluuuu10"><img src="https://avatars.githubusercontent.com/u/183770377?v=4&size=100" width="100px" height="100px" alt="Fadil"/><br /><sub><b>Fadil</b></sub></a><br /><a href="https://github.com/Avenx-JS/avenx-js/commits?author=diluuuu10" title="Code">💻</a></td>
+      <td align="center" valign="top" width="14.28%"><a href="https://github.com/imshah-id"><img src="https://avatars.githubusercontent.com/u/121153200?v=4&size=100" width="100px" height="100px" alt="Shahid Shamim Shah"/><br /><sub><b>Shahid Shamim Shah</b></sub></a><br /><a href="https://github.com/Avenx-JS/avenx-js/commits?author=imshah-id" title="Code">💻</a></td>
     </tr>
   </tbody>
 </table>
