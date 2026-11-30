@@ -225,6 +225,8 @@ application (src/bridges/cart.bridge.js:7).
 ```
 
 State that no template binding, computed, action, resource or guard reads.
+A child's bound prop, such as `<Badge :count="total + 1" />`, reads state in
+the parent template.
 
 ### `AVX_W41` — unreachable action
 
