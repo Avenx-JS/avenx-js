@@ -321,11 +321,9 @@ Avoid placing browser ecosystem calls directly inside templates.
 
 Move such behavior into component actions:
 
-```javascript
-<action>
-  clearStorage() {
-    localStorage.clear();
-  }
+```html
+<action name="clearStorage">
+  localStorage.clear();
 </action>
 
 <button @click="clearStorage()">Clear</button>

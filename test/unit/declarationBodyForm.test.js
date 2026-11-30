@@ -67,6 +67,45 @@ try {
   const documented = '<state price="100" tax="0.1" />\n<computed name="taxAmount" value="price * tax" />\n<div>{{ taxAmount }}</div>';
   assert.strictEqual(buildError(documented), null, 'the attribute forms must still build');
 
+  // An <action> or <resource> takes its identity from `name`, so one without a
+  // usable name is refused on its opening tag instead of being dropped (#2128).
+  const nameless = [
+    ['action', '<state msg="\'hi\'" />\n<action>\n  console.log(\'no name\');\n</action>\n<div><p>{{ msg }}</p></div>', 2, /<action> in .* has no "name" attribute/],
+    ['resource', '<state msg="\'hi\'" />\n<resource>\n  return Promise.resolve(1);\n</resource>\n<div><p>{{ msg }}</p></div>', 2, /<resource> in .* has no "name" attribute/],
+    ['action name=""', '<div>x</div>\n<action name="">\n  console.log(1);\n</action>', 2, /<action> in .* has an empty "name" attribute/],
+    ['action name="   "', '<div>x</div>\n<action name="   ">\n  console.log(1);\n</action>', 2, /<action> in .* has an empty "name" attribute/],
+    ['resource name=""', '<div>x</div>\n<resource name="">\n  return 1;\n</resource>', 2, /<resource> in .* has an empty "name" attribute/],
+    ['resource name="   "', '<div>x</div>\n<resource name="   ">\n  return 1;\n</resource>', 2, /<resource> in .* has an empty "name" attribute/],
+  ];
+  for (const [label, source, line, message] of nameless) {
+    const error = buildError(source);
+    assert.ok(error, `a ${label} must fail the build`);
+    assert.strictEqual(error.code, AvenxErrorCodes.COMPILER_DECLARATION_MISSING_ATTRIBUTE, `${label}: ${error.message}`);
+    assert.match(error.message, message, label);
+    assert.match(error.message, /Add a name attribute\./, label);
+    assert.strictEqual(error.line, line, `${label}: the location points at the opening tag`);
+    assert.strictEqual(error.column, 1, `${label}: the location points at the opening tag`);
+  }
+
+  // The method-style body the best-practices guide used to show is refused, not
+  // left to surface as an undeclared method (AVX_W03).
+  const methodBody = buildError('<action>\n  clearStorage() {\n    localStorage.clear();\n  }\n</action>\n<button @click="clearStorage()">Clear</button>');
+  assert.strictEqual(methodBody?.code, AvenxErrorCodes.COMPILER_DECLARATION_MISSING_ATTRIBUTE);
+
+  // Named ones still build, an empty action body included.
+  const named = [
+    '<state n="0" />\n<action name="go">\n  n = n + 1;\n</action>\n<button @click="go()">{{ n }}</button>',
+    '<action name="go"></action>\n<button @click="go()">x</button>',
+    '<resource name="users">\n  return Promise.resolve([]);\n</resource>\n<div>x</div>',
+    '<resource :name="users">\n  return Promise.resolve([]);\n</resource>\n<div>x</div>',
+  ];
+  for (const source of named) {
+    assert.strictEqual(buildError(source), null, source.split('\n')[0]);
+  }
+
+  // The <state>/<computed> refusals keep their message ending.
+  assert.match(computedError.message, /undeclared\. Move the value into the attribute\./);
+
   fs.rmSync(workDir, { recursive: true, force: true });
   console.log('  ✅ Body-form declaration tests passed!');
 } catch (error) {

@@ -262,6 +262,7 @@ console. Four separate defects met there, each individually invisible.
 | `csp.strict` is validated as a boolean | None; the option is new and off by default. A non-boolean value is refused rather than read as truthy |
 | `data-ax-html` renders sanitized markup from a plain string instead of escaped text | To show markup as text, use `{{ value }}` |
 | A top-level `@keyframes` (or `@-webkit-keyframes`) inside `<@css>` is renamed to `<name>-<scopeHash>`, as a nested one already was. A reference from outside that stylesheet, such as an inline `style` attribute, `<@global>` CSS or JavaScript, no longer resolves to it | Declare the `@keyframes` in `<@global>` to keep its global name (`<@global>` is not renamed), or keep the reference inside the same `<@css>` stylesheet, where it is rewritten |
+| An `<action>` or `<resource>` with no `name` attribute, or an empty one, fails the build with `AVX_C35`. It used to build and drop the block, a resource's fetch included | Give it the name the template uses, for example `<action name="clearStorage">` for `@click="clearStorage()"` |
 | `@click.capture` handlers now run before the bubble-phase handlers of their descendants, outermost ancestor first, as the modifier documents. Previously they ran in bubble order | If a `.capture` handler relied on running after its children, move that logic into a bubble handler (`@click`) on the same element |
 
 ### Fixed — compiler correctness

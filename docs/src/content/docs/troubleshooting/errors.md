@@ -4692,18 +4692,29 @@ entry. See [Multiple Triggers](/core-concepts/defer/#multiple-triggers).
 
 ### AVX_C35 — COMPILER_DECLARATION_MISSING_ATTRIBUTE
 
-A `<state>` or `<computed>` tag has a body, or a `<computed>` has no `name` or
-`value` attribute. Both tags read their values from attributes only, so a body
-is never read. A body is refused even on a tag that also has its attributes, so
-its text cannot be silently ignored.
+A `<state>` or `<computed>` tag has a body, a `<computed>` has no `name` or
+`value` attribute, or an `<action>` or `<resource>` has no `name` attribute (or
+an empty one). `<state>` and `<computed>` read their values from attributes
+only, so a body is never read. A body is refused even on a tag that also has its
+attributes, so its text cannot be silently ignored. An `<action>` is called, and
+a `<resource>` is read, only by its `name`, so without one the whole block,
+including a resource's fetch, would be dropped.
 
 Write a computed as `<computed name="doubled" value="a * 2" />`, and write state
-as attributes, for example `<state a="2" />`. The diagnostic names the tag, the
-component and the problem, and points at the tag's line.
+as attributes, for example `<state a="2" />`. Give an action the name the
+template calls, `<action name="clearStorage">localStorage.clear();</action>` for
+`@click="clearStorage()"`, and a resource the name the template reads,
+`<resource name="users">…</resource>` for `{{ users }}`. The diagnostic names
+the tag, the component and the problem, and points at the tag's line.
+
+An `<action name="save"></action>` with an empty body is a different mistake and
+is not refused here.
 
 This is a breaking change for components that already contained a body on these
 tags. Such a component used to build, and now fails. Delete the body, or move its
-code into a `value` attribute.
+code into a `value` attribute. The same holds for a nameless `<action>` or
+`<resource>`: it used to build with its body silently dropped, and now fails
+until it is given a name.
 
 ### AVX_R39 — ROUTER_UNAVAILABLE
 
