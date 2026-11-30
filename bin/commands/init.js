@@ -142,7 +142,7 @@ function initializeGitRepository(cwd, report, dryRun) {
       report(gray('   Git is unavailable; skipped initializing a repository.'));
       return;
     }
-    report(gray('   Could not complete the git commit; the project was still scaffolded.'));
+    report(gray('   Could not complete the git commit; set user.name and user.email, then commit.'));
   }
 }
 
