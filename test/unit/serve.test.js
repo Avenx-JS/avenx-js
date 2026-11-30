@@ -47,10 +47,7 @@ class OccupiedPortServer extends EventEmitter {
 function testGetInitialHtmlLanguage() {
   const html = getInitialHtml({ config: { distDir: 'dist' } });
 
-  assert.ok(
-    html.includes('<html lang="en">'),
-    'Generated index.html should declare its language'
-  );
+  assert.ok(html.includes('<html lang="en">'), 'Generated index.html should declare its language');
 }
 
 function testBundleHashes() {
@@ -189,11 +186,11 @@ async function testCliServeParsing() {
 
   // Test --open flag
   await cli.run('serve', ['--open']);
-  assert.deepStrictEqual(lastCall, {port: 3000, host: 'localhost', open: true});
+  assert.deepStrictEqual(lastCall, { port: 3000, host: 'localhost', open: true });
 
   // Test -o flag
   await cli.run('serve', ['-o']);
-  assert.deepStrictEqual(lastCall, {port: 3000, host: 'localhost', open: true});
+  assert.deepStrictEqual(lastCall, { port: 3000, host: 'localhost', open: true });
 }
 
 function testRequestLoggerFormatting() {
@@ -267,24 +264,34 @@ async function testHttpDevServerRequestLogging() {
 
     // Send HTTP GET / request (200)
     const rootHeaders = await new Promise((resolve, reject) => {
-      http.get(`http://127.0.0.1:${port}/`, (res) => {
-        const headers = res.headers;
-        res.resume();
-        res.on('end', () => resolve(headers));
-      }).on('error', reject);
+      http
+        .get(`http://127.0.0.1:${port}/`, (res) => {
+          const headers = res.headers;
+          res.resume();
+          res.on('end', () => resolve(headers));
+        })
+        .on('error', reject);
     });
 
     // Send HTTP GET /favicon.ico request (404)
     const notFoundHeaders = await new Promise((resolve, reject) => {
-      http.get(`http://127.0.0.1:${port}/favicon.ico`, (res) => {
-        const headers = res.headers;
-        res.resume();
-        res.on('end', () => resolve(headers));
-      }).on('error', reject);
+      http
+        .get(`http://127.0.0.1:${port}/favicon.ico`, (res) => {
+          const headers = res.headers;
+          res.resume();
+          res.on('end', () => resolve(headers));
+        })
+        .on('error', reject);
     });
 
-    assert.ok(logs.some((l) => l.includes('GET / - 200')), 'Should log GET / - 200');
-    assert.ok(logs.some((l) => l.includes('GET /favicon.ico - 404')), 'Should log GET /favicon.ico - 404');
+    assert.ok(
+      logs.some((l) => l.includes('GET / - 200')),
+      'Should log GET / - 200',
+    );
+    assert.ok(
+      logs.some((l) => l.includes('GET /favicon.ico - 404')),
+      'Should log GET /favicon.ico - 404',
+    );
     assert.strictEqual(rootHeaders['access-control-allow-origin'], '*');
     assert.strictEqual(rootHeaders['x-avenx-test'], 'enabled');
     assert.strictEqual(notFoundHeaders['access-control-allow-origin'], '*');
@@ -306,9 +313,13 @@ async function testWatchProjectInputs() {
   fs.mkdirSync(path.join(baseDir, 'src'));
   fs.mkdirSync(path.join(baseDir, 'public'));
   for (const [file, content] of Object.entries({
-    'src/main.app.js': '', 'index.html': '<html></html>', 'avenx.config.json': '{}',
-    '.env.local': 'API_URL=one', 'public/site.css': 'body {}',
-  })) fs.writeFileSync(path.join(baseDir, file), content);
+    'src/main.app.js': '',
+    'index.html': '<html></html>',
+    'avenx.config.json': '{}',
+    '.env.local': 'API_URL=one',
+    'public/site.css': 'body {}',
+  }))
+    fs.writeFileSync(path.join(baseDir, file), content);
 
   const reloads = [];
   const messages = [];
@@ -328,7 +339,10 @@ async function testWatchProjectInputs() {
     await waitFor(() => reloads.length === 2, 'editing a public asset should reload the page');
     for (const file of ['avenx.config.json', '.env.local']) {
       fs.appendFileSync(path.join(baseDir, file), ' ');
-      await waitFor(() => messages.some((message) => message.includes(file) && /restart/i.test(message)), `${file} should require a restart`);
+      await waitFor(
+        () => messages.some((message) => message.includes(file) && /restart/i.test(message)),
+        `${file} should require a restart`,
+      );
     }
     assert.strictEqual(reloads.length, 2, 'config and env edits must not reload stale output');
     // Arbitrary root files are ignored: writing one must neither reload the
@@ -346,7 +360,6 @@ async function testWatchProjectInputs() {
     fs.rmSync(baseDir, { recursive: true, force: true });
   }
 }
-
 
 function testSseMessageFraming() {
   // Every message is one SSE frame: a single `data:` line and a blank line.
@@ -505,7 +518,6 @@ function testDiagnosticCodeFrames() {
   assert.ok(!diagnostic.message.includes('^'), 'the frame is no longer part of the message');
 }
 
-
 /**
  * Creates a minimal project the compiler can actually build.
  * @param {string} prefix - Temporary directory prefix.
@@ -516,10 +528,10 @@ function createBuildableProject(prefix) {
   fs.mkdirSync(path.join(baseDir, 'src/components/mini-card'), { recursive: true });
   fs.writeFileSync(
     path.join(baseDir, 'src/main.app.js'),
-    "import { AvenxApp } from 'avenx-core/runtime';\n"
-      + "import MiniCard from './components/mini-card/mini-card.component.js';\n\n"
-      + "const app = new AvenxApp({ target: '#app' });\n"
-      + "app.register('MiniCard', MiniCard);\n",
+    "import { AvenxApp } from 'avenx-core/runtime';\n" +
+      "import MiniCard from './components/mini-card/mini-card.component.js';\n\n" +
+      "const app = new AvenxApp({ target: '#app' });\n" +
+      "app.register('MiniCard', MiniCard);\n",
   );
   const component = '<div class="mini-card">Hello</div>\n';
   const componentPath = path.join(baseDir, 'src/components/mini-card/mini-card.component.js');
@@ -671,6 +683,96 @@ async function testWatchProjectWithoutOverlay() {
   }
 }
 
+async function testWatchProjectMessagesByMode() {
+  const { stripVTControlCharacters } = await import('node:util');
+  const stripAnsi = (value) => stripVTControlCharacters(String(value));
+
+  for (const mode of ['serve', 'watch']) {
+    const { baseDir, componentPath, component } = createBuildableProject(`avenx-watch-mode-${mode}-`);
+    fs.mkdirSync(path.join(baseDir, 'public'), { recursive: true });
+    fs.mkdirSync(path.join(baseDir, 'assets'), { recursive: true });
+    fs.writeFileSync(path.join(baseDir, 'index.html'), '<html></html>');
+    fs.writeFileSync(path.join(baseDir, 'public', 'a.txt'), 'a');
+    fs.writeFileSync(path.join(baseDir, 'assets', 'b.txt'), 'b');
+    fs.writeFileSync(path.join(baseDir, 'avenx.config.json'), '{}');
+    fs.writeFileSync(path.join(baseDir, 'package.json'), '{"name":"demo"}');
+    fs.writeFileSync(path.join(baseDir, '.env.local'), 'KEY=1');
+
+    const sent = [];
+    const cli = overlayCli(baseDir, false, sent);
+    const messages = [];
+    const originalLog = console.log;
+    const originalWarn = console.warn;
+    const originalError = console.error;
+    console.log = (...args) => messages.push(stripAnsi(args.join(' ')));
+    console.warn = () => {};
+    console.error = () => {};
+
+    let watcher;
+    try {
+      watcher = mode === 'serve' ? watchProject(cli) : watchProject(cli, { mode: 'watch' });
+      assert.ok(watcher, `${mode}: watcher starts`);
+
+      // Kind 2: source rebuilds in both modes.
+      fs.writeFileSync(componentPath, component.replace('Hello', 'Updated'));
+      await waitFor(() => messages.some((m) => m.includes('Rebuilt in')), `${mode}: kind 2 triggers rebuild`);
+      assert.ok(
+        messages.some((m) => m.includes('Rebuilding...')),
+        `${mode}: kind 2 logs Rebuilding...`,
+      );
+
+      // Kind 1: index.html, public/*, assets/*
+      for (const file of ['index.html', path.join('public', 'a.txt'), path.join('assets', 'b.txt')]) {
+        const beforeCount = messages.length;
+        fs.appendFileSync(path.join(baseDir, file), '\n');
+        await waitFor(
+          () => messages.slice(beforeCount).some((m) => m.includes(file)),
+          `${mode}: kind 1 acknowledges ${file}`,
+        );
+        const added = messages.slice(beforeCount).join('\n');
+        if (mode === 'watch') {
+          assert.ok(
+            added.includes('Not part of the build; nothing to rebuild.'),
+            `watch kind 1 (${file}) explains no rebuild`,
+          );
+          assert.ok(!added.includes('Reloading...'), `watch kind 1 (${file}) must not promise reload`);
+        } else {
+          assert.ok(added.includes('Reloading...'), `serve kind 1 (${file}) logs Reloading...`);
+        }
+      }
+
+      // Kind 3: avenx.config.json, package.json, .env.local
+      for (const file of ['avenx.config.json', 'package.json', '.env.local']) {
+        const beforeCount = messages.length;
+        fs.appendFileSync(path.join(baseDir, file), ' ');
+        await waitFor(
+          () => messages.slice(beforeCount).some((m) => m.includes(file)),
+          `${mode}: kind 3 prompts restart for ${file}`,
+        );
+        const added = messages.slice(beforeCount).join('\n');
+        if (mode === 'watch') {
+          assert.ok(
+            added.includes('Restart "avenx watch" to load the new configuration.'),
+            `watch kind 3 (${file}) names avenx watch`,
+          );
+          assert.ok(!added.includes('Restart the dev server'), `watch kind 3 (${file}) must not mention dev server`);
+        } else {
+          assert.ok(
+            added.includes('Restart the dev server to load the new configuration.'),
+            `serve kind 3 (${file}) names dev server`,
+          );
+        }
+      }
+    } finally {
+      if (watcher) watcher.close();
+      console.log = originalLog;
+      console.warn = originalWarn;
+      console.error = originalError;
+      fs.rmSync(baseDir, { recursive: true, force: true });
+    }
+  }
+}
+
 async function main() {
   try {
     testGetInitialHtmlLanguage();
@@ -687,9 +789,12 @@ async function main() {
     await testWatchProjectInputs();
     await testWatchProjectBroadcastsDiagnostics();
     await testWatchProjectWithoutOverlay();
+    await testWatchProjectMessagesByMode();
     runTests();
     await testCliServeParsing();
-    console.log('Dev server port fallback, request logger formatting, HTTP request logging, error-overlay payloads, and CLI serve sanitization tests passed!');
+    console.log(
+      'Dev server port fallback, request logger formatting, HTTP request logging, error-overlay payloads, and CLI serve sanitization tests passed!',
+    );
   } catch (error) {
     console.error('Dev server tests failed!');
     console.error(error);

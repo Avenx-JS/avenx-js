@@ -435,9 +435,16 @@ npx avenx build
 
 ### 5. `avenx watch` (alias: `w`)
 
-Runs an initial build and continuously watches the `src/` directory for code changes, automatically re-building the project distribution files upon every file edit.
+Runs an initial build and continuously watches for changes, automatically rebuilding the project distribution files when source or template files are edited.
 
 Unlike `avenx serve`, `watch` does not launch a local web server or inject live-reload client scripts.
+
+#### What `avenx watch` reacts to
+
+- **Source and templates (`src/`, `templates/`, `.avenxtemplates/`)**: Triggers an incremental rebuild of the distribution bundle.
+- **Static assets and HTML entry (`index.html`, `public/`, `assets/`)**: Acknowledged without rebuilding, because `avenx build` does not copy these files into `distDir`.
+- **Configuration (`avenx.config.json`, `package.json`, `.env*`)**: Prompts you to restart `avenx watch` to load the updated configuration.
+- **Other root files**: Ignored.
 
 ```bash
 npx avenx watch
