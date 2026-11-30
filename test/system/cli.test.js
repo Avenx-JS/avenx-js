@@ -1131,6 +1131,11 @@ async function runTest() {
         // Send choice '2' (Routing)
         initProc.stdin.write('2\n');
       }
+      if (initOutput.includes('Initialize a git repository?') && !initOutput.includes('[Sent Git]')) {
+        initOutput += '[Sent Git]';
+        // Send choice '1' (No), the wizard default
+        initProc.stdin.write('1\n');
+      }
     });
 
     const initExitPromise = new Promise((resolve, reject) => {

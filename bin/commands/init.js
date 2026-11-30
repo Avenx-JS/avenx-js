@@ -1,6 +1,6 @@
 import fs from 'fs';
 import path from 'path';
-import { execSync } from 'child_process';
+import { execFileSync } from 'child_process';
 import { fileURLToPath } from 'url';
 import { validateComponentName } from '../utils.js';
 import loadConfig from '../../lib/config.js';
@@ -90,7 +90,7 @@ function gitWorkTreeState(cwd) {
   // --dry-run does not create a named project directory, so probe its parent.
   const probe = fs.existsSync(cwd) ? cwd : path.dirname(cwd);
   try {
-    const output = execSync('git rev-parse --is-inside-work-tree', {
+    const output = execFileSync('git', ['rev-parse', '--is-inside-work-tree'], {
       cwd: probe,
       encoding: 'utf8',
       stdio: ['ignore', 'pipe', 'ignore'],
@@ -133,9 +133,9 @@ function initializeGitRepository(cwd, report, dryRun) {
   }
   try {
     const options = { cwd, stdio: 'ignore' };
-    execSync('git init', options);
-    execSync('git add -A', options);
-    execSync('git commit -m "Initial commit from avenx init"', options);
+    execFileSync('git', ['init'], options);
+    execFileSync('git', ['add', '-A'], options);
+    execFileSync('git', ['commit', '-m', 'Initial commit from avenx init'], options);
     report('  Created: git repository');
   } catch (error) {
     if (error && (error.code === 'ENOENT' || error.status === 127)) {
