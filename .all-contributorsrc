@@ -1742,6 +1742,15 @@
       "contributions": [
         "code"
       ]
+    },
+    {
+      "login": "imshah-id",
+      "name": "Shahid Shamim Shah",
+      "avatar_url": "https://avatars.githubusercontent.com/u/121153200?v=4",
+      "profile": "https://github.com/imshah-id",
+      "contributions": [
+        "code"
+      ]
     }
   ],
   "commitType": "docs",
