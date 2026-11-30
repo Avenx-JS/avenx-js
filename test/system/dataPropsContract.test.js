@@ -40,7 +40,7 @@ const root = fs.mkdtempSync(path.join(fs.realpathSync.native(os.tmpdir()), 'aven
 /**
  * Runs the CLI in the fixture project.
  * @param {string[]} args - CLI arguments.
- * @returns {{status: number, output: string}} The result.
+ * @returns {{status: number, output: string, stdout: string}} The result.
  */
 function avenx(args) {
   const res = spawnSync(process.execPath, [BIN_PATH, ...args], {
@@ -48,7 +48,7 @@ function avenx(args) {
     encoding: 'utf8',
     env: { ...process.env, NO_COLOR: '1' },
   });
-  return { status: res.status, output: (res.stdout || '') + (res.stderr || '') };
+  return { status: res.status, output: (res.stdout || '') + (res.stderr || ''), stdout: res.stdout || '' };
 }
 
 /**
@@ -183,6 +183,33 @@ try {
         `tell the developer to delete state a child depends on.\n${output}`,
     );
     console.log('  ✅ state read by a prop expression is not reported as unread');
+  }
+
+  // A colon binding records a read of its full expression in the parent scope.
+  {
+    const { output } = compile(
+      '<state count="1" delta="2" user="{ rows: [] }" height="20" unused="1" />\n' +
+        '<Probe :a="count" :count="delta + 1" :data="user.rows" :item-height="height" />',
+    );
+    const unread = output.split('\n').filter((line) => line.includes('AVX_W40'));
+    assert.strictEqual(unread.length, 1, output);
+    assert.match(unread[0], /Home\.unused.*home\.page\.js:1/);
+
+    const result = avenx(['atlas', '--json']);
+    assert.strictEqual(result.status, 0, result.output);
+    const { edges } = JSON.parse(result.stdout);
+    for (const state of ['count', 'delta', 'user', 'height']) {
+      assert.ok(
+        edges.some(
+          (edge) =>
+            edge.kind === 'reads' &&
+            edge.from.startsWith('binding:page:Home@2:') &&
+            edge.to === `state:page:Home.${state}` &&
+            edge.confidence === 'certain',
+        ),
+        `Atlas should record a read of Home.${state}`,
+      );
+    }
   }
 
   // --- a typo in a prop expression is reported ---------------------------
