@@ -26,8 +26,10 @@ const isWatchedRootFile = (filename) => ROOT_RELOAD_FILES.has(filename) || isRoo
 /**
  * Watches the src directory for changes and triggers a rebuild.
  * @param {object} cli
+ * @param {object} [options]
+ * @param {'serve'|'watch'} [options.mode] - Caller mode controlling status wording.
  */
-export function watchProject(cli) {
+export function watchProject(cli, { mode = 'serve' } = {}) {
   let timeout;
   let pendingChange = null;
   const baseDir = path.resolve(cli.baseDir);
@@ -110,12 +112,20 @@ export function watchProject(cli) {
       if (!change) return;
 
       if (change.kind === 3) {
-        console.log(yellow(`\n⚠️ Change detected: ${change.filename}. Restart the dev server to load the new configuration.`));
+        const message =
+          mode === 'watch'
+            ? `⚠️ Change detected: ${change.filename}. Restart "avenx watch" to load the new configuration.`
+            : `⚠️ Change detected: ${change.filename}. Restart the dev server to load the new configuration.`;
+        console.log(yellow(`\n${message}`));
         return;
       }
 
       if (change.kind === 1) {
-        console.log(`\n${cyan(`📄 Change detected: ${change.filename}. Reloading...`)}`);
+        const message =
+          mode === 'watch'
+            ? `📄 Change detected: ${change.filename}. Not part of the build; nothing to rebuild.`
+            : `📄 Change detected: ${change.filename}. Reloading...`;
+        console.log(`\n${cyan(message)}`);
         sendEvent({ type: 'reload' });
         return;
       }

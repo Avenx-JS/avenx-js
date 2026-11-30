@@ -467,7 +467,7 @@ export class AvenxCLI {
       case 'w':
         console.log(cyan(`👀 Watching for changes in ${this.config.srcDir}/...\n`));
         buildProject(this, { watch: true });
-        watchProject(this);
+        watchProject(this, { mode: 'watch' });
         process.on('SIGINT', () => {
           console.log(`\n${gray('Stopping watch...')}`);
           process.exit(0);
