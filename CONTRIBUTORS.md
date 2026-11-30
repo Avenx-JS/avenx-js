@@ -21,7 +21,7 @@ If you have questions or want to contribute, feel free to reach out.
 ## 🌟 Contributors
 
 <!-- ALL-CONTRIBUTORS-BADGE:START - Do not remove or modify this section -->
-[![All Contributors](https://img.shields.io/badge/all_contributors-189-orange.svg?style=flat-square)](#contributors-)
+[![All Contributors](https://img.shields.io/badge/all_contributors-190-orange.svg?style=flat-square)](#contributors-)
 <!-- ALL-CONTRIBUTORS-BADGE:END -->
 
 <!-- ALL-CONTRIBUTORS-LIST:START - Do not remove or modify this section -->
@@ -271,6 +271,9 @@ If you have questions or want to contribute, feel free to reach out.
       <td align="center" valign="top" width="14.28%"><a href="https://columbus-labs.com"><img src="https://avatars.githubusercontent.com/u/287001685?v=4&size=100" width="100px" height="100px" alt="Columbus Labs"/><br /><sub><b>Columbus Labs</b></sub></a><br /><a href="https://github.com/Avenx-JS/avenx-js/commits?author=ColumbusLabs" title="Code">💻</a></td>
       <td align="center" valign="top" width="14.28%"><a href="http://arpitgoswami.me"><img src="https://avatars.githubusercontent.com/u/71710858?v=4&size=100" width="100px" height="100px" alt="Arpit Goswami"/><br /><sub><b>Arpit Goswami</b></sub></a><br /><a href="https://github.com/Avenx-JS/avenx-js/commits?author=arpitgoswami" title="Documentation">📖</a></td>
       <td align="center" valign="top" width="14.28%"><a href="http://sravanavvaru.vercel.app"><img src="https://avatars.githubusercontent.com/u/81159574?v=4&size=100" width="100px" height="100px" alt="Sravan Avvaru"/><br /><sub><b>Sravan Avvaru</b></sub></a><br /><a href="https://github.com/Avenx-JS/avenx-js/commits?author=Sravan1011" title="Code">💻</a></td>
+    </tr>
+    <tr>
+      <td align="center" valign="top" width="14.28%"><a href="https://github.com/diluuuu10"><img src="https://avatars.githubusercontent.com/u/183770377?v=4&size=100" width="100px" height="100px" alt="Fadil"/><br /><sub><b>Fadil</b></sub></a><br /><a href="https://github.com/Avenx-JS/avenx-js/commits?author=diluuuu10" title="Code">💻</a></td>
     </tr>
   </tbody>
 </table>
