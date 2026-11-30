@@ -56,7 +56,7 @@ export function avenxPlugin(options = {}) {
           compiler.setProduction(true);
         }
       }
-      console.log(`[avenx-vite] v${version} initialized`);
+      log(`v${version} initialized`);
     },
 
     /**
@@ -133,7 +133,7 @@ export function avenxPlugin(options = {}) {
      * @returns {Array<never>|undefined}
      */
     handleHotUpdate(ctx) {
-      return handleAvenxHotUpdate(ctx);
+      return handleAvenxHotUpdate(ctx, log);
     },
   };
 }

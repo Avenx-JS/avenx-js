@@ -198,6 +198,37 @@ async function testParityWithCliCompiler() {
 }
 
 /**
+ * With debug off the plugin writes nothing to the terminal: no version banner
+ * and no hot-update line. Hot updates still reload the client.
+ * @returns {Promise<void>}
+ */
+async function testSilentWhenDebugOff() {
+  console.log('  7. Testing silence with debug off...');
+  const printed = [];
+  const originalLog = console.log;
+  console.log = (...args) => {
+    printed.push(args);
+  };
+  try {
+    const plugin = avenxPlugin({ debug: false });
+    plugin.configResolved({ mode: 'development' });
+
+    const sent = [];
+    const result = plugin.handleHotUpdate({
+      file: path.join(workDir, 'Counter.component.js'),
+      server: { ws: { send: (message) => sent.push(message) } },
+    });
+
+    assert.deepStrictEqual(result, [], 'hot updates still return an empty module list');
+    assert.deepStrictEqual(sent, [{ type: 'full-reload' }], 'hot updates still send a full reload');
+  } finally {
+    console.log = originalLog;
+  }
+  assert.deepStrictEqual(printed, [], 'debug off prints nothing from the plugin');
+  console.log('  ✅ Silence with debug off passed!');
+}
+
+/**
  * Runs every case in order and cleans up the fixture directory.
  * @returns {Promise<void>}
  */
@@ -210,6 +241,7 @@ async function runTests() {
     await testPassThrough();
     await testCompileErrorNamesTheFile();
     await testParityWithCliCompiler();
+    await testSilentWhenDebugOff();
     console.log('All @avenx/vite tests passed!');
   } finally {
     fs.rmSync(workDir, { recursive: true, force: true });
