@@ -127,7 +127,12 @@ export const KNOWN_COMMANDS = [
  * @returns {void}
  */
 function reportUnknownCommand(command) {
-  const closest = getClosestKey(command, KNOWN_COMMANDS);
+  // Suggest full command names before one-letter aliases: a short alias can
+  // win on edit distance alone (`avenx dev` suggested `avenx d`, the alias
+  // for destroy), and getClosestKey keeps the first minimum on ties.
+  const fullNames = KNOWN_COMMANDS.filter((name) => name.length > 1);
+  const aliases = KNOWN_COMMANDS.filter((name) => name.length === 1);
+  const closest = getClosestKey(command, [...fullNames, ...aliases]);
   console.error(red(`Unknown command: "${command}"`));
   if (closest) {
     console.error(gray(`Did you mean "avenx ${closest}"?`));
