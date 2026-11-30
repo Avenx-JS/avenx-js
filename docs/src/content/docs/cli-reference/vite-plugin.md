@@ -134,14 +134,14 @@ The plugin inspects file suffixes using the following strict extensions:
 
 ```javascript
 // hmr.js
-export function handleAvenxHotUpdate(ctx) {
+export function handleAvenxHotUpdate(ctx, log = () => {}) {
   const { file, server } = ctx;
 
   if (!isAvenxFile(file)) {
     return;
   }
 
-  console.log('[HMR]', file);
+  log('HMR', file);
 
   server.ws.send({
     type: 'full-reload',
