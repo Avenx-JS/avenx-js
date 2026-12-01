@@ -31,20 +31,12 @@ Declare contracts at the top of your `.component.js` file using `<contract />`:
 
 <state count="0" />
 <computed name="double" value="this.state.count * 2" />
-
-<template>
-  <div class="card">
-    <h2>{{ props.title }}</h2>
-    <p>Value: {{ double }}</p>
-  </div>
-</template>
 ```
 
 ### Element Attribute Contracts
 Tag specific elements or subtrees in templates:
 
 ```html
-<template>
   <div class="user-profile">
     <!-- Static Header -->
     <header static class="profile-header">
@@ -57,14 +49,12 @@ Tag specific elements or subtrees in templates:
       <span>{{ props.score * 10 }}%</span>
     </div>
   </div>
-</template>
 ```
 
 ### Directive Block Tags
 Wrap template sections with compiler directive block tags:
 
 ```html
-<template>
   <div class="content">
     <@static>
       <nav class="sidebar">
@@ -79,7 +69,6 @@ Wrap template sections with compiler directive block tags:
       </div>
     </@isolated>
   </div>
-</template>
 ```
 
 ---
