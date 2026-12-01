@@ -1860,3 +1860,6 @@ export function axAmbientTarget(scope: object, name: string): object;
 
 /** Every expression primitive, keyed by the name the compiler emits for it. */
 export const EXPRESSION_OPS: Record<string, Function>;
+
+/** Schedules a callback after the current reactive flush cycle (or awaits the flush when omitted). */
+export function nextTick(fn?: () => void): Promise<void>;
