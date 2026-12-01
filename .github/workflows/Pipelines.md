@@ -8,7 +8,7 @@ This document provides a comprehensive overview of all GitHub Actions workflows 
 
 | Workflow                        | File                                             | Trigger                                                                    | Purpose                                               | Output / Target                                                                                                                      |
 | :------------------------------ | :----------------------------------------------- | :------------------------------------------------------------------------- | :---------------------------------------------------- | :----------------------------------------------------------------------------------------------------------------------------------- |
-| **CI / CD Pipeline**            | [`ci.yml`](ci.yml)                               | Push/PR to `main`, Release creation                                        | Runs test suite and linter                            | Build & multi-version compatibility verification                                                                                     |
+| **CI / CD Pipeline**            | [`ci.yml`](ci.yml)                               | Push/PR to `main`, Release creation                                        | Runs test suite, linter and documentation site build  | Build & multi-version compatibility verification                                                                                     |
 | **Parser & Minifier Fuzz**      | [`fuzz-nightly.yml`](fuzz-nightly.yml)           | Schedule (`0 2 * * *`), `workflow_dispatch`                                | Runs property-based fuzz tests                        | Template/JS parser & bundle minifier invariants verification                                                                         |
 | **NPM Package Release**         | [`npm-publish.yml`](npm-publish.yml)             | Release creation                                                           | Publishes `avenx-core` and plugins                    | npm registry                                                                                                                         |
 | **Bundle Size Monitor**         | [`size-check.yml`](size-check.yml)               | Pull Request to `main`                                                     | Monitors JS bundle sizes vs `main`                    | PR comment report                                                                                                                    |
@@ -34,7 +34,7 @@ API reference, test coverage and benchmark history are no longer published from 
   - **Node.js 20**
   - **Node.js 22**
   - **Configuration**: Uses `fail-fast: false` to ensure test results across all versions complete even if one fails.
-- **Jobs**: `test` on Linux across the Node.js matrix; `platforms` on Windows and macOS (Node.js 22, `npm run test:unit` and `npm run test:system`, where path- and spawn-sensitive bugs show up); `e2e` on Linux with Chromium only (Node.js 22).
+- **Jobs**: `test` on Linux across the Node.js matrix; `platforms` on Windows and macOS (Node.js 22, `npm run test:unit` and `npm run test:system`, where path- and spawn-sensitive bugs show up); `e2e` on Linux with Chromium only (Node.js 22); `docs` on Linux, which builds the documentation site (see below).
 - **Steps in the `test` job**:
   1. Checks out code.
   2. Configures Node.js (`actions/setup-node@v4`) with `cache: npm` enabled.
@@ -44,6 +44,7 @@ API reference, test coverage and benchmark history are no longer published from 
   6. Runs the official plugin suites (`npm run test:plugins`).
   7. Builds the documentation examples (`npm run test:docs`) and checks the diagnostic documentation (`npm run test:diagnostic-docs`), both on Node 22 only.
   8. Executes ESLint (`npm run lint`, executed on Node 20 & 22; skipped on Node 18 as ESLint 10 requires Node >= 20).
+- **Documentation site build (`docs` job)**: Runs `npm ci` and `npm run build` in `docs/` on Node.js 22 with the `docs/package-lock.json` npm cache — the same Node version, lockfile and commands as the deploy in [`static.yml`](static.yml) (section 4). A pull request that breaks the Astro build fails here, with the build error in the job log, instead of on the deploy from `main`. The `test` job's documentation steps check content only (examples compile, diagnostic codes match the catalogue). This build catches what breaks a deploy: links Starlight resolves at build time, frontmatter, component imports, MDX parsing, and Astro or integration updates in the docs lockfile (Dependabot updates it separately from the root). It runs on every pull request, without a `paths` filter: `docs/` is a self-contained project, its build is short, and a filter would skip the build whenever a change outside it still affects the site.
 - **Browser coverage on pull requests**: The `e2e` job runs `npm run test:e2e` on Chromium only. Firefox and WebKit run nightly in [`e2e-nightly.yml`](e2e-nightly.yml) (section 8); failed runs upload the Playwright report as an artifact.
 
 ### 2. NPM Package Release (`npm-publish.yml`)
@@ -70,6 +71,7 @@ API reference, test coverage and benchmark history are no longer published from 
 
 - **Triggers**: Push to `main`, `workflow_dispatch`.
 - **Steps**: Builds the Astro documentation project in `docs/` and deploys static site artifacts to GitHub Pages.
+- **Pull-request gate**: The same build runs on every pull request as the `docs` job in [`ci.yml`](ci.yml) (section 1), so a change that breaks the site fails before it is merged. The deploy still builds from source instead of reusing that job's output, so what it ships is always built from the commit it deploys.
 
 ### 5. Template Parser, JavaScript Parser, and Bundle Minifier Fuzz Testing (`fuzz-nightly.yml`)
 
