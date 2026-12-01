@@ -131,11 +131,15 @@ export function registerInMainApp(cli, className, folderName) {
     lines.push('', registerStatement);
   }
 
+  // With a router, the router owns the mount target, so a mount call would be dead.
+  const routed = /\binitRouter\s*\(/.test(content);
   const hasMount = lines.some((line) => line.includes('app.mount('));
   // Drop the trailing blank lines first, so the file keeps one blank line
   // before the new statement and ends with a single newline.
   while (lines.length && lines[lines.length - 1].trim() === '') lines.pop();
-  if (!hasMount) {
+  if (routed) {
+    // No mount line: the component is shown by placing it in a page template.
+  } else if (!hasMount) {
     lines.push('', `app.mount('${className}');`);
   } else {
     lines.push(`// app.mount('${className}'); // Uncomment to mount this component`);
@@ -143,6 +147,10 @@ export function registerInMainApp(cli, className, folderName) {
 
   fs.writeFileSync(mainPath, `${lines.join('\n')}\n`);
   console.log(green(`✅ Component '${className}' registered in ${cli.config.srcDir}/main.app.js`));
+  if (routed) {
+    console.log(gray(`ℹ️ The app uses a router, so '${className}' is not mounted. Use it in a page template:`));
+    console.log(gray(`     <${className} />`));
+  }
 }
 
 /**
