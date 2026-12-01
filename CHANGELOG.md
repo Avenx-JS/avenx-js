@@ -55,6 +55,12 @@ only the text it is given and never throws on broken input.
   `<@deterministic>` blocks, `data-ax-ref`, `@defer when`, `@fallback as` and
   the `unconditional` / `always-render` contracts.
 
+### Fixed — keep-alive no longer discards the page you navigate to
+
+- With `keepAliveLimit: N` and a cycle over N+1 keep-alive routes, the page you
+  navigated to could be evicted and rebuilt, losing its state on every lap. It
+  is now restored from the cache with its state intact (#2181).
+
 ### Fixed — inline validation messages on rules without an argument
 
 - `required:Password is mandatory` now shows that message. For `required`,

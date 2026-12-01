@@ -342,9 +342,83 @@ async function testComponentDirectClearKeepAliveCache() {
   console.log('  ✅ this.clearKeepAliveCache() test passed!');
 }
 
+async function testKeepAliveCycleOverLimit() {
+  console.log('🧪 Testing Keep-Alive cycle of limit + 1 pages never evicts the target...');
+
+  const container = global.document.createElement('div');
+  container.id = 'app';
+  global.document.body.appendChild(container);
+
+  class PageD extends AvenxPage {
+    constructor(bridges, componentRegistry) {
+      super({ text: 'Initial D' }, {}, bridges, '<div>Page D</div>', {}, componentRegistry);
+    }
+    onActivate(params) {
+      activeHistory.push({ page: 'D', action: 'activate', params });
+    }
+    onDeactivate() {
+      activeHistory.push({ page: 'D', action: 'deactivate' });
+    }
+    onMount() {
+      activeHistory.push({ page: 'D', action: 'mount' });
+    }
+    onUnmount() {
+      activeHistory.push({ page: 'D', action: 'unmount' });
+    }
+  }
+
+  activeHistory = [];
+
+  const app = new AvenxApp({ target: '#app', keepAliveLimit: 3 });
+  app.registerPage('PageA', PageA);
+  app.registerPage('PageB', PageB);
+  app.registerPage('PageC', PageC);
+  app.registerPage('PageD', PageD);
+  const opts = { keepAlive: true };
+
+  app.mountPage('PageA', {}, opts);
+  const pageAInstance = container.__avenx_comp_instance;
+  pageAInstance.state.text = 'A state';
+
+  for (let lap = 1; lap <= 3; lap++) {
+    for (const name of ['PageB', 'PageC', 'PageD']) {
+      app.mountPage(name, {}, opts);
+    }
+    activeHistory = [];
+    app.mountPage('PageA', { lap: String(lap) }, opts);
+
+    assert.strictEqual(container.__avenx_comp_instance, pageAInstance, `lap ${lap}: should restore the same PageA instance`);
+    assert.strictEqual(pageAInstance.state.text, 'A state', `lap ${lap}: should keep PageA state`);
+    assert.strictEqual(
+      activeHistory.some((h) => h.action === 'unmount' && h.page === 'A'),
+      false,
+      `lap ${lap}: PageA must not be unmounted while being navigated to`
+    );
+    assert.strictEqual(
+      activeHistory.some((h) => h.action === 'mount'),
+      false,
+      `lap ${lap}: no page should be freshly mounted`
+    );
+    assert.deepStrictEqual(
+      activeHistory.filter((h) => h.page === 'A' && h.action === 'activate'),
+      [{ page: 'A', action: 'activate', params: { lap: String(lap) } }],
+      `lap ${lap}: onActivate runs once with the current params`
+    );
+    assert.strictEqual(
+      activeHistory.some((h) => h.page === 'B' && h.action === 'unmount'),
+      false,
+      `lap ${lap}: no page is evicted when the cache holds only the limit`
+    );
+  }
+
+  global.document.body.removeChild(container);
+  console.log('  ✅ Keep-Alive cycle over limit test passed!');
+}
+
 try {
   await testKeepAliveBasic();
   await testKeepAliveEviction();
+  await testKeepAliveCycleOverLimit();
   await testSameClassReuse();
   await testClearKeepAliveCacheSpecific();
   await testClearKeepAliveCacheAll();
