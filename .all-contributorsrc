@@ -1751,6 +1751,15 @@
       "contributions": [
         "code"
       ]
+    },
+    {
+      "login": "Jyoti-Prasad08",
+      "name": "Jyoti Prasad",
+      "avatar_url": "https://avatars.githubusercontent.com/u/244310573?v=4",
+      "profile": "https://github.com/Jyoti-Prasad08",
+      "contributions": [
+        "doc"
+      ]
     }
   ],
   "commitType": "docs",
