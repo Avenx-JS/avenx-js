@@ -4,21 +4,42 @@
     {
       "name": "state",
       "description": "Declares the component's reactive state. One per component. Each attribute becomes a state key; values are coerced (numbers, booleans, null, JSON). May be written across several lines, with JSDoc annotations between attributes.",
-      "attributes": []
+      "attributes": [],
+      "references": [
+        {
+          "name": "Avenx documentation",
+          "url": "https://avenx-js.com/core-concepts/state-management"
+        }
+      ]
     },
     {
       "name": "computed",
       "description": "Declares a derived value. The `value` attribute is an expression evaluated by Avenx: it may name state keys directly (`count * 2`) and re-evaluates when any value it reads changes. Statements are not expressions -- use an <action> for those.",
       "attributes": [
-        { "name": "name", "description": "The name the template reads." },
-        { "name": "value", "description": "The expression. Bare state keys are reactive; `state.` is optional." }
+        {
+          "name": "name",
+          "description": "The name the template reads."
+        },
+        {
+          "name": "value",
+          "description": "The expression. Bare state keys are reactive; `state.` is optional."
+        }
+      ],
+      "references": [
+        {
+          "name": "Avenx documentation",
+          "url": "https://avenx-js.com/core-concepts/computed"
+        }
       ]
     },
     {
       "name": "action",
       "description": "Declares a method the template can call. The body is JavaScript statements and may use `if`, `for`, `return` and `await`.",
       "attributes": [
-        { "name": "name", "description": "The name the template calls." },
+        {
+          "name": "name",
+          "description": "The name the template calls."
+        },
         {
           "name": "atomic",
           "description": "Journal every state write and undo them all if the action throws or its promise rejects (Avenx Rewind).",
@@ -32,9 +53,21 @@
               "name": "safe",
               "description": "Restore only paths still holding the value the transaction wrote; report the rest."
             },
-            { "name": "force", "description": "Restore regardless of what is there now." },
-            { "name": "abort", "description": "Abandon the rewind and report." }
+            {
+              "name": "force",
+              "description": "Restore regardless of what is there now."
+            },
+            {
+              "name": "abort",
+              "description": "Abandon the rewind and report."
+            }
           ]
+        }
+      ],
+      "references": [
+        {
+          "name": "Avenx documentation",
+          "url": "https://avenx-js.com/core-concepts/events"
         }
       ]
     },
@@ -42,81 +75,473 @@
       "name": "resource",
       "description": "Declares async data. The body returns a promise; the template reads the resolved value by name and suspends until it arrives.",
       "attributes": [
-        { "name": "name", "description": "The name the template reads." },
+        {
+          "name": "name",
+          "description": "The name the template reads."
+        },
         {
           "name": "handler",
           "description": "The expression producing the promise, when written as a self-closing tag."
         },
-        { "name": "pollInterval", "description": "Milliseconds between refetches." }
+        {
+          "name": "pollInterval",
+          "description": "Milliseconds between refetches."
+        }
+      ],
+      "references": [
+        {
+          "name": "Avenx documentation",
+          "url": "https://avenx-js.com/core-concepts/resources"
+        }
       ]
     },
     {
       "name": "contract",
       "description": "Declares compiler contracts the component promises to honour. The compiler reports a violation at build time.",
       "attributes": [
-        { "name": "static", "description": "The component renders no reactive bindings.", "valueSet": "v" },
-        { "name": "pure", "description": "Rendering performs no side effects.", "valueSet": "v" },
+        {
+          "name": "static",
+          "description": "The component renders no reactive bindings.",
+          "valueSet": "v"
+        },
+        {
+          "name": "pure",
+          "description": "Rendering performs no side effects.",
+          "valueSet": "v"
+        },
         {
           "name": "deterministic",
           "description": "Rendering does not read non-deterministic values.",
           "valueSet": "v"
         },
-        { "name": "isolated", "description": "The component reads no bridges.", "valueSet": "v" }
+        {
+          "name": "isolated",
+          "description": "The component reads no bridges.",
+          "valueSet": "v"
+        },
+        {
+          "name": "unconditional",
+          "description": "Re-render on every state change instead of only when a key the template reads changes.",
+          "valueSet": "v"
+        },
+        {
+          "name": "always-render",
+          "description": "Alias for `unconditional`.",
+          "valueSet": "v"
+        }
+      ],
+      "references": [
+        {
+          "name": "Avenx documentation",
+          "url": "https://avenx-js.com/core-concepts/compiler-contracts"
+        }
+      ]
+    },
+    {
+      "name": "provide",
+      "description": "Makes the listed state, computed, action or resource names available to descendant components that <inject> them. Renders nothing.",
+      "attributes": [
+        {
+          "name": "keys",
+          "description": "Space- or comma-separated names to provide, instead of valueless attributes."
+        }
+      ],
+      "references": [
+        {
+          "name": "Avenx documentation",
+          "url": "https://avenx-js.com/core-concepts/provide-inject"
+        }
+      ]
+    },
+    {
+      "name": "inject",
+      "description": "Reads names an ancestor <provide>s into this component. `local=\"key\"` renames on the way in. Renders nothing.",
+      "attributes": [
+        {
+          "name": "keys",
+          "description": "Space- or comma-separated names to inject, instead of valueless attributes."
+        }
+      ],
+      "references": [
+        {
+          "name": "Avenx documentation",
+          "url": "https://avenx-js.com/core-concepts/provide-inject"
+        }
       ]
     },
     {
       "name": "@if",
-      "description": "Renders its contents when the condition is truthy: <@if user.isAdmin>. Bracket a top-level comparison -- <@if (count > 3)> -- because a bare `>` cannot be told apart from the end of the tag. Close the whole chain with </@if>."
+      "description": "Renders its contents when the condition is truthy: <@if user.isAdmin>. Bracket a top-level comparison -- <@if (count > 3)> -- because a bare `>` cannot be told apart from the end of the tag. Close the whole chain with </@if>.",
+      "references": [
+        {
+          "name": "Avenx documentation",
+          "url": "https://avenx-js.com/core-concepts/templates"
+        }
+      ]
     },
     {
       "name": "@elseif",
-      "description": "Continues an <@if> chain with another condition. Ends the arm before it; the chain closes with </@if>."
+      "description": "Continues an <@if> chain with another condition. Ends the arm before it; the chain closes with </@if>.",
+      "references": [
+        {
+          "name": "Avenx documentation",
+          "url": "https://avenx-js.com/core-concepts/templates"
+        }
+      ]
     },
-    { "name": "@elif", "description": "Alias for <@elseif> in a conditional chain." },
-    { "name": "@else", "description": "The arm of an <@if> chain taken when no condition matched. Must be last." },
+    {
+      "name": "@elif",
+      "description": "Alias for <@elseif> in a conditional chain.",
+      "references": [
+        {
+          "name": "Avenx documentation",
+          "url": "https://avenx-js.com/core-concepts/templates"
+        }
+      ]
+    },
+    {
+      "name": "@else",
+      "description": "The arm of an <@if> chain taken when no condition matched. Must be last.",
+      "references": [
+        {
+          "name": "Avenx documentation",
+          "url": "https://avenx-js.com/core-concepts/templates"
+        }
+      ]
+    },
     {
       "name": "@for",
-      "description": "Repeats its contents for each item: <@for item in items>. Use `key` for stable identity across reorders. `index` is bound in every loop."
+      "description": "Repeats its contents for each item: <@for item in items>. Use `key` for stable identity across reorders. `index` is bound in every loop.",
+      "references": [
+        {
+          "name": "Avenx documentation",
+          "url": "https://avenx-js.com/core-concepts/templates"
+        }
+      ]
     },
-    { "name": "@empty", "description": "Inside a <@for>, the content rendered when the list is empty." },
+    {
+      "name": "@empty",
+      "description": "Inside a <@for>, the content rendered when the list is empty.",
+      "references": [
+        {
+          "name": "Avenx documentation",
+          "url": "https://avenx-js.com/core-concepts/templates"
+        }
+      ]
+    },
     {
       "name": "@defer",
-      "description": "Renders its contents once `when` fires: idle, visible, hover, click, interaction, timer(1500), 1500ms, or an expression."
+      "description": "Renders its contents once `when` fires: idle, visible, hover, click, interaction, timer(1500), 1500ms, or an expression.",
+      "attributes": [
+        {
+          "name": "when",
+          "description": "The trigger: idle, visible, hover, click, interaction, timer(ms), a duration, or an expression."
+        }
+      ],
+      "references": [
+        {
+          "name": "Avenx documentation",
+          "url": "https://avenx-js.com/core-concepts/defer"
+        }
+      ]
     },
-    { "name": "@placeholder", "description": "Inside a <@defer>, the content shown until the trigger fires." },
-    { "name": "@loading", "description": "Alias for <@placeholder> inside a <@defer>." },
-    { "name": "@suspense", "description": "Shows its <@fallback> while a <resource> inside it is pending." },
-    { "name": "@errorBoundary", "description": "Shows its <@fallback> when a descendant throws." },
+    {
+      "name": "@placeholder",
+      "description": "Inside a <@defer>, the content shown until the trigger fires.",
+      "references": [
+        {
+          "name": "Avenx documentation",
+          "url": "https://avenx-js.com/core-concepts/defer"
+        }
+      ]
+    },
+    {
+      "name": "@loading",
+      "description": "Alias for <@placeholder> inside a <@defer>.",
+      "references": [
+        {
+          "name": "Avenx documentation",
+          "url": "https://avenx-js.com/core-concepts/defer"
+        }
+      ]
+    },
+    {
+      "name": "@suspense",
+      "description": "Shows its <@fallback> while a <resource> inside it is pending.",
+      "references": [
+        {
+          "name": "Avenx documentation",
+          "url": "https://avenx-js.com/core-concepts/resources"
+        }
+      ]
+    },
+    {
+      "name": "@errorBoundary",
+      "description": "Shows its <@fallback> when a descendant throws.",
+      "references": [
+        {
+          "name": "Avenx documentation",
+          "url": "https://avenx-js.com/core-concepts/rendering"
+        }
+      ]
+    },
     {
       "name": "@deadlock",
-      "description": "A named boundary whose <@fallback> can replace its contents after a reactive cycle."
+      "description": "A named boundary whose <@fallback> can replace its contents after a reactive cycle.",
+      "references": [
+        {
+          "name": "Avenx documentation",
+          "url": "https://avenx-js.com/core-concepts/deadlock"
+        }
+      ]
     },
     {
       "name": "@fallback",
-      "description": "The content shown by the enclosing boundary. `as` names the error binding."
+      "description": "The content shown by the enclosing boundary. `as` names the error binding.",
+      "attributes": [
+        {
+          "name": "as",
+          "description": "The name the error is bound to inside the fallback."
+        }
+      ],
+      "references": [
+        {
+          "name": "Avenx documentation",
+          "url": "https://avenx-js.com/core-concepts/rendering"
+        }
+      ]
     },
-    { "name": "@css", "description": "Applies a scoped class from the component's stylesheet." },
-    { "name": "slot", "description": "Where transcluded child content renders." }
+    {
+      "name": "@static",
+      "description": "Compiler contract for a subtree: it renders no reactive bindings, so it is never diffed.",
+      "references": [
+        {
+          "name": "Avenx documentation",
+          "url": "https://avenx-js.com/core-concepts/compiler-contracts"
+        }
+      ]
+    },
+    {
+      "name": "@isolated",
+      "description": "Compiler contract for a subtree: it reads no bridges.",
+      "references": [
+        {
+          "name": "Avenx documentation",
+          "url": "https://avenx-js.com/core-concepts/compiler-contracts"
+        }
+      ]
+    },
+    {
+      "name": "@pure",
+      "description": "Compiler contract for a subtree: rendering it performs no side effects.",
+      "references": [
+        {
+          "name": "Avenx documentation",
+          "url": "https://avenx-js.com/core-concepts/compiler-contracts"
+        }
+      ]
+    },
+    {
+      "name": "@deterministic",
+      "description": "Compiler contract for a subtree: rendering it reads no non-deterministic values.",
+      "references": [
+        {
+          "name": "Avenx documentation",
+          "url": "https://avenx-js.com/core-concepts/compiler-contracts"
+        }
+      ]
+    },
+    {
+      "name": "@css",
+      "description": "Applies a scoped class from the component's stylesheet.",
+      "references": [
+        {
+          "name": "Avenx documentation",
+          "url": "https://avenx-js.com/core-concepts/styling"
+        }
+      ]
+    },
+    {
+      "name": "slot",
+      "description": "Where transcluded child content renders.",
+      "references": [
+        {
+          "name": "Avenx documentation",
+          "url": "https://avenx-js.com/core-concepts/components"
+        }
+      ]
+    }
   ],
   "globalAttributes": [
-    { "name": "@click", "description": "Click handler. The value is a statement, e.g. `count++` or `save()`." },
-    { "name": "@input", "description": "Input handler. `event` is in scope." },
-    { "name": "@submit", "description": "Submit handler." },
-    { "name": "@change", "description": "Change handler." },
-    { "name": "@keydown", "description": "Keydown handler. `event` is in scope." },
-    { "name": "@keyup", "description": "Keyup handler. `event` is in scope." },
-    { "name": "@focus", "description": "Focus handler. `event` is in scope." },
-    { "name": "@blur", "description": "Blur handler. `event` is in scope." },
-    { "name": "@mouseenter", "description": "Mouse enter handler. `event` is in scope." },
-    { "name": "data-ax-show", "description": "Expression; toggles `display` without removing the element." },
-    { "name": "data-ax-class", "description": "Expression producing a class map, e.g. `{ active: item.done }`." },
-    { "name": "data-ax-style", "description": "Expression producing an inline style map." },
+    {
+      "name": "@click",
+      "description": "Click handler. The value is a statement, e.g. `count++` or `save()`.",
+      "references": [
+        {
+          "name": "Avenx documentation",
+          "url": "https://avenx-js.com/core-concepts/events"
+        }
+      ]
+    },
+    {
+      "name": "@input",
+      "description": "Input handler. `event` is in scope.",
+      "references": [
+        {
+          "name": "Avenx documentation",
+          "url": "https://avenx-js.com/core-concepts/events"
+        }
+      ]
+    },
+    {
+      "name": "@submit",
+      "description": "Submit handler.",
+      "references": [
+        {
+          "name": "Avenx documentation",
+          "url": "https://avenx-js.com/core-concepts/events"
+        }
+      ]
+    },
+    {
+      "name": "@change",
+      "description": "Change handler.",
+      "references": [
+        {
+          "name": "Avenx documentation",
+          "url": "https://avenx-js.com/core-concepts/events"
+        }
+      ]
+    },
+    {
+      "name": "@keydown",
+      "description": "Keydown handler. `event` is in scope.",
+      "references": [
+        {
+          "name": "Avenx documentation",
+          "url": "https://avenx-js.com/core-concepts/events"
+        }
+      ]
+    },
+    {
+      "name": "@keyup",
+      "description": "Keyup handler. `event` is in scope.",
+      "references": [
+        {
+          "name": "Avenx documentation",
+          "url": "https://avenx-js.com/core-concepts/events"
+        }
+      ]
+    },
+    {
+      "name": "@focus",
+      "description": "Focus handler. `event` is in scope.",
+      "references": [
+        {
+          "name": "Avenx documentation",
+          "url": "https://avenx-js.com/core-concepts/events"
+        }
+      ]
+    },
+    {
+      "name": "@blur",
+      "description": "Blur handler. `event` is in scope.",
+      "references": [
+        {
+          "name": "Avenx documentation",
+          "url": "https://avenx-js.com/core-concepts/events"
+        }
+      ]
+    },
+    {
+      "name": "@mouseenter",
+      "description": "Mouse enter handler. `event` is in scope.",
+      "references": [
+        {
+          "name": "Avenx documentation",
+          "url": "https://avenx-js.com/core-concepts/events"
+        }
+      ]
+    },
+    {
+      "name": "data-ax-show",
+      "description": "Expression; toggles `display` without removing the element.",
+      "references": [
+        {
+          "name": "Avenx documentation",
+          "url": "https://avenx-js.com/core-concepts/directives"
+        }
+      ]
+    },
+    {
+      "name": "data-ax-class",
+      "description": "Expression producing a class map, e.g. `{ active: item.done }`.",
+      "references": [
+        {
+          "name": "Avenx documentation",
+          "url": "https://avenx-js.com/core-concepts/directives"
+        }
+      ]
+    },
+    {
+      "name": "data-ax-style",
+      "description": "Expression producing an inline style map.",
+      "references": [
+        {
+          "name": "Avenx documentation",
+          "url": "https://avenx-js.com/core-concepts/directives"
+        }
+      ]
+    },
     {
       "name": "data-ax-html",
-      "description": "Expression whose value is inserted as HTML. Escaped unless wrapped in html()."
+      "description": "Expression whose value is inserted as HTML. Escaped unless wrapped in html().",
+      "references": [
+        {
+          "name": "Avenx documentation",
+          "url": "https://avenx-js.com/core-concepts/directives"
+        }
+      ]
     },
-    { "name": "data-ax-bind", "description": "Two-way binding between a form control and a state key." },
-    { "name": "data-ax-key", "description": "Stable identity for a list item." },
-    { "name": "data-ax-validate", "description": "Validation rules applied to a form control." }
+    {
+      "name": "data-ax-bind",
+      "description": "Two-way binding between a form control and a state key.",
+      "references": [
+        {
+          "name": "Avenx documentation",
+          "url": "https://avenx-js.com/core-concepts/directives"
+        }
+      ]
+    },
+    {
+      "name": "data-ax-key",
+      "description": "Stable identity for a list item.",
+      "references": [
+        {
+          "name": "Avenx documentation",
+          "url": "https://avenx-js.com/core-concepts/directives"
+        }
+      ]
+    },
+    {
+      "name": "data-ax-validate",
+      "description": "Validation rules applied to a form control.",
+      "references": [
+        {
+          "name": "Avenx documentation",
+          "url": "https://avenx-js.com/core-concepts/directives"
+        }
+      ]
+    },
+    {
+      "name": "data-ax-ref",
+      "description": "Names the element so actions and lifecycle hooks can reach it as `this.$refs.<name>`.",
+      "references": [
+        {
+          "name": "Avenx documentation",
+          "url": "https://avenx-js.com/core-concepts/directives"
+        }
+      ]
+    }
   ]
 }
