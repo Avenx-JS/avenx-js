@@ -55,6 +55,13 @@ only the text it is given and never throws on broken input.
   `<@deterministic>` blocks, `data-ax-ref`, `@defer when`, `@fallback as` and
   the `unconditional` / `always-render` contracts.
 
+### Fixed — inline validation messages on rules without an argument
+
+- `required:Password is mandatory` now shows that message. For `required`,
+  `email`, `numeric`, `number`, `alpha`, `alphanumeric` and `url` the text was
+  read as an argument and the default message was shown. `required::message`
+  keeps working (#2158).
+
 ### Fixed — diagnostics point at the line the developer wrote
 
 - **Template diagnostics were located in the derived template**, which has the
