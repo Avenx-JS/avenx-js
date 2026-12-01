@@ -282,3 +282,9 @@ export function positionAt(lineStarts: number[], offset: number): { line: number
 
 /** The language metadata published as `avenx-core/language-metadata.json`. */
 export function buildLanguageMetadata(): Record<string, any>;
+
+/** Returns bridge names imported by a component or page file. */
+export function bridgeDependencies(filePath: string): string[];
+
+/** Builds the runtime import statement emitted by the compiler for generated modules. */
+export function runtimeImportStatement(base: string, specifier?: string, opsSpecifier?: string): string;

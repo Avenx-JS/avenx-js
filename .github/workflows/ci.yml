@@ -63,6 +63,14 @@ jobs:
         if: matrix.node-version != 18
         run: npm run lint
 
+      - name: Check TypeScript declarations
+        if: matrix.node-version == 22
+        run: npm run typecheck
+
+      - name: Check declaration exports
+        if: matrix.node-version == 22
+        run: npm run check:dts-exports
+
   # The CLI and the dev server are the path- and spawn-sensitive parts of the
   # project: `avenx format` runs Prettier through process.execPath because
   # Windows will not spawn a .cmd without a shell, `serve --open` picks a

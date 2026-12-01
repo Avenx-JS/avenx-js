@@ -235,3 +235,12 @@ export default class UserCard extends AvenxComponent {
 - **Autocompletion for Framework APIs**: Importing classes from `avenx-core/runtime` provides full IntelliSense for methods like `this.$watch()`, `this.$emit()`, `mount()`, and `setProps()`.
 - **Hover Documentation**: Hovering over core framework classes or methods displays parameter types, return values, and JSDoc documentation directly in your editor.
 - **Strict Null Checks**: If you set `"strictNullChecks": true` in `jsconfig.json`, wrap potentially undefined reactive properties in optional chaining (e.g., `this.state.user?.name`).
+
+---
+
+## Declaration Verification in CI
+
+Every pull request verifies `avenx-core`'s shipped declarations and plugin `.d.ts` files with two automated checks:
+
+- **`npm run typecheck`** (`tsc -p tsconfig.typecheck.json`): Compiles every tracked `.d.ts` under `lib/` and `plugins/` with `strict: true` and `skipLibCheck: false` so syntax errors and broken type references fail the build.
+- **`npm run check:dts-exports`** (`node scripts/check-dts-exports.js`): Loads every JavaScript entry point in `package.json` `exports` (including `./tooling/*` subpaths such as `avenx-core/tooling/prettierPlugin`) and verifies its runtime exports match its `.d.ts` value declarations in both directions.
