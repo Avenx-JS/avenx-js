@@ -19,8 +19,18 @@ function testRuleParsing() {
 
   const rules2 = parseValidationRules('required:Field is mandatory|same:password');
   assert.strictEqual(rules2.length, 2);
-  assert.deepStrictEqual(rules2[0], { name: 'required', arg: 'Field is mandatory', customMsg: null });
+  assert.deepStrictEqual(rules2[0], { name: 'required', arg: null, customMsg: 'Field is mandatory' });
   assert.deepStrictEqual(rules2[1], { name: 'same', arg: 'password', customMsg: null });
+
+  for (const name of ['required', 'email', 'numeric', 'number', 'alpha', 'alphanumeric', 'url']) {
+    for (const text of [`${name}:My message`, `${name}::My message`]) {
+      assert.deepStrictEqual(parseValidationRules(text), [{ name, arg: null, customMsg: 'My message' }]);
+    }
+  }
+  assert.deepStrictEqual(parseValidationRules('min:8:Too short'), [{ name: 'min', arg: '8', customMsg: 'Too short' }]);
+  for (const name of ['pattern', 'regex']) {
+    assert.deepStrictEqual(parseValidationRules(`${name}:^a:b+c$`), [{ name, arg: '^a:b+c$', customMsg: null }]);
+  }
 
   console.log('  ✅ Validation rule parsing tests passed!');
 }
