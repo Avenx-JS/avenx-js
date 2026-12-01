@@ -415,10 +415,87 @@ async function testKeepAliveCycleOverLimit() {
   console.log('  ✅ Keep-Alive cycle over limit test passed!');
 }
 
+async function testClearDuringNavigationCancelsRestore() {
+  console.log('🧪 Testing clearKeepAliveCache on the page being navigated to cancels its restore...');
+
+  const container = global.document.createElement('div');
+  container.id = 'app';
+  global.document.body.appendChild(container);
+
+  let clearResult = null;
+  class PageE extends PageB {
+    onDeactivate() {
+      clearResult = this.$app.clearKeepAliveCache('PageA');
+    }
+  }
+
+  activeHistory = [];
+  const app = new AvenxApp({ target: '#app', keepAliveLimit: 5 });
+  app.registerPage('PageA', PageA);
+  app.registerPage('PageE', PageE);
+  const opts = { keepAlive: true };
+
+  app.mountPage('PageA', {}, opts);
+  const pageAInstance = container.__avenx_comp_instance;
+  app.mountPage('PageE', {}, opts);
+  activeHistory = [];
+  app.mountPage('PageA', {}, opts);
+
+  assert.strictEqual(clearResult, true, 'the clear reaches the page reserved for restoration');
+  assert.notStrictEqual(container.__avenx_comp_instance, pageAInstance, 'a cleared page is not restored');
+  assert.strictEqual(
+    activeHistory.some((h) => h.page === 'A' && h.action === 'mount'),
+    true,
+    'a cleared page is mounted fresh'
+  );
+
+  global.document.body.removeChild(container);
+  console.log('  ✅ clear during navigation test passed!');
+}
+
+async function testFailedNavigationKeepsCachedTarget() {
+  console.log('🧪 Testing a failed navigation returns the reserved page to the cache...');
+
+  const container = global.document.createElement('div');
+  container.id = 'app';
+  global.document.body.appendChild(container);
+
+  class PageF extends PageB {
+    unmount() {
+      return Promise.reject(new Error('leave blocked'));
+    }
+  }
+
+  activeHistory = [];
+  const app = new AvenxApp({ target: '#app', keepAliveLimit: 5 });
+  app.registerPage('PageA', PageA);
+  app.registerPage('PageF', PageF);
+
+  app.mountPage('PageA', {}, { keepAlive: true });
+  const pageAInstance = container.__avenx_comp_instance;
+  app.mountPage('PageF', {}, {});
+
+  const swallowed = [];
+  const onRejection = (err) => swallowed.push(err);
+  process.on('unhandledRejection', onRejection);
+  app.mountPage('PageA', {}, { keepAlive: true });
+  await new Promise((resolve) => setTimeout(resolve, 10));
+  process.off('unhandledRejection', onRejection);
+  assert.strictEqual(swallowed.length, 1, 'the leave failure still surfaces');
+
+  assert.strictEqual(app.clearKeepAliveCache('PageA'), true, 'PageA is back in the cache after the failed navigation');
+  assert.ok(pageAInstance, 'PageA instance existed');
+
+  global.document.body.removeChild(container);
+  console.log('  ✅ failed navigation test passed!');
+}
+
 try {
   await testKeepAliveBasic();
   await testKeepAliveEviction();
   await testKeepAliveCycleOverLimit();
+  await testClearDuringNavigationCancelsRestore();
+  await testFailedNavigationKeepsCachedTarget();
   await testSameClassReuse();
   await testClearKeepAliveCacheSpecific();
   await testClearKeepAliveCacheAll();
