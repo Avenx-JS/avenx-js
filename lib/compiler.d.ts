@@ -35,6 +35,10 @@ interface DiagnosticRecord {
     message: string;
     line?: number;
     column?: number;
+    /** 1-based line of the end of the span (exclusive with endColumn), where known. */
+    endLine?: number;
+    /** 1-based column just past the span, in UTF-16 code units, where known. */
+    endColumn?: number;
     frame?: string;
 }
 

@@ -51,7 +51,9 @@
     "./tooling/*": {
       "default": "./lib/core/tooling/*.js"
     },
-    "./schema/avenx.config.schema.json": "./schema/avenx.config.schema.json"
+    "./schema/avenx.config.schema.json": "./schema/avenx.config.schema.json",
+    "./schema/diagnostic.schema.json": "./lib/compiler/diagnostics/diagnostic.schema.json",
+    "./language-metadata.json": "./lib/core/language/language-metadata.json"
   },
   "bin": {
     "avenx": "bin/avenx.js"
@@ -97,7 +99,9 @@
     "format": "prettier --write \"**/*.js\" \"**/*.md\" \"**/*.json\" \"bin/commands/serve/**/*.{html,css}\"",
     "generate:config-schema": "node scripts/generateConfigSchema.js",
     "check:config-schema": "node scripts/generateConfigSchema.js --check",
-    "prepack": "npm run generate:config-schema"
+    "generate:language-metadata": "node scripts/generateLanguageMetadata.js",
+    "check:language-metadata": "node scripts/generateLanguageMetadata.js --check",
+    "prepack": "npm run generate:config-schema && npm run generate:language-metadata"
   },
   "keywords": [
     "reactive",
