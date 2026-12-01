@@ -120,6 +120,24 @@ function testPackageTypeEntryPointsExist() {
 
   for (const [subpath, entry] of Object.entries(pkg.exports || {})) {
     if (!entry || typeof entry !== 'object' || !entry.types) continue;
+    if (entry.types.includes('*')) {
+      const [typesPrefix, typesSuffix] = entry.types.split('*');
+      const typesDir = path.resolve(rootDir, typesPrefix);
+      assert.ok(fs.existsSync(typesDir), `types directory for "${subpath}" does not exist: ${entry.types}`);
+      const jsPattern = typeof entry.default === 'string' ? entry.default : entry.import;
+      if (typeof jsPattern === 'string' && jsPattern.includes('*')) {
+        const [jsPrefix, jsSuffix] = jsPattern.split('*');
+        const jsDir = path.resolve(rootDir, jsPrefix);
+        const jsEntries = fs.readdirSync(jsDir).filter((name) => name.endsWith(jsSuffix));
+        assert.ok(jsEntries.length > 0, `no runtime files matched "${subpath}": ${jsPattern}`);
+        for (const file of jsEntries) {
+          const stem = file.slice(0, file.length - jsSuffix.length);
+          const candidate = path.join(typesDir, `${stem}${typesSuffix}`);
+          assert.ok(fs.existsSync(candidate), `types entry for "${subpath.replace('*', stem)}" does not exist: ${candidate}`);
+        }
+      }
+      continue;
+    }
     const typesPath = path.resolve(rootDir, entry.types);
     assert.ok(fs.existsSync(typesPath), `types entry for "${subpath}" does not exist: ${entry.types}`);
   }
