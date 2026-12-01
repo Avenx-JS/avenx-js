@@ -4,10 +4,26 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import { checkProject, parseDiagnostic } from '../../bin/commands/build.js';
 import { createDiagnosticRecord } from '../../lib/compiler.js';
+import Ajv from 'ajv';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const FIXTURE_DIR = path.join(__dirname, 'fixtures-check-json');
+
+const ajv = new Ajv({ allErrors: true, strict: false });
+const diagnosticSchema = JSON.parse(
+  fs.readFileSync(path.resolve(__dirname, '../../lib/compiler/diagnostics/diagnostic.schema.json'), 'utf-8'),
+);
+ajv.addSchema(diagnosticSchema);
+const validateReport = ajv.getSchema(`${diagnosticSchema.$id}#/definitions/CheckReport`);
+
+/**
+ * Asserts that a check report, and every record in it, matches diagnostic.schema.json.
+ * @param {object} report - The result of checkProject.
+ */
+function assertMatchesSchema(report) {
+  assert.ok(validateReport(report), JSON.stringify(validateReport.errors));
+}
 
 (async () => {
   try {
@@ -75,6 +91,10 @@ const FIXTURE_DIR = path.join(__dirname, 'fixtures-check-json');
     assert.ok(warningReport.diagnostics[0].message.includes('undeclaredUser'));
     assert.strictEqual(warningReport.diagnostics[0].line, 1, 'diagnostic carries line number');
     assert.strictEqual(warningReport.diagnostics[0].column, 12, 'diagnostic carries column number');
+    // The span is the whole interpolation, `{{ undeclaredUser }}`.
+    assert.strictEqual(warningReport.diagnostics[0].endLine, 1, 'diagnostic carries end line');
+    assert.strictEqual(warningReport.diagnostics[0].endColumn, 32, 'diagnostic carries exclusive end column');
+    assertMatchesSchema(warningReport);
     assert.ok(warningReport.diagnostics[0].frame, 'diagnostic carries code frame');
     assert.strictEqual(process.exitCode, 1);
 
@@ -103,6 +123,10 @@ const FIXTURE_DIR = path.join(__dirname, 'fixtures-check-json');
     assert.ok(w46[0].file && w46[0].file.includes('home.component.js'), 'the diagnostic carries the file');
     assert.strictEqual(w46[0].line, 1, 'AVX_W46 carries line number');
     assert.strictEqual(w46[0].column, 6, 'AVX_W46 carries column number');
+    // `<UserCrad`: the element starts at its `<`, and the span ends after the name.
+    assert.strictEqual(w46[0].endLine, 1, 'AVX_W46 carries end line');
+    assert.strictEqual(w46[0].endColumn, 15, 'AVX_W46 ends just past the tag name');
+    assertMatchesSchema(unresolvedReport);
     assert.ok(w46[0].frame, 'AVX_W46 carries frame');
     assert.strictEqual(process.exitCode, 1);
 

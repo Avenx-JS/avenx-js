@@ -16,6 +16,58 @@ rest of that directory, and nothing replaced it, so the reference was dead.)
 Production-readiness cycle. No public API was removed and no documented feature
 was dropped. Behaviour changes are listed with their migration.
 
+### Added — editor APIs for the language server
+
+Everything the language server knows about Avenx now comes from
+`avenx-core`, so the editor and `avenx build` cannot disagree. Every API reads
+only the text it is given and never throws on broken input.
+
+- **`checkSource(source, options)`** (`avenx-core/tooling`): checks one
+  unsaved file in memory with the validation `avenx check` runs for a unit --
+  front-end, template, contract, accessibility, tag naming and style checks,
+  with severity overrides from the configuration. It reports every independent
+  problem instead of stopping at the first, reads nothing from disk when given
+  the configuration, component names and companion stylesheet, and writes and
+  logs nothing. Codes that need the whole project are listed in
+  `PROJECT_DIAGNOSTIC_CODES` and stay in `avenx check`. Internally
+  `compileUnit` now reads its files and hands the text to `compileSource`.
+- **End positions on diagnostics.** Records carry optional `endLine` /
+  `endColumn` (1-based, exclusive, UTF-16), and SARIF output carries
+  `region.endLine` / `region.endColumn`. Set for unknown tags, attributes,
+  event handlers, `data-ax-*` directives, `{{ }}` and other expressions,
+  `<@if (…)>` / `<@for …>` headers and declarations. `CompilerError` and its
+  subclasses accept `endLine`/`endColumn`, `endIndex`, or `index` + `length`.
+  The schema is published as `avenx-core/schema/diagnostic.schema.json`.
+- **`outline(source, options)`** (`avenx-core/tooling`): declarations (state
+  keys with values, computed values, actions, resources, the contract with the
+  props, events and slots a component uses, provide/inject), the template as a
+  tree of elements, component tags and `<@…>` blocks, every template
+  expression, and the `@css` / `@global` blocks of a stylesheet, all as
+  half-open UTF-16 offset ranges. Atlas's declaration lines are now derived
+  from the same ranges.
+- **`avenx-core/language-metadata.json`**: declarations, control-flow blocks,
+  directives, events, event modifiers, style blocks and every diagnostic code
+  with its summary, causes and remedies, generated from
+  `lib/core/language/vocabulary.js` and the diagnostic catalogue
+  (`npm run generate:language-metadata`, also run by `prepack`).
+  `templates/vscode/avenx.html-data.json.template` is generated from it and
+  gains `provide`, `inject`, the `<@static>` / `<@isolated>` / `<@pure>` /
+  `<@deterministic>` blocks, `data-ax-ref`, `@defer when`, `@fallback as` and
+  the `unconditional` / `always-render` contracts.
+
+### Fixed — diagnostics point at the line the developer wrote
+
+- **Template diagnostics were located in the derived template**, which has the
+  component's declarations, imports and comments removed. In any component
+  with a `<state>` or `<action>` above its markup, `avenx check`, the dev-server
+  overlay and SARIF reported template findings (AVX_W03, AVX_W46, the
+  accessibility warnings, …) on the wrong line. They are now located in the
+  component file.
+- **AVX_W46 and the accessibility warnings underlined one character short**
+  (`<di` for `<div>`): the element's position is its `<`, but the length was
+  the tag name's. The span now covers `<` and the name, in the compiler and in
+  the ESLint accessibility rule.
+
 ### Added — the official plugins can be published
 
 - **A release now publishes `@avenx/i18n`, `@avenx/persistence`,

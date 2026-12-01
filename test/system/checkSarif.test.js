@@ -49,7 +49,7 @@ try {
   assert.equal(warning.level, 'warning');
   assert.deepEqual(warning.locations[0].physicalLocation, {
     artifactLocation: { uri: 'src/components/header.component.js' },
-    region: { startLine: 1, startColumn: 12 },
+    region: { startLine: 1, startColumn: 12, endLine: 1, endColumn: 32 },
   });
   const rule = sarifRun.tool.driver.rules[warning.ruleIndex];
   assert.equal(rule.id, warning.ruleId);

@@ -34,6 +34,16 @@
       "minimum": 1,
       "description": "1-based source column number where available."
     },
+    "endLine": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "1-based line of the end of the diagnosed span, where known. Exclusive together with endColumn, in the same units as line/column. Present only together with line, column and endColumn."
+    },
+    "endColumn": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "1-based column just past the diagnosed span (exclusive), in UTF-16 code units like column. Present only together with line, column and endLine."
+    },
     "frame": {
       "type": "string",
       "description": "Caret-formatted code frame excerpt if available."
