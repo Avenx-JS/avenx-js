@@ -101,6 +101,40 @@ jobs:
       - name: Run system tests
         run: npm run test:system
 
+  # Builds the Astro documentation site, so a pull request that breaks it fails
+  # here instead of on the deploy from main. The test job's documentation
+  # checks cover the content (examples compile, diagnostic codes match); only
+  # a real build catches what breaks a deploy: links Starlight resolves at
+  # build time, frontmatter, component imports, MDX parsing, and Astro or
+  # integration updates in docs/package-lock.json.
+  #
+  # Node 22, the docs/ lockfile and the commands mirror static.yml, so this is
+  # the same build the deploy runs. Unconditional on purpose: docs/ is a
+  # self-contained project and its build is short, and a paths filter would
+  # leave a gap whenever a change outside the filter affects the site.
+  docs:
+    name: Documentation site
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Code checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: docs/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+        working-directory: docs
+
+      - name: Build Astro project
+        run: npm run build
+        working-directory: docs
+
   e2e:
     name: E2E (Chromium)
     runs-on: ubuntu-latest
