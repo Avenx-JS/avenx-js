@@ -1760,6 +1760,15 @@
       "contributions": [
         "doc"
       ]
+    },
+    {
+      "login": "sniwas",
+      "name": "S Niwas",
+      "avatar_url": "https://avatars.githubusercontent.com/u/122344020?v=4",
+      "profile": "https://github.com/sniwas",
+      "contributions": [
+        "code"
+      ]
     }
   ],
   "commitType": "docs",
