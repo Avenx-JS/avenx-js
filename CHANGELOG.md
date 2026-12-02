@@ -66,6 +66,28 @@ only the text it is given and never throws on broken input.
   the test, with the `AVX_R27` divergence in the runner's output. Tests
   exported earlier are not rewritten: export them again with `--force`.
 
+### Fixed — `avenx stats` reports the gzipped size of the file the build emits
+
+`avenx stats --save` and `--compare` gzipped a re-minified copy of each asset, so
+the gzipped figure could be well below the real transfer size (25% for a scaffolded
+stylesheet) and disagreed with `avenx build`. It now gzips the emitted file.
+Size baselines are version 2: a baseline saved by an earlier build is rejected
+with a message to run `avenx stats --save` again, so `--max-increase` never
+compares numbers measured two ways.
+
+### Fixed — `AvenxError.componentName` no longer reports an unrelated argument
+
+`componentName` returned the third value of the message (a size, an error string,
+a file path) for almost every diagnostic. It now holds a component name or `null`.
+If you grouped or filtered errors by `componentName`, errors that do not know their
+component now report `null`. Pass `{ componentName }` in the location options to set it.
+
+### Fixed — keep-alive no longer discards the page you navigate to
+
+- With `keepAliveLimit: N` and a cycle over N+1 keep-alive routes, the page you
+  navigated to could be evicted and rebuilt, losing its state on every lap. It
+  is now restored from the cache with its state intact (#2181).
+
 ### Fixed — inline validation messages on rules without an argument
 
 - `required:Password is mandatory` now shows that message. For `required`,

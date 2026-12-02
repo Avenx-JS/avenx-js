@@ -224,7 +224,7 @@ const err = new AvenxError(code, ...args);
 | `message` | `string` | The formatted message including the `[code]` prefix. |
 | `name` | `string` | Always `'AvenxError'` (or `'CompilerError'` for build errors). |
 | `details` | `object` | Contextual diagnostic details object (e.g., expression text or failed props). |
-| `componentName` | `string \| null` | Name of the component where the exception occurred. |
+| `componentName` | `string \| null` | Name of the component where the exception occurred, when the diagnostic knows it. `null` otherwise. |
 | `sourceLine` | `number \| null` | Line number in the component template or script where the error originated. |
 
 ### Method Specification
