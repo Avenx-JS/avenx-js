@@ -55,6 +55,15 @@ only the text it is given and never throws on broken input.
   `<@deterministic>` blocks, `data-ax-ref`, `@defer when`, `@fallback as` and
   the `unconditional` / `always-render` contracts.
 
+### Fixed — `avenx stats` reports the gzipped size of the file the build emits
+
+`avenx stats --save` and `--compare` gzipped a re-minified copy of each asset, so
+the gzipped figure could be well below the real transfer size (25% for a scaffolded
+stylesheet) and disagreed with `avenx build`. It now gzips the emitted file.
+Size baselines are version 2: a baseline saved by an earlier build is rejected
+with a message to run `avenx stats --save` again, so `--max-increase` never
+compares numbers measured two ways.
+
 ### Fixed — inline validation messages on rules without an argument
 
 - `required:Password is mandatory` now shows that message. For `required`,
