@@ -1097,6 +1097,8 @@ alignment and redaction semantics.
 
 Writes an executable regression test for a trace, plus a copy of the trace beside it so a committed test does not depend on `.avenx/traces/`.
 
+The test is a Vitest file (`describe` / `it` / `expect`). Its header lists the setup: `npm install -D vitest happy-dom`, and `test: { environment: 'happy-dom' }` in `vitest.config.js`. Run it with `npx vitest run <file>` from the project root.
+
 ```bash
 npx avenx trace export latest --out test/cart-qty.test.js
 ```
