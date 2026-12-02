@@ -289,8 +289,6 @@ function testRefusals() {
     ['a scoped slot outlet', '<slot :label="label">Fallback</slot>'],
     ['a rewritten scoped slot outlet', '<slot data-props-label="label">Fallback</slot>'],
     ['a dynamic component', '<div data-avenx-comp-dynamic="which"></div>'],
-    ['a suspense boundary', '<@suspense><p>x</p></@suspense>'],
-    ['an error boundary', '<@errorBoundary><p>x</p></@errorBoundary>'],
     ['a deadlock boundary', '<@deadlock name="d"><p>x</p></@deadlock>'],
     ['form validation', '<input data-ax-validate="required" />'],
     ['a router view', '<div data-ax-router-view="true"></div>'],
@@ -367,11 +365,11 @@ function testChildComponentProps() {
 function testRefusalDiscardsPartialWork() {
   console.log('🧪 Testing a refusal discards partial work...');
 
-  const result = compileProgram('<div><p>{{ a }}</p><@suspense><p>{{ b }}</p></@suspense></div>');
+  const result = compileProgram('<div><p>{{ a }}</p><@deadlock name="d"><p>{{ b }}</p></@deadlock></div>');
   assert.strictEqual(result.program, null, 'no program may escape a refusal');
   assert.ok(
-    result.fallback.reason.includes('suspense'),
-    `expected the suspense reason, got: ${result.fallback.reason}`,
+    result.fallback.reason.includes('deadlock'),
+    `expected the deadlock reason, got: ${result.fallback.reason}`,
   );
 }
 
@@ -464,6 +462,27 @@ function testTemplateSlotWrapper() {
 }
 testEmptyTemplate();
 testTransitions();
+testBoundaries();
+
+/**
+ * `<@suspense>` and `<@errorBoundary>` compile to `OpKind.SUSPENSE` and `OpKind.ERROR_BOUNDARY`.
+ */
+function testBoundaries() {
+  console.log('🧪 Testing boundaries compile to render programs...');
+
+  const susp = compiled('<div><@suspense><@fallback><em>loading</em></@fallback><p>{{ val }}</p></@suspense></div>');
+  assert.deepStrictEqual(ops(susp), [{ k: OpKind.SUSPENSE, t: 0, b: 0, fb: 1 }]);
+
+  const eb = compiled(
+    '<div><@errorBoundary><@fallback as="err"><b>{{ err.message }}</b></@fallback><p>{{ val }}</p></@errorBoundary></div>',
+  );
+  assert.deepStrictEqual(ops(eb), [{ k: OpKind.ERROR_BOUNDARY, t: 0, b: 0, fb: 1, as: 'err' }]);
+
+  const ebDefault = compiled(
+    '<div><@errorBoundary><@fallback><b>{{ error.message }}</b></@fallback><p>{{ val }}</p></@errorBoundary></div>',
+  );
+  assert.deepStrictEqual(ops(ebDefault), [{ k: OpKind.ERROR_BOUNDARY, t: 0, b: 0, fb: 1 }]);
+}
 
 /**
  * `<transition>` and `data-ax-transition` compile to `OpKind.TRANSITION` ops.
