@@ -25,12 +25,30 @@ The spacer is not a second list. It gives the scrollbar the full dataset height 
 | `items` | `Array` | `[]` | The array of dataset items to render in the virtual list. |
 | `itemHeight` / `item-height` | `Number` | `40` | Default row height in pixels. Supports both camelCase (`itemHeight`) and kebab-case (`item-height`). |
 | `pageSize` / `page-size` | `Number` | `0` | Number of items per page. When set (> 0), activates built-in paginated mode. |
-| `page` / `current-page` | `Number` | `1` | The currently active 1-based page index. |
+| `page` / `current-page` | `Number` | `1` | The 1-based page the list starts on. Changing it moves the list; a re-render with the same value keeps the page the Prev/Next controls moved to. |
 | `totalItems` / `total-items` | `Number` | `items.length` | Total dataset count. Useful for server-side pagination when `items` contains only the current page payload. |
 | `showControls` / `show-controls` | `Boolean` | `true` | Whether to display the bottom pagination control bar when `pageSize > 0`. |
 
 > [!IMPORTANT]
 > `bufferSize` and `containerHeight` are not component props. The render buffer is fixed at five rows internally, and the viewport fills its parent with `height: 100%`. If the parent has no resolved height, the viewport falls back to a `clientHeight` of `400px`.
+
+## Events
+
+| Event | Detail | Fired when |
+| :--- | :--- | :--- |
+| `page-change` / `pageChange` | `{ page, pageSize, totalPages, totalItems, startIndex, endIndex }` | Once per navigation by the Prev/Next controls or `goToPage()`, after the page changes. `endIndex` is exclusive. |
+
+The parent does not have to echo `page-change` back into `page`. To keep the page in its own state, mirror it:
+
+```html
+<state page="1" />
+
+<VirtualList :items="rows" :page-size="10" :page="page" @page-change="state.page = event.detail.page">
+  <template data-ax-as="row">
+    <div>{{ row.name }}</div>
+  </template>
+</VirtualList>
+```
 
 ---
 
