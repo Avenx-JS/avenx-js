@@ -3,6 +3,12 @@ import path from 'path';
 import ComponentParser from '../../lib/compiler/ComponentParser.js';
 import StyleProcessor from '../../lib/compiler/StyleProcessor.js';
 import { AtlasNodeKind } from '../../lib/compiler/atlas/AppModel.js';
+import {
+  isBridgeSource,
+  isComponentSource,
+  isGuardSource,
+  isPageSource,
+} from '../../lib/compiler/build/discovery.js';
 import { buildModel } from './atlas.js';
 import { withWarningsSuppressed } from '../../lib/compiler/utils/warningReporter.js';
 import { bold, cyan, green, yellow, gray } from '../colors.js';
@@ -150,17 +156,13 @@ export function analyzeStats(cli) {
     const stat = fs.statSync(file);
     const fileSizeBytes = stat.size;
 
-    const isPage = file.includes(`${path.sep}pages${path.sep}`) || filename.endsWith('.page.js');
-    const isBridge =
-      file.includes(`${path.sep}bridges${path.sep}`) ||
-      file.includes(`${path.sep}global${path.sep}`) ||
-      filename.endsWith('.bridge.js');
-    const isGuard = file.includes(`${path.sep}guards${path.sep}`) || filename.endsWith('.guard.js');
-    const isComponent =
-      !isPage &&
-      !isBridge &&
-      !isGuard &&
-      (file.includes(`${path.sep}components${path.sep}`) || filename.endsWith('.component.js'));
+    // Suffix classification matches the compiler (discovery / atlas / inspect):
+    // `widget.component.test.js` must not count as a component just because it
+    // lives under `components/` or contains `.component.` in the name.
+    const isPage = isPageSource(filename);
+    const isBridge = isBridgeSource(filename);
+    const isGuard = isGuardSource(filename);
+    const isComponent = isComponentSource(filename);
 
     let type = 'other';
     if (isComponent) type = 'component';
