@@ -730,13 +730,13 @@ function testConditionalCannotFallBack() {
   assert.throws(
     () =>
       compileComponent(
-        `<state a="1" />\n<div><@if a><b>x</b></@if><@suspense><p>y</p></@suspense></div>`,
+        `<state a="1" />\n<div><@if a><b>x</b></@if><@deadlock name="d"><p>y</p></@deadlock></div>`,
         `ParityIfFallback${seq++}`,
       ),
     (error) => {
       assert.match(error.message, /AVX_C22/, 'the refusal is a coded build error');
       assert.match(error.message, /<@if>/, 'it names the construct that cannot fall back');
-      assert.match(error.message, /<@suspense> boundary/, 'and the construct that caused the refusal');
+      assert.match(error.message, /<@deadlock> boundary/, 'and the construct that caused the refusal');
       return true;
     },
     'a template mixing <@if> with an uncompilable construct must fail the build',
