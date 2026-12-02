@@ -175,11 +175,11 @@ try {
     'the generated test explains that replay verifies text operations',
   );
 
-  assert.match(good, /assert\.strictEqual\(result\.ok, true\)/, 'the generated test must assert successful replay');
+  assert.match(good, /expect\(result\.ok\)\.toBe\(true\)/, 'the generated test must assert successful replay');
 
   assert.match(
     good,
-    /assert\.strictEqual\(result\.verified, true,/,
+    /expect\(result\.verified, .*\)\.toBe\(true\)/,
     'a deterministic trace must assert successful verification',
   );
 

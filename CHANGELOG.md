@@ -55,6 +55,17 @@ only the text it is given and never throws on broken input.
   `<@deterministic>` blocks, `data-ax-ref`, `@defer when`, `@fallback as` and
   the `unconditional` / `always-render` contracts.
 
+### Fixed — `avenx trace export` wrote a test that could not run
+
+- The file `avenx trace export` writes now runs under Vitest, the runner its
+  header and the command's closing line name. It used to fail at load with
+  `TypeError: The URL must be of scheme file` and, past that, contained no
+  test, so Vitest rejected it. The export is now a `describe` / `it` file that
+  uses `expect`, resolves the component from `import.meta.dirname`, and
+  prints nothing of its own. A recording that no longer replays still fails
+  the test, with the `AVX_R27` divergence in the runner's output. Tests
+  exported earlier are not rewritten: export them again with `--force`.
+
 ### Fixed — inline validation messages on rules without an argument
 
 - `required:Password is mandatory` now shows that message. For `required`,
