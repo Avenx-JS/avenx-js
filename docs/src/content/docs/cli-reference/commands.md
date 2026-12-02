@@ -823,8 +823,9 @@ The two operations cannot be combined.
 The comparison lists raw, minified and gzipped bytes for each asset and their
 totals, including added and removed files. `raw` is the emitted file's size and
 `gzipped` is that file gzipped, the same figure `avenx build` prints and a server
-transfers. `minified` is the size after Avenx's built-in minifier, which equals
-`raw` for a production build. A baseline saved by an older version (`"version": 1`)
+transfers. `minified` is the size after Avenx's built-in minifier. It equals
+`raw` for the JavaScript of a production build but can be smaller for CSS, which
+the build leaves unminified. A baseline saved by an older version (`"version": 1`)
 measured gzip on re-minified content and is rejected: run `avenx stats --save`
 again. Minification and gzip settings are
 shared with `scripts/size-check.js`, so identical emitted assets match CI.
