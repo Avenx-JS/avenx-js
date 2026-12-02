@@ -132,7 +132,7 @@ try {
   assert.match(badName, /const Component = loadComponent\(/, 'it falls back to a safe identifier');
 
   console.log('🧪 A hostile target.nth cannot become source');
-  const nthPayload = "0]); globalThis.INJECTED = 1; //";
+  const nthPayload = '0]); globalThis.INJECTED = 1; //';
   const nthTrace = traceWith({
     nodes: [
       { id: 1, type: TraceNodeType.EVENT, eventType: 'click', target: { selector: 'button' }, parent: null },
