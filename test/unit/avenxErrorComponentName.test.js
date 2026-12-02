@@ -25,6 +25,12 @@ test('componentName is read from {2} for the render diagnostics that carry it', 
   assert.equal(new AvenxError('AVX_R08', 'expr', 'err').componentName, null);
 });
 
+test('componentName is read from {2} for the list and accessibility diagnostics that carry it', () => {
+  assert.equal(new AvenxError('AVX_W18', 'items', 'boom', 'UserCard').componentName, 'UserCard');
+  assert.equal(new AvenxError('AVX_W72', 'foo', 'div', 'UserCard', '').componentName, 'UserCard');
+  assert.equal(new AvenxError('AVX_W73', 'aria-foo', 'div', 'UserCard', '').componentName, 'UserCard');
+});
+
 test('componentName from the location options wins for any code', () => {
   const err = new AvenxError('AVX_W01', 'bundle.js', 600, '988.20', { componentName: 'UserCard' });
   assert.equal(err.componentName, 'UserCard');
