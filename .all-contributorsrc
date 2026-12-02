@@ -1787,6 +1787,15 @@
       "contributions": [
         "code"
       ]
+    },
+    {
+      "login": "abedinm",
+      "name": "Minhazul Abedin",
+      "avatar_url": "https://avatars.githubusercontent.com/u/97920417?v=4",
+      "profile": "https://github.com/abedinm",
+      "contributions": [
+        "code"
+      ]
     }
   ],
   "commitType": "docs",
