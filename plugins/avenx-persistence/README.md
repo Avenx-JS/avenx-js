@@ -112,10 +112,6 @@ The **Avenx CLI compiler** resolves and bundles imports from bridge modules,
 including third-party packages. Use the imports above with the CLI or with
 Vite (via `@avenx/vite`), Rollup, or webpack.
 
-Successful bundling does not verify persistence at runtime. The reported
-`persist()` failure in bridge `setup()` is tracked separately in
-[#1798](https://github.com/Avenx-JS/avenx-js/issues/1798).
-
 The standalone build is an alternative for applications that prefer a script
 tag. To use it, load it in `index.html`:
 

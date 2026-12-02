@@ -2,9 +2,16 @@ import assert from 'assert';
 import '../helpers/register-happy-dom.js';
 import { bridge, isBridge, defineBridgeName } from '../../lib/core/runtime/bridge.js';
 import { AvenxWatcher } from '../../lib/core/reactive/watcher.js';
+import { nextTick } from '../../lib/core/reactive/scheduler.js';
 import { DisposalScope, runInScope, getScope } from '../../lib/core/reactive/scope.js';
 import { AvenxErrorCodes } from '../../lib/core/runtime/AvenxError.js';
+import { logger } from '../../lib/core/runtime/AvenxLogger.js';
 import { AvenxApp } from '../../lib/core/runtime/AvenxApp.js';
+import { TemplateInstance } from '../../lib/core/renderer/program/TemplateInstance.js';
+import { TemplateRenderer } from '../../lib/core/renderer/renderTemplate.js';
+import { applyDirectivesOnElement } from '../../lib/core/renderer/patch/directives.js';
+import { buildTemplateIR } from '../../lib/compiler/ir/build.js';
+import { lowerToProgram } from '../../lib/compiler/ir/lower.js';
 import * as runtime from '../../lib/core/index.js';
 
 /**
@@ -123,7 +130,9 @@ function testMinimalBridges() {
     },
   });
   let seen = 0;
-  notifications.on('ping', () => { seen++; });
+  notifications.on('ping', () => {
+    seen++;
+  });
   notifications.ping();
   assert.strictEqual(seen, 1, 'a stateless bridge still carries events');
 
@@ -168,10 +177,34 @@ function testStateIsReadOnlyForConsumers() {
   const auth = makeAuthBridge();
   defineBridgeName('auth', auth);
 
-  assertThrowsCode(() => { auth.user = { name: 'Mallory' }; }, AvenxErrorCodes.BRIDGE_READONLY_STATE, 'assigning state');
-  assertThrowsCode(() => { auth.isLoggedIn = true; }, AvenxErrorCodes.BRIDGE_READONLY_STATE, 'assigning a getter');
-  assertThrowsCode(() => { auth.brandNew = 1; }, AvenxErrorCodes.BRIDGE_READONLY_STATE, 'adding a property');
-  assertThrowsCode(() => { delete auth.user; }, AvenxErrorCodes.BRIDGE_READONLY_STATE, 'deleting state');
+  assertThrowsCode(
+    () => {
+      auth.user = { name: 'Mallory' };
+    },
+    AvenxErrorCodes.BRIDGE_READONLY_STATE,
+    'assigning state',
+  );
+  assertThrowsCode(
+    () => {
+      auth.isLoggedIn = true;
+    },
+    AvenxErrorCodes.BRIDGE_READONLY_STATE,
+    'assigning a getter',
+  );
+  assertThrowsCode(
+    () => {
+      auth.brandNew = 1;
+    },
+    AvenxErrorCodes.BRIDGE_READONLY_STATE,
+    'adding a property',
+  );
+  assertThrowsCode(
+    () => {
+      delete auth.user;
+    },
+    AvenxErrorCodes.BRIDGE_READONLY_STATE,
+    'deleting state',
+  );
 
   let message = '';
   try {
@@ -196,8 +229,12 @@ function testNestedStateAndIsolation() {
   const initial = { profile: { name: 'Guest', tags: ['a'] } };
   const prefs = bridge({
     state: initial,
-    rename(name) { this.profile.name = name; },
-    tag(value) { this.profile.tags.push(value); },
+    rename(name) {
+      this.profile.name = name;
+    },
+    tag(value) {
+      this.profile.tags.push(value);
+    },
   });
 
   prefs.rename('Ada');
@@ -217,7 +254,14 @@ function testNestedStateAndIsolation() {
 function testInstancesDoNotShareState() {
   console.log('🧪 Testing instances are independent...');
 
-  const makeCounter = () => bridge({ state: { n: 0, items: [] }, bump() { this.n++; this.items.push(this.n); } });
+  const makeCounter = () =>
+    bridge({
+      state: { n: 0, items: [] },
+      bump() {
+        this.n++;
+        this.items.push(this.n);
+      },
+    });
   const a = makeCounter();
   const b = makeCounter();
 
@@ -244,9 +288,23 @@ function testReactiveTracking() {
   const auth = makeAuthBridge();
 
   let userRuns = 0;
-  const userWatcher = new AvenxWatcher(() => { userRuns++; return auth.displayName; }, null, { isEffect: true });
+  const userWatcher = new AvenxWatcher(
+    () => {
+      userRuns++;
+      return auth.displayName;
+    },
+    null,
+    { isEffect: true },
+  );
   let statusRuns = 0;
-  const statusWatcher = new AvenxWatcher(() => { statusRuns++; return auth.status; }, null, { isEffect: true });
+  const statusWatcher = new AvenxWatcher(
+    () => {
+      statusRuns++;
+      return auth.status;
+    },
+    null,
+    { isEffect: true },
+  );
 
   assert.strictEqual(userRuns, 1, 'the watcher ran once to collect dependencies');
 
@@ -258,7 +316,14 @@ function testReactiveTracking() {
 
   // A watcher that reads nothing from the bridge must not be woken by it.
   let unrelatedRuns = 0;
-  const unrelated = new AvenxWatcher(() => { unrelatedRuns++; return 1; }, null, { isEffect: true });
+  const unrelated = new AvenxWatcher(
+    () => {
+      unrelatedRuns++;
+      return 1;
+    },
+    null,
+    { isEffect: true },
+  );
   const before = unrelatedRuns;
   auth.logout();
   assert.strictEqual(unrelatedRuns, before, 'an unrelated watcher is not woken');
@@ -278,14 +343,28 @@ function testGetterTracking() {
 
   const cart = bridge({
     state: { items: [] },
-    get count() { return this.items.length; },
-    get total() { return this.items.reduce((sum, item) => sum + item.price, 0); },
-    add(item) { this.items = [...this.items, item]; },
+    get count() {
+      return this.items.length;
+    },
+    get total() {
+      return this.items.reduce((sum, item) => sum + item.price, 0);
+    },
+    add(item) {
+      this.items = [...this.items, item];
+    },
   });
 
   let runs = 0;
   let last = null;
-  const watcher = new AvenxWatcher(() => { runs++; last = cart.total; return last; }, null, { isEffect: true });
+  const watcher = new AvenxWatcher(
+    () => {
+      runs++;
+      last = cart.total;
+      return last;
+    },
+    null,
+    { isEffect: true },
+  );
 
   cart.add({ price: 10 });
   cart.add({ price: 5 });
@@ -323,7 +402,9 @@ function testEvents() {
   assert.deepStrictEqual(second, ['Ada'], 'the second listener saw only what it subscribed to');
 
   let payload = 'unset';
-  auth.on('logout', (value) => { payload = value; });
+  auth.on('logout', (value) => {
+    payload = value;
+  });
   auth.logout();
   assert.strictEqual(payload, undefined, 'an event without a payload delivers undefined');
 
@@ -360,7 +441,9 @@ function testDuplicateSubscription() {
 
   const auth = makeAuthBridge();
   let calls = 0;
-  const handler = () => { calls++; };
+  const handler = () => {
+    calls++;
+  };
 
   const offA = auth.on('login', handler);
   const offB = auth.on('login', handler);
@@ -388,7 +471,9 @@ function testListenerErrorIsolation() {
   console.error = () => {};
 
   try {
-    auth.on('login', () => { throw new Error('listener exploded'); });
+    auth.on('login', () => {
+      throw new Error('listener exploded');
+    });
     auth.on('login', () => reached.push('second'));
     auth.login({ name: 'Ada' });
   } finally {
@@ -407,7 +492,11 @@ function testListenerErrorIsolation() {
 function testMutationDuringEmit() {
   console.log('🧪 Testing subscription changes during emit...');
 
-  const hub = bridge({ fire() { this.emit('tick'); } });
+  const hub = bridge({
+    fire() {
+      this.emit('tick');
+    },
+  });
   const order = [];
 
   const offSecond = hub.on('tick', () => order.push('second'));
@@ -443,7 +532,11 @@ function testInvalidEventUsage() {
   assertThrowsCode(() => auth.on('login'), AvenxErrorCodes.BRIDGE_INVALID_EVENT, 'a missing handler');
   assertThrowsCode(() => auth.on('login', 'nope'), AvenxErrorCodes.BRIDGE_INVALID_EVENT, 'a non-function handler');
 
-  const emitter = bridge({ bad() { this.emit(42); } });
+  const emitter = bridge({
+    bad() {
+      this.emit(42);
+    },
+  });
   assertThrowsCode(() => emitter.bad(), AvenxErrorCodes.BRIDGE_INVALID_EVENT, 'emitting a non-string name');
 
   console.log('  ✅ Invalid subscriptions and emissions are refused.');
@@ -461,13 +554,26 @@ function testMultipleConsumers() {
 
   const cart = bridge({
     state: { items: [] },
-    get count() { return this.items.length; },
-    add(item) { this.items = [...this.items, item]; this.emit('added', item); },
+    get count() {
+      return this.items.length;
+    },
+    add(item) {
+      this.items = [...this.items, item];
+      this.emit('added', item);
+    },
   });
 
   const views = [0, 0, 0];
-  const watchers = views.map((_, index) =>
-    new AvenxWatcher(() => { views[index] = cart.count; return views[index]; }, null, { isEffect: true }),
+  const watchers = views.map(
+    (_, index) =>
+      new AvenxWatcher(
+        () => {
+          views[index] = cart.count;
+          return views[index];
+        },
+        null,
+        { isEffect: true },
+      ),
   );
 
   const notified = [];
@@ -497,8 +603,13 @@ function testLazySetup() {
   let runs = 0;
   const feed = bridge({
     state: { ready: false },
-    setup() { runs++; this.ready = true; },
-    poke() { return this.ready; },
+    setup() {
+      runs++;
+      this.ready = true;
+    },
+    poke() {
+      return this.ready;
+    },
   });
 
   assert.strictEqual(runs, 0, 'defining a bridge does not run setup');
@@ -509,11 +620,21 @@ function testLazySetup() {
   feed.poke();
   assert.strictEqual(runs, 1, 'further access does not re-run setup');
 
-  const viaAction = bridge({ state: { n: 0 }, setup() { runs++; }, act() {} });
+  const viaAction = bridge({
+    state: { n: 0 },
+    setup() {
+      runs++;
+    },
+    act() {},
+  });
   viaAction.act();
   assert.strictEqual(runs, 2, 'calling an action also initialises the bridge');
 
-  const viaSubscribe = bridge({ setup() { runs++; } });
+  const viaSubscribe = bridge({
+    setup() {
+      runs++;
+    },
+  });
   viaSubscribe.on('x', () => {});
   assert.strictEqual(runs, 3, 'subscribing also initialises the bridge');
 
@@ -543,7 +664,14 @@ function testSetupIsDetached() {
   let watcher = null;
 
   runInScope(consumerScope, () => {
-    watcher = new AvenxWatcher(() => { outerRuns++; return probe.value; }, null, { isEffect: true });
+    watcher = new AvenxWatcher(
+      () => {
+        outerRuns++;
+        return probe.value;
+      },
+      null,
+      { isEffect: true },
+    );
   });
 
   assert.strictEqual(scopeSeenInsideSetup, null, 'setup runs with no owning scope');
@@ -568,9 +696,14 @@ function testDispose() {
     setup() {
       setups++;
       this.connected = true;
-      return () => { cleanups++; };
+      return () => {
+        cleanups++;
+      };
     },
-    push(entry) { this.log = [...this.log, entry]; this.emit('entry', entry); },
+    push(entry) {
+      this.log = [...this.log, entry];
+      this.emit('entry', entry);
+    },
   });
 
   const received = [];
@@ -607,13 +740,25 @@ function testDisposeKeepsConsumersLive() {
 
   const counter = bridge({
     state: { n: 0 },
-    bump() { this.n++; },
-    addKey() { this.extra = 'x'; },
+    bump() {
+      this.n++;
+    },
+    addKey() {
+      this.extra = 'x';
+    },
   });
 
   let runs = 0;
   let seen = null;
-  const watcher = new AvenxWatcher(() => { runs++; seen = counter.n; return seen; }, null, { isEffect: true });
+  const watcher = new AvenxWatcher(
+    () => {
+      runs++;
+      seen = counter.n;
+      return seen;
+    },
+    null,
+    { isEffect: true },
+  );
 
   counter.bump();
   counter.bump();
@@ -643,7 +788,9 @@ function testSetupFailure() {
 
   const broken = bridge({
     state: { value: 1 },
-    setup() { throw new Error('cannot reach the network'); },
+    setup() {
+      throw new Error('cannot reach the network');
+    },
   });
   defineBridgeName('broken', broken);
 
@@ -673,8 +820,12 @@ function testSetupFailureKeepsBindingsTracked() {
 
   const cart = bridge({
     state: { items: [] },
-    setup() { throw new Error('persist() requires a "key" option'); },
-    add(item) { this.items.push(item); },
+    setup() {
+      throw new Error('persist() requires a "key" option');
+    },
+    add(item) {
+      this.items.push(item);
+    },
   });
   defineBridgeName('cart', cart);
 
@@ -705,6 +856,157 @@ function testSetupFailureKeepsBindingsTracked() {
   console.log('  ✅ A failed setup() does not leave bindings stranded.');
 }
 
+/**
+ * Captures logger output across a synchronous or async callback and restores
+ * the previous transports afterward.
+ * @param {Function} fn - Callback to execute while capturing logs.
+ * @returns {Promise<Array<{level: string, text: string}>>} Captured log entries.
+ */
+async function captureBridgeLogs(fn) {
+  const entries = [];
+  const previous = logger.config.transports;
+  logger.configure({
+    level: 'trace',
+    transports: [
+      (level, formatted) => {
+        const parts = Array.isArray(formatted) ? formatted : [formatted];
+        entries.push({
+          level,
+          text: parts.map((part) => String(part && part.message ? part.message : part)).join(' '),
+        });
+      },
+    ],
+  });
+  try {
+    await fn();
+  } finally {
+    logger.configure({ transports: previous });
+  }
+  return entries;
+}
+
+/**
+ * A bridge setup() failure during template evaluation logs AVX_R24 directly
+ * via logger.error rather than disguising it as an AVX_R08 warning, across
+ * the compiled renderer, string renderer, and directive evaluator.
+ */
+async function testSetupFailureTemplateDiagnostics() {
+  console.log('🧪 Testing AVX_R24 template diagnostics on bridge setup() failure...');
+
+  // 1. Compiled render program (TemplateInstance -> reportBindingError)
+  const compiledBridge = bridge({
+    state: { count: 0 },
+    setup() {
+      throw new Error('persist() requires a "key" option');
+    },
+    bump() {
+      this.count++;
+    },
+  });
+  defineBridgeName('cart', compiledBridge);
+
+  const built = buildTemplateIR('<span id="count">{{ cart.count }}</span>', {});
+  assert.strictEqual(built.refusal, null);
+  const lowered = lowerToProgram(built.ir, {});
+  assert.strictEqual(lowered.refusal, null);
+
+  const hostEl = document.createElement('div');
+  let templateInstance = null;
+  const compiledLogs = await captureBridgeLogs(async () => {
+    templateInstance = new TemplateInstance(lowered.program, {
+      program: lowered.program,
+      component: { constructor: { name: 'CartView' } },
+      evaluate: (index) => {
+        const expr = lowered.expressions[index].trim();
+        if (expr === 'cart.count') return compiledBridge.count;
+        return undefined;
+      },
+      describeExpression: (index) => lowered.expressions[index],
+    });
+    hostEl.appendChild(templateInstance.create());
+  });
+
+  const compiledErrors = compiledLogs.filter((entry) => entry.level === 'error');
+  assert.strictEqual(compiledErrors.length, 1, 'compiled read logs one AVX_R24 error');
+  assert.ok(compiledErrors[0].text.includes('AVX_R24'), 'compiled read logs AVX_R24');
+  assert.ok(compiledErrors[0].text.includes('cart'), 'compiled AVX_R24 names the bridge');
+  assert.ok(
+    compiledErrors[0].text.includes('persist() requires a "key" option'),
+    'compiled AVX_R24 includes the root cause',
+  );
+  assert.strictEqual(
+    compiledLogs.filter((entry) => entry.text.includes('AVX_R08')).length,
+    0,
+    'compiled read does not wrap AVX_R24 as AVX_R08',
+  );
+
+  compiledBridge.bump();
+  await nextTick();
+  assert.strictEqual(hostEl.querySelector('#count').textContent, '1', 'compiled binding stays tracked');
+  templateInstance.dispose();
+
+  // 2. String renderer (TemplateRenderer.render)
+  const stringBridge = bridge({
+    state: { count: 0, attr: 'data-x' },
+    setup() {
+      throw new Error('storage init failed');
+    },
+  });
+  defineBridgeName('prefs', stringBridge);
+
+  const renderer = new TemplateRenderer();
+  let thrown = null;
+  const stringLogs = await captureBridgeLogs(() => {
+    try {
+      renderer.render('<span>{{ prefs.count }}</span>', () => stringBridge.count, { componentName: 'PrefsView' });
+    } catch (error) {
+      thrown = error;
+    }
+  });
+  assert.ok(thrown && thrown.code === AvenxErrorCodes.BRIDGE_SETUP_FAILED, 'string interpolation rethrows AVX_R24');
+  assert.strictEqual(
+    stringLogs.filter((entry) => entry.level === 'error' && entry.text.includes('AVX_R24')).length,
+    1,
+    'string interpolation logs AVX_R24 at error level',
+  );
+  assert.ok(stringLogs[0].text.includes('prefs') && stringLogs[0].text.includes('storage init failed'));
+  assert.strictEqual(
+    stringLogs.filter((entry) => entry.text.includes('AVX_R08')).length,
+    0,
+    'string interpolation does not emit AVX_R08 for AVX_R24',
+  );
+
+  // 3. Directive evaluation (applyDirectivesOnElement)
+  const directiveBridge = bridge({
+    state: { visible: true },
+    setup() {
+      throw new Error('directive setup boom');
+    },
+  });
+  defineBridgeName('panel', directiveBridge);
+
+  const dirEl = document.createElement('div');
+  dirEl.setAttribute('data-ax-show', 'panel.visible');
+  const directiveLogs = await captureBridgeLogs(() => {
+    applyDirectivesOnElement(dirEl, (expr) => (expr === 'panel.visible' ? directiveBridge.visible : undefined), null, {
+      component: { constructor: { name: 'PanelView' } },
+    });
+  });
+  assert.strictEqual(
+    directiveLogs.filter((entry) => entry.level === 'error' && entry.text.includes('AVX_R24')).length,
+    1,
+    'directive read logs AVX_R24 at error level',
+  );
+  assert.ok(directiveLogs[0].text.includes('panel') && directiveLogs[0].text.includes('directive setup boom'));
+  assert.strictEqual(
+    directiveLogs.filter((entry) => entry.text.includes('AVX_W22') || entry.text.includes('AVX_R08')).length,
+    0,
+    'directive read does not emit AVX_W22 or AVX_R08 for AVX_R24',
+  );
+
+  console.log('  ✅ AVX_R24 template diagnostics surface bridge name and cause directly.');
+}
+
 // ---------------------------------------------------------------------------
 // Scope ownership
 // ---------------------------------------------------------------------------
@@ -715,7 +1017,11 @@ function testSetupFailureKeepsBindingsTracked() {
 function testScopeOwnedSubscriptions() {
   console.log('🧪 Testing scope-owned subscriptions...');
 
-  const hub = bridge({ fire(value) { this.emit('tick', value); } });
+  const hub = bridge({
+    fire(value) {
+      this.emit('tick', value);
+    },
+  });
   const seen = [];
 
   const scope = new DisposalScope('Widget');
@@ -744,12 +1050,20 @@ function testScopeOwnedSubscriptions() {
 function testScopeEdgeCases() {
   console.log('🧪 Testing scope edge cases...');
 
-  const hub = bridge({ fire() { this.emit('tick'); } });
+  const hub = bridge({
+    fire() {
+      this.emit('tick');
+    },
+  });
   const scope = new DisposalScope('Widget');
 
   let calls = 0;
   let off = null;
-  runInScope(scope, () => { off = hub.on('tick', () => { calls++; }); });
+  runInScope(scope, () => {
+    off = hub.on('tick', () => {
+      calls++;
+    });
+  });
 
   off();
   hub.fire();
@@ -759,7 +1073,11 @@ function testScopeEdgeCases() {
   assert.strictEqual(calls, 0, 'disposing after an early release is harmless');
 
   let lateCalls = 0;
-  runInScope(scope, () => { hub.on('tick', () => { lateCalls++; }); });
+  runInScope(scope, () => {
+    hub.on('tick', () => {
+      lateCalls++;
+    });
+  });
   hub.fire();
   assert.strictEqual(lateCalls, 0, 'subscribing in a disposed scope never registers');
 
@@ -869,7 +1187,13 @@ function testInvalidDefinitions() {
   assertThrowsCode(() => bridge({ emit() {} }), AvenxErrorCodes.BRIDGE_RESERVED_KEY, 'redeclaring emit');
   assertThrowsCode(() => bridge({ $dispose() {} }), AvenxErrorCodes.BRIDGE_RESERVED_KEY, 'redeclaring $dispose');
   assertThrowsCode(
-    () => bridge({ state: { total: 0 }, get total() { return 1; } }),
+    () =>
+      bridge({
+        state: { total: 0 },
+        get total() {
+          return 1;
+        },
+      }),
     AvenxErrorCodes.BRIDGE_RESERVED_KEY,
     'a getter colliding with a state key',
   );
@@ -898,10 +1222,16 @@ function testInternalWriteGuards() {
 
   const guarded = bridge({
     state: { n: 0 },
-    get double() { return this.n * 2; },
+    get double() {
+      return this.n * 2;
+    },
     act() {},
-    clobberGetter() { this.double = 99; },
-    clobberAction() { this.act = null; },
+    clobberGetter() {
+      this.double = 99;
+    },
+    clobberAction() {
+      this.act = null;
+    },
   });
 
   assertThrowsCode(() => guarded.clobberGetter(), AvenxErrorCodes.BRIDGE_RESERVED_KEY, 'overwriting a getter');
@@ -954,7 +1284,9 @@ function testAppRegistration() {
 
   assert.strictEqual(app.bridges.auth, auth, 'the instance is indexed as-is, not re-proxied');
   assertThrowsCode(
-    () => { app.bridges.auth.user = 1; },
+    () => {
+      app.bridges.auth.user = 1;
+    },
     AvenxErrorCodes.BRIDGE_READONLY_STATE,
     'registration preserves the read-only facade',
   );
@@ -1035,6 +1367,7 @@ async function run() {
   testDisposeKeepsConsumersLive();
   testSetupFailure();
   testSetupFailureKeepsBindingsTracked();
+  await testSetupFailureTemplateDiagnostics();
   testScopeOwnedSubscriptions();
   testScopeEdgeCases();
   await testAsyncActions();
