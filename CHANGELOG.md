@@ -64,6 +64,13 @@ Size baselines are version 2: a baseline saved by an earlier build is rejected
 with a message to run `avenx stats --save` again, so `--max-increase` never
 compares numbers measured two ways.
 
+### Fixed — `AvenxError.componentName` no longer reports an unrelated argument
+
+`componentName` returned the third value of the message (a size, an error string,
+a file path) for almost every diagnostic. It now holds a component name or `null`.
+If you grouped or filtered errors by `componentName`, errors that do not know their
+component now report `null`. Pass `{ componentName }` in the location options to set it.
+
 ### Fixed — keep-alive no longer discards the page you navigate to
 
 - With `keepAliveLimit: N` and a cycle over N+1 keep-alive routes, the page you
