@@ -55,6 +55,13 @@ only the text it is given and never throws on broken input.
   `<@deterministic>` blocks, `data-ax-ref`, `@defer when`, `@fallback as` and
   the `unconditional` / `always-render` contracts.
 
+### Fixed — `AvenxError.componentName` no longer reports an unrelated argument
+
+`componentName` returned the third value of the message (a size, an error string,
+a file path) for almost every diagnostic. It now holds a component name or `null`.
+If you grouped or filtered errors by `componentName`, errors that do not know their
+component now report `null`. Pass `{ componentName }` in the location options to set it.
+
 ### Fixed — inline validation messages on rules without an argument
 
 - `required:Password is mandatory` now shows that message. For `required`,
