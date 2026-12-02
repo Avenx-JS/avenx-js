@@ -21,7 +21,7 @@ If you have questions or want to contribute, feel free to reach out.
 ## 🌟 Contributors
 
 <!-- ALL-CONTRIBUTORS-BADGE:START - Do not remove or modify this section -->
-[![All Contributors](https://img.shields.io/badge/all_contributors-193-orange.svg?style=flat-square)](#contributors-)
+[![All Contributors](https://img.shields.io/badge/all_contributors-194-orange.svg?style=flat-square)](#contributors-)
 <!-- ALL-CONTRIBUTORS-BADGE:END -->
 
 <!-- ALL-CONTRIBUTORS-LIST:START - Do not remove or modify this section -->
@@ -277,6 +277,7 @@ If you have questions or want to contribute, feel free to reach out.
       <td align="center" valign="top" width="14.28%"><a href="https://github.com/imshah-id"><img src="https://avatars.githubusercontent.com/u/121153200?v=4&size=100" width="100px" height="100px" alt="Shahid Shamim Shah"/><br /><sub><b>Shahid Shamim Shah</b></sub></a><br /><a href="https://github.com/Avenx-JS/avenx-js/commits?author=imshah-id" title="Code">💻</a></td>
       <td align="center" valign="top" width="14.28%"><a href="https://github.com/Jyoti-Prasad08"><img src="https://avatars.githubusercontent.com/u/244310573?v=4&size=100" width="100px" height="100px" alt="Jyoti Prasad"/><br /><sub><b>Jyoti Prasad</b></sub></a><br /><a href="https://github.com/Avenx-JS/avenx-js/commits?author=Jyoti-Prasad08" title="Documentation">📖</a></td>
       <td align="center" valign="top" width="14.28%"><a href="https://github.com/sniwas"><img src="https://avatars.githubusercontent.com/u/122344020?v=4&size=100" width="100px" height="100px" alt="S Niwas"/><br /><sub><b>S Niwas</b></sub></a><br /><a href="https://github.com/Avenx-JS/avenx-js/commits?author=sniwas" title="Code">💻</a></td>
+      <td align="center" valign="top" width="14.28%"><a href="https://github.com/rr-develop"><img src="https://avatars.githubusercontent.com/u/1739044?v=4&size=100" width="100px" height="100px" alt="Roman Rodionov"/><br /><sub><b>Roman Rodionov</b></sub></a><br /><a href="https://github.com/Avenx-JS/avenx-js/commits?author=rr-develop" title="Code">💻</a></td>
     </tr>
   </tbody>
 </table>
