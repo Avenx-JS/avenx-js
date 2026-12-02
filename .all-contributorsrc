@@ -1769,6 +1769,15 @@
       "contributions": [
         "code"
       ]
+    },
+    {
+      "login": "rr-develop",
+      "name": "Roman Rodionov",
+      "avatar_url": "https://avatars.githubusercontent.com/u/1739044?v=4",
+      "profile": "https://github.com/rr-develop",
+      "contributions": [
+        "code"
+      ]
     }
   ],
   "commitType": "docs",
