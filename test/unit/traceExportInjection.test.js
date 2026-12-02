@@ -131,6 +131,39 @@ try {
   assert.ok(!badName.includes('INJECTED'), 'a bogus component name must not become source');
   assert.match(badName, /const Component = loadComponent\(/, 'it falls back to a safe identifier');
 
+  console.log('🧪 A hostile target.nth cannot become source');
+  const nthPayload = "0]); globalThis.INJECTED = 1; //";
+  const nthTrace = traceWith({
+    nodes: [
+      { id: 1, type: TraceNodeType.EVENT, eventType: 'click', target: { selector: 'button' }, parent: null },
+      {
+        id: 2,
+        type: TraceNodeType.DOM,
+        op: 'attr',
+        name: 'title',
+        target: { selector: 'button', nth: nthPayload },
+        from: 'a',
+        to: 'b',
+        parent: 1,
+      },
+    ],
+  });
+  const nthSource = generateTest(nthTrace, options);
+  assertNoBreakout(nthSource, 'target.nth');
+  assert.ok(!nthSource.includes('INJECTED'), 'a string nth must not reach generated source');
+
+  console.log('🧪 Bridge and component names cannot redeclare the file\'s own imports');
+  for (const name of ['expect', 'describe', 'it', 'resolve', 'trace', 'replay', 'loadComponent']) {
+    const clash = generateTest(traceWith(), {
+      ...options,
+      componentName: name,
+      bridges: [{ name, path: `./${name}.bridge.js` }],
+    });
+    assertNoBreakout(clash, `bridge named ${name}`);
+    assert.match(clash, new RegExp(`bridges: \\{ ${name}: __avx_bridge_0 \\}`), `the bridge key stays ${name}`);
+    assert.match(clash, /const Component = loadComponent\(/, `a component named ${name} falls back to Component`);
+  }
+
   console.log('🧪 A well-formed trace still generates a usable test');
 
   const good = generateTest(
