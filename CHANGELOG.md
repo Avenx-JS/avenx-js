@@ -62,6 +62,12 @@ a file path) for almost every diagnostic. It now holds a component name or `null
 If you grouped or filtered errors by `componentName`, errors that do not know their
 component now report `null`. Pass `{ componentName }` in the location options to set it.
 
+### Fixed — keep-alive no longer discards the page you navigate to
+
+- With `keepAliveLimit: N` and a cycle over N+1 keep-alive routes, the page you
+  navigated to could be evicted and rebuilt, losing its state on every lap. It
+  is now restored from the cache with its state intact (#2181).
+
 ### Fixed — inline validation messages on rules without an argument
 
 - `required:Password is mandatory` now shows that message. For `required`,

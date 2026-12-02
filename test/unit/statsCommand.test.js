@@ -83,6 +83,26 @@ export class HomePage {}
 `,
   );
 
+  // Colocated Vitest files — same shape as `generate --with-test`. They live
+  // under components/pages and contain `.component.` / `.page.` in the name,
+  // but must not count as components or pages (issue #2183).
+  const componentTestBody = `import { describe, it, expect } from 'vitest';
+describe('CardComponent', () => {
+  it('renders', () => {
+    expect(true).toBe(true);
+  });
+});
+`;
+  const pageTestBody = `import { describe, it, expect } from 'vitest';
+describe('HomePage', () => {
+  it('renders', () => {
+    expect(true).toBe(true);
+  });
+});
+`;
+  fs.writeFileSync(path.join(srcDir, 'components', 'card', 'card.component.test.js'), componentTestBody);
+  fs.writeFileSync(path.join(srcDir, 'pages', 'home.page.test.js'), pageTestBody);
+
   const fakeCli = {
     baseDir: TEST_DIR,
     config: { srcDir: 'src' },
@@ -90,13 +110,38 @@ export class HomePage {}
 
   // 2. Test analyzeStats
   const data = analyzeStats(fakeCli);
-  assert.strictEqual(data.summary.totalFiles, 4, 'Should detect 4 total files');
-  assert.strictEqual(data.summary.totalComponents, 1, 'Should detect 1 component');
-  assert.strictEqual(data.summary.totalPages, 1, 'Should detect 1 page');
+  assert.strictEqual(data.summary.totalFiles, 6, 'Should detect 6 total files (including colocated tests)');
+  assert.strictEqual(data.summary.totalComponents, 1, 'Should detect 1 component (not the .component.test.js)');
+  assert.strictEqual(data.summary.totalPages, 1, 'Should detect 1 page (not the .page.test.js)');
   assert.strictEqual(data.summary.totalBridges, 1, 'Should detect 1 bridge');
   assert.strictEqual(data.summary.totalGuards, 1, 'Should detect 1 guard');
   assert.ok(data.summary.totalStateProps >= 2, 'State props should be aggregated');
   assert.ok(data.summary.totalFileSizeBytes > 0, 'Total file size should be positive');
+
+  const typedItems = data.items.filter((item) => item.type === 'component' || item.type === 'page');
+  assert.strictEqual(typedItems.length, 2, 'Only real component and page sources are typed as such');
+  for (const item of data.items) {
+    if (item.file.endsWith('.test.js')) {
+      assert.strictEqual(item.type, 'other', `${item.file} must not be typed as component/page`);
+      assert.strictEqual(item.rawTemplateBytes, 0, `${item.file} must not contribute raw template bytes`);
+      assert.strictEqual(item.compiledTemplateBytes, 0, `${item.file} must not contribute compiled template bytes`);
+      assert.strictEqual(item.scopedCssBytes, 0, `${item.file} must not contribute scoped CSS bytes`);
+    }
+  }
+
+  const componentOnly = data.items.find((item) => item.type === 'component');
+  assert.ok(componentOnly, 'component item present');
+  assert.ok(componentOnly.rawTemplateBytes > 0, 'real component contributes raw template bytes');
+  assert.strictEqual(
+    data.summary.totalRawTemplateBytes,
+    data.items.filter((item) => item.type === 'component' || item.type === 'page').reduce((sum, item) => sum + item.rawTemplateBytes, 0),
+    'template totals come from component/page sources only',
+  );
+  assert.strictEqual(
+    data.summary.totalScopedCssBytes,
+    data.items.filter((item) => item.type === 'component' || item.type === 'page').reduce((sum, item) => sum + item.scopedCssBytes, 0),
+    'CSS totals come from component/page sources only',
+  );
 
   // 3. Test runStats with --json flag
   const logs = [];
@@ -110,8 +155,14 @@ export class HomePage {}
 
   const jsonOutput = logs.join('\n');
   const parsedJson = JSON.parse(jsonOutput);
-  assert.strictEqual(parsedJson.summary.totalFiles, 4, 'JSON output should match summary');
-  assert.strictEqual(parsedJson.items.length, 4, 'JSON items array should contain 4 items');
+  assert.strictEqual(parsedJson.summary.totalFiles, 6, 'JSON output should match summary');
+  assert.strictEqual(parsedJson.summary.totalComponents, 1, 'JSON must not count colocated component tests');
+  assert.strictEqual(parsedJson.summary.totalPages, 1, 'JSON must not count colocated page tests');
+  assert.strictEqual(parsedJson.items.length, 6, 'JSON items array should contain 6 items');
+  assert.ok(
+    parsedJson.items.every((item) => !item.file.endsWith('.test.js') || item.type === 'other'),
+    'JSON must not classify *.test.js as component or page',
+  );
 
   // 4. Test runStats default console output
   logs.length = 0;
