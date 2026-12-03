@@ -23,6 +23,12 @@ bundle carries the expression interpreter and is over the default budget even
 for a new project, so `"AVX_W01": "error"` also stopped `avenx serve`, `avenx
 watch` and `avenx build --dev` from running. Asset sizes are still printed.
 
+### Fixed — directive hook aliases were silently inert
+
+`app.directive()` now honours the documented `bind` / `update` / `unbind`
+aliases for `mounted` / `updated` / `unmounted`. A standard hook still wins
+when both are present.
+
 ### Added — editor APIs for the language server
 
 Everything the language server knows about Avenx now comes from
