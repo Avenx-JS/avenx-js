@@ -2706,7 +2706,7 @@ This typically happens for a few common reasons:
 1. Validate the syntax of `avenx.config.json` using a JSON validator or IDE formatting tool.
 2. Ensure standard double quotes (`"`) are used around all keys and string values.
 3. Remove any trailing commas after the last key-value pair in JSON objects or arrays.
-4. Verify that configuration schema keys match expected framework options (e.g. `srcDir`, `distDir`, `templatesDir`, `server`, `style`, `debug`, `logging`, `voidTags`, `warnings`, `treeShakeComponents`, `preprocessors`, `alias`, `hooks`).
+4. Verify that every key matches a supported option. The warning names the unknown key and lists the supported options for its level, and the full set is documented in [Configuration](/getting-started/configuration).
 5. Ensure all property values match their expected data types (e.g., `server.port` must be a number between `0` and `65535`).
 
 **Incorrect**
