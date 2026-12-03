@@ -73,3 +73,29 @@ test('data-ax-deadlock-loc names the <@deadlock> tag in the file (#2160)', async
   assert.equal(loc('outer'), 'src/pages/home.page.js:5:3', out);
   assert.equal(loc('inner'), 'src/pages/home.page.js:5:27', out);
 });
+
+test('a rewritten tag keeps its own line when an identical tag follows (#2160)', () => {
+  const source = ['<div>', '  <img @css missing src="one.png">', '  <img src="one.png">', '</div>'].join('\n');
+  const found = checkSource(source, options).filter((r) => r.code === 'AVX_W65');
+  assert.deepEqual(found.map((r) => r.line), [2, 3]);
+});
+
+test('a <@deadlock> moved by <@suspense> keeps its own line (#2160)', async () => {
+  const { default: ComponentParser } = await import('../../lib/compiler/ComponentParser.js');
+  const { default: StyleProcessor } = await import('../../lib/compiler/StyleProcessor.js');
+  const source = [
+    '<state n="0" />',
+    '<div>',
+    '  <@suspense>',
+    '    <@fallback><@deadlock name="fb"><i>f</i></@deadlock></@fallback>',
+    '    <@deadlock name="main"><p>m</p></@deadlock>',
+    '  </@suspense>',
+    '</div>',
+  ].join('\n');
+  const parser = new ComponentParser(new StyleProcessor({}, options.config), [], options.config);
+  parser.setRootDir(options.rootDir);
+  const out = parser.compileSource(source, { filePath: FILE, type: 'page', rootDir: options.rootDir, config: options.config });
+  const loc = (name) => new RegExp(`data-ax-deadlock-name=\\\\?"${name}\\\\?"[^>]*data-ax-deadlock-loc=\\\\?"([^"\\\\]*)`).exec(out)?.[1];
+  assert.equal(loc('main'), 'src/pages/home.page.js:5:5', out);
+  assert.equal(loc('fb'), 'src/pages/home.page.js:4:16', out);
+});
