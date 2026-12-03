@@ -16,6 +16,12 @@ rest of that directory, and nothing replaced it, so the reference was dead.)
 Production-readiness cycle. No public API was removed and no documented feature
 was dropped. Behaviour changes are listed with their migration.
 
+### Fixed — directive hook aliases were silently inert
+
+`app.directive()` now honours the documented `bind` / `update` / `unbind`
+aliases for `mounted` / `updated` / `unmounted`. A standard hook still wins
+when both are present.
+
 ### Added — editor APIs for the language server
 
 Everything the language server knows about Avenx now comes from
