@@ -66,24 +66,12 @@ export default defineConfig({
 The `avenxVite(options)` (or `avenxPlugin(options)`) factory function accepts an optional configuration object:
 
 ```typescript
-interface AvenxPluginOptions {
-  /**
-   * Enables detailed debug logging in the Vite dev server console.
-   * @default false
-   */
+interface AvenxVitePluginOptions {
   debug?: boolean;
-
-  /**
-   * Controls Source Map v3 generation for .component.js and .page.js templates during build & transformation passes.
-   * @default true in dev
-   */
-  sourcemap?: boolean;
-
-  /**
-   * Configuration options passed directly to StyleProcessor.
-   * @default {}
-   */
-  style?: object;
+  csp?: { strict?: boolean };
+  config?: Record<string, unknown>;
+  style?: Record<string, unknown>;
+  voidTags?: string[];
 }
 ```
 
@@ -91,9 +79,13 @@ interface AvenxPluginOptions {
 
 | Option | Type | Default | Description |
 | :--- | :--- | :--- | :--- |
-| `debug` | `boolean` | `false` | When enabled, logs file resolution, stylesheet loading, compilation phases (`Compile Component`, `Compile Page`), and HMR events to stdout (`[avenx-vite] ...`). |
-| `sourcemap` | `boolean` | `true in dev` | Controls Source Map v3 generation for `.component.js` and `.page.js` templates during build & transformation passes. |
-| `style` | `object` | `{}` | Options passed directly to internal `StyleProcessor` for CSS scoping, preprocessor handlers, or style transformations. |
+| `debug` | `boolean` | `false` | Logs resolution, loading, compilation, and HMR events with an `[avenx-vite]` prefix. |
+| `csp` | `{ strict?: boolean }` | Not set | `strict: true` fails a transform with `AVX_C31` when expressions cannot all be compiled. The plugin also reads `config.csp.strict`. |
+| `config` | `Record<string, unknown>` | Not set | Parsed project configuration passed to the compiler and style processor. |
+| `style` | `Record<string, unknown>` | `{}` | Options passed to the style processor. |
+| `voidTags` | `string[]` | `[]` | Extra tag names to treat as void elements. |
+
+The [plugin type declarations](https://github.com/avenx-js/avenx-js/blob/main/plugins/avenx-vite/src/index.d.ts) define the supported options.
 
 ---
 
@@ -190,9 +182,11 @@ Browser developer tools (**Chrome DevTools**, **Firefox Developer Edition**, **S
 - **Precise Stack Traces:** Console errors and warnings display exact line numbers referencing original template source files rather than compiled bundle output.
 - **Scope & State Inspection:** Inspect local variables, reactive component state, actions, and computed properties in their original template scope.
 
-### Configuration Example
+### Source map configuration
 
-You can explicitly configure sourcemap generation in your `vite.config.js`:
+The plugin generates template source maps when it compiles a component or page.
+It does not expose an option to turn those maps on or off. To generate maps for
+the JavaScript bundle produced by Vite, configure Vite's `build.sourcemap`:
 
 ```javascript
 // vite.config.js
@@ -200,17 +194,9 @@ import { defineConfig } from 'vite';
 import { avenxVite } from '@avenx/vite';
 
 export default defineConfig({
-  plugins: [
-    avenxVite({
-      debug: process.env.NODE_ENV === 'development',
-      sourcemap: true, // Enable template line mapping for browser DevTools
-      style: {
-        scoped: true,
-      },
-    }),
-  ],
+  plugins: [avenxVite()],
   build: {
-    sourcemap: true, // Also generate JS bundle source maps
+    sourcemap: true, // Vite's bundle source maps
   },
 });
 ```
@@ -219,26 +205,26 @@ export default defineConfig({
 
 ## Full `vite.config.js` Boilerplate
 
-Here is a complete, production-ready `vite.config.js` example for building single-page or multi-page Avenx applications:
+This example reads `avenx.config.json` relative to the Vite config and passes the
+parsed object to the plugin. Adjust the Vite options for your project:
 
 ```javascript
 import { defineConfig } from 'vite';
 import { avenxVite } from '@avenx/vite';
-import path from 'node:path';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+
+const avenxConfig = JSON.parse(
+  readFileSync(new URL('./avenx.config.json', import.meta.url), 'utf8'),
+);
 
 export default defineConfig({
   plugins: [
-    avenxVite({
-      debug: process.env.NODE_ENV === 'development',
-      sourcemap: true,
-      style: {
-        scoped: true,
-      },
-    }),
+    avenxVite({ config: avenxConfig }),
   ],
   resolve: {
     alias: {
-      '@': path.resolve(__dirname, './src'),
+      '@': fileURLToPath(new URL('./src', import.meta.url)),
     },
   },
   server: {
