@@ -459,9 +459,9 @@ describe('Router Headless Tests', () => {
     // 2. Initialize router with memory delegate
     router = app.initRouter(
       {
-        '#/': { page: 'Home', title: 'Home Page' },
-        '#/dashboard': { page: 'Dashboard', title: 'Dashboard', guards: [AuthGuard] },
-        '#/login': { page: 'Login', title: 'Login Page' },
+        '/': { page: 'Home', title: 'Home Page' },
+        '/dashboard': { page: 'Dashboard', title: 'Dashboard', guards: [AuthGuard] },
+        '/login': { page: 'Login', title: 'Login Page' },
       },
       {
         navigationDelegate: delegate,
