@@ -274,10 +274,7 @@ const app = new AvenxApp({ target: '#app' });
 
 app.use(AvenxCharts.avenxCharts);
 
-app.initRouter({
-  '/': 'Dashboard',
-  '#/': 'Dashboard',
-});
+app.initRouter({ '/': 'Dashboard' });
 ```
 
 With a bundler, drop the script tag and the global, and import the plugin instead:
