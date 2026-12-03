@@ -5,6 +5,8 @@ import { UsageError } from '../fatal.js';
 
 const METRICS = ['raw', 'minified', 'gzipped'];
 const EMPTY = { raw: 0, minified: 0, gzipped: 0 };
+// Version 2: `gzipped` is the emitted file gzipped. Version 1 gzipped a re-minified copy.
+const BASELINE_VERSION = 2;
 const DEFAULT_BASELINE = '.avenx/size-baseline.json';
 
 function option(args, name) {
@@ -40,12 +42,15 @@ async function measureDirectory(directory) {
   }
   await visit('');
   if (Object.keys(assets).length === 0) throw new Error('No JavaScript or CSS assets found. Run avenx build first.');
-  return { version: 1, assets, total: total(assets) };
+  return { version: BASELINE_VERSION, assets, total: total(assets) };
 }
 
 function loadBaseline(filename) {
   const value = JSON.parse(fs.readFileSync(filename, 'utf8'));
-  if (value?.version !== 1 || !value.assets || typeof value.assets !== 'object' || Array.isArray(value.assets)) {
+  if (value?.version === 1) {
+    throw new Error('This size baseline was saved by an older avenx and measured gzip differently. Re-save it with avenx stats --save.');
+  }
+  if (value?.version !== BASELINE_VERSION || !value.assets || typeof value.assets !== 'object' || Array.isArray(value.assets)) {
     throw new Error('Unsupported size baseline. Create it with avenx stats --save.');
   }
   for (const [name, metrics] of Object.entries(value.assets)) {
@@ -91,7 +96,7 @@ export async function runBundleStats(cli, args) {
     const exceeded = limit !== null && METRICS.some((key) =>
       measurement.total[key] > baseline.total[key] * (1 + limit / 100));
     report = {
-      version: 1, baseline: baselinePath,
+      version: BASELINE_VERSION, baseline: baselinePath,
       assets: names.map((name) => ({
         name,
         status: !Object.hasOwn(baseline.assets, name) ? 'added' : !Object.hasOwn(measurement.assets, name) ? 'removed' : 'existing',

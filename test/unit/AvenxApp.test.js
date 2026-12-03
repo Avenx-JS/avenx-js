@@ -2,6 +2,7 @@ import assert from 'assert';
 import '../helpers/register-happy-dom.js';
 import { AvenxApp } from '../../lib/core/runtime/AvenxApp.js';
 import { AvenxComponent } from '../../lib/core/runtime/AvenxComponent.js';
+import { bridge } from '../../lib/core/runtime/bridge.js';
 
 console.log('Testing AvenxApp registration inspection APIs...');
 
@@ -83,5 +84,38 @@ cardInstance.toggleTheme();
 assert.strictEqual(cardInstance.state.theme, 'light');
 
 console.log('AvenxComponent.extend() registration and instantiation test passed.');
+
+console.log('Testing registerBridge duplicate error messages (AVX_R10)...');
+
+const bridgeApp = new AvenxApp({ target: '#app' });
+const cart = bridge({ state: { count: 0 } });
+bridgeApp.registerBridge('cart', cart);
+
+assert.throws(
+  () => bridgeApp.registerBridge('cart', cart),
+  (err) =>
+    err.code === 'AVX_R10' &&
+    err.message.includes('Available bridges: none.') &&
+    !err.message.includes('Available bridges: cart') &&
+    err.message.includes('compiler emits registerBridge') &&
+    !err.message.includes('Please use a unique name'),
+  're-registering the same bridge object should say the call is redundant and exclude the colliding name',
+);
+
+const flags = { beta: false };
+bridgeApp.registerBridge('flags', flags);
+
+assert.throws(
+  () => bridgeApp.registerBridge('cart', bridge({ state: { count: 1 } })),
+  (err) =>
+    err.code === 'AVX_R10' &&
+    err.message.includes('Available bridges: flags.') &&
+    !err.message.includes('Available bridges: flags,cart') &&
+    !err.message.includes('Available bridges: cart,flags') &&
+    err.message.includes('Please use a unique name'),
+  'registering a different object under an existing name should suggest a unique name and list only other bridges',
+);
+
+console.log('registerBridge duplicate error message tests passed.');
 
 console.log('AvenxApp registration inspection tests passed.');

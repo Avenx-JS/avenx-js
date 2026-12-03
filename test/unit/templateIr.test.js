@@ -208,17 +208,46 @@ function testComponentsAndSlots() {
 function testRefusals() {
   console.log('🧪 unmodelled constructs are refused by name');
   const cases = [
-    ['<@suspense><p>x</p></@suspense>', RefusalReason.SUSPENSE],
     ['<@deadlock name="d"><p>x</p></@deadlock>', RefusalReason.DEADLOCK],
     ['<div data-ax-validate="x">y</div>', RefusalReason.VALIDATION],
     ['<@else><p>x</p></@else>', RefusalReason.MALFORMED],
     ['<@empty><p>x</p></@empty>', RefusalReason.MALFORMED],
     ['<@placeholder><p>x</p></@placeholder>', RefusalReason.MALFORMED],
+    ['<@fallback><p>x</p></@fallback>', RefusalReason.MALFORMED],
+    ['<@suspense><@fallback>a</@fallback><@fallback>b</@fallback><p>x</p></@suspense>', RefusalReason.MALFORMED],
+    ['<@errorBoundary><@fallback as="1bad">a</@fallback><p>x</p></@errorBoundary>', RefusalReason.MALFORMED],
   ];
   for (const [template, reason] of cases) {
     assert.strictEqual(refusal(template).reason, reason, `for ${template}`);
   }
   console.log(`  ✅ ${cases.length} constructs refused with a specific reason`);
+}
+
+function testBoundaryBlocks() {
+  console.log('🧪 <@suspense> and <@errorBoundary> model body and fallback fragments');
+  const susp = find(
+    ir('<@suspense><@fallback><em>loading</em></@fallback><p>{{ x }}</p></@suspense>'),
+    IRKind.SUSPENSE,
+  );
+  assert.strictEqual(susp.body.kind, IRKind.FRAGMENT);
+  assert.strictEqual(susp.body.children[0].tag, 'p');
+  assert.strictEqual(susp.fallback.kind, IRKind.FRAGMENT);
+  assert.strictEqual(susp.fallback.children[0].tag, 'em');
+
+  const eb = find(
+    ir('<@errorBoundary><@fallback as="err"><b>{{ err.message }}</b></@fallback><p>{{ y }}</p></@errorBoundary>'),
+    IRKind.ERROR_BOUNDARY,
+  );
+  assert.strictEqual(eb.errorAs, 'err');
+  assert.strictEqual(eb.body.kind, IRKind.FRAGMENT);
+  assert.strictEqual(eb.fallback.kind, IRKind.FRAGMENT);
+
+  const ebDefault = find(
+    ir('<@errorBoundary><@fallback><b>{{ error.message }}</b></@fallback><p>ok</p></@errorBoundary>'),
+    IRKind.ERROR_BOUNDARY,
+  );
+  assert.strictEqual(ebDefault.errorAs, 'error');
+  console.log('  ✅ boundaries record their body, fallback and alias');
 }
 
 function testDeferredBlocks() {
@@ -257,6 +286,7 @@ testForHeaderParsing();
 testAmbiguousConditionalHeader();
 testComponentsAndSlots();
 testRefusals();
+testBoundaryBlocks();
 testDeferredBlocks();
 testStaticAndComments();
 

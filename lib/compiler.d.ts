@@ -35,6 +35,10 @@ interface DiagnosticRecord {
     message: string;
     line?: number;
     column?: number;
+    /** 1-based line of the end of the span (exclusive with endColumn), where known. */
+    endLine?: number;
+    /** 1-based column just past the span, in UTF-16 code units, where known. */
+    endColumn?: number;
     frame?: string;
 }
 
@@ -143,4 +147,42 @@ declare namespace AvenxCompiler {
     export { AvenxCspConfig, AvenxCompilerOptions, AvenxBuildResult, DiagnosticRecord };
 }
 
-export = AvenxCompiler;
+/**
+ * Array-backed diagnostic channel that emits structured records to listeners.
+ */
+declare class DiagnosticChannel extends Array<DiagnosticRecord> {
+    emit(record: DiagnosticRecord): void;
+}
+
+/**
+ * Builds a structured diagnostic record from a severity, error/code, and message arguments.
+ */
+declare function createDiagnosticRecord(
+    severity: 'warning' | 'error',
+    errOrCode: string | Error,
+    ...args: unknown[]
+): DiagnosticRecord;
+
+/**
+ * Pushes a diagnostic record to a sink (array, emitter, or callback).
+ */
+declare function pushToDiagnosticSink(
+    sink: DiagnosticRecord[] | { emit?(record: DiagnosticRecord): void; push?(record: DiagnosticRecord): void } | ((record: DiagnosticRecord) => void) | null | undefined,
+    record: DiagnosticRecord
+): void;
+
+export type {
+    AvenxCspConfig,
+    AvenxCompilerOptions,
+    AvenxBuildResult,
+    DiagnosticRecord,
+};
+
+export {
+    AvenxCompiler,
+    DiagnosticChannel,
+    createDiagnosticRecord,
+    pushToDiagnosticSink,
+};
+
+export default AvenxCompiler;

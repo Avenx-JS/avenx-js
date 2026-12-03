@@ -4,7 +4,8 @@ import { execSync } from 'child_process';
 import AvenxCompiler from '../../lib/compiler.js';
 import { reportAtlasDiagnostics } from '../../lib/compiler/atlas/diagnostics.js';
 import { reportRewindDiagnostics } from '../../lib/compiler/rewind/diagnostics.js';
-import { cyan, gray, green, red } from '../colors.js';
+import { cyan, gray, green, red, yellow } from '../colors.js';
+import { UsageError } from '../fatal.js';
 import { BuildError } from '../../lib/compiler/errors/index.js';
 import { AvenxErrorCodes } from '../../lib/core/runtime/AvenxError.js';
 import { AvenxLogger } from '../../lib/core/runtime/AvenxLogger.js';
@@ -162,16 +163,87 @@ function getTimestamp() {
 }
 
 /**
+ * Parses `--max-warnings <n>` or `--max-warnings=<n>` from CLI arguments.
+ * @param {string[]} [args] - CLI arguments.
+ * @returns {number|null} Non-negative warning budget, or null when unset.
+ */
+function parseMaxWarnings(args = []) {
+  let raw;
+  for (let i = 0; i < args.length; i++) {
+    const arg = args[i];
+    if (arg === '--max-warnings') {
+      if (i + 1 >= args.length || args[i + 1].startsWith('--')) {
+        throw new UsageError('--max-warnings requires a non-negative integer.');
+      }
+      raw = args[i + 1];
+      i++;
+    } else if (arg.startsWith('--max-warnings=')) {
+      raw = arg.slice('--max-warnings='.length);
+      if (raw === '') {
+        throw new UsageError('--max-warnings requires a non-negative integer.');
+      }
+    }
+  }
+  if (raw === undefined) {
+    return null;
+  }
+  if (!/^\d+$/.test(raw)) {
+    throw new UsageError(`--max-warnings must be a non-negative integer, not "${raw}".`);
+  }
+  const value = Number.parseInt(raw, 10);
+  if (!Number.isSafeInteger(value)) {
+    throw new UsageError(`--max-warnings must be a non-negative integer, not "${raw}".`);
+  }
+  return value;
+}
+
+/**
+ * Logs the summary line for a single check pass in human-readable mode.
+ * @param {AvenxLogger} reporter - Logger respecting --quiet and config.logging.
+ * @param {object} report - Check report from {@link runCheckPass}.
+ * @param {string|null} [timestamp] - Optional watch-mode timestamp prefix.
+ */
+function logCheckSummary(reporter, report, timestamp = null) {
+  const prefix = timestamp ? `[${timestamp}] ` : '';
+
+  if (report.exitCode === 1) {
+    const totalIssues = report.warningCount + report.errorCount;
+    const message = `${prefix}${timestamp ? '❌ ' : ''}Found ${totalIssues} validation issue(s).`;
+    if (reporter.shouldLog('info')) {
+      console.error(timestamp ? red(message) : `\n${red(message)}`);
+    }
+    return;
+  }
+
+  if (report.exitCode === 2) {
+    const message = `${prefix}${timestamp ? '❌ ' : ''}Found ${report.warningCount} warning(s), exceeding --max-warnings ${report.maxWarnings}.`;
+    if (reporter.shouldLog('info')) {
+      console.error(timestamp ? red(message) : `\n${red(message)}`);
+    }
+    return;
+  }
+
+  if (report.warningCount > 0) {
+    const message = `${prefix}⚠ Template validation passed with ${report.warningCount} warning(s).`;
+    reporter.info(timestamp ? yellow(message) : yellow(`\n${message}`));
+    return;
+  }
+
+  reporter.info(green(`${prefix}✓ No template validation issues found.`));
+}
+
+/**
  * Runs a single template check pass and returns structured results.
  * @param {object} cli - AvenxCLI instance containing config and baseDir.
  * @param {string[]} [args] - Command line arguments.
  * @param {object} [options] - Pass options.
  * @param {boolean} [options.watch] - True when this pass is one cycle of
  *   `check --watch`, which is what allows the compilation cache.
- * @returns {{ valid: boolean, errorCount: number, warningCount: number, diagnostics: any[] }}
+ * @returns {{ valid: boolean, errorCount: number, warningCount: number, blockingWarningCount: number, maxWarnings: number|null, warningBudgetExceeded: boolean, exitCode: number, diagnostics: any[] }}
  */
 export function runCheckPass(cli, args = [], options = {}) {
   const isJson = args.includes('--json') || args.includes('-j') || args.includes('--sarif');
+  const maxWarnings = parseMaxWarnings(args);
   const diagnostics = options.diagnostics || [];
 
   try {
@@ -208,18 +280,23 @@ export function runCheckPass(cli, args = [], options = {}) {
 
   const warningCount = diagnostics.filter((d) => d.severity === 'warning').length;
   const errorCount = diagnostics.filter((d) => d.severity === 'error').length;
-  const blockingWarningCount = diagnostics.filter(
-    (d) => d.severity === 'warning' && !A11Y_WARNING_CODES.has(d.code),
+  const a11yWarningCount = diagnostics.filter(
+    (d) => d.severity === 'warning' && A11Y_WARNING_CODES.has(d.code),
   ).length;
 
   const isStrict = args.includes('--strict') || args.includes('--strict-a11y');
-  const effectiveBlocking = errorCount + (isStrict ? warningCount : blockingWarningCount);
+  const blockingWarningCount = isStrict ? a11yWarningCount : 0;
+  const warningBudgetExceeded = maxWarnings !== null && warningCount > maxWarnings;
+  const exitCode = errorCount > 0 || blockingWarningCount > 0 ? 1 : warningBudgetExceeded ? 2 : 0;
 
   return {
-    valid: effectiveBlocking === 0,
+    valid: exitCode === 0,
     errorCount,
     warningCount,
     blockingWarningCount,
+    maxWarnings,
+    warningBudgetExceeded,
+    exitCode,
     diagnostics,
   };
 }
@@ -236,6 +313,7 @@ export function checkProject(cli, args = []) {
   const isJson = args.includes('--json') || args.includes('-j');
   const isWatch = args.includes('--watch') || args.includes('-w');
   const isSarif = args.includes('--sarif');
+  parseMaxWarnings(args);
   const outputIndex = args.findIndex((arg) => arg === '--out' || arg === '-o' || arg.startsWith('--out='));
   let output;
   if (isSarif && (isJson || isWatch)) {
@@ -264,16 +342,7 @@ export function checkProject(cli, args = []) {
         };
         console.log(JSON.stringify(jsonReport, null, 2));
       } else {
-        const isStrict = args.includes('--strict') || args.includes('--strict-a11y');
-        const blockingIssues = report.errorCount + (isStrict ? report.warningCount : (report.blockingWarningCount || 0));
-        if (blockingIssues > 0) {
-          const totalIssues = report.warningCount + report.errorCount;
-          if (reporter.shouldLog('info')) console.error(red(`[${timestamp}] ❌ Found ${totalIssues} validation issue(s).`));
-        } else if (report.warningCount > 0) {
-          reporter.info(cyan(`[${timestamp}] ✓ Template validation passed with ${report.warningCount} accessibility warning(s).`));
-        } else {
-          reporter.info(green(`[${timestamp}] ✓ No template validation issues found.`));
-        }
+        logCheckSummary(reporter, report, timestamp);
       }
       return report;
     };
@@ -330,34 +399,17 @@ export function checkProject(cli, args = []) {
       fs.writeFileSync(1, serialized + '\n');
     }
 
-    process.exitCode = report.valid ? 0 : 1;
+    process.exitCode = report.exitCode;
     if (!cli || !cli._noExit) {
       process.exit(process.exitCode);
     }
     return report;
   }
 
-  const isStrict = args.includes('--strict') || args.includes('--strict-a11y');
-  const blockingIssues = report.errorCount + (isStrict ? report.warningCount : (report.blockingWarningCount || 0));
-
-  if (blockingIssues > 0) {
-    const totalIssues = report.warningCount + report.errorCount;
-    if (reporter.shouldLog('info')) console.error(`\n${red(`Found ${totalIssues} validation issue(s).`)}`);
-    process.exitCode = 1;
-    if (!cli || !cli._noExit) {
-      process.exit(1);
-    }
-    return report;
-  }
-
-  if (report.warningCount > 0) {
-    reporter.info(cyan(`\n✓ Template validation passed with ${report.warningCount} accessibility warning(s).`));
-  } else {
-    reporter.info(green('✓ No template validation issues found.'));
-  }
-  process.exitCode = 0;
+  logCheckSummary(reporter, report);
+  process.exitCode = report.exitCode;
   if (!cli || !cli._noExit) {
-    process.exit(0);
+    process.exit(report.exitCode);
   }
   return report;
 }

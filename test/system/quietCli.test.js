@@ -39,13 +39,19 @@ try {
   write(component, '<p>{{ missing }}</p>');
   for (const command of ['build', 'check']) {
     const result = run(command, '--quiet');
-    assert.equal(result.status, command === 'build' ? 0 : 1, result.stderr);
+    assert.equal(result.status, 0, result.stderr);
     assert.equal(result.stdout, '');
     assert.match(result.stderr, /AVX_W03/);
     assert.doesNotMatch(result.stderr, /Found \d+ validation|validation passed/);
   }
+  const budgetFail = run('check', '--quiet', '--max-warnings', '0');
+  assert.equal(budgetFail.status, 2);
+  assert.equal(budgetFail.stdout, '');
+  assert.match(budgetFail.stderr, /AVX_W03/);
+  assert.doesNotMatch(budgetFail.stderr, /Found \d+ (?:validation|warning)/);
+
   const json = run('check', '--quiet', '--json');
-  assert.equal(json.status, 1);
+  assert.equal(json.status, 0);
   assert.equal(json.stderr, '');
   const report = JSON.parse(json.stdout);
   assert.ok(report.diagnostics.some((diagnostic) => diagnostic.code === 'AVX_W03'));

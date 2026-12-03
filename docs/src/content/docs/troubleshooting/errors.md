@@ -437,7 +437,7 @@ const app = new AvenxApp({
 | `[AVX_C31]` | csp.strict is on, and {0} expression(s) could not be compiled to a function. | **Identifier:** `COMPILER_CSP_STRICT_EXPRESSION`.<br />**Cause:** The same expressions as `AVX_C27`, in a build with `"csp": { "strict": true }` — which refuses them in a development build too, because the fallback is the expression interpreter and interpreting a statement body needs the `Function` constructor.<br />**Resolution:** The message lists each expression with its component, file, line and reason. Rewrite it in the [expression language](/core-concepts/template-expressions/), or move the logic into an `<action>`. Dropping `csp.strict` goes back to `AVX_W48` in development. |
 | `[AVX_C32]` | csp.strict is on, but {0} still contains {1} at line {2}. | **Identifier:** `COMPILER_CSP_STRICT_DYNAMIC_CODE`.<br />**Cause:** The emitted bundle contains `eval`, the `Function` constructor or a `with` statement, so it would need `script-src 'unsafe-eval'`. It can come from a hand-written module in the project, from a dependency the bundle links, or — if neither — from framework code, which is a bug.<br />**Resolution:** The message names the artifact, the line and the source text. Rewrite the construct, or keep the dependency out of the bundle. Nothing was written, so the previous `dist/` is intact. |
 | `[AVX_C33]` | {0} uses import.meta, which an Avenx bundle cannot contain. | **Identifier:** `COMPILER_IMPORT_META`.<br />**Cause:** A module that reached the bundle uses `import.meta`, which only exists inside an ES module. The bundle is a classic script.<br />**Resolution:** Read environment variables as `process.env.AVX_PUBLIC_*` in the entry, components, pages, bridges or guards. If the message names a package, use a browser build of it or replace it. |
-| `[AVX_W53]` | Nothing in the application can reach its compiled pages. | **Identifier:** `ATLAS_NO_REACHABLE_PAGE`.<br />**Cause:** No route in `app.initRouter()` refers to a compiled page and no `app.mountPage()` call mounts one. The pages are included in the bundle but never displayed, potentially leaving the app container empty.<br />**Resolution:** Add a route such as `app.initRouter({ "": "Home" })` or call `app.mountPage("Home")` in `src/main.app.js` (use an actual page name). See [`mountPage`](/api-reference/app/#mountpagename-params-options) for parameters and options. Silence with `"warnings": { "AVX_W53": "off" }` in `avenx.config.json` only if the unreachable pages are intentional. |
+| `[AVX_W53]` | Nothing in the application can reach its compiled pages. | **Identifier:** `ATLAS_NO_REACHABLE_PAGE`.<br />**Cause:** No route in `app.initRouter()` refers to a compiled page and no `app.mountPage()` call mounts one. The pages are included in the bundle but never displayed, potentially leaving the app container empty.<br />**Resolution:** Add a route such as `app.initRouter({ "/": "Home" })` or call `app.mountPage("Home")` in `src/main.app.js` (use an actual page name). See [`mountPage`](/api-reference/app/#mountpagename-params-options) for parameters and options. Silence with `"warnings": { "AVX_W53": "off" }` in `avenx.config.json` only if the unreachable pages are intentional. |
 | `[AVX_W54]` | Unterminated interpolation in template of {0}: {1} | **Identifier:** `COMPILER_UNTERMINATED_INTERPOLATION`.<br />**Cause:** A template opens an interpolation with `{{` but never closes it with `}}`. The unmatched expression is emitted as literal text, so visitors can see its braces and source instead of the intended value.<br />**Resolution:** Close the interpolation with `}}`, or escape the braces when they are intended as text. Silence with `"warnings": { "AVX_W54": "off" }` in `avenx.config.json` only when the literal output is intentional. |
 | `[AVX_W56]` | A template renders a component that the application never registers. | **Identifier:** `ATLAS_UNREGISTERED_COMPONENT`.<br />**Cause:** A page or component uses a component tag that was not registered with the app. Pages under `src/pages` are auto-registered by the compiler, but components are not. The runtime may also report `AVX_W13` when the page opens; the missing component renders as an empty element.<br />**Resolution:** Import the component and call `app.register("ComponentName", ComponentName)` in `src/main.app.js` (using its real path and name). Silence with `"warnings": { "AVX_W56": "off" }` in `avenx.config.json` only if the missing component is deliberate. |
 | `[AVX_W62]` | Slot "{0}" is not declared by component "{1}". | **Identifier:** `COMPILER_UNDECLARED_SLOT`.<br />**Cause:** A caller addresses a slot with `slot="…"` that the component does not declare with `<slot>` / `<slot name="…">`. The content is discarded with no runtime message.<br />**Resolution:** Fix the spelling (the warning suggests the closest declared name when one is near), or update the caller to match the component's slots. Silence with `"warnings": { "AVX_W62": "off" }` in `avenx.config.json` only if the mismatch is intentional. |
@@ -787,7 +787,7 @@ This validation exists purely to help catch mistakes early — it will not preve
 WARNING: {0} exceeds {1} KB ({2} KB)
 ```
 
-**Cause:** This warning is emitted during the bundling phase when a compiled JavaScript chunk or CSS asset exceeds the configured bundle size budget. Only assets a browser downloads on a page load are weighed: source maps, the trace sidecar (`bundle.trace.json`) and the Atlas (`bundle.atlas.json`) are build artifacts and are excluded, so a development build is not reported for the size of its source map. Avenx-JS compares the final output size of generated assets against the thresholds defined in `avenx.config.json`. Exceeding these limits does not stop the build, but it indicates that the generated bundle may negatively affect application performance, particularly initial page load times.
+**Cause:** This warning is emitted during the bundling phase when a compiled JavaScript chunk or CSS asset exceeds the configured bundle size budget. Only assets a browser downloads on a page load are weighed: source maps, the trace sidecar (`bundle.trace.json`) and the Atlas (`bundle.atlas.json`) are build artifacts and are excluded. Development builds (`avenx serve`, `avenx watch`, `avenx build --dev`) are not weighed at all, because their bundle carries the expression interpreter. Avenx-JS compares the final output size of generated assets against the thresholds defined in `avenx.config.json`. Exceeding these limits does not stop the build, but it indicates that the generated bundle may negatively affect application performance, particularly initial page load times.
 
 This typically happens for a few common reasons:
 
@@ -2706,7 +2706,7 @@ This typically happens for a few common reasons:
 1. Validate the syntax of `avenx.config.json` using a JSON validator or IDE formatting tool.
 2. Ensure standard double quotes (`"`) are used around all keys and string values.
 3. Remove any trailing commas after the last key-value pair in JSON objects or arrays.
-4. Verify that configuration schema keys match expected framework options (e.g. `srcDir`, `distDir`, `templatesDir`, `server`, `style`, `debug`, `logging`, `voidTags`, `warnings`, `treeShakeComponents`, `preprocessors`, `alias`, `hooks`).
+4. Verify that every key matches a supported option. The warning names the unknown key and lists the supported options for its level, and the full set is documented in [Configuration](/getting-started/configuration).
 5. Ensure all property values match their expected data types (e.g., `server.port` must be a number between `0` and `65535`).
 
 **Incorrect**
@@ -3196,7 +3196,7 @@ Resolution: To resolve this warning:
 Incorrect
 
 app.initRouter({
-  '': 'Home',
+  '/': 'Home',
   '/user/:id': 'User',
   '/user/:id': 'Home', // ❌ Duplicate pattern '/user/:id'; shadows 'User' and emits AVX_W59
 });
@@ -3204,7 +3204,7 @@ app.initRouter({
 Correct
 
 app.initRouter({
-  '': 'Home',
+  '/': 'Home',
   '/user/:id': 'User',
   '/user/home': 'Home', // ✅ Unique route paths
 });
@@ -3246,16 +3246,16 @@ Resolution: To resolve this warning:
 Incorrect
 
 app.initRouter({
-  '#/secret': { page: 'Secret', guards: ['AuthGuard'] }, // ❌ String guard; the route is not guarded and emits AVX_W76
-});
+  '/secret': { page: 'Secret', guards: ['AuthGuard'] }, // ❌ String guard; the route is not guarded and emits AVX_W76
+ });
 
 Correct
 
 import AuthGuard from './guards/auth.guard.js';
 
 app.initRouter({
-  '#/secret': { page: 'Secret', guards: [AuthGuard] }, // ✅ Guard class; the route is guarded
-});
+  '/secret': { page: 'Secret', guards: [AuthGuard] }, // ✅ Guard class; the route is guarded
+ });
 ```
 
 ### AVX_W60 — COMPILER_UNDEFINED_PUBLIC_ENV
@@ -3713,7 +3713,7 @@ Focusable element <{0}> has aria-hidden="true" (in component <{1}>). Remove aria
 | `[AVX_R07]` | Navigation guard threw an error.                                                        | **Cause:** Route guard evaluations failed.<br />**Resolution:** Wrap asynchronous fetches in try/catch blocks.                                                                                                                                                                                                                                                                                                                                                                                                               |
 | `[AVX_R08]` | Failed to render interpolation expression "{expr}" in component <{component}>{location}. | **Cause:** Accessing properties on undefined or null properties.<br />**Resolution:** Guard properties in template: `{{ state.user ? state.user.name : '' }}`. |
 | `[AVX_R09]` | Event handler execution failed.                                                         | **Cause:** Unhandled exceptions in event listener actions.<br />**Resolution:** Verify method declarations match event expressions.                                                                                                                                                                                                                                                                                                                                                                                          |
-| `[AVX_R10]` | Bridge "{0}" is already registered. Available bridges: {1}. Suggestion: {2} | **Cause:** An attempt was made to register a global bridge using a name (`app.registerBridge(name, data)`) that has already been registered on the `AvenxApp` instance. Bridge names must be unique across the application.<br />**Resolution:** Assign a unique string identifier to each bridge, or check if the bridge is already registered (`app.hasBridge(name)`) before calling `app.registerBridge()`. |
+| `[AVX_R10]` | Bridge "{0}" is already registered. Available bridges: {1}. Suggestion: {2} | **Cause:** The compiler emits `app.registerBridge()` for every bridge an application imports, so a hand-written `app.registerBridge(name, bridge)` call for an imported bridge registers it a second time; it also fires when two different bridges are registered under the same name.<br />**Resolution:** Remove the hand-written `app.registerBridge()` call for an imported bridge (see [`registerBridge(name, bridgeData)`](/api-reference/app/#registerbridgename-bridgedata)). For ad-hoc shared objects, assign a unique name or guard with `if (!(name in app.bridges))` before calling `app.registerBridge()`. |
 | `[AVX_R11]` | STATE_MUTATION_IN_UPDATE: Synchronous state mutation detected during component update.  | **Cause:** Modifying reactive state synchronously inside a template expression, computed property, or `onUpdate` hook causes the runtime to re-trigger the same update cycle, resulting in an infinite update/render loop.<br />**Resolution:** Never mutate state directly inside templates or computed getters. If a side-effect state change is required after an update, defer it asynchronously (e.g. `setTimeout(() => { this.state.value = newValue; }, 0)`) or derive the value through a computed property instead. |
 
 | `[AVX_R12]` | Error in component "{name}" during lifecycle hook "{hook}": {error}                     | **Cause:** An unhandled error was thrown inside a component lifecycle hook (`onMount`, `onUpdate`, or `onUnmount`).<br />**Resolution:** Wrap lifecycle hook logic in a `try...catch` block, inspect the hook implementation for bugs, and ensure asynchronous operations properly handle rejected promises.                                                                                                                                                                                                                 |

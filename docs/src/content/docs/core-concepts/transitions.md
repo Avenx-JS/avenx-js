@@ -179,41 +179,41 @@ When an element with `data-ax-show` is animated using a named transition:
 
 Here is a complete component example coupling a reactive visibility toggle with a CSS fade-and-scale transition:
 
+```css
+/* Define transition animations */
+.pop-enter-active,
+.pop-leave-active {
+  transition:
+    opacity 0.3s ease,
+    transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.pop-enter,
+.pop-leave-to {
+  opacity: 0;
+  transform: scale(0.9) translateY(-10px);
+}
+
+.pop-enter-to,
+.pop-leave {
+  opacity: 1;
+  transform: scale(1) translateY(0);
+}
+
+/* Custom flex container whose display state is conserved in __originalDisplay */
+.notification-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px;
+  background-color: #1e293b;
+  color: #f8fafc;
+  border-radius: 8px;
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+}
+```
+
 ```html
-<style>
-  /* Define transition animations */
-  .pop-enter-active,
-  .pop-leave-active {
-    transition:
-      opacity 0.3s ease,
-      transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
-  }
-
-  .pop-enter,
-  .pop-leave-to {
-    opacity: 0;
-    transform: scale(0.9) translateY(-10px);
-  }
-
-  .pop-enter-to,
-  .pop-leave {
-    opacity: 1;
-    transform: scale(1) translateY(0);
-  }
-
-  /* Custom flex container whose display state is conserved in __originalDisplay */
-  .notification-card {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 16px;
-    background-color: #1e293b;
-    color: #f8fafc;
-    border-radius: 8px;
-    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
-  }
-</style>
-
 <div class="app-container">
   <button @click="state.showNotification = !state.showNotification">Toggle Notification</button>
 
@@ -226,6 +226,7 @@ Here is a complete component example coupling a reactive visibility toggle with 
   </transition>
 </div>
 ```
+
 
 In this example:
 

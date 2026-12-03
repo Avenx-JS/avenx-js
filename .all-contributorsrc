@@ -1751,6 +1751,51 @@
       "contributions": [
         "code"
       ]
+    },
+    {
+      "login": "Jyoti-Prasad08",
+      "name": "Jyoti Prasad",
+      "avatar_url": "https://avatars.githubusercontent.com/u/244310573?v=4",
+      "profile": "https://github.com/Jyoti-Prasad08",
+      "contributions": [
+        "doc"
+      ]
+    },
+    {
+      "login": "sniwas",
+      "name": "S Niwas",
+      "avatar_url": "https://avatars.githubusercontent.com/u/122344020?v=4",
+      "profile": "https://github.com/sniwas",
+      "contributions": [
+        "code"
+      ]
+    },
+    {
+      "login": "rr-develop",
+      "name": "Roman Rodionov",
+      "avatar_url": "https://avatars.githubusercontent.com/u/1739044?v=4",
+      "profile": "https://github.com/rr-develop",
+      "contributions": [
+        "code"
+      ]
+    },
+    {
+      "login": "Beehtrix",
+      "name": "Beehtrix",
+      "avatar_url": "https://avatars.githubusercontent.com/u/26940511?v=4",
+      "profile": "https://github.com/Beehtrix",
+      "contributions": [
+        "code"
+      ]
+    },
+    {
+      "login": "abedinm",
+      "name": "Minhazul Abedin",
+      "avatar_url": "https://avatars.githubusercontent.com/u/97920417?v=4",
+      "profile": "https://github.com/abedinm",
+      "contributions": [
+        "code"
+      ]
     }
   ],
   "commitType": "docs",

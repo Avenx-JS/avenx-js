@@ -26,22 +26,43 @@ The first match found is used. If no local override exists, the CLI falls back t
 ## Creating a `.avenxtemplates` Directory
 
 Create the directory at your project root, then add subfolders matching the type of file you want to override: `component`, `page`, `bridge`, or `guard`.
+
+```text
 .avenxtemplates/
 ├── component/
-│ ├── component.js.template
-│ └── component.css.template
+│   ├── component.js.template
+│   ├── component.css.template
+│   ├── component.test.js.template
+│   └── existing-component.test.js.template
 ├── page/
-│ └── page.js.template
+│   ├── page.js.template
+│   ├── page.css.template
+│   └── page.test.js.template
 ├── bridge/
-│ └── bridge.js.template
+│   ├── bridge.js.template
+│   └── bridge.test.js.template
 └── guard/
-└── guard.js.template
+    ├── guard.js.template
+    ├── auth-guard.js.template
+    ├── guard.test.js.template
+    └── existing-guard.test.js.template
+```
 
 You only need to add the specific template(s) you want to override — any type you don't provide will continue to use the default built-in template.
 
 ## Placeholder Syntax
 
-Templates use `{{ name }}` as a placeholder, which the CLI replaces with the parsed name of the generated item (e.g., `avenx g counter` → `Counter`).
+The generator supports four placeholders (`{{ name }}` / `{{name}}`, `{{PascalCaseName}}`, and `{{ file }}` / `{{file}}`). What `{{ name }}` resolves to depends on the kind of file being generated:
+
+| Command                                | `{{ name }}` / `{{name}}` | `{{PascalCaseName}}` | `{{ file }}` / `{{file}}` |
+| -------------------------------------- | ------------------------- | -------------------- | ------------------------- |
+| `avenx generate component MyWidgetBox` | `MyWidgetBox`             | `MyWidgetBox`        | `my-widget-box`           |
+| `avenx generate page UserProfile`      | `UserProfile`             | `UserProfile`        | `user-profile`            |
+| `avenx generate bridge ShoppingCart`   | `shoppingCart`            | `ShoppingCart`       | `shopping-cart`           |
+| `avenx generate guard AdminOnly`       | `AdminOnlyGuard`          | `AdminOnlyGuard`     | `admin-only`              |
+
+- For **bridges**, `{{ name }}` is `camelCase`. For **guards**, it carries the `Guard` suffix. Use `{{PascalCaseName}}` when you want the PascalCase form regardless of kind.
+- In **component** and **page** templates, an unrecognised `{{ ... }}` placeholder is left untouched in the output verbatim, which allows Avenx runtime interpolations (such as `{{ count }}` or `{{ title }}`) to coexist with scaffold placeholders in the same template file. In **bridge** and **guard** templates, unrecognised placeholders cause `avenx generate` to fail with an error.
 
 ## Example: Custom Component Template
 
@@ -94,8 +115,16 @@ export default bridge({
 });
 ```
 
+## Overriding Test Templates
+
+You can override generated test files by placing matching `*.test.js.template` files in `.avenxtemplates/<subfolder>/` (for example, `.avenxtemplates/component/component.test.js.template`). These overrides are picked up by `--with-test` (e.g., `npx avenx generate component MyWidget --with-test`) and `npx avenx generate test`.
+
 ## Notes
 
 - Overrides are matched per file, not per template set — you can override just `component.css.template` while leaving `component.js.template` as the default.
-- The `guard` and `bridge` subfolders each expect a single `.js.template` file.
+- Built-in template files per subfolder (see `templates/` in the repository for the authoritative list):
+  - `component/`: `component.js.template`, `component.css.template`, `component.test.js.template`, `existing-component.test.js.template`
+  - `page/`: `page.js.template`, `page.css.template`, `page.test.js.template`
+  - `bridge/`: `bridge.js.template`, `bridge.test.js.template`
+  - `guard/`: `guard.js.template`, `auth-guard.js.template`, `guard.test.js.template`, `existing-guard.test.js.template`
 - Changes to `.avenxtemplates` take effect immediately on the next `avenx generate` run — no build step required.

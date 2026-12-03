@@ -49,7 +49,7 @@ Custom error messages can be defined inline or via JSON maps:
 
 #### Inline Custom Messages
 
-Append a custom error message after a second colon (`:`):
+Append a custom error message after a colon (`:`). Rules that take an argument (`min`, `max`, `same`) need it after a second colon, after the argument:
 
 ```html
 <input
@@ -58,6 +58,8 @@ Append a custom error message after a second colon (`:`):
   data-ax-validate="required:Password is mandatory|min:8:Must be at least 8 characters"
 />
 ```
+
+`pattern` and `regex` cannot take an inline message, because everything after the first colon is the regular expression. Use `data-ax-validate-messages` for them.
 
 #### JSON Message Map (`data-ax-validate-messages`)
 

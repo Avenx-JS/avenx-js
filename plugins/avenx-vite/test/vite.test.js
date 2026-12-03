@@ -10,6 +10,7 @@ import os from 'os';
 import path from 'path';
 import AvenxCompiler from '../../../lib/compiler.js';
 import { avenxPlugin } from '../src/index.js';
+import { isComponentFile, isPageFile } from '../src/utils.js';
 
 const workDir = fs.mkdtempSync(path.join(os.tmpdir(), 'avenx-vite-test-'));
 let dirCounter = 0;
@@ -141,9 +142,16 @@ async function testPassThrough() {
   console.log('  4. Testing pass-through for files the plugin does not own...');
   const plugin = avenxPlugin();
 
-  for (const id of ['/src/main.js', '/src/style.css', '/index.html', '/src/util.ts']) {
+  for (const id of ['/src/main.js', '/src/style.css', '/index.html', '/src/util.ts', '/about.html', '/partials/footer.html', '/about.html?html-proxy&index=0.js', '/legacy.avx']) {
     assert.equal(plugin.transform('export const x = 1;\n', id), null, `${id} is left alone`);
   }
+  for (const id of ['/about.html', '/partials/footer.html', '/about.html?html-proxy&index=0.js', '/legacy.avx']) {
+    assert.equal(isComponentFile(id), false, `${id} is not a component`);
+  }
+  for (const id of ['Hello.component.js', 'Hello.component.html', 'Hello.component.avx']) {
+    assert.equal(isComponentFile(id), true, `${id} is a component`);
+  }
+  assert.equal(isPageFile('Home.page.html'), true, 'page detection is unchanged');
   assert.equal(plugin.load('/src/main.js'), null, 'plain modules are not loaded by the plugin');
   console.log('  ✅ Pass-through passed!');
 }

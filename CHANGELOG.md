@@ -16,6 +16,128 @@ rest of that directory, and nothing replaced it, so the reference was dead.)
 Production-readiness cycle. No public API was removed and no documented feature
 was dropped. Behaviour changes are listed with their migration.
 
+### Changed — `avenx check` separates warnings from errors and adds `--max-warnings` (breaking)
+
+- **`avenx check` now exits `0` on warnings when no errors are present**,
+  matching `avenx build` and standard linters. Errors still exit `1`, and
+  `--strict` / `--strict-a11y` continues to exit `1` on accessibility warnings.
+  **Migration:** CI pipelines that depended on `avenx check` failing on any
+  warning should pass `avenx check --max-warnings 0` (or promote specific
+  codes to `"error"` under `warnings` in `avenx.config.json`).
+- **Added `--max-warnings <n>` (and `--max-warnings=<n>`)**: fails with exit
+  code `2` when `warningCount > n` and there are no errors (`1` still takes
+  precedence when errors exist). In `--watch` mode, `--max-warnings` controls
+  the colour of the per-run summary line (red when exceeded, yellow when
+  warnings remain within budget, green when clean) rather than exiting.
+- **`--json` output** adds `maxWarnings`, `warningBudgetExceeded`, and
+  `exitCode` alongside `valid`, `errorCount`, `warningCount`,
+  `blockingWarningCount`, and `diagnostics`.
+
+### Fixed — `AVX_W01` fired on every development build
+
+The bundle size budget now applies to production builds only. A development
+bundle carries the expression interpreter and is over the default budget even
+for a new project, so `"AVX_W01": "error"` also stopped `avenx serve`, `avenx
+watch` and `avenx build --dev` from running. Asset sizes are still printed.
+
+### Fixed — directive hook aliases were silently inert
+
+`app.directive()` now honours the documented `bind` / `update` / `unbind`
+aliases for `mounted` / `updated` / `unmounted`. A standard hook still wins
+when both are present.
+
+### Added — editor APIs for the language server
+
+Everything the language server knows about Avenx now comes from
+`avenx-core`, so the editor and `avenx build` cannot disagree. Every API reads
+only the text it is given and never throws on broken input.
+
+- **`checkSource(source, options)`** (`avenx-core/tooling`): checks one
+  unsaved file in memory with the validation `avenx check` runs for a unit --
+  front-end, template, contract, accessibility, tag naming and style checks,
+  with severity overrides from the configuration. It reports every independent
+  problem instead of stopping at the first, reads nothing from disk when given
+  the configuration, component names and companion stylesheet, and writes and
+  logs nothing. Codes that need the whole project are listed in
+  `PROJECT_DIAGNOSTIC_CODES` and stay in `avenx check`. Internally
+  `compileUnit` now reads its files and hands the text to `compileSource`.
+- **End positions on diagnostics.** Records carry optional `endLine` /
+  `endColumn` (1-based, exclusive, UTF-16), and SARIF output carries
+  `region.endLine` / `region.endColumn`. Set for unknown tags, attributes,
+  event handlers, `data-ax-*` directives, `{{ }}` and other expressions,
+  `<@if (…)>` / `<@for …>` headers and declarations. `CompilerError` and its
+  subclasses accept `endLine`/`endColumn`, `endIndex`, or `index` + `length`.
+  The schema is published as `avenx-core/schema/diagnostic.schema.json`.
+- **`outline(source, options)`** (`avenx-core/tooling`): declarations (state
+  keys with values, computed values, actions, resources, the contract with the
+  props, events and slots a component uses, provide/inject), the template as a
+  tree of elements, component tags and `<@…>` blocks, every template
+  expression, and the `@css` / `@global` blocks of a stylesheet, all as
+  half-open UTF-16 offset ranges. Atlas's declaration lines are now derived
+  from the same ranges.
+- **`avenx-core/language-metadata.json`**: declarations, control-flow blocks,
+  directives, events, event modifiers, style blocks and every diagnostic code
+  with its summary, causes and remedies, generated from
+  `lib/core/language/vocabulary.js` and the diagnostic catalogue
+  (`npm run generate:language-metadata`, also run by `prepack`).
+  `templates/vscode/avenx.html-data.json.template` is generated from it and
+  gains `provide`, `inject`, the `<@static>` / `<@isolated>` / `<@pure>` /
+  `<@deterministic>` blocks, `data-ax-ref`, `@defer when`, `@fallback as` and
+  the `unconditional` / `always-render` contracts.
+
+### Fixed — `avenx trace export` wrote a test that could not run
+
+- The file `avenx trace export` writes now runs under Vitest, the runner its
+  header and the command's closing line name. It used to fail at load with
+  `TypeError: The URL must be of scheme file` and, past that, contained no
+  test, so Vitest rejected it. The export is now a `describe` / `it` file that
+  uses `expect`, resolves the component from `import.meta.dirname`, and
+  prints nothing of its own. A recording that no longer replays still fails
+  the test, with the `AVX_R27` divergence in the runner's output. Tests
+  exported earlier are not rewritten: export them again with `--force`.
+
+### Fixed — `avenx stats` reports the gzipped size of the file the build emits
+
+`avenx stats --save` and `--compare` gzipped a re-minified copy of each asset, so
+the gzipped figure could be well below the real transfer size (25% for a scaffolded
+stylesheet) and disagreed with `avenx build`. It now gzips the emitted file.
+Size baselines are version 2: a baseline saved by an earlier build is rejected
+with a message to run `avenx stats --save` again, so `--max-increase` never
+compares numbers measured two ways.
+
+### Fixed — `AvenxError.componentName` no longer reports an unrelated argument
+
+`componentName` returned the third value of the message (a size, an error string,
+a file path) for almost every diagnostic. It now holds a component name or `null`.
+If you grouped or filtered errors by `componentName`, errors that do not know their
+component now report `null`. Pass `{ componentName }` in the location options to set it.
+
+### Fixed — keep-alive no longer discards the page you navigate to
+
+- With `keepAliveLimit: N` and a cycle over N+1 keep-alive routes, the page you
+  navigated to could be evicted and rebuilt, losing its state on every lap. It
+  is now restored from the cache with its state intact (#2181).
+
+### Fixed — inline validation messages on rules without an argument
+
+- `required:Password is mandatory` now shows that message. For `required`,
+  `email`, `numeric`, `number`, `alpha`, `alphanumeric` and `url` the text was
+  read as an argument and the default message was shown. `required::message`
+  keeps working (#2158).
+
+### Fixed — diagnostics point at the line the developer wrote
+
+- **Template diagnostics were located in the derived template**, which has the
+  component's declarations, imports and comments removed. In any component
+  with a `<state>` or `<action>` above its markup, `avenx check`, the dev-server
+  overlay and SARIF reported template findings (AVX_W03, AVX_W46, the
+  accessibility warnings, …) on the wrong line. They are now located in the
+  component file.
+- **AVX_W46 and the accessibility warnings underlined one character short**
+  (`<di` for `<div>`): the element's position is its `<`, but the length was
+  the tag name's. The span now covers `<` and the name, in the compiler and in
+  the ESLint accessibility rule.
+
 ### Added — the official plugins can be published
 
 - **A release now publishes `@avenx/i18n`, `@avenx/persistence`,
@@ -263,6 +385,7 @@ console. Four separate defects met there, each individually invisible.
 | `data-ax-html` renders sanitized markup from a plain string instead of escaped text | To show markup as text, use `{{ value }}` |
 | A top-level `@keyframes` (or `@-webkit-keyframes`) inside `<@css>` is renamed to `<name>-<scopeHash>`, as a nested one already was. A reference from outside that stylesheet, such as an inline `style` attribute, `<@global>` CSS or JavaScript, no longer resolves to it | Declare the `@keyframes` in `<@global>` to keep its global name (`<@global>` is not renamed), or keep the reference inside the same `<@css>` stylesheet, where it is rewritten |
 | An `<action>` or `<resource>` with no `name` attribute, or an empty one, fails the build with `AVX_C35`. It used to build and drop the block, a resource's fetch included | Give it the name the template uses, for example `<action name="clearStorage">` for `@click="clearStorage()"` |
+| A production build no longer emits `data-ax-deadlock-loc` on a `<@deadlock>` boundary, and a development build names the file relative to the project (`src/pages/home.page.js:3:3`) instead of by its absolute path. Nothing at runtime read the attribute | None. To find a boundary from the DOM, use a `--dev` build |
 | `@click.capture` handlers now run before the bubble-phase handlers of their descendants, outermost ancestor first, as the modifier documents. Previously they ran in bubble order | If a `.capture` handler relied on running after its children, move that logic into a bubble handler (`@click`) on the same element |
 
 ### Fixed — compiler correctness

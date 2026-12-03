@@ -44,7 +44,7 @@ assert.ok(
 
 // A refusal with a different reason on a scoped-slot tree is a defect.
 assert.ok(
-  !isDeclaredRefusal({ reason: 'a <@suspense> boundary', detail: '<@suspense>' }, scopedSlotRoot),
+  !isDeclaredRefusal({ reason: 'a <@deadlock> boundary', detail: '<@deadlock>' }, scopedSlotRoot),
   'a non-scoped-slot refusal must not be accepted on a scoped-slot tree',
 );
 
@@ -54,10 +54,10 @@ assert.ok(
   'a scoped-slot refusal of a tree without a scoped slot must not be accepted',
 );
 
-// End to end: a suspense template refused on a tree with no scoped slot fails.
-const suspenseTemplate = '<div><@suspense><p>Loading</p></@suspense></div>';
+// End to end: a deadlock template refused on a tree with no scoped slot fails.
+const deadlockTemplate = '<div><@deadlock name="d"><p>Loading</p></@deadlock></div>';
 assert.throws(
-  () => assertResilientCase(suspenseTemplate, plainRoot),
+  () => assertResilientCase(deadlockTemplate, plainRoot),
   /Unexpected refusal on valid syntax/,
 );
 

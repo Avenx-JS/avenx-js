@@ -29,16 +29,17 @@ The component file contains the component logic and template, while the companio
 
 ### Follow a Consistent SFC Tag Order
 
-When using multiple SFC sections, keep them in the canonical order:
+When using multiple SFC sections, keep them in the canonical order, followed by the component's template markup as the body of the file:
 
 ```html
 <state>
 <computed>
 <action>
 <resource>
-<template>
-<style>
+<!-- template markup -->
 ```
+
+Component styles live in the companion `.component.css` file inside `<@css>` (see the [Styling guide](/core-concepts/styling)).
 
 This makes components easier to read and keeps related concerns predictable.
 
@@ -87,25 +88,16 @@ Direct state-object reassignment can violate the component's reactivity contract
 
 Computed getters should derive values from state without modifying that state.
 
-```javascript
-// Don't
-<computed>
-  doubled() {
-    this.state.count++;
-    return this.state.count * 2;
-  }
-</computed>
+```html
+<!-- Don't -->
+<computed name="doubled" value="state.count++; return state.count * 2" />
 ```
 
 A computed value should instead be deterministic:
 
-```javascript
-// Do
-<computed>
-  doubled() {
-    return this.state.count * 2;
-  }
-</computed>
+```html
+<!-- Do -->
+<computed name="doubled" value="state.count * 2" />
 ```
 
 Avoid mutating state during rendering, updates, or other execution paths that are expected to be read-only.
@@ -167,12 +159,15 @@ Compiler contracts can help Avenx-JS identify work that can safely be optimized 
 
 Use `<@defer>` for expensive or non-critical UI that does not need to be rendered immediately.
 
-Choose a trigger appropriate to the user experience:
+Choose a trigger appropriate to the user experience (see the [Defer guide](/core-concepts/defer) for full details):
 
 - `idle` — defer work until the browser is idle.
 - `visible` — render when the content becomes visible.
-- `interaction` — render after user interaction.
-- `timer` — render after a specified delay.
+- `hover` — render when the pointer enters (`mouseenter`) the placeholder.
+- `click` — render when the placeholder is clicked.
+- `interaction` — render on either `hover` or `click` interaction.
+- `timer(ms)` or `<n>ms` — render after a specified delay (e.g., `when="1000ms"`).
+- `when="<expression>"` — render when a reactive expression evaluates to truthy.
 
 This is especially useful for off-screen sections and expensive subtrees.
 
