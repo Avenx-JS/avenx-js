@@ -475,21 +475,21 @@ The command detects issues such as:
 
 Validation issues are reported as warnings.
 
-**Exit codes.** `avenx check` exits `1` for errors and non-accessibility warnings,
-and `0` otherwise. Accessibility warnings also fail with `--strict`. This is stricter than
-`avenx build`, where a warning still produces a bundle and exits `0`. Use
-`check` to gate a pull request and `build` to ship; a project that wants the two
-to agree can escalate the codes it cares about with `warnings` in
-`avenx.config.json`.
+**Exit codes.** `avenx check` separates errors from warnings:
 
-Pass `--json` for machine-readable output: `{ valid, errorCount, warningCount,
-diagnostics[] }`, where each diagnostic carries `file`, `code`, `severity` and
-`message`. `file` is `null` when the diagnostic names no location.
+- `0` — Clean, or warnings only (within `--max-warnings` when set).
+- `1` — One or more compiler errors, or accessibility warnings when `--strict` / `--strict-a11y` is passed.
+- `2` — Warning budget exceeded (`warningCount > n` with `--max-warnings <n>` and no errors).
+
+> **Breaking change:** Warnings no longer fail `avenx check` by default, aligning `check` with `avenx build`. If your CI pipeline previously relied on `avenx check` failing on any warning, pass `--max-warnings 0` (which exits `2` on warnings and `1` on errors) or promote the codes you want to block on to `"error"` under `warnings` in `avenx.config.json`.
+
+Pass `--max-warnings <n>` (or `--max-warnings=<n>`) to enforce a warning budget: `avenx check --max-warnings 0` fails when any warning is reported. Errors always take precedence and exit `1` even when the warning budget is also exceeded. In `--watch` mode, `--max-warnings` determines the colour of the per-run summary line (red when the budget is exceeded, yellow when warnings remain within budget, green when clean) rather than exiting.
+
+Pass `--json` for machine-readable output: `{ valid, errorCount, warningCount, blockingWarningCount, maxWarnings, warningBudgetExceeded, exitCode, diagnostics[] }`, where each diagnostic carries `file`, `code`, `severity` and `message`. `file` is `null` when the diagnostic names no location.
 
 Pass `--watch` (or `-w`) to keep checking as files under `srcDir` change.
 
-Pass `--strict` (alias `--strict-a11y`) to fail the check on accessibility
-warnings too.
+Pass `--strict` (alias `--strict-a11y`) to fail the check (exit `1`) on accessibility warnings.
 
 #### SARIF for pull request annotations
 
@@ -501,7 +501,7 @@ Rules use the diagnostic catalogue's descriptions and help links; findings
 include line and column when the compiler has them. No position is invented
 for a diagnostic without source coordinates.
 
-The exit code follows the same rules as ordinary `check`, including `--strict`.
+The exit code follows the same rules as ordinary `check` (`0`, `1`, or `2`), including `--max-warnings` and `--strict`.
 SARIF is a single-pass format and cannot be combined with `--watch` or `--json`.
 After checkout and dependency installation, a GitHub Actions job with
 `security-events: write` permission can upload the report even when check fails:

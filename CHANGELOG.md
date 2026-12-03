@@ -16,6 +16,23 @@ rest of that directory, and nothing replaced it, so the reference was dead.)
 Production-readiness cycle. No public API was removed and no documented feature
 was dropped. Behaviour changes are listed with their migration.
 
+### Changed — `avenx check` separates warnings from errors and adds `--max-warnings` (breaking)
+
+- **`avenx check` now exits `0` on warnings when no errors are present**,
+  matching `avenx build` and standard linters. Errors still exit `1`, and
+  `--strict` / `--strict-a11y` continues to exit `1` on accessibility warnings.
+  **Migration:** CI pipelines that depended on `avenx check` failing on any
+  warning should pass `avenx check --max-warnings 0` (or promote specific
+  codes to `"error"` under `warnings` in `avenx.config.json`).
+- **Added `--max-warnings <n>` (and `--max-warnings=<n>`)**: fails with exit
+  code `2` when `warningCount > n` and there are no errors (`1` still takes
+  precedence when errors exist). In `--watch` mode, `--max-warnings` controls
+  the colour of the per-run summary line (red when exceeded, yellow when
+  warnings remain within budget, green when clean) rather than exiting.
+- **`--json` output** adds `maxWarnings`, `warningBudgetExceeded`, and
+  `exitCode` alongside `valid`, `errorCount`, `warningCount`,
+  `blockingWarningCount`, and `diagnostics`.
+
 ### Fixed — `AVX_W01` fired on every development build
 
 The bundle size budget now applies to production builds only. A development

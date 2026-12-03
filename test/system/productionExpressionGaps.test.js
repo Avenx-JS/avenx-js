@@ -141,15 +141,20 @@ try {
   roots.push(checkedProject);
 
   const plainCheck = check(checkedProject);
-  assert.notStrictEqual(plainCheck.status, 0, `avenx check must fail on AVX_W48:\n${plainCheck.output}`);
+  assert.strictEqual(plainCheck.status, 0, `avenx check exits 0 on AVX_W48 warning alone:\n${plainCheck.output}`);
   assert.match(plainCheck.output, /AVX_W48/, plainCheck.output);
   assert.match(plainCheck.output, /count \+/, plainCheck.output);
   assert.match(plainCheck.output, /view \+/, plainCheck.output);
 
+  const strictCheck = check(checkedProject, ['--max-warnings', '0']);
+  assert.strictEqual(strictCheck.status, 2, `avenx check --max-warnings 0 must fail on AVX_W48:\n${strictCheck.output}`);
+
   const jsonCheck = check(checkedProject, ['--json']);
-  assert.notStrictEqual(jsonCheck.status, 0, 'avenx check --json must exit non-zero on AVX_W48');
+  assert.strictEqual(jsonCheck.status, 0, 'avenx check --json exits 0 on warning alone');
   const report = JSON.parse(jsonCheck.stdout);
-  assert.strictEqual(report.valid, false);
+  assert.strictEqual(report.valid, true);
+  assert.strictEqual(report.errorCount, 0);
+  assert.ok(report.warningCount >= 1);
   const w48 = report.diagnostics.find((d) => d.code === 'AVX_W48');
   assert.ok(w48, `expected AVX_W48 in diagnostics: ${jsonCheck.stdout}`);
   assert.strictEqual(w48.severity, 'warning');

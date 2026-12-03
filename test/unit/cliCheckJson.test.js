@@ -70,10 +70,14 @@ function assertMatchesSchema(report) {
     assert.strictEqual(cleanReport.valid, true);
     assert.strictEqual(cleanReport.errorCount, 0);
     assert.strictEqual(cleanReport.warningCount, 0);
+    assert.strictEqual(cleanReport.maxWarnings, null);
+    assert.strictEqual(cleanReport.warningBudgetExceeded, false);
+    assert.strictEqual(cleanReport.exitCode, 0);
     assert.deepStrictEqual(cleanReport.diagnostics, []);
+    assertMatchesSchema(cleanReport);
     assert.strictEqual(process.exitCode, 0);
 
-    // 4. Project with template validation warnings check -j
+    // 4. Project with template validation warnings check -j (warnings do not fail by default)
     console.log('  Testing checkProject with -j on project with template warnings...');
     const invalidCompPath = path.join(FIXTURE_DIR, 'src', 'components', 'header.component.js');
     fs.writeFileSync(
@@ -82,9 +86,12 @@ function assertMatchesSchema(report) {
     );
 
     const warningReport = checkProject(mockCli, ['-j']);
-    assert.strictEqual(warningReport.valid, false);
+    assert.strictEqual(warningReport.valid, true);
     assert.strictEqual(warningReport.errorCount, 0);
     assert.strictEqual(warningReport.warningCount, 1);
+    assert.strictEqual(warningReport.maxWarnings, null);
+    assert.strictEqual(warningReport.warningBudgetExceeded, false);
+    assert.strictEqual(warningReport.exitCode, 0);
     assert.strictEqual(warningReport.diagnostics.length, 1);
     assert.strictEqual(warningReport.diagnostics[0].code, 'AVX_W03');
     assert.strictEqual(warningReport.diagnostics[0].severity, 'warning');
@@ -96,7 +103,36 @@ function assertMatchesSchema(report) {
     assert.strictEqual(warningReport.diagnostics[0].endColumn, 32, 'diagnostic carries exclusive end column');
     assertMatchesSchema(warningReport);
     assert.ok(warningReport.diagnostics[0].frame, 'diagnostic carries code frame');
-    assert.strictEqual(process.exitCode, 1);
+    assert.strictEqual(process.exitCode, 0);
+
+    // 4b. --max-warnings 0 reproduces failing on warnings with exit code 2
+    console.log('  Testing checkProject with --json --max-warnings 0...');
+    const exceededReport = checkProject(mockCli, ['--json', '--max-warnings', '0']);
+    assert.strictEqual(exceededReport.valid, false);
+    assert.strictEqual(exceededReport.errorCount, 0);
+    assert.strictEqual(exceededReport.warningCount, 1);
+    assert.strictEqual(exceededReport.maxWarnings, 0);
+    assert.strictEqual(exceededReport.warningBudgetExceeded, true);
+    assert.strictEqual(exceededReport.exitCode, 2);
+    assertMatchesSchema(exceededReport);
+    assert.strictEqual(process.exitCode, 2);
+
+    // 4c. --max-warnings=1 passes when warningCount <= 1
+    console.log('  Testing checkProject with --json --max-warnings=1...');
+    const withinBudgetReport = checkProject(mockCli, ['--json', '--max-warnings=1']);
+    assert.strictEqual(withinBudgetReport.valid, true);
+    assert.strictEqual(withinBudgetReport.errorCount, 0);
+    assert.strictEqual(withinBudgetReport.warningCount, 1);
+    assert.strictEqual(withinBudgetReport.maxWarnings, 1);
+    assert.strictEqual(withinBudgetReport.warningBudgetExceeded, false);
+    assert.strictEqual(withinBudgetReport.exitCode, 0);
+    assertMatchesSchema(withinBudgetReport);
+    assert.strictEqual(process.exitCode, 0);
+
+    // 4d. Invalid --max-warnings values fail with a UsageError
+    for (const badArgs of [['--max-warnings'], ['--max-warnings='], ['--max-warnings', '-1'], ['--max-warnings=abc'], ['--max-warnings', '1.5']]) {
+      assert.throws(() => checkProject(mockCli, ['--json', ...badArgs]), /--max-warnings/);
+    }
 
     // 5. Project with an unresolved component reference (AVX_W46) check --json
     console.log('Testing checkProject with --json on an unresolved component reference...');
@@ -114,7 +150,8 @@ function assertMatchesSchema(report) {
     );
 
     const unresolvedReport = checkProject(mockCli, ['--json']);
-    assert.strictEqual(unresolvedReport.valid, false, 'the report is not valid');
+    assert.strictEqual(unresolvedReport.valid, true, 'warnings alone leave the report valid');
+    assert.strictEqual(unresolvedReport.exitCode, 0);
     const w46 = unresolvedReport.diagnostics.filter((d) => d.code === 'AVX_W46');
     assert.strictEqual(w46.length, 1, 'exactly one AVX_W46 diagnostic is emitted');
     assert.strictEqual(w46[0].severity, 'warning');
@@ -128,7 +165,24 @@ function assertMatchesSchema(report) {
     assert.strictEqual(w46[0].endColumn, 15, 'AVX_W46 ends just past the tag name');
     assertMatchesSchema(unresolvedReport);
     assert.ok(w46[0].frame, 'AVX_W46 carries frame');
+    assert.strictEqual(process.exitCode, 0);
+
+    // 5b. Errors fail with exit code 1 and take precedence over --max-warnings
+    console.log('  Testing checkProject with --json on compiler error...');
+    fs.writeFileSync(
+      path.join(FIXTURE_DIR, 'src', 'components', 'z-broken.component.js'),
+      '<action name="save">1'
+    );
+    const errorReport = checkProject(mockCli, ['--json', '--max-warnings', '0']);
+    assert.strictEqual(errorReport.valid, false);
+    assert.strictEqual(errorReport.errorCount, 1);
+    assert.strictEqual(errorReport.warningCount, 1);
+    assert.strictEqual(errorReport.maxWarnings, 0);
+    assert.strictEqual(errorReport.warningBudgetExceeded, true);
+    assert.strictEqual(errorReport.exitCode, 1);
+    assertMatchesSchema(errorReport);
     assert.strictEqual(process.exitCode, 1);
+    fs.rmSync(path.join(FIXTURE_DIR, 'src', 'components', 'z-broken.component.js'), { force: true });
 
     // 6. Global console methods are never monkey-patched
     console.log('  Testing global console methods remain untouched...');
