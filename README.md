@@ -657,11 +657,11 @@ that ships.
 
 A freshly scaffolded application with one component, production build, measured
 with `avenx init -y`, `avenx generate component hello`, and `avenx build`
-(verified 2026-12-01):
+(verified 2026-12-03):
 
 | Asset | Raw | Gzipped |
 | :--- | ---: | ---: |
-| `bundle.js` | 409.13 KB | 94.61 KB |
+| `bundle.js` | 420.97 KB | 96.99 KB |
 | `bundle.css` | 0.69 KB | 0.31 KB |
 
 That number is honest rather than flattering, and worth understanding: Avenx's
@@ -848,13 +848,13 @@ migration.
   Windows and macOS as well.
 
 The repository's own verification, as it stands on the default branch
-`main` (counts verified 2026-12-01):
+`main` (counts verified 2026-12-03):
 
 | Suite | Count | How to run |
 | :--- | ---: | --- |
-| Unit | 340 files | `npm run test:unit` |
+| Unit | 346 files | `npm run test:unit` |
 | Integration | 25 files | `npm run test:integration` |
-| System / CLI | 92 files | `npm run test:system` |
+| System / CLI | 96 files | `npm run test:system` |
 | Browser (E2E, Chromium) | ~210 test declarations | `npm run test:e2e` |
 | Plugins | 4 suites | `npm run test:plugins` |
 
