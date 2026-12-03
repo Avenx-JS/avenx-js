@@ -546,9 +546,11 @@ function UserPosts({ userId }) {
 </resource>
 
 <ul>
-  <li data-ax-for="post in posts.value" key="post.id">
-    {{ post.title }}
-  </li>
+  <@for post in posts.value key="post.id">
+    <li>
+      {{ post.title }}
+    </li>
+  </@for>
 </ul>
 ```
 
