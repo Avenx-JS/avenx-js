@@ -16,6 +16,13 @@ rest of that directory, and nothing replaced it, so the reference was dead.)
 Production-readiness cycle. No public API was removed and no documented feature
 was dropped. Behaviour changes are listed with their migration.
 
+### Fixed — `AVX_W01` fired on every development build
+
+The bundle size budget now applies to production builds only. A development
+bundle carries the expression interpreter and is over the default budget even
+for a new project, so `"AVX_W01": "error"` also stopped `avenx serve`, `avenx
+watch` and `avenx build --dev` from running. Asset sizes are still printed.
+
 ### Fixed — directive hook aliases were silently inert
 
 `app.directive()` now honours the documented `bind` / `update` / `unbind`
