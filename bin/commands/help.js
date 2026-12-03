@@ -62,7 +62,8 @@ ${bold(cyan('Options:'))}
   ${green('--category <name>')}         ${gray('explain --list: keep only one category (compiler, runtime, styling, routing, accessibility, environment)')}
   ${green('--depth=<n>')}               ${gray('How many hops "impact" and "why" follow (default: 12)')}
   ${green('--watch, -w')}               ${gray('Watch project component files for continuous template linting')}
-  ${green('--strict, --strict-a11y')}   ${gray('Make "check" fail on accessibility warnings too')}
+  ${green('--max-warnings <n>')}        ${gray('Fail "check" (exit 2) when warnings exceed n (--max-warnings 0 fails on any warning)')}
+  ${green('--strict, --strict-a11y')}   ${gray('Fail "check" on accessibility warnings')}
   ${green('--sarif')}                   ${gray('Emit SARIF 2.1.0 from "check" for code scanning annotations')}
   ${green('--save [file]')}             ${gray('Save built asset sizes with "stats" (default: .avenx/size-baseline.json)')}
   ${green('--compare [file]')}          ${gray('Compare built asset sizes against a saved baseline')}

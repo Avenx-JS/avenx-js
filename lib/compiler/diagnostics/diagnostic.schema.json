@@ -61,7 +61,7 @@
         },
         "valid": {
           "type": "boolean",
-          "description": "Whether the check pass completed without blocking errors or warnings."
+          "description": "Whether the check pass succeeded without errors, strict accessibility failures, or exceeding --max-warnings."
         },
         "errorCount": {
           "type": "integer",
@@ -76,7 +76,21 @@
         "blockingWarningCount": {
           "type": "integer",
           "minimum": 0,
-          "description": "Number of warnings that block validation (excluding non-blocking accessibility warnings in non-strict mode)."
+          "description": "Number of warnings treated as blocking failures (accessibility warnings when --strict or --strict-a11y is enabled)."
+        },
+        "maxWarnings": {
+          "type": ["integer", "null"],
+          "minimum": 0,
+          "description": "Configured --max-warnings threshold, or null when unlimited."
+        },
+        "warningBudgetExceeded": {
+          "type": "boolean",
+          "description": "Whether warningCount exceeded the configured --max-warnings threshold."
+        },
+        "exitCode": {
+          "type": "integer",
+          "enum": [0, 1, 2],
+          "description": "Exit code for the check run (0 = pass, 1 = errors or strict accessibility failure, 2 = warning budget exceeded)."
         },
         "diagnostics": {
           "type": "array",
