@@ -46,7 +46,7 @@ The `this.$element` getter returns `Element` when mounted and `null` when unatta
   console.log('Component root tag:', rootNode.tagName);
   
   // Attach third-party library (e.g. Chart.js, Tippy.js, D3)
-  this.chartInstance = new Chart(rootNode.querySelector('.canvas'), { ... });
+  this.chartInstance = new Chart(rootNode.querySelector('.canvas'), {}); // your Chart.js options here
 </action>
 
 <action name="onUnmount">
@@ -59,6 +59,8 @@ The `this.$element` getter returns `Element` when mounted and `null` when unatta
   <canvas class="canvas"></canvas>
 </div>
 ```
+
+This example assumes a third-party charting library is already loaded and exposes `Chart` as a global; Avenx-JS does not bundle one.
 
 ## Single `<state />` Tag Per Component
 
