@@ -51,27 +51,38 @@ test('template warnings are located and framed in the source file (#2160)', () =
   for (const record of found.filter((r) => ['AVX_W03', 'AVX_W46', 'AVX_W66'].includes(r.code))) {
     assert.ok(!/avenx-[0-9a-f]{8}/.test(record.frame || ''), `generated class in frame:\n${record.frame}`);
     const framed = /^\s*\d+ \| .*$/m.exec(record.frame || '');
-    assert.ok(framed !== undefined, `no frame for ${record.code}`);
+    assert.ok(framed !== null, `no frame for ${record.code}`);
   }
 });
 
-test('data-ax-deadlock-loc names the <@deadlock> tag in the file (#2160)', async () => {
+/**
+ * Compiles a page and reads each <@deadlock> boundary's recorded location.
+ * @param {string} source - The page source.
+ * @returns {Promise<(name: string) => string|undefined>} Looks a boundary up by name.
+ */
+async function deadlockLocations(source) {
   const { default: ComponentParser } = await import('../../lib/compiler/ComponentParser.js');
   const { default: StyleProcessor } = await import('../../lib/compiler/StyleProcessor.js');
-  const source = [
-    '<state n="0" />',
-    '',
-    '',
-    '<div>',
-    '  <@deadlock name="outer"><@deadlock name="inner"><p>x</p></@deadlock></@deadlock>',
-    '</div>',
-  ].join('\n');
   const parser = new ComponentParser(new StyleProcessor({}, options.config), [], options.config);
   parser.setRootDir(options.rootDir);
   const out = parser.compileSource(source, { filePath: FILE, type: 'page', rootDir: options.rootDir, config: options.config });
-  const loc = (name) => new RegExp(`data-ax-deadlock-name=\\\\?"${name}\\\\?"[^>]*data-ax-deadlock-loc=\\\\?"([^"\\\\]*)`).exec(out)?.[1];
-  assert.equal(loc('outer'), 'src/pages/home.page.js:5:3', out);
-  assert.equal(loc('inner'), 'src/pages/home.page.js:5:27', out);
+  return (name) =>
+    new RegExp(`data-ax-deadlock-name=\\\\?"${name}\\\\?"[^>]*data-ax-deadlock-loc=\\\\?"([^"\\\\]*)`).exec(out)?.[1];
+}
+
+test('data-ax-deadlock-loc names the <@deadlock> tag in the file (#2160)', async () => {
+  const loc = await deadlockLocations(
+    [
+      '<state n="0" />',
+      '',
+      '',
+      '<div>',
+      '  <@deadlock name="outer"><@deadlock name="inner"><p>x</p></@deadlock></@deadlock>',
+      '</div>',
+    ].join('\n'),
+  );
+  assert.equal(loc('outer'), 'src/pages/home.page.js:5:3');
+  assert.equal(loc('inner'), 'src/pages/home.page.js:5:27');
 });
 
 test('a rewritten tag keeps its own line when an identical tag follows (#2160)', () => {
@@ -81,21 +92,17 @@ test('a rewritten tag keeps its own line when an identical tag follows (#2160)',
 });
 
 test('a <@deadlock> moved by <@suspense> keeps its own line (#2160)', async () => {
-  const { default: ComponentParser } = await import('../../lib/compiler/ComponentParser.js');
-  const { default: StyleProcessor } = await import('../../lib/compiler/StyleProcessor.js');
-  const source = [
-    '<state n="0" />',
-    '<div>',
-    '  <@suspense>',
-    '    <@fallback><@deadlock name="fb"><i>f</i></@deadlock></@fallback>',
-    '    <@deadlock name="main"><p>m</p></@deadlock>',
-    '  </@suspense>',
-    '</div>',
-  ].join('\n');
-  const parser = new ComponentParser(new StyleProcessor({}, options.config), [], options.config);
-  parser.setRootDir(options.rootDir);
-  const out = parser.compileSource(source, { filePath: FILE, type: 'page', rootDir: options.rootDir, config: options.config });
-  const loc = (name) => new RegExp(`data-ax-deadlock-name=\\\\?"${name}\\\\?"[^>]*data-ax-deadlock-loc=\\\\?"([^"\\\\]*)`).exec(out)?.[1];
-  assert.equal(loc('main'), 'src/pages/home.page.js:5:5', out);
-  assert.equal(loc('fb'), 'src/pages/home.page.js:4:16', out);
+  const loc = await deadlockLocations(
+    [
+      '<state n="0" />',
+      '<div>',
+      '  <@suspense>',
+      '    <@fallback><@deadlock name="fb"><i>f</i></@deadlock></@fallback>',
+      '    <@deadlock name="main"><p>m</p></@deadlock>',
+      '  </@suspense>',
+      '</div>',
+    ].join('\n'),
+  );
+  assert.equal(loc('main'), 'src/pages/home.page.js:5:5');
+  assert.equal(loc('fb'), 'src/pages/home.page.js:4:16');
 });
