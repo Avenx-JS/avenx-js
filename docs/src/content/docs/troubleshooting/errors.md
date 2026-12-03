@@ -787,7 +787,7 @@ This validation exists purely to help catch mistakes early — it will not preve
 WARNING: {0} exceeds {1} KB ({2} KB)
 ```
 
-**Cause:** This warning is emitted during the bundling phase when a compiled JavaScript chunk or CSS asset exceeds the configured bundle size budget. Only assets a browser downloads on a page load are weighed: source maps, the trace sidecar (`bundle.trace.json`) and the Atlas (`bundle.atlas.json`) are build artifacts and are excluded, so a development build is not reported for the size of its source map. Avenx-JS compares the final output size of generated assets against the thresholds defined in `avenx.config.json`. Exceeding these limits does not stop the build, but it indicates that the generated bundle may negatively affect application performance, particularly initial page load times.
+**Cause:** This warning is emitted during the bundling phase when a compiled JavaScript chunk or CSS asset exceeds the configured bundle size budget. Only assets a browser downloads on a page load are weighed: source maps, the trace sidecar (`bundle.trace.json`) and the Atlas (`bundle.atlas.json`) are build artifacts and are excluded. Development builds (`avenx serve`, `avenx watch`, `avenx build --dev`) are not weighed at all, because their bundle carries the expression interpreter. Avenx-JS compares the final output size of generated assets against the thresholds defined in `avenx.config.json`. Exceeding these limits does not stop the build, but it indicates that the generated bundle may negatively affect application performance, particularly initial page load times.
 
 This typically happens for a few common reasons:
 

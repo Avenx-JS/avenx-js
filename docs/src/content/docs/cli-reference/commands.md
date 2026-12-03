@@ -920,7 +920,9 @@ npx avenx env
 
 #### Options
 
-The command accepts **no flags or aliases** and does not support structured/machine-readable (`--json`) output.
+| Flag | Description |
+| :--- | :---------- |
+| `--json`, `-j` | Print the resolved environment as JSON. System values are masked exactly as in the table; public values are shown in full. |
 
 #### How It Resolves Configuration
 
@@ -969,19 +971,19 @@ Avenx enforces a strict build-time security boundary for environment variables:
 
 #### Secret Masking Rules
 
-For private system variables, Avenx masks the values using a deterministic `maskSecret()` rule:
+For private system variables, Avenx masks the values with `maskSecret()`. The mask reveals none of the value's characters (no prefix and no suffix) and does not vary with its length:
 
-- **Short Values (4 characters or fewer, including empty values)**: The value is completely replaced with asterisks (`*`), with a minimum of 4 asterisks (e.g., an empty value or `key` is displayed as `****`).
-- **Long Values (more than 4 characters)**: The first 4 characters are preserved in plaintext, and the remaining characters are replaced by asterisks up to a maximum of 8. The total output length will be `4 + Math.min(8, value.length - 4)`, resulting in a maximum total output length of 12 characters.
+- **Non-empty values** are displayed as exactly 8 asterisks (`********`), whatever their length.
+- **Empty values** are displayed as an empty string, so an unset variable can be told apart from a set one.
 
-| Original Value          | Masked Output  | Description                                                                                    |
-| :---------------------- | :------------- | :--------------------------------------------------------------------------------------------- |
-| `""` (empty)            | `****`         | Length 0, replaced by 4 asterisks.                                                             |
-| `key`                   | `****`         | Length 3, replaced by 4 asterisks.                                                             |
-| `pass`                  | `****`         | Length 4, replaced by 4 asterisks.                                                             |
-| `hello`                 | `hell*`        | Length 5. First 4 characters preserved (`hell`), remaining 1 masked (`*`).                     |
-| `secret`                | `secr**`       | Length 6. First 4 characters preserved (`secr`), remaining 2 masked (`**`).                    |
-| `my_very_long_password` | `my_v********` | Length 21. First 4 characters preserved (`my_v`), remaining 17 masked (capped at 8 asterisks). |
+| Original Value          | Masked Output |
+| :---------------------- | :------------ |
+| `""` (empty)            | `` (empty)    |
+| `abc`                   | `********`    |
+| `hunter2`               | `********`    |
+| `my_very_long_password` | `********`    |
+
+The `--json` output applies the same rule to each entry of `system`. `public` values are never masked.
 
 #### Exit Codes
 
@@ -1005,8 +1007,8 @@ Public Variables (AVX_PUBLIC_* â€” inlined at build time)
 
 System Variables (from .env â€” values masked)
   Key                          Value
-  API_KEY                      ****
-  DB_PASSWORD                  secr********
+  API_KEY                      ********
+  DB_PASSWORD                  ********
 ```
 
 ---
