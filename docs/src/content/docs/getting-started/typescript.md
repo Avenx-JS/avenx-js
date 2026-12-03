@@ -37,24 +37,23 @@ until there is.
 
 ## Configuring `.vscode/jsconfig.json`
 
-`avenx init` writes this for you. It turns type checking **on** for the
+`avenx init` writes this for you from `templates/vscode/jsconfig.json.template`. It turns type checking **on** for the
 JavaScript in your project, and excludes component and page files, which are
 markup:
 
 ```json
 {
   "compilerOptions": {
-    "target": "ESNext",
-    "module": "ESNext",
-    "moduleResolution": "node",
     "checkJs": true,
     "allowJs": true,
-    "strict": false
+    "moduleResolution": "bundler",
+    "module": "ESNext",
+    "target": "ESNext",
+    "strict": false,
+    "noEmit": true
   },
-  "exclude": [
-    "node_modules",
-    "dist"
-  ]
+  "include": ["../src/**/*.js", "../*.js"],
+  "exclude": ["../node_modules", "../dist", "../src/**/*.component.js", "../src/**/*.page.js"]
 }
 ```
 
@@ -64,8 +63,13 @@ markup:
 | --- | --- | --- |
 | `checkJs` | `true` | Enables real-time type checking and error reporting for `.js` files directly in your IDE. |
 | `allowJs` | `true` | Allows JavaScript files to be imported and type-checked alongside TypeScript declarations. |
-| `moduleResolution` | `"node"` | Resolves imports from `avenx-core` and `node_modules` automatically. |
+| `moduleResolution` | `"bundler"` | Resolves package exports and subpath imports from `avenx-core` and `node_modules` without requiring file extensions. |
+| `module` | `"ESNext"` | Uses native ES module syntax. |
 | `target` | `"ESNext"` | Supports modern ES syntax, top-level `async/await`, and private fields. |
+| `strict` | `false` | Keeps strict mode opt-in while still catching type mismatches via JSDoc. |
+| `noEmit` | `true` | Runs type checking without emitting compiled `.js` output alongside your source files. |
+| `include` | `["../src/**/*.js", "../*.js"]` | Targets JavaScript files in `src/` and the project root relative to `.vscode/`. |
+| `exclude` | `["../node_modules", "../dist", "../src/**/*.component.js", "../src/**/*.page.js"]` | Excludes dependencies, build artifacts, and markup-based `.component.js`/`.page.js` files. |
 
 ---
 
