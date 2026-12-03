@@ -292,7 +292,7 @@ In a single-file component, destructure `[error, instance, info]` from `args`:
 
 <action name="onErrorCaptured">
   const [error, instance, info] = args;
-  console.error(`Captured error from ${instance.constructor.name} during ${info}:`, error);
+  console.error('Captured error during ' + info, error, instance);
   this.state.hasError = true;
   this.state.errorMessage = error.message;
   return false; // Suppress further error propagation up the tree
@@ -300,6 +300,8 @@ In a single-file component, destructure `[error, instance, info]` from `args`:
 
 <div data-ax-show="state.hasError" class="error">{{ state.errorMessage }}</div>
 ```
+
+An action body is evaluated under the expression sandbox, which refuses `constructor`, `prototype` and `__proto__`. That is why this example logs the instance itself rather than reading `instance.constructor.name` as the class-based version above does: a real class method is ordinary JavaScript, an action body is not.
 
 ---
 
