@@ -62,7 +62,7 @@ The `this.$element` getter returns `Element` when mounted and `null` when unatta
 
 ## Single `<state />` Tag Per Component
 
-> **Important:** Only the **first** `<state />` tag in a `.component.js` file is parsed. If a component contains more than one `<state />` tag, every tag after the first is silently ignored, and the properties declared in those extra tags will **not** become reactive.
+> **Important:** Only the **first** `<state />` tag in a `.component.js` file is parsed. If a component contains more than one `<state />` tag, every tag after the first is ignored, the build reports AVX_W28, and the properties declared in those extra tags will **not** become reactive.
 
 It can be tempting to split state declarations into multiple `<state />` tags to keep them organized, for example by feature or by section:
 
@@ -72,7 +72,7 @@ It can be tempting to split state declarations into multiple `<state />` tags to
 <state theme="light" notifications="true" />
 ```
 
-In the example above, only `username` and `isLoggedIn` become reactive state. `theme` and `notifications` are dropped during compilation with no warning or error, which can cause confusing bugs where a property behaves as if it were never declared.
+In the example above, only `username` and `isLoggedIn` become reactive state. `theme` and `notifications` are dropped during compilation, and the build reports this as **[AVX_W28](/troubleshooting/errors#avx_w28--compiler_multiple_state_tags)**. Without that warning the property behaves as if it were never declared, which is a confusing bug to chase from the symptom alone. Set the `AVX_W28` warning to `error` in `avenx.config.json` to make the build refuse the shape outright.
 
 All reactive properties for a component must be combined into a **single, unified** `<state />` tag:
 
