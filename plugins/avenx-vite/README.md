@@ -74,9 +74,9 @@ export default defineConfig({
 
 | Option | Type | Default | Description |
 | :----- | :--- | :------ | :---------- |
-| `debug` | `boolean` | `false` | Logs resolution, loading, compilation, and HMR events with an `[avenx-vite]` prefix. |
-| `csp` | `{ strict?: boolean }` | Not set | `strict: true` fails a transform with `AVX_C31` when expressions cannot all be compiled. The plugin also reads `config.csp.strict`. |
-| `config` | `Record<string, unknown>` | Not set | Parsed project configuration passed to the compiler and style processor. |
+| `debug` | `boolean` | `false` | Logs resolution, loading, compilation, and HMR events. Also prints each compiled component or page module. |
+| `csp` | `{ strict?: boolean }` | Not set | `strict: true` fails a transform with `AVX_C31` when expressions cannot all be compiled, instead of relying on the runtime interpreter, which needs `'unsafe-eval'`. Either this option or `config.csp.strict` can enable strict mode. |
+| `config` | `Record<string, unknown>` | Not set | Parsed `avenx.config.json` object passed to the compiler and style processor. |
 | `style` | `Record<string, unknown>` | `{}` | Options passed to the style processor. |
 | `voidTags` | `string[]` | `[]` | Extra tag names to treat as void elements. |
 
