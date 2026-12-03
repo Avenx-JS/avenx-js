@@ -437,7 +437,7 @@ const app = new AvenxApp({
 | `[AVX_C31]` | csp.strict is on, and {0} expression(s) could not be compiled to a function. | **Identifier:** `COMPILER_CSP_STRICT_EXPRESSION`.<br />**Cause:** The same expressions as `AVX_C27`, in a build with `"csp": { "strict": true }` — which refuses them in a development build too, because the fallback is the expression interpreter and interpreting a statement body needs the `Function` constructor.<br />**Resolution:** The message lists each expression with its component, file, line and reason. Rewrite it in the [expression language](/core-concepts/template-expressions/), or move the logic into an `<action>`. Dropping `csp.strict` goes back to `AVX_W48` in development. |
 | `[AVX_C32]` | csp.strict is on, but {0} still contains {1} at line {2}. | **Identifier:** `COMPILER_CSP_STRICT_DYNAMIC_CODE`.<br />**Cause:** The emitted bundle contains `eval`, the `Function` constructor or a `with` statement, so it would need `script-src 'unsafe-eval'`. It can come from a hand-written module in the project, from a dependency the bundle links, or — if neither — from framework code, which is a bug.<br />**Resolution:** The message names the artifact, the line and the source text. Rewrite the construct, or keep the dependency out of the bundle. Nothing was written, so the previous `dist/` is intact. |
 | `[AVX_C33]` | {0} uses import.meta, which an Avenx bundle cannot contain. | **Identifier:** `COMPILER_IMPORT_META`.<br />**Cause:** A module that reached the bundle uses `import.meta`, which only exists inside an ES module. The bundle is a classic script.<br />**Resolution:** Read environment variables as `process.env.AVX_PUBLIC_*` in the entry, components, pages, bridges or guards. If the message names a package, use a browser build of it or replace it. |
-| `[AVX_W53]` | Nothing in the application can reach its compiled pages. | **Identifier:** `ATLAS_NO_REACHABLE_PAGE`.<br />**Cause:** No route in `app.initRouter()` refers to a compiled page and no `app.mountPage()` call mounts one. The pages are included in the bundle but never displayed, potentially leaving the app container empty.<br />**Resolution:** Add a route such as `app.initRouter({ "": "Home" })` or call `app.mountPage("Home")` in `src/main.app.js` (use an actual page name). See [`mountPage`](/api-reference/app/#mountpagename-params-options) for parameters and options. Silence with `"warnings": { "AVX_W53": "off" }` in `avenx.config.json` only if the unreachable pages are intentional. |
+| `[AVX_W53]` | Nothing in the application can reach its compiled pages. | **Identifier:** `ATLAS_NO_REACHABLE_PAGE`.<br />**Cause:** No route in `app.initRouter()` refers to a compiled page and no `app.mountPage()` call mounts one. The pages are included in the bundle but never displayed, potentially leaving the app container empty.<br />**Resolution:** Add a route such as `app.initRouter({ "/": "Home" })` or call `app.mountPage("Home")` in `src/main.app.js` (use an actual page name). See [`mountPage`](/api-reference/app/#mountpagename-params-options) for parameters and options. Silence with `"warnings": { "AVX_W53": "off" }` in `avenx.config.json` only if the unreachable pages are intentional. |
 | `[AVX_W54]` | Unterminated interpolation in template of {0}: {1} | **Identifier:** `COMPILER_UNTERMINATED_INTERPOLATION`.<br />**Cause:** A template opens an interpolation with `{{` but never closes it with `}}`. The unmatched expression is emitted as literal text, so visitors can see its braces and source instead of the intended value.<br />**Resolution:** Close the interpolation with `}}`, or escape the braces when they are intended as text. Silence with `"warnings": { "AVX_W54": "off" }` in `avenx.config.json` only when the literal output is intentional. |
 | `[AVX_W56]` | A template renders a component that the application never registers. | **Identifier:** `ATLAS_UNREGISTERED_COMPONENT`.<br />**Cause:** A page or component uses a component tag that was not registered with the app. Pages under `src/pages` are auto-registered by the compiler, but components are not. The runtime may also report `AVX_W13` when the page opens; the missing component renders as an empty element.<br />**Resolution:** Import the component and call `app.register("ComponentName", ComponentName)` in `src/main.app.js` (using its real path and name). Silence with `"warnings": { "AVX_W56": "off" }` in `avenx.config.json` only if the missing component is deliberate. |
 | `[AVX_W62]` | Slot "{0}" is not declared by component "{1}". | **Identifier:** `COMPILER_UNDECLARED_SLOT`.<br />**Cause:** A caller addresses a slot with `slot="…"` that the component does not declare with `<slot>` / `<slot name="…">`. The content is discarded with no runtime message.<br />**Resolution:** Fix the spelling (the warning suggests the closest declared name when one is near), or update the caller to match the component's slots. Silence with `"warnings": { "AVX_W62": "off" }` in `avenx.config.json` only if the mismatch is intentional. |
@@ -3196,7 +3196,7 @@ Resolution: To resolve this warning:
 Incorrect
 
 app.initRouter({
-  '': 'Home',
+  '/': 'Home',
   '/user/:id': 'User',
   '/user/:id': 'Home', // ❌ Duplicate pattern '/user/:id'; shadows 'User' and emits AVX_W59
 });
@@ -3204,7 +3204,7 @@ app.initRouter({
 Correct
 
 app.initRouter({
-  '': 'Home',
+  '/': 'Home',
   '/user/:id': 'User',
   '/user/home': 'Home', // ✅ Unique route paths
 });
@@ -3246,16 +3246,16 @@ Resolution: To resolve this warning:
 Incorrect
 
 app.initRouter({
-  '#/secret': { page: 'Secret', guards: ['AuthGuard'] }, // ❌ String guard; the route is not guarded and emits AVX_W76
-});
+  '/secret': { page: 'Secret', guards: ['AuthGuard'] }, // ❌ String guard; the route is not guarded and emits AVX_W76
+ });
 
 Correct
 
 import AuthGuard from './guards/auth.guard.js';
 
 app.initRouter({
-  '#/secret': { page: 'Secret', guards: [AuthGuard] }, // ✅ Guard class; the route is guarded
-});
+  '/secret': { page: 'Secret', guards: [AuthGuard] }, // ✅ Guard class; the route is guarded
+ });
 ```
 
 ### AVX_W60 — COMPILER_UNDEFINED_PUBLIC_ENV
