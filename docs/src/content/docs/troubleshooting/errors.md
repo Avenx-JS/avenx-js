@@ -3843,7 +3843,7 @@ if (document.readyState === 'loading') {
 [AVX_R02] Page "{0}" is not registered. Ensure page class is named correctly.
 ```
 
-**Cause:** This error is thrown at runtime during routing or manual page mounting when `AvenxApp.mountPage(name)` is called with a page name that does not exist in the application's page registry (`app.pages.get(name)` returns `undefined`).
+**Cause:** This error is thrown at runtime during routing or manual page mounting when `app.mountPage(name)` is called with a page name that does not exist in the application's page registry (`app.pages.get(name)` returns `undefined`).
 
 This typically happens for a few common reasons:
 

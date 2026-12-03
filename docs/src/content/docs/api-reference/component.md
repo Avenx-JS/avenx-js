@@ -434,7 +434,7 @@ This pattern is especially useful for integrating libraries that need to re-init
 
 ### `static mixin(mixinObject)`
 
-Registers a global mixin merged into every subsequent `AvenxComponent` instance. `AvenxApp.mixin()` delegates to this method.
+Registers a global mixin merged into every subsequent `AvenxComponent` instance. `app.mixin()` delegates to this method.
 
 | Param | Type | Description |
 | :--- | :--- | :--- |

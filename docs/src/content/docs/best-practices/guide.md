@@ -372,7 +372,7 @@ When several asynchronous parts of a UI need coordinated handling, `<@suspense>`
 
 ### Use Global Error and Warning Hooks
 
-Applications can use `AvenxApp.onError()` and `onWarn()` to integrate application-level error reporting and diagnostics.
+Applications can use `app.onError()` and `app.onWarn()` to integrate application-level error reporting and diagnostics.
 
 Use these hooks to connect Avenx-JS errors and warnings with your application's logging or telemetry system.
 
