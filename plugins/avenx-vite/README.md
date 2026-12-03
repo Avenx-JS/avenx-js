@@ -81,8 +81,8 @@ export default defineConfig({
 | `voidTags` | `string[]` | `[]` | Extra tag names to treat as void elements. |
 
 The supported options are declared in [`src/index.d.ts`](./src/index.d.ts).
-The plugin generates template source maps during compilation. To generate Vite's
-bundle maps, use Vite's `build.sourcemap` option instead.
+The plugin returns template source maps to Vite during compilation. To emit
+bundle maps for a production build, set Vite's `build.sourcemap` option.
 
 ---
 

@@ -184,9 +184,9 @@ Browser developer tools (**Chrome DevTools**, **Firefox Developer Edition**, **S
 
 ### Source map configuration
 
-The plugin generates template source maps when it compiles a component or page.
-It does not expose an option to turn those maps on or off. To generate maps for
-the JavaScript bundle produced by Vite, configure Vite's `build.sourcemap`:
+The plugin returns template source maps to Vite when it compiles a component or
+page. It does not expose an option to turn those maps on or off. To emit bundle
+maps for a production build, configure Vite's `build.sourcemap`:
 
 ```javascript
 // vite.config.js
