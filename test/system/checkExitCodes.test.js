@@ -2,12 +2,10 @@
  * @file checkExitCodes.test.js
  * @description The exit codes `avenx check` promises, and its JSON shape.
  *
- * The CLI reference recommends this command for CI pipelines, which makes its
- * exit code the single most important thing about it -- and until now the
- * section never stated one. It is deliberately stricter than `avenx build`:
- * a warning fails `check` and does not fail `build`. Two different contracts
- * on the same diagnostics is a reasonable design and an unreasonable surprise,
- * so both are now documented and both are asserted here.
+ * `avenx check` separates warnings from errors:
+ * - 0: clean, or warnings within `--max-warnings` (warnings do not fail by default)
+ * - 1: compiler errors (or accessibility warnings under `--strict`)
+ * - 2: warning budget exceeded via `--max-warnings <n>`
  */
 
 import fs from 'fs';
@@ -67,40 +65,66 @@ try {
     console.log('  ✅ a clean project exits 0 from both check and build');
   }
 
-  // --- a warning fails check but not build -------------------------------
+  // --- a warning passes both check and build by default ------------------
   {
     page('<state title="Home" />\n<h1>{{ nope }}</h1>');
     const check = avenx(['check']);
     const build = avenx(['build']);
-    assert.strictEqual(check.status, 1, `a warning must fail check:\n${check.output}`);
+    assert.strictEqual(check.status, 0, `a warning alone must exit 0 from check:\n${check.output}`);
     assert.strictEqual(build.status, 0, `the same warning must not fail build:\n${build.output}`);
-    console.log('  ✅ a warning fails check and does not fail build');
+    assert.ok(check.output.includes('AVX_W03'), 'warning is still printed');
+    console.log('  ✅ a warning exits 0 from both check and build by default');
   }
 
-  // --- an error fails both ------------------------------------------------
+  // --- --max-warnings enforces a warning budget with exit code 2 -----------
+  {
+    page('<state title="Home" />\n<h1>{{ nope }}</h1>');
+    const strict = avenx(['check', '--max-warnings', '0']);
+    assert.strictEqual(strict.status, 2, `--max-warnings 0 must exit 2 on warnings:\n${strict.output}`);
+
+    const exact = avenx(['check', '--max-warnings=1']);
+    assert.strictEqual(exact.status, 0, `--max-warnings=1 must exit 0 when 1 warning is present:\n${exact.output}`);
+    console.log('  ✅ --max-warnings exits 2 when exceeded and 0 when within budget');
+  }
+
+  // --- an error fails both with exit code 1 --------------------------------
   {
     page('<state title="Home" />\n<action name="x">1');
-    assert.strictEqual(avenx(['check']).status, 1, 'an error fails check');
+    assert.strictEqual(avenx(['check']).status, 1, 'an error fails check with 1');
+    assert.strictEqual(avenx(['check', '--max-warnings', '0']).status, 1, 'errors take precedence over exit code 2');
     assert.strictEqual(avenx(['build']).status, 1, 'and fails build');
-    console.log('  ✅ a compiler error fails both');
+    console.log('  ✅ a compiler error fails both with exit code 1');
   }
 
   // --- the JSON shape the reference promises ------------------------------
   {
     page('<state title="Home" />\n<h1>{{ nope }}</h1>');
     const { status, output } = avenx(['check', '--json']);
-    assert.strictEqual(status, 1, 'the exit code is the same with --json');
+    assert.strictEqual(status, 0, 'the exit code is 0 on warnings without --max-warnings');
 
     const parsed = JSON.parse(output.slice(output.indexOf('{')));
-    for (const key of ['valid', 'errorCount', 'warningCount', 'diagnostics']) {
+    for (const key of ['valid', 'errorCount', 'warningCount', 'maxWarnings', 'warningBudgetExceeded', 'exitCode', 'diagnostics']) {
       assert.ok(key in parsed, `the JSON must carry "${key}"`);
     }
-    assert.strictEqual(parsed.valid, false, 'a project with diagnostics is not valid');
+    assert.strictEqual(parsed.valid, true, 'a project with only warnings is valid by default');
+    assert.strictEqual(parsed.errorCount, 0);
+    assert.strictEqual(parsed.warningCount, 1);
+    assert.strictEqual(parsed.maxWarnings, null);
+    assert.strictEqual(parsed.warningBudgetExceeded, false);
+    assert.strictEqual(parsed.exitCode, 0);
     assert.ok(parsed.diagnostics.length > 0, 'and lists them');
     for (const key of ['file', 'code', 'severity', 'message']) {
       assert.ok(key in parsed.diagnostics[0], `each diagnostic must carry "${key}"`);
     }
-    console.log('  ✅ --json has the documented shape and the same exit code');
+
+    const budgeted = avenx(['check', '--json', '--max-warnings', '0']);
+    assert.strictEqual(budgeted.status, 2, '--json with --max-warnings 0 exits 2 on warnings');
+    const budgetedJson = JSON.parse(budgeted.output.slice(budgeted.output.indexOf('{')));
+    assert.strictEqual(budgetedJson.valid, false);
+    assert.strictEqual(budgetedJson.maxWarnings, 0);
+    assert.strictEqual(budgetedJson.warningBudgetExceeded, true);
+    assert.strictEqual(budgetedJson.exitCode, 2);
+    console.log('  ✅ --json has the documented shape and exit codes');
   }
 
   // --- the reference actually documents this ------------------------------

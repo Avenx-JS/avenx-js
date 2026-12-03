@@ -133,13 +133,16 @@ try {
     console.log('  ✅ avenx check --strict exits 1 on accessibility warnings');
   }
 
-  // 7. Standard compiler warnings still exit 1 as before
+  // 7. Standard compiler warnings exit 0 by default and exit 2 with --max-warnings 0
   {
     writeConfig({});
     page('<state title="Home" />\n<h1>{{ undeclaredState }}</h1>');
     const { status, output } = avenx(['check']);
-    assert.strictEqual(status, 1, `standard warning must still fail check:\n${output}`);
-    console.log('  ✅ Standard compiler warnings still exit 1');
+    assert.strictEqual(status, 0, `standard warning must exit 0 by default:\n${output}`);
+    assert.ok(output.includes('AVX_W03'), 'standard warning must still be reported');
+    const strictBudget = avenx(['check', '--max-warnings', '0']);
+    assert.strictEqual(strictBudget.status, 2, `standard warning must exit 2 with --max-warnings 0:\n${strictBudget.output}`);
+    console.log('  ✅ Standard compiler warnings exit 0 by default and exit 2 with --max-warnings 0');
   }
 
   // 8. Every accessibility rule prints its code, silencing hint and a resolvable `avenx explain` entry

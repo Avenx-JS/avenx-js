@@ -52,6 +52,7 @@ try {
       /--depth must be a non-negative integer/,
     ],
     [project, ['stats', '--compare', '--max-increase', 'abc'], /--max-increase must be a non-negative percentage/],
+    [project, ['check', '--max-warnings', 'abc'], /--max-warnings must be a non-negative integer/],
     [project, ['serve', '--https'], /HTTPS requires --cert and --key/],
     [project, ['serve', '--https', '--cert', 'nope.pem', '--key', 'nope.key'], /Cannot load HTTPS certificate\/key/],
   ];
