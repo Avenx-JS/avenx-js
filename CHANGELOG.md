@@ -316,6 +316,16 @@ console. Four separate defects met there, each individually invisible.
   not tell a handled failure from an unhandled one. The `AVX_R09` and `AVX_R12`
   diagnostics of a claimed error are now written at debug level and name the
   component that claimed it; an unclaimed error is still logged at error level.
+- `AVX_C21` on an `<action>` or `<resource>` body told the developer to move the
+  code into an `<action>`, which is where it already was, and `AVX_W48`,
+  `AVX_C27` and `AVX_C31` called an action body ordinary JavaScript without
+  qualification. A body runs through the same sandbox as a template expression,
+  so `__proto__`, `constructor` and `prototype` are refused there too. `AVX_C21`
+  now gives advice that fits a body, `avenx explain AVX_C21` covers both cases,
+  and the components, events, template expressions and deployment pages say
+  that a body cannot read those keys. The single-file `onErrorCaptured` example
+  in the component reference read `constructor.name` and could not build; it
+  now reads `$logContext.componentName`.
 
 ### Fixed — silent failures elsewhere
 
