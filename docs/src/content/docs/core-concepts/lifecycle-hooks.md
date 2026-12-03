@@ -301,7 +301,7 @@ In a single-file component, destructure `[error, instance, info]` from `args`:
 <div data-ax-show="state.hasError" class="error">{{ state.errorMessage }}</div>
 ```
 
-An `<action>` body runs under the expression sandbox, which blocks `constructor`, `prototype` and `__proto__`, so the example logs the instance itself rather than reading its class name.
+An `<action>` body is evaluated under the expression sandbox, which refuses `constructor`, `prototype` and `__proto__`. That is why this example logs the instance itself rather than reading `instance.constructor.name` as the class-based version above does: a real class method is ordinary JavaScript, an action body is not.
 
 ---
 
