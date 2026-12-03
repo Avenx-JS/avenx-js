@@ -29,20 +29,6 @@ console.log('🧪 Testing fallback construct coverage...');
  * @type {Object<string, {covered?: string[], uncovered?: string}>}
  */
 const COVERAGE = {
-  SUSPENSE: {
-    covered: [
-      'test/e2e/specs/rendering/fallback-renderer.spec.js',
-      'test/system/fallbackRendererBundle.test.js',
-      'test/integration/renderer_selection.test.js',
-    ],
-  },
-  ERROR_BOUNDARY: {
-    covered: [
-      'test/e2e/specs/rendering/fallback-renderer.spec.js',
-      'test/system/fallbackRendererBundle.test.js',
-      'test/integration/renderer_selection.test.js',
-    ],
-  },
   DEADLOCK: {
     covered: [
       'test/e2e/specs/rendering/fallback-renderer.spec.js',
@@ -98,8 +84,8 @@ for (const [name, entry] of Object.entries(COVERAGE)) {
 }
 console.log('  ✅ each one declares either its coverage or why it has none');
 
-// The three that broke are the three that must stay covered in a browser.
-for (const name of ['SUSPENSE', 'ERROR_BOUNDARY', 'DEADLOCK']) {
+// The fallback construct that broke must stay covered in a browser.
+for (const name of ['DEADLOCK']) {
   assert.ok(
     (COVERAGE[name].covered || []).some((file) => file.includes('e2e')),
     `${name} must keep browser coverage: it rendered nothing in a real build once, and only a browser test saw it`,

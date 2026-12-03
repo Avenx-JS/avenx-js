@@ -799,6 +799,64 @@ async function testValidation() {
     'a bridge with no state is refused',
   );
 
+  assert.throws(
+    () => persist(facade, { keys: ['a'] }),
+    (error) =>
+      /requires a non-empty "key"/.test(error.message) &&
+      /"keys"/.test(error.message) &&
+      /"include"/.test(error.message),
+    'passing keys without key names both keys and include',
+  );
+  assert.throws(
+    () => persist(facade, { key: 'a', keys: ['a'] }),
+    (error) => /"keys"/.test(error.message) && /"include"/.test(error.message),
+    'passing keys alongside key hints include',
+  );
+  assert.throws(
+    () => persist(facade, { key: 'a', bogus: true }),
+    /unknown option\(s\): "bogus"/,
+    'unknown options on persist() are refused',
+  );
+
+  assert.throws(
+    () => avenxPersistence.install(createApp(), { keys: ['a'] }),
+    (error) => /"keys"/.test(error.message) && /"include"/.test(error.message),
+    'passing keys to app.use() hints include',
+  );
+  for (const [optName, optValue] of [
+    ['key', 'cart'],
+    ['include', ['a']],
+    ['exclude', ['a']],
+    ['migrate', () => ({})],
+  ]) {
+    assert.throws(
+      () => avenxPersistence.install(createApp(), { [optName]: optValue }),
+      new RegExp(`does not accept bridge-only option\\(s\\) "${optName}"`),
+      `bridge-only option "${optName}" on app.use() is refused`,
+    );
+  }
+  assert.throws(
+    () => avenxPersistence.install(createApp(), { prefx: 'shop:' }),
+    /unknown option\(s\): "prefx"/,
+    'unknown options on app.use() are refused',
+  );
+
+  // A getter that throws when reading default state before restoration must
+  // not break declaredStateKeys() during persist(this, { key }).
+  reset();
+  const profileStorage = memoryStorage();
+  seed(profileStorage, 'avenx:profile', { user: { name: 'Ada' } });
+  const profile = bridge({
+    state: { user: null },
+    get upperName() {
+      return this.user.name.toUpperCase();
+    },
+    setup() {
+      return persist(this, { key: 'profile', storage: profileStorage });
+    },
+  });
+  assert.strictEqual(profile.upperName, 'ADA', 'a getter throwing on initial state does not break persist()');
+
   assert.strictEqual(loggedMatching('[avenx-persistence]').length, 0, 'validation errors are thrown, not logged');
 
   console.log('  ✅ persist() validation passed!');

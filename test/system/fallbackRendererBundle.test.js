@@ -96,8 +96,8 @@ function scaffoldLinkedProject(construct) {
   return dir;
 }
 
-/** Constructs the IR refuses, each of which forces the fallback path. */
-const REFUSED = {
+/** Constructs that compile to a render program and must NOT bundle the string renderer. */
+const COMPILED_BOUNDARIES = {
   suspense: `<div>
   <p data-testid="outside">outside {{ label }}</p>
   <@suspense>
@@ -112,6 +112,10 @@ const REFUSED = {
     <span data-testid="inside">inside {{ label }}</span>
   </@errorBoundary>
 </div>`,
+};
+
+/** Constructs the IR refuses, each of which forces the fallback path. */
+const REFUSED = {
   deadlock: `<div>
   <p data-testid="outside">outside {{ label }}</p>
   <@deadlock name="probe-boundary">
@@ -191,7 +195,7 @@ try {
   fs.mkdirSync(store, { recursive: true });
   fs.symlinkSync(repoRoot, path.join(store, 'avenx-core'), process.platform === 'win32' ? 'junction' : 'dir');
 
-  const chained = scaffoldFallbackProject(REFUSED.suspense);
+  const chained = scaffoldFallbackProject(REFUSED.deadlock);
   projects.push(chained);
   fs.mkdirSync(path.join(chained, 'node_modules'), { recursive: true });
   fs.rmSync(path.join(chained, 'node_modules', 'avenx-core'), { recursive: true, force: true });
@@ -252,6 +256,19 @@ app.mount('Plain');
   );
   console.log('  ✅ a fully compiled application still leaves the string renderer out');
 
+  for (const [name, construct] of Object.entries(COMPILED_BOUNDARIES)) {
+    const dir = scaffoldFallbackProject(construct);
+    projects.push(dir);
+    const result = avenx(['build'], dir);
+    const output = `${result.stdout}${result.stderr}`;
+    assert.strictEqual(result.status, 0, `${name} should build:\n${output}`);
+    assert.ok(!output.includes('AVX_W47'), `${name} should compile without AVX_W47:\n${output}`);
+    const bundle = fs.readFileSync(path.join(dir, 'dist', 'bundle.js'), 'utf-8');
+    assert.ok(!bundle.includes('class TemplateRenderer'), `${name} should not carry TemplateRenderer`);
+    assert.ok(!bundle.includes('class DomPatcher'), `${name} should not carry DomPatcher`);
+  }
+  console.log('  ✅ <@suspense> and <@errorBoundary> compile without bundling the string renderer');
+
 
   // What needing the fallback renderer costs, asserted rather than assumed.
   //
@@ -274,13 +291,16 @@ app.mount('Plain');
   // the ceiling already, and typed `data-ax-bind` write-back (#1724) adds the
   // per-option value sync for a multiple select, measured at 100.5 KB. 105
   // restores headroom inside the kilobytes an unrelated module costs.
-  const FALLBACK_GZIP_CEILING_KB = 105;
+  // Raised from 105 to 115 KB: subtree-scoped boundary rendering (`renderWithBoundaries`),
+  // compiled `<transition>` ops, and compiled `<@suspense>` / `<@errorBoundary>` block
+  // controllers (#2023) took the fallback bundle to ~109.7 KB gzipped.
+  const FALLBACK_GZIP_CEILING_KB = 115;
   const FALLBACK_OVERHEAD_CEILING_KB = 70;
 
   const cleanBundleBytes = Buffer.byteLength(cleanBundle);
   const cleanGzipKb = zlib.gzipSync(cleanBundle).length / 1024;
 
-  const fallbackProject = scaffoldFallbackProject(REFUSED.suspense);
+  const fallbackProject = scaffoldFallbackProject(REFUSED.deadlock);
   projects.push(fallbackProject);
   const sized = avenx(['build'], fallbackProject);
   assert.strictEqual(sized.status, 0, `sizing build should succeed:\n${sized.stdout}${sized.stderr}`);

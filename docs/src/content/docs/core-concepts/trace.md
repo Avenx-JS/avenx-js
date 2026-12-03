@@ -165,41 +165,55 @@ This writes two files: the test, and the trace beside it, so a committed test
 does not depend on `.avenx/traces/` surviving a `prune`.
 
 ```javascript
-import assert from 'assert';
+import { describe, it, expect } from 'vitest';
 import { mountTestComponent, replay } from 'avenx-core/testing';
+import { resolve } from 'path';
 import { loadComponent } from 'avenx-core/tooling';
 import cart from './../src/bridges/cart.bridge.js';
 import trace from './cart-qty.trace.json' with { type: 'json' };
 
 const CartItem = loadComponent(
-  new URL('./../src/components/cart-item/cart-item.component.js', import.meta.url).pathname,
+  resolve(import.meta.dirname, './../src/components/cart-item/cart-item.component.js'),
   { bridges: { cart } },
 );
 
-let app;
+describe('CartItem: cart-item-click', () => {
+  it('replays the recording without divergence', async () => {
+    let app;
 
-const result = await replay(trace, {
-  async mount() {
-    app = await mountTestComponent(CartItem, {});
-    return app;
-  },
-  async at(step) {
-    switch (step.index) {
-      // Step 1: click on <button.qty-inc>
-      case 0: {
-        assert.strictEqual(app.find('span.qty').textContent.trim(), '2');
-        break;
-      }
-      default:
-        break;
+    try {
+      const result = await replay(trace, {
+        async mount() {
+          app = await mountTestComponent(CartItem, {});
+          return app;
+        },
+        async at(step) {
+          switch (step.index) {
+            // Step 1: click on <button.qty-inc>
+            case 0: {
+              // Replay verifies the recorded text operation for span.qty; its value may not be the element's full text.
+              break;
+            }
+            default:
+              break;
+          }
+        },
+      });
+
+      expect(result.ok).toBe(true);
+      expect(result.verified, 'a deterministic trace reproduced exactly').toBe(true);
+    } finally {
+      app?.unmount();
     }
-  },
+  });
 });
-
-assert.strictEqual(result.ok, true);
-assert.strictEqual(result.verified, true);
-app.unmount();
 ```
+
+The file is a Vitest test. Install `vitest` and `happy-dom` and set
+`test: { environment: 'happy-dom' }` in `vitest.config.js`, as the header of the
+generated file says, then run `npx vitest run test/cart-qty.test.js` from the
+project root. The file declares its own `describe` and `it`, so the runner
+reports it like any other test.
 
 An Avenx component file is not a JavaScript module — it is template syntax that
 only becomes a class after compilation — so a test cannot `import` one.

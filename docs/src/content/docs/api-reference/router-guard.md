@@ -45,8 +45,8 @@ const router = AvenxApp.initRouter(routes, {
 
 const brandingRouter = AvenxApp.initRouter(
   {
-    '#/': { page: 'Home', title: 'Home' },
-    '#/profile/:id': {
+    '/': { page: 'Home', title: 'Home' },
+    '/profile/:id': {
       page: 'Profile',
       title: (params) => `Profile ${params.id}`,
     },
@@ -144,13 +144,13 @@ import AuthGuard from './guards/auth.guard.js';
 import AdminGuard from './guards/admin.guard.js';
 
 AvenxApp.initRouter({
-  '#/': 'Home',
-  '#/login': 'Login',
-  '#/dashboard': {
+  '/': 'Home',
+  '/login': 'Login',
+  '/dashboard': {
     page: 'Dashboard',
     guards: [AuthGuard],
   },
-  '#/admin': {
+  '/admin': {
     page: 'AdminSettings',
     guards: [AuthGuard, AdminGuard],
   },
@@ -436,7 +436,7 @@ A guard can also be given by name string instead of by class:
 ```js
 // src/main.app.js -- no import of AuthGuard needed
 app.initRouter({
-  '#/secret': { page: 'Secret', guards: ['AuthGuard'] },
+  '/secret': { page: 'Secret', guards: ['AuthGuard'] },
 });
 ```
 
@@ -492,9 +492,9 @@ import AuthGuard from './guards/auth.guard.js';
 const app = new AvenxApp({ target: '#app' });
 
 app.initRouter({
-  '': 'Home',
-  '#/login': 'Login',
-  '#/secret': { page: 'Secret', guards: [AuthGuard] },
+  '/': 'Home',
+  '/login': 'Login',
+  '/secret': { page: 'Secret', guards: [AuthGuard] },
 });
 ```
 

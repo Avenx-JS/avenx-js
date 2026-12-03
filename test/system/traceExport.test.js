@@ -113,7 +113,7 @@ console.log('DETERMINISM:' + trace.determinism.status);
   assert.ok(generated.includes("with { type: 'json' }"), 'the trace is imported as JSON');
   assert.ok(generated.includes('avenx trace export trace-export'), 'the header says where it came from');
   assert.ok(generated.includes('case 0:') && generated.includes('case 1:'), 'one branch per recorded input');
-  assert.ok(generated.includes('assert.strictEqual'), 'assertions were generated');
+  assert.ok(generated.includes('expect(result.ok)'), 'assertions were generated');
   assert.ok(generated.includes('Replay verifies the recorded text operation for span.value'),
     'the generated test explains that replay verifies text operations');
   assert.ok(!generated.includes('.textContent'), 'binding values are not asserted against whole element text');
@@ -127,6 +127,7 @@ console.log('DETERMINISM:' + trace.determinism.status);
   write(
     runnablePath,
     generated
+      .replace("'vitest'", JSON.stringify(pathToFileURL(path.join(repoRoot, 'test/helpers/vitest-shim.js')).href))
       .replace(
         "'avenx-core/testing'",
         JSON.stringify(pathToFileURL(path.join(repoRoot, 'lib/core/testing.js')).href),
@@ -212,6 +213,7 @@ console.log('DETERMINISM:' + trace.determinism.status);
   write(
     runnablePath,
     redactedGenerated
+      .replace("'vitest'", JSON.stringify(pathToFileURL(path.join(repoRoot, 'test/helpers/vitest-shim.js')).href))
       .replace(
         "'avenx-core/testing'",
         JSON.stringify(pathToFileURL(path.join(repoRoot, 'lib/core/testing.js')).href),

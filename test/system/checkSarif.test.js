@@ -40,7 +40,9 @@ try {
   const json = run('--json');
   const sarif = run('--sarif');
   assert.equal(sarif.status, json.status);
-  assert.equal(sarif.status, 1);
+  assert.equal(sarif.status, 0);
+  const sarifStrictBudget = run('--sarif', '--max-warnings', '0');
+  assert.equal(sarifStrictBudget.status, 2);
   const report = JSON.parse(json.stdout);
   const output = JSON.parse(sarif.stdout);
   const sarifRun = valid(output);
@@ -58,7 +60,7 @@ try {
 
   for (const option of [['--out', 'report.sarif'], ['--out=report.sarif'], ['-o', 'report.sarif']]) {
     const result = run('--sarif', ...option);
-    assert.equal(result.status, 1);
+    assert.equal(result.status, 0);
     assert.equal(result.stdout, '', 'file output must leave stdout empty');
     assert.deepEqual(JSON.parse(fs.readFileSync(path.join(temporary, 'report.sarif'), 'utf8')), output);
   }

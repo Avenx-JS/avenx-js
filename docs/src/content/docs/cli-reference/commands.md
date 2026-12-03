@@ -475,21 +475,21 @@ The command detects issues such as:
 
 Validation issues are reported as warnings.
 
-**Exit codes.** `avenx check` exits `1` for errors and non-accessibility warnings,
-and `0` otherwise. Accessibility warnings also fail with `--strict`. This is stricter than
-`avenx build`, where a warning still produces a bundle and exits `0`. Use
-`check` to gate a pull request and `build` to ship; a project that wants the two
-to agree can escalate the codes it cares about with `warnings` in
-`avenx.config.json`.
+**Exit codes.** `avenx check` separates errors from warnings:
 
-Pass `--json` for machine-readable output: `{ valid, errorCount, warningCount,
-diagnostics[] }`, where each diagnostic carries `file`, `code`, `severity` and
-`message`. `file` is `null` when the diagnostic names no location.
+- `0` — Clean, or warnings only (within `--max-warnings` when set).
+- `1` — One or more compiler errors, or accessibility warnings when `--strict` / `--strict-a11y` is passed.
+- `2` — Warning budget exceeded (`warningCount > n` with `--max-warnings <n>` and no errors).
+
+> **Breaking change:** Warnings no longer fail `avenx check` by default, aligning `check` with `avenx build`. If your CI pipeline previously relied on `avenx check` failing on any warning, pass `--max-warnings 0` (which exits `2` on warnings and `1` on errors) or promote the codes you want to block on to `"error"` under `warnings` in `avenx.config.json`.
+
+Pass `--max-warnings <n>` (or `--max-warnings=<n>`) to enforce a warning budget: `avenx check --max-warnings 0` fails when any warning is reported. Errors always take precedence and exit `1` even when the warning budget is also exceeded. In `--watch` mode, `--max-warnings` determines the colour of the per-run summary line (red when the budget is exceeded, yellow when warnings remain within budget, green when clean) rather than exiting.
+
+Pass `--json` for machine-readable output: `{ valid, errorCount, warningCount, blockingWarningCount, maxWarnings, warningBudgetExceeded, exitCode, diagnostics[] }`, where each diagnostic carries `file`, `code`, `severity` and `message`. `file` is `null` when the diagnostic names no location.
 
 Pass `--watch` (or `-w`) to keep checking as files under `srcDir` change.
 
-Pass `--strict` (alias `--strict-a11y`) to fail the check on accessibility
-warnings too.
+Pass `--strict` (alias `--strict-a11y`) to fail the check (exit `1`) on accessibility warnings.
 
 #### SARIF for pull request annotations
 
@@ -501,7 +501,7 @@ Rules use the diagnostic catalogue's descriptions and help links; findings
 include line and column when the compiler has them. No position is invented
 for a diagnostic without source coordinates.
 
-The exit code follows the same rules as ordinary `check`, including `--strict`.
+The exit code follows the same rules as ordinary `check` (`0`, `1`, or `2`), including `--max-warnings` and `--strict`.
 SARIF is a single-pass format and cannot be combined with `--watch` or `--json`.
 After checkout and dependency installation, a GitHub Actions job with
 `security-events: write` permission can upload the report even when check fails:
@@ -821,7 +821,13 @@ directories. A missing build, unreadable baseline or invalid threshold exits 1.
 The two operations cannot be combined.
 
 The comparison lists raw, minified and gzipped bytes for each asset and their
-totals, including added and removed files. Minification and gzip settings are
+totals, including added and removed files. `raw` is the emitted file's size and
+`gzipped` is that file gzipped, the same figure `avenx build` prints and a server
+transfers. `minified` is the size after Avenx's built-in minifier. It equals
+`raw` for the JavaScript of a production build but can be smaller for CSS, which
+the build leaves unminified. A baseline saved by an older version (`"version": 1`)
+measured gzip on re-minified content and is rejected: run `avenx stats --save`
+again. Minification and gzip settings are
 shared with `scripts/size-check.js`, so identical emitted assets match CI.
 Both use Avenx's built-in JavaScript minifier, keeping the installed CLI free of
 external dependencies. These measurements replace CI's former Terser-based
@@ -914,7 +920,9 @@ npx avenx env
 
 #### Options
 
-The command accepts **no flags or aliases** and does not support structured/machine-readable (`--json`) output.
+| Flag | Description |
+| :--- | :---------- |
+| `--json`, `-j` | Print the resolved environment as JSON. System values are masked exactly as in the table; public values are shown in full. |
 
 #### How It Resolves Configuration
 
@@ -963,19 +971,19 @@ Avenx enforces a strict build-time security boundary for environment variables:
 
 #### Secret Masking Rules
 
-For private system variables, Avenx masks the values using a deterministic `maskSecret()` rule:
+For private system variables, Avenx masks the values with `maskSecret()`. The mask reveals none of the value's characters (no prefix and no suffix) and does not vary with its length:
 
-- **Short Values (4 characters or fewer, including empty values)**: The value is completely replaced with asterisks (`*`), with a minimum of 4 asterisks (e.g., an empty value or `key` is displayed as `****`).
-- **Long Values (more than 4 characters)**: The first 4 characters are preserved in plaintext, and the remaining characters are replaced by asterisks up to a maximum of 8. The total output length will be `4 + Math.min(8, value.length - 4)`, resulting in a maximum total output length of 12 characters.
+- **Non-empty values** are displayed as exactly 8 asterisks (`********`), whatever their length.
+- **Empty values** are displayed as an empty string, so an unset variable can be told apart from a set one.
 
-| Original Value          | Masked Output  | Description                                                                                    |
-| :---------------------- | :------------- | :--------------------------------------------------------------------------------------------- |
-| `""` (empty)            | `****`         | Length 0, replaced by 4 asterisks.                                                             |
-| `key`                   | `****`         | Length 3, replaced by 4 asterisks.                                                             |
-| `pass`                  | `****`         | Length 4, replaced by 4 asterisks.                                                             |
-| `hello`                 | `hell*`        | Length 5. First 4 characters preserved (`hell`), remaining 1 masked (`*`).                     |
-| `secret`                | `secr**`       | Length 6. First 4 characters preserved (`secr`), remaining 2 masked (`**`).                    |
-| `my_very_long_password` | `my_v********` | Length 21. First 4 characters preserved (`my_v`), remaining 17 masked (capped at 8 asterisks). |
+| Original Value          | Masked Output |
+| :---------------------- | :------------ |
+| `""` (empty)            | `` (empty)    |
+| `abc`                   | `********`    |
+| `hunter2`               | `********`    |
+| `my_very_long_password` | `********`    |
+
+The `--json` output applies the same rule to each entry of `system`. `public` values are never masked.
 
 #### Exit Codes
 
@@ -999,8 +1007,8 @@ Public Variables (AVX_PUBLIC_* â€” inlined at build time)
 
 System Variables (from .env â€” values masked)
   Key                          Value
-  API_KEY                      ****
-  DB_PASSWORD                  secr********
+  API_KEY                      ********
+  DB_PASSWORD                  ********
 ```
 
 ---
@@ -1090,6 +1098,8 @@ alignment and redaction semantics.
 #### `avenx trace export <id|latest>`
 
 Writes an executable regression test for a trace, plus a copy of the trace beside it so a committed test does not depend on `.avenx/traces/`.
+
+The test is a Vitest file (`describe` / `it` / `expect`). Its header lists the setup: `npm install -D vitest happy-dom`, and `test: { environment: 'happy-dom' }` in `vitest.config.js`. Run it with `npx vitest run <file>` from the project root.
 
 ```bash
 npx avenx trace export latest --out test/cart-qty.test.js
