@@ -21,7 +21,7 @@ ${bold(cyan('Commands:'))}
   ${green('destroy guard <name>')}      ${gray('Delete a route guard')}
   ${green('build (b)')}                 ${gray('Build for production: minified runtime, optimized output')}
   ${green('clean')}                     ${gray('Clear build output directory (--dry-run previews without deleting)')}
-  ${green('check (lint)')}              ${gray('Validate templates without building')}
+  ${green('check [paths...] (lint)')}   ${gray('Validate templates (or specific files/directories) without building')}
   ${green('doctor')}                    ${gray('Diagnose project health; --fix repairs scaffold files, --dry-run previews, --json reports')}
   ${green('env')}                       ${gray('Print and validate active environment variables')}
   ${green('explain <CODE|--list>')}     ${gray('Explain a compiler/runtime error or warning code, or list them all')}
