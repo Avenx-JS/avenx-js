@@ -86,6 +86,18 @@ const resource = new Resource(name, handlerFn, componentContext, options);
 
 ## Instance Properties & States
 
+In a template, a resource's bare name (such as `userData`) resolves to its **resolved value** by calling `read()` — which throws a pending `Promise` for `<@suspense>` or an `Error` for `<@errorBoundary>`.
+
+The `Resource` instance itself — exposing `status`, `value`, `error`, `loading`, `promise`, `read()`, `refetch()`, `mutate()`, and `teardown()` — lives at `$resources.<name>` in templates, and at `this.$resources.<name>` inside `<action>` bodies:
+
+```html
+<!-- Bare name reads the resolved value (Suspense / ErrorBoundary) -->
+<p>{{ userData.name }}</p>
+
+<!-- $resources.<name> accesses the Resource instance without throwing -->
+<p>Status: {{ $resources.userData.status }}</p>
+```
+
 Every `Resource` instance maintains the following public reactive properties:
 
 ```typescript
@@ -95,6 +107,9 @@ interface ResourceInstance<T = any> {
 
   /** Current lifecycle status */
   status: 'idle' | 'pending' | 'resolved' | 'rejected';
+
+  /** True when status === 'pending' */
+  readonly loading: boolean;
 
   /** Resolved data payload (undefined while pending/rejected) */
   value: T | undefined;
@@ -148,6 +163,27 @@ const data = resource.read();
 - **Pending:** If `status === 'pending'`, `read()` **throws `this.promise`**. Suspense boundaries catch this thrown Promise to display fallback loading UI.
 - **Rejected:** If `status === 'rejected'`, `read()` **throws `this.error`**. Error Boundaries catch this thrown error to display fallback error UI.
 - **Resolved:** If `status === 'resolved'`, `read()` returns `this.value`.
+
+### `refetch()`
+
+Imperatively triggers a re-fetch by re-executing the resource handler, bypassing watcher dependency updates. Returns the `Promise` for the new request:
+
+```javascript
+// Inside an <action>
+this.$resources.userData.refetch();
+```
+
+### `mutate(nextValue)`
+
+Imperatively sets the local value without making a network call (useful for optimistic UI updates). Calling `mutate(nextValue)` invalidates and aborts any in-flight request, sets `status` to `'resolved'`, `value` to `nextValue`, `error` to `undefined`, and `promise` to `Promise.resolve(nextValue)`, then schedules a component re-render:
+
+```javascript
+// Inside an <action>
+this.$resources.profile.mutate({ name: 'Ada', role: 'Architect' });
+```
+
+> [!NOTE]
+> `Resource.mutate()` is not journaled by [Rewind](/core-concepts/rewind). An optimistic resource value set through `mutate()` lives outside the transaction log and is not rolled back automatically.
 
 ### `teardown()`
 
@@ -265,85 +301,75 @@ Combining all three primitives provides a complete, robust async data fetching a
 
 The following Single File Component demonstrates background polling to periodically check real-time server health every 10 seconds:
 
-```javascript
-// src/components/server-status.component.js
-export default {
-  template: `
-    <!-- Poll server status endpoint every 10 seconds -->
-    <resource name="serverStatus" pollInterval="10000">
-      return fetch('/api/health').then(r => r.json());
-    </resource>
+```html
+<!-- src/components/server-status.component.js -->
+<!-- Poll server status endpoint every 10 seconds -->
+<resource name="serverStatus" pollInterval="10000">
+  return fetch('/api/health').then(r => r.json());
+</resource>
 
-    <div class="status-widget">
-      <div data-ax-show="serverStatus.status === 'pending'" class="loading">
-        Checking server health...
-      </div>
+<div class="status-widget">
+  <div data-ax-show="$resources.serverStatus.status === 'pending'" class="loading">
+    Checking server health...
+  </div>
 
-      <div data-ax-show="serverStatus.status === 'resolved'" class="status-badge">
-        Server Status: <strong>{{ serverStatus.value?.status }}</strong>
-        (Uptime: {{ serverStatus.value?.uptime }}s)
-      </div>
-    </div>
-  `,
-};
+  <div data-ax-show="$resources.serverStatus.status === 'resolved'" class="status-badge">
+    Server Status: <strong>{{ $resources.serverStatus.value?.status }}</strong>
+    (Uptime: {{ $resources.serverStatus.value?.uptime }}s)
+  </div>
+</div>
 ```
 
 ---
 
 ## Complete SFC Example
 
-The following Single File Component demonstrates a user directory search card using a `<resource>` tag, state dependency tracking (`state.searchQuery`), status checks, and error rendering:
+The following Single File Component demonstrates a user directory search card using a `<resource>` tag, state dependency tracking (`state.searchQuery`), status checks via `$resources.searchResults`, and error rendering:
 
-```javascript
-// src/components/user-search.component.js
-export default {
-  state: {
-    searchQuery: 'alex',
-  },
+```html
+<!-- src/components/user-search.component.js -->
+<state searchQuery="'alex'" />
 
-  actions: {
-    updateQuery(event) {
-      this.state.searchQuery = event.target.value;
-    },
-  },
+<resource name="searchResults">
+  return fetch(`/api/users/search?q=${state.searchQuery}`)
+    .then(res => {
+      if (!res.ok) throw new Error('Search request failed');
+      return res.json();
+    });
+</resource>
 
-  template: `
-    <resource name="searchResults">
-      return fetch(\`/api/users/search?q=\${state.searchQuery}\`)
-        .then(res => {
-          if (!res.ok) throw new Error('Search request failed');
-          return res.json();
-        });
-    </resource>
+<action name="updateQuery">
+  this.state.searchQuery = event.target.value;
+</action>
 
-    <div class="user-search-card">
-      <input
-        type="text"
-        data-ax-bind="searchQuery"
-        @input="updateQuery"
-        placeholder="Search users..."
-      />
+<div class="user-search-card">
+  <input
+    type="text"
+    data-ax-bind="searchQuery"
+    @input="updateQuery"
+    aria-label="Search users"
+    placeholder="Search users..."
+  />
 
-      <!-- Pending Loading State -->
-      <div data-ax-show="searchResults.status === 'pending'" class="spinner">
-        Loading user search results for "{{ state.searchQuery }}"...
-      </div>
+  <!-- Pending Loading State -->
+  <div data-ax-show="$resources.searchResults.status === 'pending'" class="spinner">
+    Loading user search results for "{{ state.searchQuery }}"...
+  </div>
 
-      <!-- Rejected Error State -->
-      <div data-ax-show="searchResults.status === 'rejected'" class="error-banner">
-        Error: {{ searchResults.error?.message }}
-      </div>
+  <!-- Rejected Error State -->
+  <div data-ax-show="$resources.searchResults.status === 'rejected'" class="error-banner">
+    Error: {{ $resources.searchResults.error?.message }}
+  </div>
 
-      <!-- Resolved Data State -->
-    <ul data-ax-show="searchResults.status === 'resolved'" class="user-list">
-      <@for user in searchResults.value>
-        <li>
-          <strong>{{ user.name }}</strong> ({{ user.email }})
-        </li>
-      </@for>
-    </ul>
-  `,
-};
+  <!-- Resolved Data State -->
+  <ul data-ax-show="$resources.searchResults.status === 'resolved'" class="user-list">
+    <@for user in $resources.searchResults.value>
+      <li>
+        <strong>{{ user.name }}</strong> ({{ user.email }})
+      </li>
+    </@for>
+  </ul>
+</div>
 ```
 
 ---
