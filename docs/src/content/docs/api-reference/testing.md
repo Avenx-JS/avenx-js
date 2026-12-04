@@ -445,19 +445,23 @@ import { MemoryNavigationDelegate } from 'avenx-core/runtime';
 import AuthGuard from '../src/guards/auth.guard.js';
 
 describe('Router Headless Tests', () => {
+  let app;
   let delegate;
   let router;
 
   beforeEach(() => {
+    document.body.innerHTML = '<div id="app"></div>';
+    app = new AvenxApp({ target: '#app' });
+
     // 1. Create an in-memory navigation delegate starting at '#/'
     delegate = new MemoryNavigationDelegate('#/');
 
     // 2. Initialize router with memory delegate
-    router = AvenxApp.initRouter(
+    router = app.initRouter(
       {
         '/': { page: 'Home', title: 'Home Page' },
         '/dashboard': { page: 'Dashboard', title: 'Dashboard', guards: [AuthGuard] },
-       '/login': { page: 'Login', title: 'Login Page' },
+        '/login': { page: 'Login', title: 'Login Page' },
       },
       {
         navigationDelegate: delegate,

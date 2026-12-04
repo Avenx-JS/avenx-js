@@ -7,7 +7,7 @@ Classes responsible for navigation controls and route access authorization.
 
 ## AvenxRouter
 
-Created by calling `AvenxApp.initRouter(routes, options)`.
+Created by calling `app.initRouter(routes, options)`.
 
 ### Configuration Options
 
@@ -33,7 +33,8 @@ successful navigation:
 | `a11y.focusTarget` | `string` | `'[data-ax-page-heading]'` | Selector searched within the new page for a focus target. If it matches nothing, the router tries `[data-ax-page-heading]`, then the page container. A target without `tabindex` receives `tabindex="-1"` and is focused with `preventScroll: true`. |
 
 ```javascript
-const router = AvenxApp.initRouter(routes, {
+const app = new AvenxApp({ target: '#app' });
+const router = app.initRouter(routes, {
   prefix: '/app',
   guardTimeout: 8000,
   guardTimeoutRedirect: '#/login',
@@ -43,7 +44,7 @@ const router = AvenxApp.initRouter(routes, {
   transition: 'fade',
 });
 
-const brandingRouter = AvenxApp.initRouter(
+const brandingRouter = app.initRouter(
   {
     '/': { page: 'Home', title: 'Home' },
     '/profile/:id': {
@@ -114,18 +115,18 @@ const brandingRouter = AvenxApp.initRouter(
 
   **Example**
 
-  ```javascript
-  const router = AvenxApp.initRouter([
-    { path: '/home', component: Home },
-    { path: '/users/:id', component: User },
-    { path: '*', component: NotFound },
-  ]);
+```javascript
+const router = app.initRouter({
+  '/home': 'Home',
+  '/users/:id': 'User',
+  '*': 'NotFound',
+});
 
-  router.matches('#/home');          // true
-  router.matches('#/users/42');      // true
-  router.matches('#/unknown');       // false (wildcard-only does not count)
-  router.matches('#/users/%2E%2E');  // decoded before match
-  ```
+router.matches('#/home');            // true
+router.matches('#/users/42');        // true
+router.matches('#/unknown');         // false (wildcard-only does not count)
+router.matches('#/users/Jane%20Doe'); // true (decoded before match)
+```
 
 
 ---
@@ -143,7 +144,9 @@ import { AvenxApp } from 'avenx-core/runtime';
 import AuthGuard from './guards/auth.guard.js';
 import AdminGuard from './guards/admin.guard.js';
 
-AvenxApp.initRouter({
+const app = new AvenxApp({ target: '#app' });
+
+app.initRouter({
   '/': 'Home',
   '/login': 'Login',
   '/dashboard': {
@@ -159,12 +162,14 @@ AvenxApp.initRouter({
 
 When navigating to `#/admin`, the router executes `AuthGuard` first, followed by `AdminGuard`. If any guard returns `false` or a redirect target, subsequent guards in the chain are skipped and navigation halts or redirects immediately.
 
+`app.registerGuard(name, guardClass)` indexes a guard class or function under `app.guards[name]` for runtime lookup or test harnesses. Route definitions in `app.initRouter(...)` take the guard class (or an object with a `canActivate` method) directly in `guards: [AuthGuard]` rather than its registered string name—passing a string in `guards` leaves the route unguarded and emits build warning `AVX_W76`.
+
 ### Global Navigation Guards
 
 Use `router.beforeEach()` to register guards that execute before **every** route transition, including the entry route when the page is first loaded (for example, a direct deep link to `#/admin`). A global guard applies to the entry route only if it is registered synchronously after `initRouter()` returns. A guard registered later does not run for the entry route. Per-route guards (`guards: [...]`) always run for a deep link.
 
 ```javascript
-const router = AvenxApp.initRouter(routes);
+const router = app.initRouter(routes);
 
 // Register a global guard function or class
 const unregister = router.beforeEach((to, from) => {
@@ -246,8 +251,6 @@ router.beforeEach(() => console.log('Second'));
 import { onMount, onUnmount } from 'avenx';
 
 export class FeatureComponent {
-  private unregisterBefore: () => void;
-  private unregisterAfter: () => void;
 
   onMount() {
     // Register hooks and store their unregister callbacks
@@ -273,8 +276,6 @@ export class FeatureComponent {
 
 ```javascript
 export class NavigationLogger {
-  private unregister: () => void;
-
   constructor(router) {
     this.unregister = router.afterEach((to) => {
       console.log(`Navigated to: ${to.hash}`);
@@ -431,21 +432,7 @@ Rules that apply to guards:
 - Guard files end in `.guard.js` and live in `src/guards/` or `src/global/`.
 - A guard is part of the bundle only when your application imports it, normally in `main.app.js` where it is listed on a route. A guard that nothing imports is not emitted.
 
-A guard can also be given by name string instead of by class:
-
-```js
-// src/main.app.js -- no import of AuthGuard needed
-app.initRouter({
-  '/secret': { page: 'Secret', guards: ['AuthGuard'] },
-});
-```
-
-The compiler resolves the name to the guard file that declares it (the class
-it exports, falling back to the file name), imports it and registers it on the
-app, so the string form behaves exactly like passing the class. A name with no
-guard file is warned about at build time, and the router denies navigation to
-a route naming it at run time: a route that looks guarded is never silently
-open.
+Import the guard class and pass the class itself in the route's `guards` array—passing a string name (such as `guards: ['AuthGuard']`) triggers `AVX_W76` and leaves the route unguarded.
 
 ### Example: a guard that reads a bridge
 
@@ -547,18 +534,19 @@ Avenx-JS provides two built-in navigation delegates:
 
 ### Configuring Navigation Delegates
 
-Pass a custom delegate or configuration mode to `AvenxApp.initRouter(routes, options)`:
+Pass a custom delegate or configuration mode to `app.initRouter(routes, options)`:
 
 ```javascript
-import { AvenxApp } from 'avenx-core/runtime';
-import { MemoryNavigationDelegate } from 'avenx-core/runtime';
+import { AvenxApp, MemoryNavigationDelegate } from 'avenx-core/runtime';
+
+const app = new AvenxApp({ target: '#app' });
 
 // Method 1: Explicit MemoryNavigationDelegate instance
 const delegate = new MemoryNavigationDelegate('#/dashboard');
-const router = AvenxApp.initRouter(routes, { navigationDelegate: delegate });
+const router = app.initRouter(routes, { navigationDelegate: delegate });
 
 // Method 2: Mode configuration option (automatically instantiates MemoryNavigationDelegate)
-const router = AvenxApp.initRouter(routes, {
+const memoryRouter = app.initRouter(routes, {
   mode: 'memory',
   initialHash: '#/dashboard',
 });
@@ -726,5 +714,3 @@ console.log(result.params.query);
 // { page: 2, active: true, q: 'js' }
 ```
 ```
-
-
