@@ -191,7 +191,7 @@ app.mixin({
 
 ---
 
-## Authoring Plugins
+## 4. Authoring Plugins
 
 Looking to build, package, or distribute your own plugin? See the [Plugin Authoring Guide](/guides/plugin-authoring) for details on:
 

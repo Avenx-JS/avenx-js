@@ -362,7 +362,7 @@ Calling `mountPage` with a compiled page name is enough for Atlas to treat that 
 | `transition`  | `string`  | Transition name applied as leave/enter animations when replacing the current page. See [Page-Level Transitions](/core-concepts/transitions/#page-level-transitions). |
 | `keepAlive`   | `boolean` | When `true`, navigating away caches the page instance and DOM (subject to [`keepAliveLimit`](#keepalivelimit)) instead of fully unmounting. Restored pages receive `onActivate(params)` rather than a fresh `onMount()`. |
 
-When a later `mountPage` call targets the **same** page class already on screen (for example changing `{ id: 1 }` to `{ id: 2 }` with no layout change), the runtime updates params and state **in place** on the existing instance. It does not unmount and remount, so `onMount` / `onUnmount` do not re-run; `onUpdate` does when params actually changed. See [In-Place Parameter Updates](/core-concepts/routing/#4-in-place-parameter-updates) and [Page Reuse During Navigation](/api-reference/page/#page-reuse-during-navigation).
+When a later `mountPage` call targets the **same** page class already on screen (for example changing `{ id: 1 }` to `{ id: 2 }` with no layout change), the runtime updates params and state **in place** on the existing instance. It does not unmount and remount, so `onMount` / `onUnmount` do not re-run; `onUpdate` does when params actually changed. See [In-Place Parameter Updates](/core-concepts/routing/#7-in-place-parameter-updates) and [Page Reuse During Navigation](/api-reference/page/#page-reuse-during-navigation).
 
 ```javascript
 // Single root page, no router. Params become page state.
