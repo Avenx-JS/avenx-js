@@ -48,6 +48,63 @@ try {
   const wrongLanguage = run('```json avenx-build\n{}\n```\n');
   assert.equal(wrongLanguage.status, 1, wrongLanguage.output);
   assert.match(wrongLanguage.output, /requires a javascript or js/);
+
+  // Verify docs/src/content/docs/getting-started/structure.md stays in sync with `avenx init`
+  const binPath = fileURLToPath(new URL('../../bin/avenx.js', import.meta.url));
+  const structureDocPath = fileURLToPath(
+    new URL('../../docs/src/content/docs/getting-started/structure.md', import.meta.url),
+  );
+  const structureDoc = fs.readFileSync(structureDocPath, 'utf8');
+  const treeBlocks = [...structureDoc.matchAll(/```text\r?\n([\s\S]*?)```/g)].map((m) => m[1]);
+  assert.equal(treeBlocks.length, 2, 'structure.md must contain trees for both routing and blank layouts');
+
+  const parseTreeFiles = (treeText) => {
+    const files = [];
+    const stack = [];
+    for (const rawLine of treeText.split(/\r?\n/)) {
+      const m = rawLine.match(/^((?:│ {3}| {4})*)(?:├── |└── )([^\s#]+)/);
+      if (!m) continue;
+      const depth = m[1].length / 4;
+      const entry = m[2];
+      stack.length = depth;
+      if (entry.endsWith('/')) {
+        stack[depth] = entry.slice(0, -1);
+      } else {
+        files.push([...stack, entry].join('/'));
+      }
+    }
+    return files.sort();
+  };
+
+  const listFiles = (dir, base = dir) => {
+    const out = [];
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) {
+        out.push(...listFiles(full, base));
+      } else {
+        out.push(path.relative(base, full).replace(/\\/g, '/'));
+      }
+    }
+    return out.sort();
+  };
+
+  for (const [idx, layout] of ['routing', 'blank'].entries()) {
+    const initDir = path.join(scratch, `init-${layout}`);
+    fs.mkdirSync(initDir);
+    const res = spawnSync(process.execPath, [binPath, 'init', '--yes', '--layout', layout], {
+      cwd: initDir,
+      encoding: 'utf8',
+      env: { ...process.env, NO_COLOR: '1' },
+    });
+    assert.equal(res.status, 0, res.stdout + res.stderr);
+    assert.deepEqual(
+      parseTreeFiles(treeBlocks[idx]),
+      listFiles(initDir),
+      `structure.md ${layout} layout tree must match files scaffolded by avenx init --layout ${layout}`,
+    );
+  }
+
   console.log('Documentation example harness: real builds, failure locations, fence boundaries and cleanup passed');
 } finally {
   fs.rmSync(scratch, { recursive: true, force: true });
