@@ -1805,6 +1805,15 @@
       "contributions": [
         "doc"
       ]
+    },
+    {
+      "login": "flipcyde101",
+      "name": "Dillon",
+      "avatar_url": "https://avatars.githubusercontent.com/u/169501444?v=4",
+      "profile": "https://github.com/flipcyde101",
+      "contributions": [
+        "doc"
+      ]
     }
   ],
   "commitType": "docs",
