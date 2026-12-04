@@ -21,7 +21,7 @@ If you have questions or want to contribute, feel free to reach out.
 ## 🌟 Contributors
 
 <!-- ALL-CONTRIBUTORS-BADGE:START - Do not remove or modify this section -->
-[![All Contributors](https://img.shields.io/badge/all_contributors-197-blue.svg?style=flat)](#contributors-)
+[![All Contributors](https://img.shields.io/badge/all_contributors-199-orange.svg?style=flat-square)](#contributors-)
 <!-- ALL-CONTRIBUTORS-BADGE:END -->
 
 <!-- ALL-CONTRIBUTORS-LIST:START - Do not remove or modify this section -->
@@ -283,6 +283,8 @@ If you have questions or want to contribute, feel free to reach out.
     </tr>
     <tr>
       <td align="center" valign="top" width="14.28%"><a href="https://github.com/iyazici00"><img src="https://avatars.githubusercontent.com/u/114590000?v=4&size=100" width="100px" height="100px" alt="isodev"/><br /><sub><b>isodev</b></sub></a><br /><a href="https://github.com/Avenx-JS/avenx-js/commits?author=iyazici00" title="Documentation">📖</a></td>
+      <td align="center" valign="top" width="14.28%"><a href="https://github.com/flipcyde101"><img src="https://avatars.githubusercontent.com/u/169501444?v=4&size=100" width="100px" height="100px" alt="Dillon"/><br /><sub><b>Dillon</b></sub></a><br /><a href="https://github.com/Avenx-JS/avenx-js/commits?author=flipcyde101" title="Documentation">📖</a></td>
+      <td align="center" valign="top" width="14.28%"><a href="https://github.com/Mazen-alshryfy"><img src="https://avatars.githubusercontent.com/u/125031709?v=4&size=100" width="100px" height="100px" alt="Mazen-alshryfy"/><br /><sub><b>Mazen-alshryfy</b></sub></a><br /><a href="https://github.com/Avenx-JS/avenx-js/commits?author=Mazen-alshryfy" title="Documentation">📖</a></td>
     </tr>
   </tbody>
 </table>

@@ -419,7 +419,7 @@ const app = new AvenxApp({
 | `[AVX_C18]` | An import names something a module does not export. | **Cause:** `import { formt } from './format.js'` where `format.js` exports `format`. In a browser this is a link-time error; the build catches it first.<br />**Resolution:** The message lists what the module does export, and suggests the near miss. |
 | `[AVX_C19]` | Could not read the import and export declarations of {0}. | **Cause:** A module contains import or export syntax the bundler's module reader cannot describe.<br />**Resolution:** Simplify the declaration, or report it — the reader covers the ES module grammar and a gap in it is a bug. |
 | `[AVX_C20]` | A module cycle carries a binding that cannot cross it. | **Cause:** Two modules import each other, and one imports a value rather than a function. Only function declarations are initialised before a module body runs, so reading anything else across a cycle is a temporal dead zone in a browser too.<br />**Resolution:** Break the cycle, or move the value behind a function. A cycle between two bridges is reported as `AVX_C11`. |
-| `[AVX_C21]` | The expression "{0}" cannot be compiled: {1}. | **Identifier:** `COMPILER_EXPRESSION_REFUSED`.<br />**Cause:** A template expression violates the sandbox rules, such as naming restricted browser globals or accessing `__proto__`, `constructor`, or `prototype`. The compiler refuses to emit it instead of allowing an unsafe evaluation.<br />**Resolution:** Keep templates limited to supported state, props and expressions; move legitimate browser-API work into an `<action>` and expose only the safe result to the template. See [Template Expressions](/core-concepts/template-expressions/). |
+| `[AVX_C21]` | The expression "{0}" cannot be compiled: {1}. | **Identifier:** `COMPILER_EXPRESSION_REFUSED`.<br />**Cause:** A template expression or inline handler violates the sandbox rules, such as naming restricted browser globals or accessing `__proto__`, `constructor`, or `prototype`; or an `<action>` or `<resource>` body accesses `__proto__`, `constructor` or `prototype`, or calls `eval` or `Function`. Bodies may use browser APIs, but they run through the same sandbox. The compiler refuses to emit it instead of allowing an unsafe evaluation.<br />**Resolution:** In a template, keep to supported state, props and expressions, and move legitimate browser-API work into an `<action>` that exposes only the safe result. In an action or resource body, read the value another way (a component's name is `$logContext.componentName`), or move that code into a plain `.js` module and call it from the action. See [Template Expressions](/core-concepts/template-expressions/#action-and-resource-bodies). |
 | `[AVX_C22]` | <{0}> uses <@{1}>, which only the compiled renderer implements, but this template cannot be compiled: {2}. | **Identifier:** `COMPILER_COMPILED_ONLY_CONSTRUCT`.<br />**Cause:** A template uses a compiled-renderer-only directive, but the template itself cannot be lowered to the compiled renderer. Falling back to the string renderer would display the unsupported directive as literal markup rather than applying its branch behavior, so the build stops.<br />**Resolution:** Fix the reported compilation refusal, move the conflicting construct into a separately compiled child component, or use `data-ax-show` where conditional visibility is sufficient. |
 | `[AVX_C23]` | The build decided this application needs {0}, and the bundle it produced does not contain it. | **Identifier:** `COMPILER_MISSING_RUNTIME_CAPABILITY`.<br />**Cause:** The compiler requires a runtime capability (such as the string renderer for a fallback template), but validation of the generated bundle finds no evidence that the capability was linked. Duplicated runtime modules or a split renderer registry, sometimes caused by linked or workspace dependencies, can contribute. The staged build is rejected without replacing the previous output.<br />**Resolution:** Rebuild after cleaning `dist/` and check that `avenx-core` resolves to a single runtime copy. If the generated bundle still lacks the capability, report the build and source that reproduce it; this is a compiler defect. |
 | `[AVX_C24]` | Invalid style directive in <{0}>: {1} | **Identifier:** `COMPILER_INVALID_STYLE_DIRECTIVE`.<br />**Cause:** An `@css` attribute has no block name after it (`<div @css>`) or is given a value (`@css="card"`); a `<@css />` tag names no block; or a `<@css> … </@css>` stylesheet block was written inside the template instead of the component stylesheet.<br />**Resolution:** Write `@css blockName` on the element, or `<@css blockName />`, and declare the block inside `<@css>` in the matching `.component.css` / `.page.css`. See [Styling](/core-concepts/styling/). |
@@ -1188,7 +1188,7 @@ csp.strict is on, and {0} expression(s) could not be compiled to a function.
 **Resolution:**
 
 1. Read the list in the message. Each entry names the component, the file, the line and why that expression could not be compiled.
-2. Rewrite it in the supported expression language, or move the logic into an `<action>`, whose body is ordinary JavaScript and is compiled by the action compiler.
+2. Rewrite it in the supported expression language, or move the logic into an `<action>`, whose body is compiled by the action compiler and is ordinary JavaScript apart from the sandbox's property restrictions (see [Template expressions](/core-concepts/template-expressions/#action-and-resource-bodies)).
 3. If you need to keep building while you work on it, remove `csp.strict` (or drop `--csp-strict`) and a development build will report `AVX_W48` and carry on. Note that such a build does need `'unsafe-eval'`.
 
 ### AVX_C32 — COMPILER_CSP_STRICT_DYNAMIC_CODE
@@ -2178,7 +2178,7 @@ button.addEventListener('click', handleClick);
 Failed to evaluate list expression: {0}. Error: {1}
 ```
 
-**Cause:** This warning is emitted at runtime when Avenx-JS attempts to evaluate a dynamic list expression used in `<@for>` or `data-ax-for`, but the expression throws an exception or does not resolve to a valid iterable. This commonly occurs when the referenced variable is `undefined`, `null`, not an array or iterable, or when the expression itself contains an error.
+**Cause:** This warning is emitted at runtime when Avenx-JS attempts to evaluate a dynamic list expression used in `<@for>` (or its lowered `<template data-ax-for>` form), but the expression throws an exception or does not resolve to a valid iterable. This commonly occurs when the referenced variable is `undefined`, `null`, not an array or iterable, or when the expression itself contains an error.
 
 **Resolution:** To resolve this warning:
 
@@ -2216,7 +2216,9 @@ const state = {
 </@for>
 ```
 
-**Using `data-ax-for`**
+**Internal lowered form (`<template data-ax-for>`)**
+
+> **Note:** `<template data-ax-for="..." data-ax-as="...">` is an internal compiler lowering target, not a supported public authoring syntax. Write `<@for user in state.users>` in component templates.
 
 ```html
 <template data-ax-for="state.users" data-ax-as="user">
@@ -2262,12 +2264,9 @@ const state = {
 ```
 
 ```html
-<li
-  data-ax-for="user in state.users"
-  data-ax-key="user.profile.id"
->
-  {{ user.name }}
-</li>
+<@for user in state.users key="user.profile.id">
+  <li>{{ user.name }}</li>
+</@for>
 ```
 
 Since the `profile` property does not exist on every user object, evaluating the key expression throws and this warning is emitted.
@@ -2275,12 +2274,9 @@ Since the `profile` property does not exist on every user object, evaluating the
 **Correct**
 
 ```html
-<li
-  data-ax-for="user in state.users"
-  data-ax-key="user.id"
->
-  {{ user.name }}
-</li>
+<@for user in state.users key="user.id">
+  <li>{{ user.name }}</li>
+</@for>
 ```
 
 Each item provides a stable, unique key that can be evaluated successfully.
@@ -2288,12 +2284,9 @@ Each item provides a stable, unique key that can be evaluated successfully.
 **Defensive Example**
 
 ```html
-<li
-  data-ax-for="user in state.users"
-  data-ax-key="user?.id ?? index"
->
-  {{ user.name }}
-</li>
+<@for user in state.users key="user?.id ?? index">
+  <li>{{ user.name }}</li>
+</@for>
 ```
 
 Using a fallback expression ensures every item can produce a valid key, even when some objects are missing the preferred identifier.
@@ -3843,7 +3836,7 @@ if (document.readyState === 'loading') {
 [AVX_R02] Page "{0}" is not registered. Ensure page class is named correctly.
 ```
 
-**Cause:** This error is thrown at runtime during routing or manual page mounting when `AvenxApp.mountPage(name)` is called with a page name that does not exist in the application's page registry (`app.pages.get(name)` returns `undefined`).
+**Cause:** This error is thrown at runtime during routing or manual page mounting when `app.mountPage(name)` is called with a page name that does not exist in the application's page registry (`app.pages.get(name)` returns `undefined`).
 
 This typically happens for a few common reasons:
 
@@ -4799,6 +4792,12 @@ The check runs on authored markup before compiler-generated markers are added,
 so normal static subtree optimization and keyed lists do not warn. This warning
 does not change rendering. To silence intentional usage, set
 `"warnings": { "AVX_W77": "off" }` in `avenx.config.json`; use `"error"` to reject it.
+
+### AVX_W81 — COMPILER_MISPLACED_FOR_ATTRIBUTE
+
+**Cause:** A template writes `data-ax-for` on an ordinary element (such as `<li>` or `<div>`) instead of `<template>`. Because the runtime only processes `data-ax-for` on `<template>` elements generated by compiler lowering, the attribute is ignored on other elements and list variables evaluate as `undefined`.
+
+**Resolution:** Replace the element attribute with `<@for item in items>...</@for>`, which is the supported public loop syntax. To silence this warning, set `"warnings": { "AVX_W81": "off" }` in `avenx.config.json`; use `"error"` to reject it.
 
 ### AVX_W79 — COMPILER_UNKNOWN_DEFER_TRIGGER
 

@@ -801,12 +801,14 @@
       "name": "CompilerExpressionRefused",
       "severity": "error",
       "category": "compiler",
-      "summary": "A template expression cannot be compiled because it breaks the sandbox rules.",
+      "summary": "A template expression, or an action or resource body, cannot be compiled because it breaks the sandbox rules.",
       "causes": [
-        "The expression names a restricted global or touches __proto__, constructor, or prototype."
+        "A template expression or inline handler names a restricted global, or touches __proto__, constructor or prototype.",
+        "An action or resource body touches __proto__, constructor or prototype, or calls eval or Function. Bodies may use browser APIs, but they run through the same sandbox as template expressions."
       ],
       "remedies": [
-        "Keep the template to supported expressions, or move the logic into an action if it genuinely needs a browser API."
+        "In a template expression or inline handler, keep to supported expressions, or move the logic into an action if it genuinely needs a browser API.",
+        "In an action or resource body, read the value another way (a component's name is $logContext.componentName), or move that code into a plain .js module and call it from the action."
       ],
       "docsUrl": "https://avenx-js.com/troubleshooting/errors#avx-c21-compiler-expression-refused"
     },
@@ -903,7 +905,7 @@
       ],
       "remedies": [
         "Rewrite the expression in the supported expression language; the message names the file, the line and the reason.",
-        "Move the logic into an <action>, whose body is ordinary JavaScript, and call it from the template.",
+        "Move the logic into an <action>, whose body is ordinary JavaScript apart from the sandbox's property restrictions, and call it from the template.",
         "Use \"avenx build --dev\" to keep building with AVX_W48 while you fix it. A production bundle has no interpreter, so the expression would throw AVX_R32 when evaluated."
       ],
       "docsUrl": "https://avenx-js.com/troubleshooting/errors#avx-c27-compiler-expression-not-executable"
@@ -966,7 +968,7 @@
       ],
       "remedies": [
         "Rewrite the expression in the supported expression language; the message names the component, the file, the line and the reason.",
-        "Move the logic into an <action>, whose body is ordinary JavaScript, and call it from the template.",
+        "Move the logic into an <action>, whose body is ordinary JavaScript apart from the sandbox's property restrictions, and call it from the template.",
         "Remove \"csp\": { \"strict\": true } from avenx.config.json to go back to AVX_W48 in development while you work on it."
       ],
       "docsUrl": "https://avenx-js.com/troubleshooting/errors#avx-c31-compiler-csp-strict-expression"

@@ -58,7 +58,7 @@ export default class ForumPost extends AvenxComponent {
 </article>
 ```
 
-## Dynamic HTML Content (`data-ax-html`)
+## 2. Dynamic HTML Content (`data-ax-html`)
 
 The `data-ax-html` directive binds HTML content directly to an element. Unlike standard text interpolation (`{{ ... }}`), it is designed for rendering HTML.
 
@@ -128,7 +128,7 @@ state.page = html`<h1>Report</h1>`;            // rendered as markup
 > checked, so markup with no scheme (`<img onerror=...>`) ran in the iframe. A
 > plain string bound to `srcdoc` is now escaped; wrap trusted HTML in `html`.
 
-## 2. Two-Way Bindings (`data-ax-bind`)
+## 3. Two-Way Bindings (`data-ax-bind`)
 
 Form inputs (input, textarea, select) support two-way bindings via `data-ax-bind`. This is translated at compile-time to an attribute binding and an event listener:
 
@@ -222,7 +222,7 @@ A `checked` attribute written by hand on a bound checkbox or radio is dropped: t
 | `<input type="checkbox">` bound to an array | `checked`, by membership | `change` | adds or removes the input's `value` |
 | `<input type="radio">` | `checked`, by equality | `change` | the input's `value` |
 
-## 3. Boolean Attributes Coercion
+## 4. Boolean Attributes Coercion
 
 The framework's template patcher (`lib/core/renderer/domPatch.js`) provides automatic handling for standard HTML boolean attributes when bound to expressions (e.g., `disabled="{{ state.isSubmitting }}"`).
 
@@ -290,7 +290,7 @@ When `state.isSubmitting` is `true`, the `disabled` attribute is present on the 
 
 When binding conditional flags to inputs or buttons, bind your expression directly to the boolean attribute. Avenx-JS automatically handles adding/removing the attribute and setting the DOM property based on evaluated truthiness.
 
-## 4. Conditional Rendering (`<@if>`)
+## 5. Conditional Rendering (`<@if>`)
 
 `<@if>` renders one of several branches, and renders nothing for the branches it
 does not take. Use it when a branch should not exist; use
@@ -353,7 +353,7 @@ normally.
 
 ---
 
-## 4b. Conditional Visibility (`data-ax-show`)
+## 6. Conditional Visibility (`data-ax-show`)
 
 The `data-ax-show` directive reactively toggles the visibility of an element by modifying its inline CSS `display` property based on the evaluated expression.
 
@@ -403,7 +403,7 @@ If evaluating a `data-ax-show` expression fails (for instance, when referencing 
 :::
 
 
-## 5. Reactive Style Bindings (`data-ax-style`)
+## 7. Reactive Style Bindings (`data-ax-style`)
 
 Use the `data-ax-style` directive to dynamically apply inline CSS styles using a JavaScript object.
 
@@ -444,7 +444,7 @@ When `state.textColor` changes, the element's `color` style is updated automatic
 
 Using object syntax keeps templates more readable and maintainable than manually constructing inline style strings.
 
-## 6. Dynamic Class Bindings (`data-ax-class`)
+## 8. Dynamic Class Bindings (`data-ax-class`)
 
 Use the `data-ax-class` directive to add or remove CSS classes reactively. Static `class="…"` attributes on the same element are preserved.
 
@@ -481,11 +481,11 @@ Pass an object whose **truthy** keys become class names (quote keys that are not
 
 > **Note:** Object and string forms are evaluated as template expressions in the component scope (same rules as other `data-ax-*` bindings). Prefer object form for multiple independent toggles.
 
-## Click Navigation (`data-ax-link`)
+## 9. Click Navigation (`data-ax-link`)
 
-The `data-ax-link` attribute lets an element such as a button trigger a route change on click. See [Declarative Navigation](/core-concepts/routing/#declarative-navigation-data-ax-link) for an example and how it works with a router prefix.
+The `data-ax-link` attribute lets any clickable element (such as a `<button>` or card) trigger a client-side route change without writing an `onClick` action. The router attaches a delegated click listener that resolves `e.target.closest("[data-ax-link]")` and navigates to the attribute value. See [Declarative Navigation](/core-concepts/routing/#5-declarative-navigation-data-ax-link) in the Pages & Routing guide for a full example and how it interacts with a router prefix.
 
-## 7. Loops (`<@for>`)
+## 10. Loops (`<@for>`)
 
 Render lists, objects, sets, maps, or numeric ranges using the custom `<@for>` loop tag. Loop bodies are compiled to their own block -- a skeleton parsed once for the life of the page and cloned per row -- and reconciled by key:
 
@@ -631,7 +631,7 @@ For more on how list rows are reconciled and moved during updates, see the
 explains the internal `data-ax-key` attribute; templates should normally use
 the `key` expression on `<@for>` rather than setting that marker themselves.
 
-## 8. Slots & Transclusion
+## 11. Slots & Transclusion
 
 Components can receive child HTML blocks using `<slot>` elements. Both default and named slots are fully supported.
 
@@ -705,7 +705,7 @@ if (this.$slots.has('header')) {
 
 If the slot is not provided, `this.$slots.has()` returns `false`, allowing components to conditionally render fallback content.
 
-## 9. Passing Props to Child Components (`data-props-*`)
+## 12. Passing Props to Child Components (`data-props-*`)
 
 Custom child components can receive props from a parent page or component using the `data-props-<propName>` attribute syntax. The parser evaluates the attribute's value as an expression in the parent's scope and passes the resulting value into the child component as a prop.
 
@@ -748,7 +748,7 @@ changes.
 Use whichever reads better. The generated components and the Quick Start use
 the plain form.
 
-## 10. SVG Support
+## 13. SVG Support
 
 Avenx-JS natively supports rendering SVG elements inside templates. During template cloning and patching, the framework automatically preserves the correct SVG namespace (`http://www.w3.org/2000/svg`), ensuring that SVG graphics render correctly in the browser.
 This includes nested SVG elements such as `<rect>`, `<circle>`, `<path>`, and other SVG-specific tags. Even when templates are parsed using `DOMParser`, Avenx-JS automatically transitions SVG elements into the correct namespace during patching and cloning, so no additional configuration or manual namespace handling is required.
@@ -765,7 +765,7 @@ This includes nested SVG elements such as `<rect>`, `<circle>`, `<path>`, and ot
 
 ---
 
-## 11. Static Subtree Optimization & Reconciliation Markers (`data-ax-static`, `data-ax-skip`, `data-ax-key`)
+## 14. Static Subtree Optimization & Reconciliation Markers (`data-ax-static`, `data-ax-skip`, `data-ax-key`)
 
 To achieve maximum rendering performance and eliminate Virtual DOM overhead, the Avenx-JS compiler performs static template analysis during component compilation. It decorates template subtrees with internal reconciliation attributes that instruct `DomPatcher` and `ListManager` to bypass unnecessary DOM diffing.
 

@@ -328,7 +328,7 @@ Checkbox groups backed by an array and radio groups sharing one value work the s
 <input type="radio" name="color" value="red" data-ax-bind="state.selectedColor" />
 ```
 
-The one difference worth knowing: a `checked` attribute written by hand on a bound input is dropped, because the binding owns that state. Set the initial value in `<state>` instead of on the element. See [Two-Way Bindings](/core-concepts/templates/#2-two-way-bindings-data-ax-bind) for the full reference.
+The one difference worth knowing: a `checked` attribute written by hand on a bound input is dropped, because the binding owns that state. Set the initial value in `<state>` instead of on the element. See [Two-Way Bindings](/core-concepts/templates/#3-two-way-bindings-data-ax-bind) for the full reference.
 
 #### 3. Event Handler Invocation Syntax (`@click="logout()"`)
 

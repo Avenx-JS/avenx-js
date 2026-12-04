@@ -489,6 +489,12 @@ Pass `--json` for machine-readable output: `{ valid, errorCount, warningCount, b
 
 Pass `--watch` (or `-w`) to keep checking as files under `srcDir` change.
 
+Pass one or more file or directory paths (`avenx check <paths...>`) to check only those Avenx source files (`.component.js`, `.page.js`, `.bridge.js`, `.guard.js`, `main.app.js`) instead of the whole project. Referenced components and bridges are still resolved so cross-file checks do not produce false positives, while diagnostics and exit codes are scoped to the named targets. Paths outside the project, missing paths, or directories with no Avenx source files fail with a usage error. This pairs naturally with pre-commit hooks:
+
+```bash
+npx avenx check $(git diff --cached --name-only)
+```
+
 Pass `--strict` (alias `--strict-a11y`) to fail the check (exit `1`) on accessibility warnings.
 
 #### SARIF for pull request annotations

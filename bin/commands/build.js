@@ -18,6 +18,7 @@ import {
   splitCodeFrame,
   stripAnsi,
 } from '../../lib/compiler/diagnostics/DiagnosticChannel.js';
+import { isAvenxSourceFile } from '../../lib/compiler/build/discovery.js';
 
 export { splitCodeFrame, stripAnsi, createDiagnosticRecord, DiagnosticChannel };
 
@@ -233,18 +234,160 @@ function logCheckSummary(reporter, report, timestamp = null) {
 }
 
 /**
+ * Parses `avenx check` arguments into flags and positional target paths.
+ * @param {string[]} [args] - CLI arguments.
+ * @returns {{ isJson: boolean, isWatch: boolean, isSarif: boolean, isStrict: boolean, maxWarnings: number|null, output: string|undefined, rawPaths: string[] }}
+ */
+function parseCheckArgs(args = []) {
+  const BOOLEAN_FLAGS = new Set([
+    '--json',
+    '-j',
+    '--watch',
+    '-w',
+    '--sarif',
+    '--strict',
+    '--strict-a11y',
+    '--quiet',
+    '-q',
+    '--no-color',
+    '--no-colors',
+  ]);
+  const rawPaths = [];
+  let output;
+
+  for (let i = 0; i < args.length; i++) {
+    const arg = args[i];
+    if (arg === '--max-warnings') {
+      if (i + 1 >= args.length || args[i + 1].startsWith('--')) {
+        throw new UsageError('--max-warnings requires a non-negative integer.');
+      }
+      i++;
+      continue;
+    }
+    if (arg.startsWith('--max-warnings=')) {
+      continue;
+    }
+    if (arg === '--out' || arg === '-o') {
+      const next = args[i + 1];
+      if (!next || next.startsWith('-')) {
+        throw new UsageError('--out requires a file path');
+      }
+      output = next;
+      i++;
+      continue;
+    }
+    if (arg.startsWith('--out=')) {
+      output = arg.slice('--out='.length);
+      if (!output || output.startsWith('-')) {
+        throw new UsageError('--out requires a file path');
+      }
+      continue;
+    }
+    if (arg.startsWith('-')) {
+      if (!BOOLEAN_FLAGS.has(arg)) {
+        throw new UsageError(`Unknown option for "avenx check": ${arg}`, {
+          hint: 'Usage: avenx check [paths...] [--json] [--sarif [--out <file>]] [--watch] [--strict] [--max-warnings <n>] [--quiet]',
+        });
+      }
+      continue;
+    }
+    rawPaths.push(arg);
+  }
+
+  const isJson = args.includes('--json') || args.includes('-j');
+  const isWatch = args.includes('--watch') || args.includes('-w');
+  const isSarif = args.includes('--sarif');
+  const isStrict = args.includes('--strict') || args.includes('--strict-a11y');
+  const maxWarnings = parseMaxWarnings(args);
+
+  if (isSarif && (isJson || isWatch)) {
+    throw new UsageError('--sarif cannot be combined with --json or --watch');
+  }
+  if (output !== undefined && !isSarif) {
+    throw new UsageError('check --out requires --sarif');
+  }
+
+  return { isJson, isWatch, isSarif, isStrict, maxWarnings, output, rawPaths };
+}
+
+/**
+ * Resolves and validates positional path arguments for `avenx check`.
+ * @param {string} baseDir - Project root directory.
+ * @param {string[]} rawPaths - Positional file or directory arguments.
+ * @returns {Set<string>|null} Resolved Avenx source file paths, or null when no paths were given.
+ */
+function resolveCheckTargets(baseDir, rawPaths) {
+  if (!rawPaths || rawPaths.length === 0) {
+    return null;
+  }
+
+  const projectRoot = path.resolve(baseDir || process.cwd());
+  const targetFiles = new Set();
+
+  const collectFromDir = (dir) => {
+    let found = 0;
+    for (const entry of fs.readdirSync(dir)) {
+      const fullPath = path.join(dir, entry);
+      const stat = fs.statSync(fullPath);
+      if (stat.isDirectory()) {
+        found += collectFromDir(fullPath);
+      } else if (stat.isFile() && isAvenxSourceFile(fullPath)) {
+        targetFiles.add(path.resolve(fullPath));
+        found++;
+      }
+    }
+    return found;
+  };
+
+  for (const rawPath of rawPaths) {
+    const resolved = path.resolve(projectRoot, rawPath);
+    const rel = path.relative(projectRoot, resolved);
+    if (rel === '..' || rel.startsWith(`..${path.sep}`) || path.isAbsolute(rel)) {
+      throw new UsageError(`Path is outside the project: ${rawPath}`);
+    }
+    if (!fs.existsSync(resolved)) {
+      throw new UsageError(`Path does not exist: ${rawPath}`);
+    }
+    const stat = fs.statSync(resolved);
+    if (stat.isDirectory()) {
+      const count = collectFromDir(resolved);
+      if (count === 0) {
+        throw new UsageError(`No Avenx source files found in "${rawPath}".`);
+      }
+    } else if (stat.isFile()) {
+      if (!isAvenxSourceFile(resolved)) {
+        throw new UsageError(`Not an Avenx source file: ${rawPath}`, {
+          hint: 'Expected a .component.js, .page.js, .bridge.js, .guard.js, or main.app.js file.',
+        });
+      }
+      targetFiles.add(resolved);
+    } else {
+      throw new UsageError(`Unsupported path: ${rawPath}`);
+    }
+  }
+
+  return targetFiles;
+}
+
+/**
  * Runs a single template check pass and returns structured results.
  * @param {object} cli - AvenxCLI instance containing config and baseDir.
  * @param {string[]} [args] - Command line arguments.
  * @param {object} [options] - Pass options.
  * @param {boolean} [options.watch] - True when this pass is one cycle of
  *   `check --watch`, which is what allows the compilation cache.
+ * @param {Set<string>|null} [options.targetFiles] - Pre-resolved target files.
  * @returns {{ valid: boolean, errorCount: number, warningCount: number, blockingWarningCount: number, maxWarnings: number|null, warningBudgetExceeded: boolean, exitCode: number, diagnostics: any[] }}
  */
 export function runCheckPass(cli, args = [], options = {}) {
-  const isJson = args.includes('--json') || args.includes('-j') || args.includes('--sarif');
-  const maxWarnings = parseMaxWarnings(args);
+  const parsed = parseCheckArgs(args);
+  const isJson = parsed.isJson || parsed.isSarif;
+  const maxWarnings = parsed.maxWarnings;
   const diagnostics = options.diagnostics || [];
+  const baseDir = (cli && cli.baseDir) || (cli && cli.config && cli.config.rootDir) || process.cwd();
+  const targetFiles = options.targetFiles !== undefined
+    ? options.targetFiles
+    : resolveCheckTargets(baseDir, parsed.rawPaths);
 
   try {
     const checkConfig = {
@@ -254,10 +397,11 @@ export function runCheckPass(cli, args = [], options = {}) {
       diagnostics,
       json: isJson,
       logging: isJson ? { silent: true } : (cli.config && cli.config.logging),
+      ...(targetFiles ? { targetFiles } : {}),
     };
 
     const compiler = new AvenxCompiler(checkConfig);
-    const model = compiler.analyze();
+    const model = compiler.analyze({ targetFiles });
 
     for (const failure of model.errors) {
       const message = `[${failure.code}] ${failure.message}`;
@@ -310,20 +454,9 @@ export function runCheckPass(cli, args = [], options = {}) {
  */
 export function checkProject(cli, args = []) {
   const reporter = new AvenxLogger({ formatter: (_level, args) => args, ...cli?.config?.logging });
-  const isJson = args.includes('--json') || args.includes('-j');
-  const isWatch = args.includes('--watch') || args.includes('-w');
-  const isSarif = args.includes('--sarif');
-  parseMaxWarnings(args);
-  const outputIndex = args.findIndex((arg) => arg === '--out' || arg === '-o' || arg.startsWith('--out='));
-  let output;
-  if (isSarif && (isJson || isWatch)) {
-    throw new Error('--sarif cannot be combined with --json or --watch');
-  }
-  if (outputIndex !== -1) {
-    if (!isSarif) throw new Error('check --out requires --sarif');
-    output = args[outputIndex].startsWith('--out=') ? args[outputIndex].slice(6) : args[outputIndex + 1];
-    if (!output || output.startsWith('-')) throw new Error('--out requires a file path');
-  }
+  const { isJson, isWatch, isSarif, output, rawPaths } = parseCheckArgs(args);
+  const baseDir = (cli && cli.baseDir) || (cli && cli.config && cli.config.rootDir) || process.cwd();
+  const targetFiles = resolveCheckTargets(baseDir, rawPaths);
 
   if (isWatch) {
     const srcDir = (cli && cli.config && cli.config.srcDir) || 'src';
@@ -333,7 +466,7 @@ export function checkProject(cli, args = []) {
 
     const executeCheck = () => {
       const timestamp = getTimestamp();
-      const report = runCheckPass(cli, args, { watch: true });
+      const report = runCheckPass(cli, args, { watch: true, targetFiles });
 
       if (isJson) {
         const jsonReport = {
@@ -388,7 +521,7 @@ export function checkProject(cli, args = []) {
   }
 
   // Single-pass mode
-  const report = runCheckPass(cli, args);
+  const report = runCheckPass(cli, args, { targetFiles });
 
   if (isJson || isSarif) {
     const serialized = JSON.stringify(isSarif ? toSarif(report, cli?.baseDir) : report, null, 2);
