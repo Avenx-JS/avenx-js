@@ -109,7 +109,14 @@ State wins over a global of the same name. Assigning to a name the page already
 defines (`location = '/login'`) writes that global; assigning to an undeclared
 name creates a component scope key, as it always has.
 
-Two names stay refused, with `AVX_C21` at build time: `eval` and `Function`.
+A body is still compiled through the same sandbox as a template expression, so
+it cannot read or write `constructor`, `prototype` or `__proto__` either (see
+[What the expression boundary does and does not protect](#what-the-expression-boundary-does-and-does-not-protect)),
+and doing so fails the build with `AVX_C21`. For a component's name, read
+`$logContext.componentName` rather than `constructor.name`; for anything else,
+move the code into a plain `.js` module and call it from the action.
+
+Two names stay refused as well, also with `AVX_C21`: `eval` and `Function`.
 They build code from strings, which is what would require `'unsafe-eval'`, and a
 production bundle is guaranteed not to.
 

@@ -13,7 +13,7 @@ The component file contains configuration tags at the top and the HTML template 
 
 - `<state key="val" />` - Declares the component's reactive local properties. Attributes are coerced to their corresponding JS types (numbers, booleans, arrays, or objects).
 - `<computed name="computedName" value="expression" />` - Defines computed getters. The value attribute accepts stringified JS expressions.
-- `<action name="methodName"> ... </action>` - Defines actions (methods) that have access to the component's state, computed attributes, and bridges in their execution scope.
+- `<action name="methodName"> ... </action>` - Defines actions (methods) that have access to the component's state, computed attributes, and bridges in their execution scope. An action body may use browser APIs, but it runs through the same sandbox as a template expression, so it cannot read `constructor`, `prototype` or `__proto__` (see [Action and resource bodies](/core-concepts/template-expressions/#action-and-resource-bodies)).
 
 ```html
 <!-- src/components/greet/greet.component.js -->

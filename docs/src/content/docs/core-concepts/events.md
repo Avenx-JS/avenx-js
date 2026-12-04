@@ -48,6 +48,8 @@ to the child, not a DOM handler, and is unaffected.
 
 Event handlers execute inside the component's runtime scope, so several values are automatically available without needing to import or declare them.
 
+An inline handler follows the template-expression rules. A named `<action>` body may also use browser APIs, but it runs through the same sandbox, so neither can read `constructor`, `prototype` or `__proto__` (see [Action and resource bodies](/core-concepts/template-expressions/#action-and-resource-bodies)).
+
 ### Using the DOM Event
 
 The native DOM `event` object is always available inside inline event handlers.

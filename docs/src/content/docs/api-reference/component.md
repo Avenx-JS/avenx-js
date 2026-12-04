@@ -391,7 +391,7 @@ In a single-file component, destructure `[error, childInstance, info]` from `arg
 <!-- Single-file component -->
 <action name="onErrorCaptured">
   const [error, childInstance, info] = args;
-  console.error(`Captured error from ${childInstance.constructor.name} during ${info}:`, error);
+  console.error(`Captured error from ${childInstance.$logContext.componentName} during ${info}:`, error);
   this.state.hasError = true;
   this.state.errorMessage = error.message;
   return false; // Stop propagation
