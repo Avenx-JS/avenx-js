@@ -1796,6 +1796,15 @@
       "contributions": [
         "code"
       ]
+    },
+    {
+      "login": "iyazici00",
+      "name": "isodev",
+      "avatar_url": "https://avatars.githubusercontent.com/u/114590000?v=4",
+      "profile": "https://github.com/iyazici00",
+      "contributions": [
+        "doc"
+      ]
     }
   ],
   "commitType": "docs",
