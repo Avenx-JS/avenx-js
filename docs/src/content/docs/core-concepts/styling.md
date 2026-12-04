@@ -634,7 +634,7 @@ Notes:
 
 ### Reactive inline styles (`data-ax-style`)
 
-For per-instance dynamic CSS values, use the [`data-ax-style`](/core-concepts/templates#5-reactive-style-bindings-data-ax-style) template directive with a JavaScript object. Prefer scoped classes for static layout; use `data-ax-style` for values that change with reactive state (colors, transforms, dimensions).
+For per-instance dynamic CSS values, use the [`data-ax-style`](/core-concepts/templates#7-reactive-style-bindings-data-ax-style) template directive with a JavaScript object. Prefer scoped classes for static layout; use `data-ax-style` for values that change with reactive state (colors, transforms, dimensions).
 
 ### Reference Counting Architecture
 

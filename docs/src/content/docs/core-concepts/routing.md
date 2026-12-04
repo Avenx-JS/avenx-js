@@ -278,7 +278,7 @@ The matched subpath is exposed as `state.wildcard`, just like a `:param` value:
   <h1>Viewing: {{ wildcard }}</h1>
 </div>
 ```
-## Accessing Active Route Data
+## 4. Accessing Active Route Data
 
 Components can access information about the currently active route using the reactive `$route` getter provided by `AvenxComponent`.
 
@@ -319,7 +319,7 @@ Then:
 this.$route.params.id; // "42"
 ```
 
-## Declarative Navigation (`data-ax-link`)
+## 5. Declarative Navigation (`data-ax-link`)
 
 Use `<a href="#/about">About</a>` for a standard link. The browser follows the hash in `href` directly. This button uses `data-ax-link` to navigate to the home route (`/`).
 
@@ -333,7 +333,7 @@ With a single browser router configured with `prefix: '/widget'`, both About tar
 
 The `MemoryNavigationDelegate` has no DOM click listener. Call `router.navigate('/')` to exercise the Home transition in memory-mode tests.
 
-## Programmatic History Navigation
+## 6. Programmatic History Navigation
 
 In addition to `router.navigate(hash)`, `AvenxRouter` exposes methods for traversing the browser / session history stack programmatically: `back()`, `forward()`, and `go(delta)`. These are available on the router instance and, inside components, via `this.$router`.
 
@@ -409,7 +409,7 @@ delegate.forward();
 delegate.getHash(); // '#/step-2'
 ```
 
-## 4. In-Place Parameter Updates
+## 7. In-Place Parameter Updates
 
 :::caution
 When navigating between routes that resolve to the **same page component class** (for example, from `#/profile/1` to `#/profile/2`), Avenx does **not** unmount and remount the page. It updates the route parameters and state on the existing page instance in place instead. This means `onMount()` and `onUnmount()` do **not** re-run during this kind of navigation — only `onUpdate()` fires.
@@ -436,7 +436,7 @@ Guard the comparison against the previous value. `onUpdate()` runs after **every
 :::
 See [Page Reuse During Navigation](/api-reference/page/#page-reuse-during-navigation) in the `AvenxPage` API reference for more detail on when a page instance is reused versus recreated.
 
-## 5. Multi-Router Setup & Namespaces
+## 8. Multi-Router Setup & Namespaces
 
 Avenx-JS supports running **multiple independent `AvenxRouter` instances at the same time** on the same page — for example, a host application and one or more embedded micro-frontends, each with their own routes, pages, and navigation lifecycle.
 
@@ -479,7 +479,7 @@ Only named routes count when checking whether another router "owns" a hash — w
 Because routers coordinate through a shared global registry, always call `router.destroy()` when tearing down a router instance (for example, when unmounting a micro-frontend). A router left in `window.__avenx_routers` after it's no longer in use keeps its `hashchange` listener attached and continues to be consulted by other routers' fallback checks.
 :::
 
-## 6. Page Titles
+## 9. Page Titles
 
 When a route is resolved, the router can automatically update `document.title`. Add a `title` property to any route definition — either a static string or a dynamic function that receives the parsed route parameters:
 
@@ -545,7 +545,7 @@ If the custom selector finds nothing in the new page, the router still tries
 `[data-ax-page-heading]` before falling back to the page container. See the
 [router API reference](/api-reference/router-guard) for option defaults.
 
-## 7. Route Guards
+## 10. Route Guards
 
 Guards decide whether a transition to a page is allowed. Create a guard using the CLI:
 
@@ -585,7 +585,7 @@ app.initRouter({
 
 ---
 
-## 8. Nested Routes & Layout Components
+## 11. Nested Routes & Layout Components
 
 `AvenxRouter` supports one level of nested routes with a persistent parent layout (`children: [...]`, `layout: Component`). Child views can share surrounding UI — such as navigation headers, sidebars, breadcrumbs, and footers — without re-rendering or unmounting the wrapper during sibling transitions. The layout can be a component class, as shown below, or the name of a registered page.
 
