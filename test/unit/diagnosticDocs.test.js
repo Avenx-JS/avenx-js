@@ -34,9 +34,14 @@ try {
     docsDirectory: docs,
     report: (message) => messages.push(message),
   });
-  assert.deepStrictEqual(clean, { undocumented: [], stale: [{ code: 'AVX_OLD01', files: ['guides/guide.mdx'] }] });
+  assert.deepStrictEqual(clean, {
+    undocumented: [],
+    stale: [{ code: 'AVX_OLD01', files: ['guides/guide.mdx'] }],
+    duplicates: [],
+    nameMismatches: [],
+    duplicateNames: [],
+  });
   assert.ok(messages.some((message) => message.includes('AVX_OLD01')));
-  assert.ok(messages.some((message) => message.includes('remove each stale mention')));
 
   const withException = compareDiagnosticDocs({
     catalogueCodes: ['AVX_A01', 'AVX_B02'],
@@ -44,7 +49,44 @@ try {
     docsDirectory: docs,
     exceptions: { AVX_B02: 'Intentionally internal and not part of the public troubleshooting reference.' },
   });
-  assert.deepStrictEqual(withException.undocumented, []);
+assert.deepStrictEqual(withException.undocumented, []);
+
+  const duplicateRef = path.join(troubleshooting, 'duplicate-errors.md');
+  fs.writeFileSync(
+    duplicateRef,
+    [
+      '# Diagnostics',
+      '',
+      '### AVX_A01 — ALPHA_ERROR',
+      '### AVX_A01 — WRONG_NAME',
+      '### AVX_B02 — ALPHA_ERROR',
+      '',
+    ].join('\n'),
+  );
+
+  const headingMessages = [];
+  const headingResult = checkDiagnosticDocs({
+    catalogue: {
+      AVX_A01: { name: 'AlphaError' },
+      AVX_B02: { name: 'BetaError' },
+    },
+    referenceFile: duplicateRef,
+    docsDirectory: docs,
+    report: (message) => headingMessages.push(message),
+  });
+
+  assert.deepStrictEqual(headingResult.duplicates, [{ code: 'AVX_A01', lines: [3, 4] }]);
+  assert.deepStrictEqual(headingResult.nameMismatches, [
+    { code: 'AVX_A01', line: 4, actual: 'WRONG_NAME', expected: 'ALPHA_ERROR' },
+    { code: 'AVX_B02', line: 5, actual: 'ALPHA_ERROR', expected: 'BETA_ERROR' },
+  ]);
+  assert.deepStrictEqual(headingResult.duplicateNames, [
+    { name: 'ALPHA_ERROR', codes: ['AVX_A01', 'AVX_B02'] },
+  ]);
+  assert.ok(headingMessages.some((message) => message.includes('Duplicate diagnostic headings')));
+  assert.ok(headingMessages.some((message) => message.includes('Heading names disagreeing')));
+  assert.ok(headingMessages.some((message) => message.includes('Diagnostic names used under multiple codes')));
+
   console.log('Diagnostic documentation consistency tests passed.');
 } finally {
   fs.rmSync(root, { recursive: true, force: true });

@@ -464,7 +464,7 @@ const app = new AvenxApp({
 | `[AVX_W40]` | "{0}" is read nowhere in the application. | **Cause:** [Atlas](/core-concepts/atlas/) found no template binding, computed, action, resource or guard that reads this state key. Either it is dead, or the read it was meant to have is missing.<br />**Resolution:** Run `avenx impact <owner>.<key>` to see the relationships Atlas did find, then delete the declaration or add the missing read. Not reported when unresolved analysis in reach could be hiding a read. |
 | `[AVX_W41]` | "{0}" is never invoked. | **Cause:** [Atlas](/core-concepts/atlas/) found no template handler, action, computed, resource or guard that calls this action.<br />**Resolution:** Run `avenx why <owner>.<action>` to confirm, then wire up the call site or delete the action. Lifecycle actions the runtime invokes by name (`onMount` and the rest) are exempt, as are the members of a bridge nothing imports. |
 | `[AVX_W45]` | Refused a "{0}" attribute whose URL uses an executable scheme: "{1}". | **Identifier:** `SECURITY_BLOCKED_URL`.<br />**Cause:** A URL-valued attribute resolves to an unsafe scheme (for example, `javascript:`). Escaping interpolation does not make an executable URL safe. The runtime substitutes `about:blank` rather than applying that URL; in markup sanitized for `data-ax-html`, the attribute is removed.<br />**Resolution:** Validate user-supplied URLs before they reach the attribute and allow only appropriate safe schemes (such as `https:` or relative URLs). Do not try to bypass the runtime URL check. |
-| `[AVX_W46]` | Component "<{0}>" does not resolve to a registered component, built-in, or HTML/SVG element. | **Cause:** A PascalCase template tag is misspelled or names a component that was never created or imported (e.g. `<UserCrad />` for `<UserCard />`).<br />**Resolution:** Fix the spelling (the warning suggests the closest name), create the component, or use a lowercase HTML element. Custom elements with a dash are never flagged. See [AVX_W46](#avx_w46--compiler_unresolved_component_reference). |
+| `[AVX_W46]` | Component "<{0}>" does not resolve to a registered component, built-in, or HTML/SVG element. | **Cause:** A PascalCase template tag is misspelled or names a component that was never created or imported (e.g. `<UserCrad />` for `<UserCard />`).<br />**Resolution:** Fix the spelling (the warning suggests the closest name), create the component, or use a lowercase HTML element. Custom elements with a dash are never flagged. See [AVX_W46](#avx_w46--unresolved_component_reference). |
 | `[AVX_R19]` | bridge() expects a definition object, received {0}. | **Cause:** `bridge()` was called with no argument, or with something that is not a plain object.<br />**Resolution:** Pass a definition object, e.g. `bridge({ state: { count: 0 } })`. |
 | `[AVX_R20]` | Bridge definition declares "{0}", which is reserved by the Bridge API. | **Cause:** The definition declares `on`, `emit`, `$dispose` or `$name`, or a getter/action collides with a state key.<br />**Resolution:** Rename the member. |
 | `[AVX_R21]` | Bridge definition declares "{0}" as a top-level value. | **Cause:** Data was placed at the top level of the definition instead of inside `state`.<br />**Resolution:** Move it into the `state` object. Only actions, getters, `state` and `setup` belong at the top level. |
@@ -472,7 +472,7 @@ const app = new AvenxApp({
 | `[AVX_R23]` | Invalid bridge event {0}. | **Cause:** `on()` or `emit()` was called with an empty/non-string event name, or `on()` without a listener function.<br />**Resolution:** Pass a non-empty event name string and, for `on()`, a handler function. |
 | `[AVX_R24]` | Bridge "{0}" failed during setup(): {1} | **Cause:** A bridge's `setup()` hook threw while initialising, for example because an external connection could not be opened.<br />**Resolution:** Fix the underlying error shown in `{1}`, or guard the setup so a failure is recorded in state instead of thrown. |
 
-### AVX_C04 — static contract violation
+### AVX_C04 — COMPILER_CONTRACT_STATIC_VIOLATION
 
 **Message:** `Node or component tagged with "static" contract contains dynamic expression or binding: {0}`
 
@@ -497,7 +497,7 @@ A `static` subtree must not depend on runtime values. Interpolations, event hand
 
 Remove the dynamic content or remove `static` from the containing node. See the [compiler contracts guide](/core-concepts/compiler-contracts/).
 
-### AVX_C05 — isolated contract violation
+### AVX_C05 — COMPILER_CONTRACT_ISOLATED_VIOLATION
 
 **Message:** `Isolated component "{0}" violates isolation boundary by accessing external scope or bridge: {1}`
 
@@ -519,7 +519,7 @@ An `isolated` component may use explicit props and local state, but not `$bridge
 
 Pass the required value through props or local state. See the [compiler contracts guide](/core-concepts/compiler-contracts/).
 
-### AVX_C06 — invalid contract declaration
+### AVX_C06 — COMPILER_CONTRACT_INVALID_DECLARATION
 
 **Message:** `Invalid contract declaration "{0}" in {1}: {2}`
 
@@ -539,7 +539,7 @@ This diagnostic identifies an unknown contract name or malformed `<contract />` 
 
 Use only `static`, `pure`, `deterministic`, and `isolated`, and fix the exact parser reason reported in the message. See the [compiler contracts guide](/core-concepts/compiler-contracts/).
 
-### AVX_W33 — deterministic contract violation
+### AVX_W33 — COMPILER_CONTRACT_DETERMINISTIC_VIOLATION
 
 **Message:** `Deterministic contract violation in component "{0}": contains non-deterministic expression or call: {1}`
 
@@ -559,7 +559,7 @@ A `deterministic` block must produce the same semantic output for the same input
 
 Compute or inject the changing value outside the deterministic block, then pass it as an explicit input. See the [compiler contracts guide](/core-concepts/compiler-contracts/).
 
-### AVX_W34 — redundant contract declaration
+### AVX_W34 — COMPILER_CONTRACT_REDUNDANT
 
 **Message:** `Contract "{0}" is redundant in "{1}" because parent scope already enforces "{2}".`
 
@@ -603,7 +603,7 @@ A `<@deadlock>` block accepts the following configuration attributes and nested 
 - `<@fallback as="err">...</@fallback>`: Optional nested fallback slot, rendered when the boundary is tripped via `$tripDeadlockBoundary()`.
 
 **Compiler Fallback Behavior:**
-When the tag cannot be parsed (for example an unclosed tag or malformed attributes), **the compiler skips the `<@deadlock>` block entirely**. As a result, the protective boundary silently does not exist at runtime, and any circular update loop inside the subtree bubbles directly to the global scheduler (surfacing later as [`AVX_R18`](#avx_r18--reactive_deadlock_detected) instead of a local fallback).
+When the tag cannot be parsed (for example an unclosed tag or malformed attributes), **the compiler skips the `<@deadlock>` block entirely**. As a result, the protective boundary silently does not exist at runtime, and any circular update loop inside the subtree bubbles directly to the global scheduler (surfacing later as [`AVX_R18`](#avx_r18--reactivity_loop_detected) instead of a local fallback).
 
 **Resolution:** To resolve this warning:
 
@@ -1107,56 +1107,6 @@ You can also override the generated class names directly instead of relying on t
 
 Ensuring these parameters follow the expected `key: value` pairs, separated by semicolons, with numeric-only duration values, allows the compiler to parse the transition block successfully.
 
-### AVX_W05 — COMPONENT_PROPS_TYPE_MISMATCH
-
-**Warning Message**
-
-```text
-Invalid prop type for "{0}" in component {1}. Expected {2}, got {3}.
-```
-
-**Cause:** This warning is emitted at runtime when a parent component passes a prop to a child component, but the type of the passed value does not match the expected type defined in the child component's `props` schema (e.g., passing a `string` when `Number` is required, or passing a `number` when `Boolean` is expected).
-
-This typically happens for a few common reasons:
-
-- Passing a static string literal attribute (e.g. `count="5"`) instead of a dynamic bound property expression (e.g. `:count="5"`).
-- Omitting type conversions when passing values parsed from user input, forms, or URL query parameters.
-- An overly restrictive or mismatched type definition in the child component's `props` schema declaration.
-
-**Resolution:** To resolve this warning:
-
-1. Use dynamic property binding syntax (`:propName="value"`) to pass non-string primitive types (numbers, booleans, objects, arrays).
-2. Convert values to their expected data types (e.g. `Number(state.inputCount)`) before passing them as props.
-3. Update the child component's `props` schema if the prop's accepted types should be broadened (e.g., using `[String, Number]`).
-
-**Incorrect**
-
-```html
-<!-- Parent Component: Passing a string "10" for a prop expecting Number -->
-<UserCard count="10" :isActive="true" />
-```
-
-Passing `count="10"` as a static attribute sends the string `'10'`, causing Avenx-JS to emit **AVX_W05** (`Expected Number, got String`).
-
-**Correct**
-
-```html
-<!-- Parent Component: Using dynamic binding :count="10" to pass numeric 10 -->
-<UserCard :count="10" :isActive="true" />
-```
-
-```html
-<!-- Child Component (UserCard.component.js) prop declaration -->
-<script>
-export default {
-  props: {
-    count: Number,
-    isActive: Boolean,
-  },
-};
-</script>
-```
-
 ### AVX_C30 — COMPILER_UNHANDLED_AST_NODE
 
 
@@ -1433,6 +1383,7 @@ When `StyleProcessor` catches a compilation error from the underlying preprocess
 2. **Indented Sass Format Violations:** Mixing tabs and spaces or improper indentation levels when `style.preprocessor` is set to `"sass"`.
 3. **Missing Imports or Files:** Attempting to `@import` or `@use` an external SCSS/Less stylesheet file that does not exist or has an incorrect file path.
 4. **PostCSS Plugin Pipeline Failures:** Malformed PostCSS directives or failing PostCSS plugin transformations.
+5. **Custom Preprocessor Hook Failures:** A custom preprocessor function throws an unhandled exception or returns `undefined`/`null` instead of a compiled string.
 
 **Resolution Steps:**
 
@@ -1720,7 +1671,7 @@ router.add('*', NotFoundPage);
 
 Using a wildcard (fallback) route allows unknown hashes to be redirected to a dedicated 404 page instead of producing an unresolved navigation.
 
-### AVX_W11 — ROUTER_DUPLICATE_ROUTE_NAME
+### AVX_W11 — ROUTE_TITLE_EVALUATION_FAILED
 
 **Warning Message**
 
@@ -2739,133 +2690,6 @@ This typically happens for a few common reasons:
 }
 ```
 
-### AVX_W26 — COMPILER_PREPROCESSOR_FAILED
-
-**Warning Message**
-
-```text
-Error compiling {0}: {1}
-```
-
-**Cause:** This warning is emitted during project build or template compilation when a preprocessor (e.g. Sass/SCSS, Less, PostCSS, or a custom template transformer hook configured in `avenx.config.json`) throws an exception during execution. When a preprocessor fails due to syntax errors in the source language, invalid preprocessor hooks, or unexpected return values, `AvenxCompiler` catches the exception, logs warning **AVX_W26**, and gracefully falls back to using the raw, un-preprocessed template or stylesheet content.
-
-This typically happens for a few common reasons:
-
-- Syntax errors inside preprocessed stylesheets or templates (e.g. invalid SCSS syntax, unclosed braces, or malformed Pug template indentations).
-- A custom preprocessor function throws an unhandled exception or returns `undefined` / `null` instead of a compiled string.
-- Incompatible preprocessor plugin versions or missing secondary plugins (e.g., PostCSS plugins configured with invalid options).
-
-**Resolution:** To resolve this warning:
-
-1. Inspect the detailed error message in build logs to pinpoint the exact file path and line number where the preprocessor failed.
-2. Fix syntax errors inside your `.scss`, `.less`, or preprocessed template blocks.
-3. Wrap custom preprocessor functions in `try...catch` blocks or ensure they always return a valid compiled string.
-4. Verify preprocessor dependencies and plugin configurations in `avenx.config.json`.
-
-**Incorrect**
-
-```scss
-/* Invalid SCSS syntax inside <@css> block -> Triggers AVX_W26 */
-<@css>
-    card {
-        color: #333
-        /* Missing semicolon and closing brace */
-</@css>
-```
-
-**Correct**
-
-```scss
-/* Valid SCSS syntax */
-<@css>
-    card {
-        color: #333;
-
-        &:hover {
-            color: #6366f1;
-        }
-    }
-</@css>
-```
-
-**Custom Preprocessor Error Handling Example**
-
-```javascript
-// Custom preprocessor hook in avenx.config.js
-module.exports = {
-  style: {
-    preprocessor: (code, filename) => {
-      try {
-        return customTransform(code);
-      } catch (err) {
-        console.error(`Preprocessing failed for ${filename}:`, err);
-        throw err; // Re-throw to allow compiler to handle AVX_W26 reporting
-      }
-    },
-  },
-};
-```
-
-### AVX_W28 — COMPILER_MULTIPLE_STATE_TAGS
-
-
-
-**Warning Message**
-
-```text
-Multiple <state> tags found in component template. Only the first <state> tag will be processed; subsequent <state> tags are ignored.
-```
-
-**Cause:** This warning is emitted during compilation when a single component template file contains more than one `<state>` tag declaration. Avenx-JS enforces a single `<state>` block per component to maintain predictable state initialization and scoping. When multiple `<state>` blocks are detected, the compiler parses properties from the first `<state>` tag and ignores all subsequent `<state>` tags.
-
-This typically happens for a few common reasons:
-
-- Accidentally declaring separate `<state>` tags for different categories of properties instead of merging them.
-- Copy-pasting template code that includes another `<state>` block.
-- Splitting initial state and default values across multiple `<state>` tags.
-
-**Resolution:** To resolve this warning:
-
-1. Consolidate all reactive property declarations into a single `<state>` block within the component template.
-2. Remove any duplicate or extra `<state>` tags.
-3. If necessary, organize reactive properties within a single nested object structure inside the primary `<state>` block.
-
-**Incorrect**
-
-```html
-<!-- Multiple separate <state> blocks -->
-<state count="0" />
-<state user="null" isLoading="false" />
-
-<div>
-  <p>Count: {{ count }}</p>
-</div>
-```
-
-The compiler emits **AVX_W28** and ignores the second `<state>` tag, leaving `user` and `isLoading` uninitialized.
-
-**Correct**
-
-```html
-<!-- Consolidated into a single <state> block -->
-<state count="0" user="null" isLoading="false" />
-
-<div>
-  <p>Count: {{ count }}</p>
-</div>
-```
-
-**Complex State Object Example**
-
-For larger components with complex state requirements, group properties inside a single `<state>` tag:
-
-```html
-<state 
-  counter="0"
-  settings='{ "theme": "dark", "notifications": true }'
-/>
-```
-
 ### AVX_W29 — COMPILER_CIRCULAR_DEPENDENCY
 
 
@@ -2977,7 +2801,7 @@ Use `class` or `data-*` attributes for repeated elements:
 </@for>
 ```
 
-### AVX_W42 — COMPILER_TRANSACTION_UNBOUNDED
+### AVX_W42 — TRANSACTION_UNBOUNDED
 
 **Warning Message**
 
@@ -3014,7 +2838,7 @@ save: atomic(function (id, row) {
 }),
 ```
 
-### AVX_W43 — COMPILER_TRANSACTION_IRREVERSIBLE
+### AVX_W43 — TRANSACTION_IRREVERSIBLE
 
 **Warning Message**
 
@@ -3053,7 +2877,7 @@ save: atomic(function (stamp) {
 
 with the emit moved to the caller, after the transaction has committed.
 
-### AVX_W44 — COMPILER_TRANSACTION_OVERLAP
+### AVX_W44 — TRANSACTION_OVERLAP
 
 **Warning Message**
 
@@ -3072,7 +2896,7 @@ with the emit moved to the caller, after the transaction has committed.
 
 The warning does not fire when either write set is unbounded (AVX_W42), or for a caller and its callee — a nested transaction joins the enclosing frame and cannot conflict with it.
 
-### AVX_W46 — COMPILER_UNRESOLVED_COMPONENT_REFERENCE
+### AVX_W46 — UNRESOLVED_COMPONENT_REFERENCE
 
 **Warning Message**
 
@@ -3091,7 +2915,7 @@ Component "<{0}>" referenced in template of {1} does not resolve to a registered
 
 This is a warning rather than an error precisely because a component may be registered at runtime. `avenx check` reports it (including in `--json` output), so a rename that misses one call site no longer passes CI silently.
 
-### AVX_W57 — COMPONENT_NON_REACTIVE_ASSIGNMENT
+### AVX_W57 — NON_REACTIVE_PROPERTY_ASSIGNMENT
 
 **Warning Message**
 
@@ -3133,7 +2957,7 @@ Declaring the property in `<state>` so it is reactive:
 <div>{{ count }} (Total: {{ total }})</div>
 ```
 
-### AVX_W58 — COMPILER_UNRESOLVED_DEF_REFERENCE
+### AVX_W58 — UNRESOLVED_DEF_REFERENCE
 
 **Warning Message**
 
@@ -3174,7 +2998,7 @@ Declaring the property in `<state>` so it is reactive:
 }
 ```
 
-### AVX_W59 — COMPILER_DUPLICATE_ROUTE_PATTERN
+### AVX_W59 — DUPLICATE_ROUTE_PATTERN
 
 **Warning Message**
 
@@ -3258,7 +3082,7 @@ app.initRouter({
 });
 ```
 
-### AVX_W60 — COMPILER_UNDEFINED_PUBLIC_ENV
+### AVX_W60 — UNDEFINED_PUBLIC_ENV
 
 **Warning Message**
 
@@ -3296,7 +3120,7 @@ const base = process.env.AVX_PUBLIC_API_URLL; // ❌ inlined as undefined; emits
 const base = process.env.AVX_PUBLIC_API_URL; // ✅ inlined as "https://api.example.com"
 ```
 
-### AVX_W61: Compiler unknown event modifier
+### AVX_W61 — UNKNOWN_EVENT_MODIFIER
 
 An event attribute contains a modifier the framework does not recognise. The
 handler still runs, but the unknown modifier has no effect. For example,
@@ -3730,7 +3554,7 @@ Focusable element <{0}> has aria-hidden="true" (in component <{1}>). Remove aria
 | `[AVX_R38]` | A nested component ({0}) was skipped because the component whose template it is written in is not mounted, so it does not render. | **Identifier:** `PAGE_MOUNT_POINT_OWNER_UNMOUNTED`.<br />**Cause:** The owning component is not mounted, so the nested component has no scope to resolve its props in. The owning component is reported separately. |
 | `[AVX_R37]` | <{0}> cannot render in this environment: {1}, and the string renderer it falls back to is not in this bundle. | **Identifier:** `COMPILED_TEMPLATE_ENVIRONMENT_UNSUPPORTED`.<br />**Cause:** The environment has no usable DOM — for example a test runner in its default `node` environment — so a compiled template's skeleton cannot be prepared, and the string renderer the component falls back to is not in the bundle.<br />**Resolution:** Run in a browser, or configure a DOM environment in the test runner: install `happy-dom` or `jsdom` and set `test: { environment: 'happy-dom' }` in the Vitest config. The bundle is not mislinked; do not rebuild for this code. |
 
-### AVX_R01 — MOUNT_TARGET_NOT_FOUND
+### AVX_R01 — COMPONENT_MOUNT_FAILURE
 
 **Error Message**
 
@@ -4448,7 +4272,7 @@ Handling asynchronous operations and capturing user feedback in action handlers:
 </form>
 ```
 
-### AVX_R18 — REACTIVE_DEADLOCK_DETECTED
+### AVX_R18 — REACTIVITY_LOOP_DETECTED
 
 **Error Message**
 
@@ -4666,7 +4490,7 @@ The "{3}" conflict policy refuses to overwrite a value the transaction did not w
 **Resolution:**
 
 1. Read the report: it names each path, the value the transaction wrote, and the value found instead.
-2. Check the build output for [AVX_W44](#avx_w44--compiler_transaction_overlap) — an overlap between two atomic actions is the usual cause, and it is reported before you ship.
+2. Check the build output for [AVX_W44](#avx_w44--transaction_overlap) — an overlap between two atomic actions is the usual cause, and it is reported before you ship.
 3. Raise `rewind.maxSnapshotItems` in `avenx.config.json` if a large collection was the reason.
 4. Set `onConflict="force"` on the action if this transaction should win regardless.
 
@@ -4679,7 +4503,7 @@ The "{3}" conflict policy refuses to overwrite a value the transaction did not w
 
 See the [Avenx Rewind guide](/core-concepts/rewind) for the full model.
 
-### AVX_C34 — INVALID_DEFER_TRIGGERS
+### AVX_C34 — COMPILER_INVALID_DEFER_TRIGGERS
 
 A `<@defer when="...">` list contains an expression, an empty entry or a repeated
 subscription. Use unique subscription triggers separated by semicolons:
@@ -4812,7 +4636,7 @@ At runtime, unrecognised triggers fall back to `idle`.
 valid expression. To silence this warning, set `"warnings": { "AVX_W79": "off" }`
 in `avenx.config.json`.
 
-### AVX_W80 — COMPILER_NON_PUBLIC_ENV
+### AVX_W80 — NON_PUBLIC_ENV_REFERENCE
 
 **Warning Message**
 
