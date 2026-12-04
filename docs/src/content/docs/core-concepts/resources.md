@@ -335,12 +335,13 @@ export default {
       </div>
 
       <!-- Resolved Data State -->
-      <ul data-ax-show="searchResults.status === 'resolved'" class="user-list">
-        <li data-ax-for="user in searchResults.value">
+    <ul data-ax-show="searchResults.status === 'resolved'" class="user-list">
+      <@for user in searchResults.value>
+        <li>
           <strong>{{ user.name }}</strong> ({{ user.email }})
         </li>
-      </ul>
-    </div>
+      </@for>
+    </ul>
   `,
 };
 ```
@@ -349,7 +350,7 @@ export default {
 
 ## Rendering Large Datasets with `<VirtualList>`
 
-When fetching large arrays from an API (such as 1,000+ to 100,000+ items), rendering standard DOM elements for every array item with `data-ax-for` or `<@for>` can degrade browser rendering performance and increase memory usage. 
+When fetching large arrays from an API (such as 1,000+ to 100,000+ items), rendering standard DOM elements for every array item with `<@for>` can degrade browser rendering performance and increase memory usage. 
 
 To maintain 60 FPS scrolling and low memory footprint, pass the fetched resource array directly into the built-in `<VirtualList>` component inside `<@suspense>`:
 
