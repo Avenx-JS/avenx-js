@@ -343,6 +343,14 @@ console. Four separate defects met there, each individually invisible.
   declined — so a declined `avenx build` reported success having built nothing.
 - An unrecognised command printed the help text and exited 0, so `avenx buidl &&
   deploy` deployed.
+- A `<template slot="header">` without `data-slot-props` rendered an empty
+  `header` outlet in a template that is not compiled: the runtime projected the
+  `<template>` itself, whose content is inert, and the outlet counted as filled,
+  so its fallback was hidden too. The runtime now unwraps the template as the
+  compiled path already did, so its children fill the slot (a child with its
+  own `slot` goes there), and an empty one leaves the fallback. The components
+  guide now shows a parent filling a named slot, with an element and with a
+  `<template>`.
 
 ### Added
 

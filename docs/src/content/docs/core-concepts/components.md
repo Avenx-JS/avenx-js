@@ -328,6 +328,29 @@ Each slot can define its own fallback content independently.
 
 If the parent omits either slot, only that slot's fallback content is rendered.
 
+To fill a named slot, the parent sets `slot` to the outlet's `name` on the content it passes. Content without a `slot` attribute goes to the default slot:
+
+```html
+<Card>
+  <h2 slot="title">Quarterly report</h2>
+  <p>Revenue grew in every region.</p>
+</Card>
+```
+
+To pass several nodes to the same slot without a wrapper element, put them in a `<template slot="...">`. Its children fill the slot, and the `<template>` itself is not rendered:
+
+```html
+<Card>
+  <template slot="title">
+    <h2>Quarterly report</h2>
+    <small>Draft</small>
+  </template>
+  <p>Revenue grew in every region.</p>
+</Card>
+```
+
+An empty `<template slot="title"></template>` fills nothing, so the slot keeps its fallback. A `<template>` with `data-slot-props` is a scoped slot; see [Named Scoped Slots](#3-named-scoped-slots).
+
 :::tip
 Fallback content should provide meaningful defaults so components remain usable even when slot content is omitted.
 :::
