@@ -350,6 +350,14 @@ console. Four separate defects met there, each individually invisible.
   ends with the property that finishes last, entering and leaving, and an end
   event from a child element no longer ends its parent's transition. The
   fallback timeout is unchanged.
+- A `<template slot="header">` without `data-slot-props` rendered an empty
+  `header` outlet in a template that is not compiled: the runtime projected the
+  `<template>` itself, whose content is inert, and the outlet counted as filled,
+  so its fallback was hidden too. The runtime now unwraps the template as the
+  compiled path already did, so its children fill the slot (a child with its
+  own `slot` goes there), and an empty one leaves the fallback. The components
+  guide now shows a parent filling a named slot, with an element and with a
+  `<template>`.
 
 ### Added
 
