@@ -230,6 +230,9 @@ effect on the next `avenx build`.
 - `style/variables.js`: @def declaration substitution and unresolved-reference diagnostics.
 - `style/atRules.js`: nested rule traversal, at-rule wrappers and source-line propagation; selector rewriting remains in StyleProcessor.
 - `style/unitCache.js`: capture, slicing, conflict checks and replay of a unit's stylesheet contribution; reset remains with the owner of the collections.
+- `style/directives.js`: `@css` attribute and `<@css />` tag resolution, target matching (`findStyleTarget`), removal edits, and `AVX_C24` / `AVX_W50` diagnostics.
+- `style/classEmit.js`: scope hash generation (`getHash`), tag class merging (`mergeClassIntoTag`), and per-tag `class` attribute edits (`buildClassEdits`).
+- `style/report.js`: `AVX_W49` / `AVX_W55` diagnostic construction and `filterScopedRules` filtering.
 
 ## Development server modules
 

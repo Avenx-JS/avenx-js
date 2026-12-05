@@ -34,6 +34,34 @@ export function codeBlocks(source, file) {
   return blocks;
 }
 
+function checkJsConfig() {
+  const templatePath = path.join(root, 'templates/vscode/jsconfig.json.template');
+  const docsPath = path.join(root, 'docs/src/content/docs/getting-started/typescript.md');
+
+  const template = fs.readFileSync(templatePath, 'utf8').trim();
+  const markdown = fs.readFileSync(docsPath, 'utf8');
+
+  const blocks = codeBlocks(markdown, docsPath);
+
+  const jsConfigBlock = blocks.find(
+    (block) =>
+      block.language === 'json' &&
+      block.code.includes('"checkJs"')
+  );
+
+  if (!jsConfigBlock) {
+    throw new Error(`${docsPath}: jsconfig JSON code block not found`);
+  }
+
+  if (jsConfigBlock.code.trim() !== template) {
+    throw new Error(
+      `${docsPath}: jsconfig JSON example does not match templates/vscode/jsconfig.json.template`
+    );
+  }
+
+  console.log('jsconfig documentation example matches the template.');
+}
+
 function markdownFiles(directory) {
   return fs.readdirSync(directory, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))
     .flatMap((entry) => {
@@ -89,6 +117,7 @@ export function checkExamples(directory, report = console.log) {
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   try {
     if (process.argv.length > 3) throw new Error('Usage: node scripts/check-doc-examples.js [docs-directory]');
+    checkJsConfig();
     const result = checkExamples(path.resolve(process.argv[2] || path.join(root, 'docs/src/content/docs')));
     process.exitCode = result.failed ? 1 : 0;
   } catch (error) {
