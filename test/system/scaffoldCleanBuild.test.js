@@ -56,7 +56,12 @@ try {
       fs.readFileSync(path.join(root, '.vscode/avenx.html-data.json'), 'utf8'),
     );
     const compilerAttributeNames = new Set();
-    for (const sourcePath of ['lib/compiler/codegen/collect.js', 'lib/compiler/ir/build.js', 'lib/compiler/ir/lower.js']) {
+    for (const sourcePath of [
+      'lib/compiler/codegen/collect.js',
+      'lib/compiler/ir/build.js',
+      'lib/compiler/ir/attributes.js',
+      'lib/compiler/ir/lower.js',
+    ]) {
       const source = fs.readFileSync(path.join(repoRoot, sourcePath), 'utf8');
       for (const [, name] of source.matchAll(/['"]((?:data-ax|data-avenx)-[a-z0-9-]+)['"]/g)) {
         compilerAttributeNames.add(name);
