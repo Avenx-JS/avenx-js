@@ -33,6 +33,16 @@ was dropped. Behaviour changes are listed with their migration.
   `exitCode` alongside `valid`, `errorCount`, `warningCount`,
   `blockingWarningCount`, and `diagnostics`.
 
+### Fixed — `AVX_W01` names a configuration key that exists
+
+`AVX_W01` told developers to raise `build.bundleBudget`, which is not a
+configuration option, and the documented example produced an unknown-option
+warning. The supported key is the top-level `bundleSizeWarningKb` (default
+600, KB). It is now listed in the configuration reference, the JSON schema and
+the `AVX_W01` remedy. Migration: replace `"build": { "bundleBudget": { ... } }`
+with `"bundleSizeWarningKb": <KB>`. The separate JavaScript and CSS limits in
+the old example were never applied; the single limit applies to both.
+
 ### Fixed — `AVX_W01` fired on every development build
 
 The bundle size budget now applies to production builds only. A development

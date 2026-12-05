@@ -1637,7 +1637,7 @@
       ],
       "remedies": [
         "Review generated assets and split or remove large dependencies.",
-        "Raise build.bundleBudget in avenx.config.json if the size is expected."
+        "Raise bundleSizeWarningKb in avenx.config.json if the size is expected."
       ],
       "docsUrl": "https://avenx-js.com/troubleshooting/errors#avx-w01-compiler-bundle-size-exceeded"
     },
