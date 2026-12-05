@@ -1823,6 +1823,15 @@
       "contributions": [
         "doc"
       ]
+    },
+    {
+      "login": "theraghavbansal",
+      "name": "Raghav Bansal",
+      "avatar_url": "https://avatars.githubusercontent.com/u/290272116?v=4",
+      "profile": "https://github.com/theraghavbansal",
+      "contributions": [
+        "doc"
+      ]
     }
   ],
   "commitType": "docs",
