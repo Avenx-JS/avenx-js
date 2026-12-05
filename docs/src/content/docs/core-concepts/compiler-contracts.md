@@ -11,7 +11,7 @@ Avenx-JS introduces **Compiler Contracts** (`static`, `pure`, `deterministic`, `
 
 | Contract | Description | Enforced By Compiler | Primary Optimization |
 | :--- | :--- | :--- | :--- |
-| **`static`** | Component or template subtree output is completely immutable at runtime. | Disallows dynamic expressions `{{ }}`, event handlers `@event`, two-way bindings `data-ax-bind`, and slots. | Hoists AST and marks subtree with `data-ax-static="true"` to bypass DOM diffing entirely. |
+| **`static`** | Component or template subtree output is completely immutable at runtime. | Disallows dynamic expressions `{{ }}`, event handlers `@event`, two-way bindings `data-ax-bind`, and slots. | Hoists AST and sets `data-ax-static="true"` so `DomPatcher` can skip the subtree. The `<@static>` block form wraps that content in a new `<div data-ax-static="true">`. The attribute form (`<header static>`) and automatically detected static subtrees mark the existing element instead. |
 | **`pure`** | Component or expression produces zero observable side effects. | Detects assignment operators, state mutations, and external global access (`window`, `localStorage`, `fetch`). | Safe code reordering and dead-code elimination. |
 | **`deterministic`** | Identical inputs $\rightarrow$ identical semantic output. | Detects calls to non-deterministic functions (`Math.random()`, `Date.now()`, `performance.now()`, `crypto`). | Enables safe memoization and render caching. |
 | **`isolated`** | Unit depends *only* on explicit props and local state. Disconnects from global bridges. | Disallows access to `$bridges`, `this.$bridges`, and `$parent`. | Eliminates unneeded reactive bridge subscriptions; updates only on prop/state changes. |
@@ -69,6 +69,22 @@ Wrap template sections with compiler directive block tags:
       </div>
     </@isolated>
   </div>
+```
+
+Block forms (`<@static>`, `<@isolated>`, `<@pure>`, and `<@deterministic>`) compile to a wrapper `<div>` with `data-ax-static`, `data-ax-isolated`, `data-ax-pure`, or `data-ax-deterministic`. That wrapper is a layout box. Attribute forms do not add an element: `<header static>` keeps the `<header>` and marks it, and `<div isolated>` or `<div pure deterministic>` stay on the element you wrote. Use the attribute form when the extra box would change a flex or grid layout.
+
+```html
+<!-- Block form: an extra <div data-ax-static="true"> wraps the header. -->
+<div style="display: flex">
+  <@static>
+    <header class="profile-header">User Dashboard</header>
+  </@static>
+</div>
+
+<!-- Attribute form: the existing header is marked. No extra box. -->
+<div style="display: flex">
+  <header static class="profile-header">User Dashboard</header>
+</div>
 ```
 
 ---

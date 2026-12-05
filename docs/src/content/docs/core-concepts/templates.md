@@ -818,6 +818,8 @@ if (!isPatchRoot && oldNode.nodeType === Node.ELEMENT_NODE && oldNode.hasAttribu
 
 Because `<header>` is tagged with `data-ax-static="true"`, any update to `state.username` re-diffs only `<div class="card-body">`, while `<header>` and its children are skipped entirely during DOM patching.
 
+Automatically detected static subtrees, and the `static` attribute form, mark the existing element. The `<@static>` block form is different: it wraps its content in a new `<div data-ax-static="true">`. See [Block Directives and Layout Boxes](#15-block-directives-and-layout-boxes).
+
 ### 2. Directive Bypass Marker (`data-ax-skip="true"`)
 
 Directives like `data-ax-html` or custom element directives can instruct `DomPatcher` to skip recursive child node diffing (`skipChildren = true`). This prevents `DomPatcher` from overwriting imperatively managed DOM structures or custom inner HTML trees.
@@ -828,3 +830,23 @@ During `<@for>` list rendering, `ListManager` assigns or reads `data-ax-key="val
 
 - **Node Reuse & Reordering**: During list reconciliations, `DomPatcher` matches elements by `data-ax-key`. Reordered array items are moved in the DOM rather than unmounted and re-created.
 - **Node Isolation**: Ensures component state and input focus inside list items are preserved cleanly during array mutations.
+
+## 15. Block Directives and Layout Boxes
+
+Some block directives compile to a wrapper `<div>` that becomes a box in the layout. Others do not. `<@if>` and `<@for>` add no element, so their lack of a wrapper does not apply to `<@static>`, `<@defer>`, or the async boundaries.
+
+Inside a flex or grid container, that extra box changes `gap`, `align-items`, and child selectors. The [Compiler Contracts](./compiler-contracts.md) page shows how to avoid the box for `static` and `isolated` by using the attribute form (`<header static>`) instead of the block form.
+
+| Directive | Introduces an element | Compiled output |
+| :--- | :--- | :--- |
+| `<@if>` | No | Handled by the render program. The taken branch's nodes appear as they are written. |
+| `<@for>` | No | A `<template data-ax-for>` (and an optional `<template data-ax-empty>`), which generate no box. |
+| `<transition>` | No | Does not render an element itself. It puts `data-ax-transition` on its child. See [Transition Animations](./transitions.md). |
+| `<@static>` | Yes | `<div data-ax-static="true">`. The attribute form (`<header static>`) marks the existing element instead. See [Compiler Contracts](./compiler-contracts.md). |
+| `<@isolated>` | Yes | `<div data-ax-isolated="true">`. The attribute form (`<div isolated>`) does not add a wrapper. |
+| `<@pure>` | Yes | `<div data-ax-pure="true">`. The attribute form does not add a wrapper. |
+| `<@deterministic>` | Yes | `<div data-ax-deterministic="true">`. The attribute form does not add a wrapper. |
+| `<@defer>` | Yes | `<div data-ax-defer="true">`, with deferred content in a `<template data-ax-defer-content>`. See [Deferred Loading](./defer.md). |
+| `<@suspense>` | Yes | `<div data-ax-suspense="true">`. See [Resources](./resources.md). |
+| `<@errorBoundary>` | Yes | `<div data-ax-error-boundary="true">`. The fallback is also wrapped in `<div class="ax-error-boundary">`. See [Resources](./resources.md). |
+| `<@deadlock>` | Yes | `<div data-ax-deadlock="true">`. See [`<@deadlock>` Reactive Boundary](./deadlock.md). |
