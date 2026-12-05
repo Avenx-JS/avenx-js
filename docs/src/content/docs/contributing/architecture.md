@@ -166,7 +166,7 @@ dependency of any binding schedules one component‑level job.
 
 | I Want To Add... | Primary Target Files / Directories |
 | :--- | :--- |
-| **New template directive / tag** | `lib/compiler/ir/nodes.js` (a node kind, or a refusal reason), `lib/compiler/ir/build.js` (read it), `lib/compiler/ir/lower.js` (emit it), `lib/compiler/templateEvents.js` (so Atlas sees it too) — a new construct must either lower to an op or be refused by name, never be silently ignored. If the string renderer also needs a markup rewrite, add a pass module under `lib/compiler/parser/directives/` and register it in that directory's `index.js` at the position its semantics require |
+| **New template directive / tag** | `lib/compiler/ir/nodes.js` (a node kind, or a refusal reason), `lib/compiler/ir/blocks.js` (read it) and the walk in `lib/compiler/ir/build.js` (dispatch to it), `lib/compiler/ir/lower.js` (emit it), `lib/compiler/templateEvents.js` (so Atlas sees it too) — a new construct must either lower to an op or be refused by name, never be silently ignored. If the string renderer also needs a markup rewrite, add a pass module under `lib/compiler/parser/directives/` and register it in that directory's `index.js` at the position its semantics require |
 | **New template diagnostic** | `lib/compiler/parser/validate.js`, plus the code in `lib/core/runtime/AvenxError.js` as for any other diagnostic |
 | **New render op** | `lib/compiler/render/program.js` (the vocabulary), `lib/compiler/ir/lower.js` (emit it), `lib/core/renderer/program/bindings.js` (apply it, for a leaf op) or `blocks.js` (for one that owns a DOM range), `TemplateInstance.js` (dispatch it) |
 | **New component instance method / API** | `lib/core/runtime/component.js` and `lib/core/index.d.ts` |
@@ -256,3 +256,11 @@ effect on the next `avenx build`.
 - `errorReporting.js` selects suspense/error/deadlock boundaries and preserves hook propagation and diagnostics. It consumes boundary descriptors and explicit rendering/reporting callbacks. Public hooks still receive the original failing instance through component-owned closures; private scope construction, lifecycle and rendering stay on the component.
 - `scope.js` handles scope construction, scope value resolution, and template/program/handler evaluation against the evaluator.
 - `mountLifecycle.js` manages mount target setup, lifecycle hook dispatching, component unmounting, and teardown sequencing.
+
+## Template IR builder modules
+
+`lib/compiler/ir/build.js` retains `buildTemplateIR` and the walk over the parsed template, whose ordering is the contract: which tags are unwrapped, refused or dispatched, and in what order. It also re-exports `parseForHeader` and `splitInterpolations` for existing importers. The modules it calls take explicit arguments, and the block builders receive the walk's `buildChildren` and `getLoc` as callbacks.
+
+- `ir/headers.js`: pure string parsers. Interpolation splitting (`hasInterpolation`, `splitInterpolations`), the `<@for>` header (`findTopLevelWord`, `splitListAndKey`, `parseForHeader`, `readForAttributes`), event names, directive values, and `assertHeaderNotTruncated`, which refuses an `<@if count > 3>` header cut at an unbracketed `>`. Direct tests live in `test/unit/irHeaders.test.js`.
+- `ir/attributes.js`: an element's attribute map into markup attributes, bindings and events (`buildAttributes`), a child component's attribute map into props (`buildProps`), and `isComponentTag`. It owns `UNMODELLED_ATTRS` and `DIRECTIVE_BINDINGS`.
+- `ir/blocks.js`: the control-flow and wrapper builders (`buildConditional`, `buildIteration`, `buildDefer`, `buildSuspense`, `buildErrorBoundary`) and the `<transition>` / `data-ax-transition` descriptors. It owns `UNMODELLED_TAGS`, the list of directive tags the IR refuses and the string renderer handles instead; moving a construct off that list means adding its builder here.
