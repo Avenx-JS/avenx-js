@@ -87,6 +87,7 @@ const ALIASES = new Set(['@contract']);
 const described = new Set([...tags].map((name) => name.toLowerCase()));
 for (const file of [
   'lib/compiler/ir/build.js',
+  'lib/compiler/ir/blocks.js',
   'lib/compiler/parser/htmlTree.js',
   'lib/compiler/parser/staticSubtrees.js',
   'lib/compiler/parser/declarations.js',
