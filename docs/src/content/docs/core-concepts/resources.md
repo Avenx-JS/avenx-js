@@ -219,6 +219,7 @@ The `<@suspense>` tag wraps async component templates and displays a placeholder
 
 - **`<@fallback>` Slot**: Mandatory child tag inside `<@suspense>`. Its contents are rendered immediately whenever a resource inside `<@suspense>` throws a pending Promise or has `status === 'pending'`.
 - **Automatic Swap**: Once the resource resolves, Avenx-JS automatically swaps out the fallback markup and renders the resolved template content.
+- **Compiled wrapper**: `<@suspense>` compiles to `<div data-ax-suspense="true">`. The fallback is stored in a `<template data-ax-fallback>` inside that div, and the resolved content remains a child of the same div. The wrapper is a layout box, so inside a flex or grid container it counts as one child.
 
 ### 2. The `<@errorBoundary>` Container Tag
 
@@ -240,6 +241,7 @@ The `<@errorBoundary>` tag catches unhandled rejections or errors thrown during 
 
 - **`<@fallback as="alias">` Slot**: Accepts the `as` attribute (e.g. `as="err"` or `as="error"`), which binds the caught `Error` instance to a local template variable.
 - **Error Isolation**: Prevents rendering errors in child components or API rejections from crashing the rest of the application interface.
+- **Compiled wrapper**: `<@errorBoundary>` compiles to `<div data-ax-error-boundary="true">`, with `data-ax-error-as` set from the fallback's `as` attribute (default `error`). The fallback is stored in a `<template data-ax-error-fallback>` and wrapped in `<div class="ax-error-boundary">`. Style that class to control the fallback's appearance. The outer wrapper is a layout box in the same way as `<@suspense>`.
 
 ### 3. Combining `<resource>`, `<@errorBoundary>`, and `<@suspense>`
 
