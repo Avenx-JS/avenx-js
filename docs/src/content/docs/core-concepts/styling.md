@@ -163,30 +163,36 @@ Scoped CSS keeps rules inside the component. Use **deep selectors** when a paren
 
 ### Supported syntax
 
+A deep selector is written **inside a named block**, like every other rule in `<@css>`. The outer token of a `<@css>` rule is a block name, not a selector, so a top-level `.card :deep(.badge)` is read as the name of a block that no element can name: the compiler emits nothing for it and reports `AVX_W55`.
+
 | Form | Example | Idea |
 | :--- | :--- | :--- |
-| Parenthesized modern | `.card :deep(.badge)` | Prefer this form |
-| Parenthesized Vue-style | `.card ::v-deep(.badge)` | Same behavior |
-| Combinator form | `.card :deep .badge` | Space/`>`/`+`/`~` after `:deep` |
+| Parenthesized modern | `& :deep(.badge)` | Prefer this form |
+| Parenthesized Vue-style | `& ::v-deep(.badge)` | Same behavior |
+| Combinator form | `& :deep .badge` | Space/`>`/`+`/`~` after `:deep` |
 
 Conceptually:
 
 ```css
 /* Source (scoped component) */
-.card :deep(.badge) {
-  color: #6366f1;
-}
+<@css>
+    card {
+        & :deep(.badge) {
+            color: #6366f1;
+        }
+    }
+</@css>
 ```
 
 compiles like:
 
 ```css
-.card[data-ax-scope-a1b2c3] .badge {
+.avenx-hash .badge {
   color: #6366f1;
 }
 ```
 
-instead of attaching the scope attribute to `.badge` itself.
+where `.avenx-hash` is the scope class generated for the `card` block. The scope lands on the outer part of the selector only, so `.badge` itself stays unscoped.
 
 ### Example
 
