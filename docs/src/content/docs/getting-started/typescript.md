@@ -39,7 +39,7 @@ until there is.
 
 `avenx init` writes this for you from `templates/vscode/jsconfig.json.template`. It turns type checking **on** for the
 JavaScript in your project, and excludes component and page files, which are
-markup:
+markup-based.
 
 ```json
 {
@@ -55,21 +55,23 @@ markup:
   "include": ["../src/**/*.js", "../*.js"],
   "exclude": ["../node_modules", "../dist", "../src/**/*.component.js", "../src/**/*.page.js"]
 }
+
 ```
 
 ### Compiler Options Explained
 
 | Option | Value | Description |
 | --- | --- | --- |
-| `checkJs` | `true` | Enables real-time type checking and error reporting for `.js` files directly in your IDE. |
-| `allowJs` | `true` | Allows JavaScript files to be imported and type-checked alongside TypeScript declarations. |
-| `moduleResolution` | `"bundler"` | Resolves package exports and subpath imports from `avenx-core` and `node_modules` without requiring file extensions. |
-| `module` | `"ESNext"` | Uses native ES module syntax. |
-| `target` | `"ESNext"` | Supports modern ES syntax, top-level `async/await`, and private fields. |
-| `strict` | `false` | Keeps strict mode opt-in while still catching type mismatches via JSDoc. |
-| `noEmit` | `true` | Runs type checking without emitting compiled `.js` output alongside your source files. |
+| `checkJs` | `true` | Enables type checking and error reporting in JavaScript files. |
+| `allowJs` | `true` | Allows JavaScript files to be included in the TypeScript project. |
+| `moduleResolution` | `"bundler"` | Uses bundler-compatible module resolution for modern JavaScript projects. |
+| `module` | `"ESNext"` | Specifies the module system used when interpreting JavaScript modules. |
+| `target` | `"ESNext"` | Specifies the JavaScript language features and syntax level supported by the project. |
+| `strict` | `false` | Disables the full set of strict type-checking options while retaining other applicable checks. |
+| `noEmit` | `true` | Prevents TypeScript from generating output files, allowing type checking without compilation. |
 | `include` | `["../src/**/*.js", "../*.js"]` | Targets JavaScript files in `src/` and the project root relative to `.vscode/`. |
 | `exclude` | `["../node_modules", "../dist", "../src/**/*.component.js", "../src/**/*.page.js"]` | Excludes dependencies, build artifacts, and markup-based `.component.js`/`.page.js` files. |
+
 
 ---
 
