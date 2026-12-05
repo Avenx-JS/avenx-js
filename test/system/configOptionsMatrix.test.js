@@ -1838,6 +1838,28 @@ app.mount('Item');
   { step: 3 },
 );
 
+// 40. bundleSizeWarningKb
+registerConfigTest(
+  'bundleSizeWarningKb',
+  (fixture) => {
+    fixture.writeFile(
+      'src/main.app.js',
+      "import { AvenxApp } from 'avenx-core/runtime'; const app = new AvenxApp({ target: '#app' });",
+    );
+
+    fixture.writeFile('avenx.config.json', { bundleSizeWarningKb: 1 });
+    const small = fixture.runAvenx(['build']);
+    assert.equal(small.status, 0, small.output);
+    assert.ok(small.output.includes('AVX_W01'), 'a 1 KB limit must report the bundle as over budget');
+
+    fixture.writeFile('avenx.config.json', { bundleSizeWarningKb: 100000 });
+    const large = fixture.runAvenx(['build']);
+    assert.equal(large.status, 0, large.output);
+    assert.ok(!large.output.includes('AVX_W01'), 'a 100000 KB limit must not report the bundle');
+  },
+  { step: 3 },
+);
+
 /* ---------------------------------------------------------------------------
  * 7. Test Suite Execution
  * ------------------------------------------------------------------------ */
