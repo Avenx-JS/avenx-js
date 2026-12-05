@@ -2856,6 +2856,21 @@
         "Silence with \"warnings\": { \"AVX_W80\": \"off\" } if the reference is intentional."
       ],
       "docsUrl": "https://avenx-js.com/troubleshooting/errors#avx-w80-compiler-non-public-env"
+    },
+    {
+      "code": "AVX_W81",
+      "name": "CompilerMisplacedForAttribute",
+      "severity": "warning",
+      "category": "compiler",
+      "summary": "Authored markup places data-ax-for on an element other than <template>.",
+      "causes": [
+        "A template sets data-ax-for on an ordinary element such as <li> or <div> instead of using <@for>. The renderer only processes data-ax-for on <template> elements produced by compiler lowering."
+      ],
+      "remedies": [
+        "Replace the element attribute with <@for item in items>...</@for>.",
+        "Silence intentional usage with \"warnings\": { \"AVX_W81\": \"off\" } in avenx.config.json."
+      ],
+      "docsUrl": "https://avenx-js.com/troubleshooting/errors#avx-w81-compiler-misplaced-for-attribute"
     }
   ]
 }
