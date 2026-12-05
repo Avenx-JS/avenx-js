@@ -19,6 +19,7 @@ import {
   resolveKeepAlive,
 } from '../../lib/core/runtime/router/resolve.js';
 import { GuardContext } from '../../lib/core/runtime/AvenxGuard.js';
+import { AvenxRouter } from '../../lib/core/runtime/AvenxRouter.js';
 import { AvenxErrorCodes } from '../../lib/core/runtime/AvenxError.js';
 import { logger } from '../../lib/core/runtime/AvenxLogger.js';
 
@@ -581,5 +582,36 @@ test('router/presentation: applyA11y reads env.app and env.a11y when focus moves
     assert.equal(staleHeading.focused, false);
   } finally {
     dom.restore();
+  }
+});
+
+test('router: a guard that reassigns to.params does not change the params the page mounts and titles with', async () => {
+  const mounts = [];
+  const app = { bridges: {}, guards: {}, pages: new Map(), mountPage: (page, params) => mounts.push({ page, params }) };
+  const routes = {
+    '#/user/:id': {
+      page: 'User',
+      title: (params) => `User ${params.id}`,
+      guards: [
+        (target) => {
+          target.params = { id: 'from-guard' };
+          return true;
+        },
+      ],
+    },
+  };
+  const router = new AvenxRouter(app, routes, { mode: 'memory' });
+  try {
+    const landed = new Promise((resolve) => router.afterEach(resolve));
+    router.navigate('#/user/7');
+    await landed;
+
+    assert.deepEqual(
+      mounts.map((m) => [m.page, m.params.id]),
+      [['User', '7']],
+    );
+    assert.equal(router.delegate.title, 'User 7');
+  } finally {
+    router.destroy();
   }
 });
