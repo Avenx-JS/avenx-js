@@ -380,6 +380,12 @@
       "type": "boolean",
       "default": false,
       "description": "Reuse unchanged compilation units."
+    },
+    "bundleSizeWarningKb": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "default": 600,
+      "description": "Size in kilobytes above which AVX_W01 reports a JavaScript or CSS asset."
     }
   }
 }

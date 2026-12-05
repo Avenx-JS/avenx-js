@@ -78,6 +78,7 @@ publication step; this local reference works without it.
 | `warnings`                | `object`               | `{}`                | Map of warning codes, categories, or named accessibility rules to severity overrides (`"off"`, `"ignore"`, `"warn"`, or `"error"`).                                                                                                                                                                            |
 | `expressionCacheCapacity` | `number`               | `1000`              | Sets the maximum capacity of the compiled-expression cache, the cache of parsed expressions a build holds. Must be a positive integer. A larger capacity keeps more parsed expressions between builds, which can reduce recompilation at the cost of memory.                                                   |
 | `sourcesContent`          | `boolean`              | `true`              | Includes original source code in generated source maps. Set to `false` to omit the original source content.                                                                                                                                                                                                    |
+| `bundleSizeWarningKb`     | `number`               | `600`               | Size in kilobytes above which `AVX_W01` reports a JavaScript or CSS asset. Must be greater than zero. |
 | `incremental`             | `boolean`              | `false`             | Lets `avenx serve`, `avenx watch` and `avenx check --watch` reuse the compilation of a file that has not changed, so a rebuild after one edit does not recompile the project. Deliberately inert during `avenx build` (which always runs cold). See [Incremental rebuilds](#incremental-rebuilds-incremental). |
 | `csp.strict`              | `boolean`              | `false`             | Refuses to emit anything that would need `script-src 'unsafe-eval'`, in a development build as well as a production one. See [CSP-strict builds](#csp-strict-builds-cspstrict).                                                                                                                                |
 
@@ -923,7 +924,7 @@ Environment variable expansion is recursively applied across string and numeric 
 
 - **Server Options**: `server.port`, `server.host`
 - **Build & Path Options**: `srcDir`, `distDir`, `templatesDir`, `outputName`
-- **Compiler & Style Options**: `style.preprocessor`, `voidTags`, bundle budget limits, and logging settings
+- **Compiler & Style Options**: `style.preprocessor`, `voidTags`, the bundle size limit (`bundleSizeWarningKb`), and logging settings
 
 #### Automatic Numeric Type Conversion
 
@@ -931,7 +932,7 @@ Config options that expect numeric values (such as `server.port`) are automatica
 
 ### Sample Parameterized Configuration
 
-The following `avenx.config.json` snippet illustrates how to parameterize server, build outDir, and bundle budget settings with fallback values:
+The following `avenx.config.json` snippet illustrates how to parameterize server and build outDir settings with fallback values:
 
 ```json
 {
@@ -941,12 +942,9 @@ The following `avenx.config.json` snippet illustrates how to parameterize server
     "open": false
   },
   "build": {
-    "outDir": "${BUILD_OUT_DIR:-dist}",
-    "bundleBudget": {
-      "javascript": "${MAX_JS_SIZE:-500}",
-      "css": "${MAX_CSS_SIZE:-100}"
-    }
-  }
+    "outDir": "${BUILD_OUT_DIR:-dist}"
+  },
+  "bundleSizeWarningKb": 500
 }
 ```
 

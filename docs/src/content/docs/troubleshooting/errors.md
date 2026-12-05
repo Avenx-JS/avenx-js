@@ -801,22 +801,17 @@ This typically happens for a few common reasons:
 1. Review the generated bundle and identify unusually large JavaScript or CSS assets.
 2. Split large features into smaller modules and load them only when needed.
 3. Remove unused dependencies and assets from the project.
-4. Adjust the configured bundle size budgets if the application's expected size legitimately exceeds the default limits.
+4. Raise `bundleSizeWarningKb` if the application's expected size legitimately exceeds the default limit.
 
-**Configure Bundle Budgets**
+**Configure the Bundle Size Limit**
 
 ```json
 {
-  "build": {
-    "bundleBudget": {
-      "javascript": 500,
-      "css": 100
-    }
-  }
+  "bundleSizeWarningKb": 750
 }
 ```
 
-The values represent the maximum allowed bundle size (in KB) before Avenx-JS emits a warning.
+The value is the size in KB above which Avenx-JS emits `AVX_W01`. It applies to every JavaScript and CSS asset, and defaults to 600.
 
 **Optimization Tips**
 
@@ -849,16 +844,11 @@ Loading large features only when they are required helps reduce the application'
 
 ```json
 {
-  "build": {
-    "bundleBudget": {
-      "javascript": 750,
-      "css": 150
-    }
-  }
+  "bundleSizeWarningKb": 750
 }
 ```
 
-Adjust bundle budgets only when larger assets are expected. Increasing the limits should complement optimization efforts, not replace them.
+Adjust the bundle size limit only when larger assets are expected. Increasing the limits should complement optimization efforts, not replace them.
 
 ### AVX_W02 — COMPILER_EMPTY_TEMPLATE
 
