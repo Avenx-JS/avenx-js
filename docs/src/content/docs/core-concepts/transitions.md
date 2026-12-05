@@ -105,6 +105,8 @@ The framework reads the element's computed style to determine how long to wait b
 
 If multiple comma-separated values exist (e.g. separate durations for `opacity` and `transform`), the **maximum** value is used. Units can be `s` (seconds) or `ms` (milliseconds).
 
+The sequence ends with the property that finishes last, by its delay plus duration. With `transition: opacity 100ms, transform 800ms`, the `-active` and `-to` classes stay on until the `transform` has finished; the `transitionend` for `opacity` does not take them off. An end event from a child element does not end its parent's sequence.
+
 If the computed duration is `0` (no CSS transition or animation is defined), cleanup runs synchronously and no animation occurs.
 
 A 50 ms buffer is added as a fallback timeout in case the native `transitionend` or `animationend` events do not fire.

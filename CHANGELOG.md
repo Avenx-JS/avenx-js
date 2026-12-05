@@ -343,6 +343,13 @@ console. Four separate defects met there, each individually invisible.
   declined — so a declined `avenx build` reported success having built nothing.
 - An unrecognised command printed the help text and exited 0, so `avenx buidl &&
   deploy` deployed.
+- A transition whose active class gives its properties different lengths, such
+  as `opacity 100ms, transform 800ms`, ended on the first `transitionend`: the
+  faster property took the `-active` and `-to` classes off while the slower one
+  was still running, and the element jumped to its final value. The sequence now
+  ends with the property that finishes last, entering and leaving, and an end
+  event from a child element no longer ends its parent's transition. The
+  fallback timeout is unchanged.
 
 ### Added
 
