@@ -210,7 +210,7 @@ app.directive('click-outside', {
 
 Usage in template:
 
-```html
+```html avenx-build
 <!-- Triggers state.closeDropdown() when clicking outside the menu container -->
 <div class="dropdown-menu" data-ax-click-outside="state.closeDropdown">
   <ul>
@@ -278,7 +278,7 @@ app.directive('tooltip', {
 
 Usage in template:
 
-```html
+```html avenx-build
 <button data-ax-tooltip="state.tooltipMessage">
   Hover for Info
 </button>

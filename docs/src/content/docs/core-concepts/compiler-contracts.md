@@ -36,7 +36,7 @@ Declare contracts at the top of your `.component.js` file using `<contract />`:
 ### Element Attribute Contracts
 Tag specific elements or subtrees in templates:
 
-```html
+```html avenx-build
   <div class="user-profile">
     <!-- Static Header -->
     <header static class="profile-header">
@@ -54,7 +54,7 @@ Tag specific elements or subtrees in templates:
 ### Directive Block Tags
 Wrap template sections with compiler directive block tags:
 
-```html
+```html avenx-build
   <div class="content">
     <@static>
       <nav class="sidebar">
@@ -73,7 +73,7 @@ Wrap template sections with compiler directive block tags:
 
 Block forms (`<@static>`, `<@isolated>`, `<@pure>`, and `<@deterministic>`) compile to a wrapper `<div>` with `data-ax-static`, `data-ax-isolated`, `data-ax-pure`, or `data-ax-deterministic`. That wrapper is a layout box. Attribute forms do not add an element: `<header static>` keeps the `<header>` and marks it, and `<div isolated>` or `<div pure deterministic>` stay on the element you wrote. Use the attribute form when the extra box would change a flex or grid layout.
 
-```html
+```html avenx-build
 <!-- Block form: an extra <div data-ax-static="true"> wraps the header. -->
 <div style="display: flex">
   <@static>
