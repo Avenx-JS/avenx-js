@@ -256,3 +256,11 @@ effect on the next `avenx build`.
 - `errorReporting.js` selects suspense/error/deadlock boundaries and preserves hook propagation and diagnostics. It consumes boundary descriptors and explicit rendering/reporting callbacks. Public hooks still receive the original failing instance through component-owned closures; private scope construction, lifecycle and rendering stay on the component.
 - `scope.js` handles scope construction, scope value resolution, and template/program/handler evaluation against the evaluator.
 - `mountLifecycle.js` manages mount target setup, lifecycle hook dispatching, component unmounting, and teardown sequencing.
+
+## Application collaborators
+
+`AvenxApp` retains the public application surface, plugin installation, error and warning dispatch, router ownership, and navigation orchestration. Modules under `lib/core/runtime/app/` receive explicit data and callbacks; they do not receive the app instance.
+
+- `registries.js` owns component, page, guard, directive, and bridge validation and registration, directive hook alias normalization (`bind` / `update` / `unbind`), and lazy page loader resolution (`isPageLoader`, `resolvePage`).
+- `nestedMounting.js` owns DOM ancestor ownership lookup (`findNestedOwner`) and multi-pass nested component instantiation (`mountNestedComponents`) under standalone `app.mount()` roots.
+- `pageMounting.js` owns keep-alive cache construction and invalidation (`createPageCache`, `clearKeepAliveCache`) and the discrete phases of `mountPage()` (target and layout resolution, same-class reuse, keep-alive reservation, outgoing deactivation and teardown, incoming page/layout mounting, and route transitions).
