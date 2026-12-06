@@ -122,10 +122,12 @@ export const APPS = [
   {
     name: 'virtual-list',
     summary: 'VirtualList windowing over a dynamically generated fixed-height dataset.',
+    forbiddenDiagnostics: ['AVX_W47'],
   },
   {
     name: 'browser-apis',
-    summary: 'Browser APIs used from <resource> and <action> bodies: fetch, timers, window listeners, requestAnimationFrame.',
+    summary:
+      'Browser APIs used from <resource> and <action> bodies: fetch, timers, window listeners, requestAnimationFrame.',
   },
   {
     name: 'security',
@@ -133,7 +135,7 @@ export const APPS = [
   },
   {
     name: 'csp',
-    summary: 'Built with csp.strict and served under script-src \'self\': every expression kind, with no \'unsafe-eval\'.',
+    summary: "Built with csp.strict and served under script-src 'self': every expression kind, with no 'unsafe-eval'.",
     // Both bundles are driven under the policy. The production one is the
     // claim the framework already made; the development one is what the
     // option adds, and is therefore the half of this fixture that is new.
