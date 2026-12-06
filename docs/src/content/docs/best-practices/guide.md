@@ -334,7 +334,17 @@ Be careful when binding dynamic values to URL-bearing attributes such as `href` 
 <a href="{{ state.url }}">Open</a>
 ```
 
-Validate that the resulting URL uses an expected protocol before displaying or navigating to it.
+Validate that the resulting URL uses an expected protocol before displaying or navigating to it. You do not have to write that check yourself: Avenx applies it to bound URL attributes for you, and exports it as `isSafeUrl` from `avenx-core/runtime` for URLs you build or navigate to by hand.
+
+```javascript
+import { isSafeUrl } from 'avenx-core/runtime';
+
+if (isSafeUrl(state.url)) {
+  window.location.assign(state.url);
+}
+```
+
+`isSafeUrl` allows relative URLs, fragments, and ordinary schemes such as `https:` and `mailto:`. It rejects `javascript:`, `vbscript:`, and `data:` (except inert `data:` media such as images and fonts), and the scheme comparison is case-insensitive, so `JaVaScRiPt:` is rejected too. See the [URL policy reference](/api-reference/utils/#4e-url-policy-issafeurl-and-isurlattribute) for the exact rules.
 
 > [!WARNING]
 > Never allow unvalidated user input to become a navigation URL. In particular, reject dangerous protocols such as `javascript:`.

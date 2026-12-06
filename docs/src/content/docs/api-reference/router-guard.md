@@ -363,6 +363,17 @@ canActivate(to) {
 
 This produces a redirect to `#/login?next=%23%2Fdashboard`.
 
+### The `GuardContext` Object
+
+Every guard is constructed with a `GuardContext` for the navigation being decided. The router also passes it as the third argument to `canActivate`, and it is available on the guard itself as `this.$context`. It is the capabilities object for the navigation:
+
+- `bridges`: the application's registered bridges, by name.
+- `bridge(name)`: looks a bridge up by name, returning `undefined` when it is not registered.
+- `app`: the application instance, when the router has one.
+- `router`: the router performing this navigation.
+
+It deliberately exposes no browser globals: a guard that needs one reads it through a bridge.
+
 ### Navigation Redirects & Async Activation
 
 A route guard can return a hash path or a Promise resolving to a hash path to redirect the user to another route. This is essential for authentication, authorization, or onboarding flows.
@@ -551,6 +562,10 @@ const memoryRouter = app.initRouter(routes, {
   initialHash: '#/dashboard',
 });
 ```
+
+### The `createNavigationDelegate` Factory
+
+`AvenxRouter` builds its delegate through the exported `createNavigationDelegate(options)` factory, which makes the same choice when you call it directly: it returns `options.delegate` when one is passed; a `MemoryNavigationDelegate` seeded with `options.initialHash` (default `'#/'`) when `options.mode` is `'memory'` or there is no `window` (Node.js, SSR, and headless tests); and a `BrowserNavigationDelegate` otherwise.
 
 ### `MemoryNavigationDelegate` API Reference
 

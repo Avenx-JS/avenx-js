@@ -84,6 +84,10 @@ publication step; this local reference works without it.
 
 Source, output and template directory options must be relative paths. The TLS certificate and key also accept absolute paths.
 
+### Changing the expression cache capacity at runtime
+
+`expressionCacheCapacity` is read from the configuration when a build starts. A program that drives the compiler itself can set the same capacity at runtime with `setExpressionCacheCapacity(capacity)` from `avenx-core/runtime`. It resizes the compiled-expression cache, the cache of parsed expressions the runtime keeps, for programs that want a different capacity than the configured build value.
+
 ## Scaffold defaults (`scaffold`)
 
 Set the team's generator defaults in `avenx.config.json`:
