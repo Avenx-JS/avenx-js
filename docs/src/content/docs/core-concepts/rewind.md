@@ -176,7 +176,7 @@ resetAll: atomic(function () { ... }, { onConflict: 'force' }),
 
 Or project-wide in `avenx.config.json`:
 
-```json
+```json avenx-build
 {
   "rewind": {
     "onConflict": "safe",
@@ -263,7 +263,7 @@ The warning is gated twice, and both gates matter:
 
 Any of the three can be silenced or escalated per project:
 
-```json
+```json avenx-build
 { "warnings": { "AVX_W44": "off" } }
 ```
 

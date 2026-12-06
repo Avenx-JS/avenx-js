@@ -13,13 +13,13 @@ Avenx-JS template expressions provide two interpolation modes:
 
 - **Escaped Text (`{{ expression }}`)**: Values are automatically passed through an HTML escaper (`HtmlEscaper`) to convert special characters (`<`, `>`, `&`, `"`, `'`) into entities, preventing Cross-Site Scripting (XSS).
 
-```html
+```html avenx-build
 <p>Hello {{ state.username }}</p>
 ```
 
 - **Unescaped Raw HTML (`{{{ expression }}}`)**: Allows inserting raw, unescaped HTML nodes directly into the DOM tree.
 
-```html
+```html avenx-build
 <div>{{{ state.rawHtml }}}</div>
 ```
 
@@ -51,7 +51,7 @@ export default class ForumPost extends AvenxComponent {
 }
 ```
 
-```html
+```html avenx-build
 <!-- Renders clean, sanitized HTML safely -->
 <article class="post-body">
   {{{ state.safeContent }}}
@@ -66,7 +66,7 @@ The `data-ax-html` directive binds HTML content directly to an element. Unlike s
 
 When a normal string is provided, it is sanitized and then injected. Allowed markup such as `<strong>` renders; disallowed tags such as `<script>` and attributes such as `onclick` are stripped and reported as `AVX_W16` / `AVX_W17`. `id`, `name` and `target` are stripped too, so injected markup cannot clobber `window` globals or open a new tab that keeps `window.opener`.
 
-```html
+```html avenx-build
 <div data-ax-html="state.message"></div>
 ```
 
@@ -76,7 +76,7 @@ state.message = '<strong>Hello</strong><script>alert(1)</script>';
 
 Output:
 
-```html
+```html avenx-build
 <strong>Hello</strong>
 ```
 
@@ -96,7 +96,7 @@ state.message = html`<strong>Hello World</strong>`;
 
 Output:
 
-```html
+```html avenx-build
 <strong>Hello World</strong>
 ```
 
@@ -260,7 +260,7 @@ Avenx-JS automatically coerces the following standard HTML boolean attributes:
 
 #### Button State
 
-```html
+```html avenx-build
 <button disabled="{{ state.isSubmitting }}">Submit</button>
 ```
 
@@ -275,13 +275,13 @@ When `state.isSubmitting` is `true`, the `disabled` attribute is present on the 
 
 #### Media Elements
 
-```html
+```html avenx-build
 <video controls="{{ state.showControls }}" autoplay="{{ state.autoPlay }}" muted="{{ state.muted }}"></video>
 ```
 
 #### Details Element
 
-```html
+```html avenx-build
 <details open="{{ state.expanded }}">
   <summary>More Information</summary>
   <p>Content...</p>
@@ -359,7 +359,7 @@ The `data-ax-show` directive reactively toggles the visibility of an element by 
 
 ### Basic Usage
 
-```html
+```html avenx-build
 <div data-ax-show="state.isVisible">This content is conditionally visible.</div>
 ```
 
@@ -379,7 +379,7 @@ Unlike simple directives that hardcode `display: block` or remove the element fr
 
 Because `__originalDisplay` is conserved, toggling visibility will never break custom layout containers:
 
-```html
+```html avenx-build
 <!-- The inline 'display: flex' is saved to __originalDisplay on init -->
 <div style="display: flex; gap: 10px;" data-ax-show="state.showToolbar">
   <button>Action 1</button>
@@ -409,7 +409,7 @@ Use the `data-ax-style` directive to dynamically apply inline CSS styles using a
 
 ### Basic Usage
 
-```html
+```html avenx-build
 <p data-ax-style="{{ { color: state.textColor } }}">Dynamic text color</p>
 ```
 
@@ -417,7 +417,7 @@ When `state.textColor` changes, the element's `color` style is updated automatic
 
 ### Multiple Style Bindings
 
-```html
+```html avenx-build
 <div
   data-ax-style="{{ {
     color: state.textColor,
@@ -431,7 +431,7 @@ When `state.textColor` changes, the element's `color` style is updated automatic
 
 ### Conditional Styles
 
-```html
+```html avenx-build
 <span
   data-ax-style="{{ {
     color: state.isError ? 'red' : 'green',
@@ -452,7 +452,7 @@ Use the `data-ax-class` directive to add or remove CSS classes reactively. Stati
 
 When the expression evaluates to a string, its space-separated tokens are applied as class names:
 
-```html
+```html avenx-build
 <div class="card" data-ax-class="state.themeClass">Themed card</div>
 ```
 
@@ -467,7 +467,7 @@ When `state.themeClass` changes, previously applied dynamic classes from this di
 
 Pass an object whose **truthy** keys become class names (quote keys that are not valid identifiers):
 
-```html
+```html avenx-build
 <button class="btn" data-ax-class="{ active: state.isActive, 'text-large': state.isLarge, disabled: state.isDisabled }">
   Action
 </button>
@@ -489,7 +489,7 @@ The `data-ax-link` attribute lets any clickable element (such as a `<button>` or
 
 Render lists, objects, sets, maps, or numeric ranges using the custom `<@for>` loop tag. Loop bodies are compiled to their own block -- a skeleton parsed once for the life of the page and cloned per row -- and reconciled by key:
 
-```html
+```html avenx-build
 <@for item in state.todos key="item.id">
   <li>{{ item.title }}</li>
 </@for>
@@ -501,14 +501,14 @@ The `<@for>` loop can iterate over various sources:
 
 1. **Arrays**: Iterates over array elements.
 2. **Objects**: Iterates over the object's enumerable properties (entries). Use destructuring syntax to get `[key, value]`:
-   ```html
+   ```html avenx-build
    <@for [key, value] in state.settings key="key">
      <li>{{ key }}: {{ value }}</li>
    </@for>
    ```
 3. **Maps and Sets**: Iterates in insertion order. For maps, destructuring works just like objects: `[key, value]`.
 4. **Numeric Ranges**: Iterates `N` times from `0` to `N-1`.
-   ```html
+   ```html avenx-build
    <!-- Renders 0, 1, 2, 3, 4 -->
    <@for n in 5 key="n">
      <li>Item #{{ n }}</li>
@@ -519,7 +519,7 @@ The `<@for>` loop can iterate over various sources:
 
 In addition to your item variable, every `<@for>` loop automatically injects a zero-indexed `index` variable into the template scope. You don't need to declare it — `ListManager` adds it for you on each iteration:
 
-```html
+```html avenx-build
 <@for item in state.todos key="item.id">
   <li class="{{ index % 2 === 0 ? 'even' : 'odd' }}">
     {{ index + 1 }}. {{ item.title }}
@@ -531,7 +531,7 @@ In addition to your item variable, every `<@for>` loop automatically injects a z
 
 When the iterable source is empty (e.g. `[]`, `{}`, or `0`), you can display a fallback block using the `<@empty>` tag inside the loop:
 
-```html
+```html avenx-build
 <@for item in state.todos key="item.id">
   <li>{{ item.title }}</li>
   <@empty>
@@ -550,7 +550,7 @@ focus, and other local UI state, when items are reordered.
 
 Choose a key that is **stable and unique for each item**:
 
-```html
+```html avenx-build
 <@for item in state.todos key="item.id">
   <li>{{ item.title }}</li>
 </@for>
@@ -574,7 +574,7 @@ For example, after reversing this list, an index-keyed renderer reuses the
 first row's DOM for the new first item. An input value or component state that
 belonged to Alice can therefore appear beside Bob:
 
-```html
+```html avenx-build
 <!-- Avoid this when the list can change order. -->
 <@for person in state.people key="index">
   <label>
@@ -586,7 +586,7 @@ belonged to Alice can therefore appear beside Bob:
 
 Use the item's stable identifier instead:
 
-```html
+```html avenx-build
 <@for person in state.people key="person.id">
   <label>
     {{ person.name }}
@@ -637,7 +637,7 @@ Components can receive child HTML blocks using `<slot>` elements. Both default a
 
 #### Component Definition (e.g. `Card`)
 
-```html
+```html avenx-build
 <div class="card">
   <div class="card-header">
     <slot name="header">Default Header</slot>
@@ -715,7 +715,7 @@ Custom child components can receive props from a parent page or component using 
 
 Here, `data-props-user` passes the value of `state.currentUser` from the parent scope into the `MyProfile` component as the `user` prop. Inside the child component, the prop is accessed via `this.props.user`:
 
-```html
+```html avenx-build
 <!-- src/components/my-profile/my-profile.component.js -->
 <div class="profile">
   <p>Welcome, {{ this.props.user.name }}</p>
@@ -755,7 +755,7 @@ This includes nested SVG elements such as `<rect>`, `<circle>`, `<path>`, and ot
 
 #### Example
 
-```html
+```html avenx-build
 <svg width="200" height="200" viewBox="0 0 200 200">
   <rect x="20" y="20" width="160" height="160" rx="12" fill="#4F46E5" />
   <circle cx="100" cy="100" r="50" fill="#22C55E" />
@@ -786,7 +786,7 @@ if (!isPatchRoot && oldNode.nodeType === Node.ELEMENT_NODE && oldNode.hasAttribu
 
 **Source SFC Template:**
 
-```html
+```html avenx-build
 <div class="user-card">
   <!-- Static Subtree: No interpolations or directives -->
   <header class="card-header">

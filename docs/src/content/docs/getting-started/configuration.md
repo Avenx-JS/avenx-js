@@ -5,7 +5,7 @@ description: 'Configure Avenx-JS project paths, template overrides, and the loca
 
 Avenx-JS reads optional project settings from `avenx.config.json` in the project root. When the file is missing, the CLI uses the default values below.
 
-```json
+```json avenx-build
 {
   "srcDir": "src",
   "distDir": "dist",
@@ -26,7 +26,7 @@ Avenx-JS reads optional project settings from `avenx.config.json` in the project
 `avenx init` adds a local JSON Schema reference. For an existing project with
 `avenx-core` installed, add this property to `avenx.config.json`:
 
-```json
+```json avenx-build
 {
   "$schema": "./node_modules/avenx-core/schema/avenx.config.schema.json"
 }
@@ -92,7 +92,7 @@ Source, output and template directory options must be relative paths. The TLS ce
 
 Set the team's generator defaults in `avenx.config.json`:
 
-```json
+```json avenx-build
 {
   "scaffold": {
     "test": true,
@@ -142,7 +142,7 @@ This is separate from `style.preprocessor`, which selects a CSS processor such a
 
 Use `alias` to map import path prefixes to target directories. The value is an object whose keys are alias prefixes and whose values are target paths:
 
-```json
+```json avenx-build
 {
   "alias": {
     "@": "src",
@@ -179,7 +179,7 @@ Setting `incremental` to `true` lets the long-lived commands — `avenx serve`,
 `avenx watch` and `avenx check --watch` — reuse the compilation of any file whose
 inputs have not changed:
 
-```json
+```json avenx-build
 {
   "incremental": true
 }
@@ -229,7 +229,7 @@ application, so a template calling a name it never saw declared is reported as
 an undeclared reference (`AVX_W03`). `templateGlobals` is where a project says
 which names a plugin provides:
 
-```json
+```json avenx-build
 {
   "templateGlobals": ["t", "tHtml", "n", "d", "rel", "locale", "$i18n"]
 }
@@ -252,7 +252,7 @@ If a development build has to run under the same policy as production — a
 browser extension, an Electron renderer with a hardened CSP, a staging
 environment that mirrors the production headers — turn on CSP-strict mode:
 
-```json
+```json avenx-build
 {
   "csp": {
     "strict": true
@@ -299,7 +299,7 @@ each mode.
 
 Pin the mode in `avenx.config.json` when a project should always build one way:
 
-```json
+```json avenx-build
 {
   "mode": "production"
 }
@@ -324,7 +324,7 @@ Both modes compile the same application and link the same framework, while a dev
 
 If your templates use custom or web-component tags that are always self-closing by convention (e.g. `<my-video>` without a trailing slash), list them under `voidTags` so the compiler doesn't wait for a closing tag that will never arrive:
 
-```json
+```json avenx-build
 {
   "voidTags": ["my-video", "custom-icon"]
 }
@@ -340,7 +340,7 @@ If your project loads components dynamically or registers components through plu
 
 ### Configuration
 
-```json
+```json avenx-build
 {
   "treeShakeComponents": false
 }
@@ -363,7 +363,7 @@ By default `avenx build` writes one script, `<distDir>/<outputName>.js`, with ev
 
 ### Configuration
 
-```json
+```json avenx-build
 {
   "codeSplitting": true
 }
@@ -415,7 +415,7 @@ Avenx-JS supports configuring CSS preprocessors and source maps through the `sty
 
 ### Configuration
 
-```json
+```json avenx-build
 {
   "style": {
     "preprocessor": "scss",
@@ -451,7 +451,7 @@ If the configured preprocessor package is not installed, Avenx-JS falls back to 
 
 ## Example
 
-```json
+```json avenx-build
 {
   "srcDir": "app",
   "distDir": "public/build",
@@ -477,7 +477,7 @@ Set `server.liveReload` to `false` when the dev server should serve HTML without
 
 While `avenx serve` is running, a failed rebuild is pushed to the browser over the live-reload channel and rendered as an overlay on the page, so a compile error does not stay hidden in a terminal window behind the browser:
 
-```json
+```json avenx-build
 {
   "server": {
     "liveReload": true,
@@ -506,7 +506,7 @@ Notes:
 
 Use `server.headers` to attach custom HTTP response headers to every response served by the local development server (`avenx serve`). The value is an object mapping header names to header values:
 
-```json
+```json avenx-build
 {
   "server": {
     "headers": {
@@ -614,7 +614,7 @@ Avenx-JS provides a reactivity tracing mode for diagnosing state updates, tracki
 
 Enable reactivity tracing project-wide by setting `debug.debugReactivity` to `true`:
 
-```json
+```json avenx-build
 {
   "debug": {
     "debugReactivity": true
@@ -647,7 +647,7 @@ This setting only controls the **CLI's build-time output** — the messages prin
 
 ### Configuration
 
-```json
+```json avenx-build
 {
   "logging": {
     "level": "info",
@@ -686,7 +686,7 @@ By default, the Avenx compiler outputs JavaScript and CSS distribution files nam
 
 You can customize the base name of the generated bundle files using the top-level `outputName` property in `avenx.config.json`:
 
-```json
+```json avenx-build
 {
   "outputName": "app.bundle"
 }
@@ -724,7 +724,7 @@ Be sure to update your `index.html` file to reference the customized bundle file
 
 ### Example: Enable Debug Logging
 
-```json
+```json avenx-build
 {
   "logging": {
     "level": "debug"
@@ -734,7 +734,7 @@ Be sure to update your `index.html` file to reference the customized bundle file
 
 ### Example: Disable All Logging
 
-```json
+```json avenx-build
 {
   "logging": {
     "silent": true
@@ -764,7 +764,7 @@ Each warning code in the `warnings` map accepts one of the following severity st
 
 ### Configuration Example
 
-```json
+```json avenx-build
 {
   "warnings": {
     "AVX_W03": "error",
@@ -787,7 +787,7 @@ In this example:
 The `warnings` map accepts diagnostic categories from `avenx explain`, as well
 as exact warning codes and the named accessibility rules:
 
-```json
+```json avenx-build
 {
   "warnings": {
     "accessibility": "error",
@@ -840,7 +840,7 @@ Project-wide defaults for [Avenx Rewind](/core-concepts/rewind), the transaction
 behaviour behind `atomic` actions. Both keys are optional; an action may
 override `onConflict` for itself.
 
-```json
+```json avenx-build
 {
   "rewind": {
     "onConflict": "safe",
@@ -863,7 +863,7 @@ at all — the defaults are already in the runtime.
 
 Use `hooks` to define synchronous shell commands that execute before and after the compiler runs:
 
-```json
+```json avenx-build
 {
   "hooks": {
     "prebuild": "npm run prepare",
@@ -889,7 +889,7 @@ For complete execution lifecycle and CI/CD integration details, see [Build Lifec
 
 Configure runtime causal trace recording when running `avenx serve --trace` or using `@avenx/testing`:
 
-```json
+```json avenx-build
 {
   "trace": {
     "redact": ["auth.token", "user.*", "*.password", "billing.**"],

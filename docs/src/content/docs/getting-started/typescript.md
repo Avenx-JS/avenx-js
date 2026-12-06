@@ -83,7 +83,7 @@ Avenx-JS components and framework utilities integrate seamlessly with JSDoc anno
 
 In Avenx-JS single-file components, state properties, actions, and computed getters are declared using `<state>`, `<action>`, and `<computed>` tags. You can add JSDoc comments to type state properties and action parameters:
 
-```html
+```html avenx-build name=user-card
 <!-- src/components/user-card.component.js -->
 <state
   /** @type {string} */
@@ -97,9 +97,7 @@ In Avenx-JS single-file components, state properties, actions, and computed gett
   this.state.age++;
 </action>
 
-<computed uppercaseName>
-  return this.state.name.toUpperCase();
-</computed>
+<computed name="uppercaseName" value="name.toUpperCase()" />
 
 <div>
   <h3>{{ uppercaseName }}</h3>
@@ -191,7 +189,7 @@ See the [Bridges guide](/core-concepts/bridges/) for the full type story.
 
 Register custom directives on `AvenxApp` with typed lifecycle hooks (`mounted`, `updated`, `unmounted`):
 
-```javascript
+```javascript avenx-build
 import { AvenxApp } from 'avenx-core/runtime';
 
 const app = new AvenxApp({ target: '#app' });

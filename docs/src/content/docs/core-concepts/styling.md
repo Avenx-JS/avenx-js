@@ -492,7 +492,7 @@ Avenx-JS provides built-in integration support for modern CSS preprocessors, inc
 
 To enable CSS preprocessing, set the `style.preprocessor` option in your project's `avenx.config.json`:
 
-```json
+```json avenx-build
 {
   "style": {
     "preprocessor": "scss"
@@ -596,7 +596,7 @@ When component styles are compiled, Avenx-JS transforms named block selectors (`
 To trace compiled CSS rules in browser developer tools directly back to your original `.component.css` or Single File Component source lines:
 
 1. Enable source maps in your project's `avenx.config.json`:
-   ```json
+   ```json avenx-build
    {
      "style": {
        "sourceMap": true
@@ -713,7 +713,7 @@ export class StatusPill extends AvenxComponent {
 
 When `<status-pill>` mounts, `StyleMountManager` automatically injects:
 
-```html
+```html avenx-build
 <style data-avenx-style="avenx-style-StatusPill">
   .status-pill {
     display: inline-flex;

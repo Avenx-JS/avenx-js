@@ -54,7 +54,7 @@ An inline handler follows the template-expression rules. A named `<action>` body
 
 The native DOM `event` object is always available inside inline event handlers.
 
-```html
+```html avenx-build
 <button @click="event.preventDefault()">
   Prevent Default
 </button>
@@ -252,7 +252,7 @@ Components can communicate with their parent containers by dispatching custom ev
 
 To emit a standard custom event from a child component, call `$emit` inside actions or component methods. The second parameter is an optional payload (`detail`) passed to the parent handler:
 
-```html
+```html avenx-build
 <!-- src/components/child/child.component.js -->
 <state count="0" />
 
@@ -377,7 +377,7 @@ export const eventBus = new EventBus();
 
 #### Emitter Component (`ProductCard.component.js`)
 
-```html
+```html avenx-build
 <state productId="42" />
 
 <action name="addToCart">

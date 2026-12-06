@@ -37,7 +37,7 @@ Lifecycle hook signatures such as `onActivate(params)` and `onErrorCaptured(erro
 
 In a **single-file component** (`.component.js` or `.page.js`), lifecycle hooks are compiled from `<action name="...">` blocks. An `<action>` body is compiled without a parameter list, so writing `params` or `error` directly inside `<action name="onActivate">` resolves to an ambient global (`undefined`). Instead, read the arguments passed to the hook from the implicit zero-indexed `args` array:
 
-```html
+```html avenx-build
 <!-- Single-file component / page -->
 <state userId="" />
 
@@ -92,7 +92,7 @@ onBeforeMount() {
 - **Use Cases:** Fetching initial API data, querying DOM element dimensions, attaching global event listeners, or starting timers.
 - **DOM Availability:** Fully mounted and accessible via `this.el`.
 
-```html
+```html avenx-build
 <!-- src/components/user-profile.component.js -->
 <state user="null" isLoading="true" errorMessage="" />
 
@@ -167,7 +167,7 @@ onUpdate() {
 - **Trigger:** Runs right before the component instance is unmounted and detached from the DOM.
 - **Use Cases:** Cleaning up `setInterval`/`setTimeout` timers, removing global `window` event listeners, or unsubscribing from WebSocket channels.
 
-```html
+```html avenx-build
 <state count="0" />
 
 <action name="onMount">
@@ -227,7 +227,7 @@ onDeactivate() {
 
 In a single-file page (`.page.js`), read `params` from `args[0]`:
 
-```html
+```html avenx-build
 <!-- Single-file page -->
 <state userId="" feedStatus="idle" />
 
@@ -286,7 +286,7 @@ onErrorCaptured(error, instance, info) {
 
 In a single-file component, destructure `[error, instance, info]` from `args`:
 
-```html
+```html avenx-build
 <!-- Single-file component -->
 <state hasError="false" errorMessage="" />
 
@@ -436,7 +436,7 @@ export default {
 
 In Avenx Single-File Components (`.component.js`), lifecycle hooks are declared using `<action>` tags with matching hook names:
 
-```html
+```html avenx-build
 <state count="0" />
 
 <action name="onMount">

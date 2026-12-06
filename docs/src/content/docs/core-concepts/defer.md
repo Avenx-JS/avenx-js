@@ -29,7 +29,7 @@ When no `when` attribute is specified, `<@defer>` defaults to the `idle` trigger
 
 Deferred content is stored in a `<template data-ax-defer-content>` inside the wrapper. If you write a `<@placeholder>` or `<@loading>` branch, that content is also stored as a `<template>` inside the same `<div>` (`data-ax-defer-placeholder` or `data-ax-defer-loading`), not as a sibling of the wrapper.
 
-```html
+```html avenx-build
 <@defer when="visible">
   <@placeholder>
     <p>Scroll down to load chart...</p>
