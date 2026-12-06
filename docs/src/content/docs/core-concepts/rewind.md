@@ -185,6 +185,8 @@ Or project-wide in `avenx.config.json`:
 }
 ```
 
+The policies are also exported as values: `ConflictPolicy.SAFE`, `ConflictPolicy.FORCE`, and `ConflictPolicy.ABORT` from `avenx-core/runtime`, for code that passes `onConflict` programmatically instead of repeating the string literals. The `maxSnapshotItems` default is exported as the constant `DEFAULT_MAX_SNAPSHOT_ITEMS` (10000).
+
 ---
 
 ## Nesting
