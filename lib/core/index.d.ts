@@ -1139,7 +1139,10 @@ export interface RewindOutcome {
   unrewindable: string[];
 }
 
-/** One transaction's record of what it changed. */
+/**
+ * One transaction's record of what it changed.
+ * @internal
+ */
 export class JournalFrame {
   constructor(options?: {
     owner?: string;
@@ -1201,7 +1204,10 @@ export function atomic<T extends (...args: any[]) => any>(fn: T, options?: { onC
 /** Reports whether a function was declared atomic. */
 export function isAtomic(fn: unknown): boolean;
 
-/** Reads the transaction options off a marked function, or null. */
+/**
+ * Reads the transaction options off a marked function, or null.
+ * @internal
+ */
 export function atomicOptions(fn: unknown): { onConflict?: RewindConflictPolicy } | null;
 
 /**
@@ -1510,10 +1516,30 @@ export function watchEffect(
 ): () => void;
 
 export function initInspector(app: AvenxApp, options?: { maxTimelineSize?: number }): void;
+/**
+ * The inspector data behind `/__avenx-inspect`.
+ * @internal
+ */
 export function getInspectorData(app: AvenxApp): any;
+/**
+ * The inspector timeline entries.
+ * @internal
+ */
 export function getTimeline(): any[];
+/**
+ * Drops every inspector timeline entry.
+ * @internal
+ */
 export function clearTimeline(): void;
+/**
+ * Records one inspector timeline entry.
+ * @internal
+ */
 export function recordTimelineEntry(type: 'mount' | 'update' | 'unmount', comp: any, extra?: any): any;
+/**
+ * Builds the inspector component tree from flat node records.
+ * @internal
+ */
 export function buildComponentTree(flatNodes: any[]): any[];
 
 export class LruCache<T = any> {
@@ -1551,6 +1577,10 @@ export function onSchedulerDeadlock(handler: (event: SchedulerDeadlockEvent) => 
 export function resetScheduler(): void;
 
 export function getActiveCausationTrace(): string[];
+/**
+ * Drops the active causation trace.
+ * @internal
+ */
 export function clearCausationTrace(): void;
 
 /**
@@ -1703,7 +1733,10 @@ export interface Trace {
   nodes: TraceNode[];
 }
 
-/** Records one session's causal trace. */
+/**
+ * Records one session's causal trace.
+ * @internal
+ */
 export class TraceRecorder {
   constructor(options?: { id?: string; maxNodes?: number; redact?: string[]; meta?: Record<string, any> });
   readonly id: string;
@@ -1729,7 +1762,10 @@ export function startRecording(options?: {
 /** Stops the active recording and returns the finished trace. */
 export function stopRecording(): Trace | null;
 
-/** The recorder currently attached, if any. */
+/**
+ * The recorder currently attached, if any.
+ * @internal
+ */
 export function activeRecorder(): TraceRecorder | null;
 
 /** The control surface `avenx serve --trace` publishes on `window.avenxTrace`. */
@@ -1749,6 +1785,7 @@ export interface TraceController {
  *
  * Called by the dev server only for `avenx serve --trace`. Nothing in the
  * trace runtime runs until this is called.
+ * @internal
  */
 export function installTraceRecorder(options?: {
   endpoint?: string;
@@ -1757,13 +1794,22 @@ export function installTraceRecorder(options?: {
   autoSave?: boolean;
 }): TraceController;
 
-/** Stops a recording started by installTraceRecorder. */
+/**
+ * Stops a recording started by installTraceRecorder.
+ * @internal
+ */
 export function uninstallTraceRecorder(): Trace | null;
 
-/** Whether a browser recording is currently running. */
+/**
+ * Whether a browser recording is currently running.
+ * @internal
+ */
 export function isRecording(): boolean;
 
-/** Where installTraceRecorder posts a saved trace. */
+/**
+ * Where installTraceRecorder posts a saved trace.
+ * @internal
+ */
 export const TRACE_ENDPOINT: string;
 
 /**
@@ -1783,6 +1829,7 @@ export function getFallbackReport(): Array<{ source: string; reason: string }>;
  *
  * Development only: it consults the parser, which a production bundle does not
  * carry.
+ * @internal
  */
 export function isCompilable(source: string): boolean;
 
@@ -1822,28 +1869,49 @@ export function isUrlAttribute(name: string): boolean;
 /** Reads a property with the key already resolved, refusing forbidden keys. */
 export function axRead(object: any, key: any, optional?: boolean): any;
 
-/** Writes a property with the key already resolved, refusing forbidden keys. */
+/**
+ * Writes a property with the key already resolved, refusing forbidden keys.
+ * @internal
+ */
 export function axWrite(object: any, key: any, value: any): any;
 
-/** Calls a function on behalf of an expression, refusing dynamic-code constructors. */
+/**
+ * Calls a function on behalf of an expression, refusing dynamic-code constructors.
+ * @internal
+ */
 export function axCall(fn: any, thisArg: any, args: any[], description: string): any;
 
-/** Constructs a value on behalf of an expression. */
+/**
+ * Constructs a value on behalf of an expression.
+ * @internal
+ */
 export function axNew(ctor: any, args: any[], description: string): any;
 
 /** Resolves a free identifier against the scope, then the allowed globals. */
 export function axGet(scope: object, name: string): any;
 
-/** Assigns to a free identifier, refusing to shadow a restricted global. */
+/**
+ * Assigns to a free identifier, refusing to shadow a restricted global.
+ * @internal
+ */
 export function axSet(scope: object, name: string, value: any): any;
 
-/** `typeof` applied to a free identifier, which must not throw when unbound. */
+/**
+ * `typeof` applied to a free identifier, which must not throw when unbound.
+ * @internal
+ */
 export function axTypeof(scope: object, name: string): string;
 
-/** Validates a computed object-literal key. */
+/**
+ * Validates a computed object-literal key.
+ * @internal
+ */
 export function axKey(key: any): any;
 
-/** `in`, with the right-hand side coerced the way the interpreter coerced it. */
+/**
+ * `in`, with the right-hand side coerced the way the interpreter coerced it.
+ * @internal
+ */
 export function axIn(key: any, target: any): boolean;
 
 /** Resolves a free identifier in an `<action>` or `<resource>` body: scope, then allowed globals, then the host global. */
@@ -1858,7 +1926,10 @@ export function axTypeofAmbient(scope: object, name: string): string;
 /** The object an assignment to a free identifier in an action body writes to. */
 export function axAmbientTarget(scope: object, name: string): object;
 
-/** Every expression primitive, keyed by the name the compiler emits for it. */
+/**
+ * Every expression primitive, keyed by the name the compiler emits for it.
+ * @internal
+ */
 export const EXPRESSION_OPS: Record<string, Function>;
 
 /** Schedules a callback after the current reactive flush cycle (or awaits the flush when omitted). */
