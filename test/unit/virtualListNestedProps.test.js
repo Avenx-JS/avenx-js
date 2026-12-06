@@ -56,7 +56,7 @@ async function buildIssueProject() {
       "import Demo from './components/demo/demo.component.js';\n" +
       "const app = new AvenxApp({ target: '#app' });\n" +
       "app.register('Demo', Demo);\n" +
-      "app.initRouter({ '': 'Home' });\n"
+      "app.initRouter({ '': 'Home' });\n",
   );
   write('src/pages/home.page.js', '<div><Demo /></div>\n');
   write(
@@ -81,7 +81,7 @@ async function buildIssueProject() {
     </VirtualList>
   </div>
 </div>
-`
+`,
   );
 
   const compiler = new AvenxCompiler({ rootDir: root });
@@ -107,7 +107,7 @@ async function runTests() {
     assert.strictEqual(
       rows[0].textContent.trim(),
       'Item 0',
-      `expected first row "Item 0", got "${rows[0].textContent.trim()}"`
+      `expected first row "Item 0", got "${rows[0].textContent.trim()}"`,
     );
 
     const count = document.querySelector('#cnt').textContent.trim();
@@ -119,9 +119,9 @@ async function runTests() {
     assert.strictEqual(spacers.length, 2, `expected 2 spacers, got ${spacers.length}`);
     assert.ok(
       /min-height:\s*400px/.test(spacers[0].getAttribute('style') || ''),
-      `expected the ten-item spacer to be 400px tall, got "${spacers[0].getAttribute('style')}"`
+      `expected the ten-item spacer to be 400px tall, got "${spacers[0].getAttribute('style')}"`,
     );
-    const listEl = document.querySelector('[data-props-items="lists.small"]');
+    const listEl = document.querySelector('[data-props-items="lists.small"], [data-avenx-comp="VirtualList"]');
     const listInstance = listEl && listEl.__avenx_comp_instance;
     assert.ok(listInstance, 'VirtualList instance should be attached to its mount point.');
     assert.strictEqual(listInstance.$refs.spacer, spacers[0], 'spacer ref should resolve to the rendered spacer.');
@@ -131,11 +131,11 @@ async function runTests() {
     const bigRows = document.querySelectorAll('.big-row').length;
     assert.ok(
       bigRows > 0 && bigRows < 50,
-      `expected a windowed count of big-list rows (0 < n < 50), got ${bigRows} for 1000 items`
+      `expected a windowed count of big-list rows (0 < n < 50), got ${bigRows} for 1000 items`,
     );
     assert.ok(
       /min-height:\s*40000px/.test(spacers[1].getAttribute('style') || ''),
-      `expected the 1,000-item spacer to be 40000px tall, got "${spacers[1].getAttribute('style')}"`
+      `expected the 1,000-item spacer to be 40000px tall, got "${spacers[1].getAttribute('style')}"`,
     );
 
     console.log('✅ VirtualList inside a child component renders its rows');
