@@ -247,7 +247,7 @@ The `<@errorBoundary>` tag catches unhandled rejections or errors thrown during 
 
 Combining all three primitives provides a complete, robust async data fetching architecture:
 
-```html
+```html avenx-build
 <!-- src/components/dashboard-feed.component.js -->
 <resource name="feedData">
   return fetch(`/api/feed?user=${state.userId}`).then(res => {
@@ -303,7 +303,7 @@ Combining all three primitives provides a complete, robust async data fetching a
 
 The following Single File Component demonstrates background polling to periodically check real-time server health every 10 seconds:
 
-```html
+```html avenx-build
 <!-- src/components/server-status.component.js -->
 <!-- Poll server status endpoint every 10 seconds -->
 <resource name="serverStatus" pollInterval="10000">
@@ -328,7 +328,7 @@ The following Single File Component demonstrates background polling to periodica
 
 The following Single File Component demonstrates a user directory search card using a `<resource>` tag, state dependency tracking (`state.searchQuery`), status checks via `$resources.searchResults`, and error rendering:
 
-```html
+```html avenx-build
 <!-- src/components/user-search.component.js -->
 <state searchQuery="'alex'" />
 

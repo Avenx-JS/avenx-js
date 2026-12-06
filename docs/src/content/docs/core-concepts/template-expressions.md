@@ -9,14 +9,14 @@ Avenx-JS templates use a small, declarative expression syntax to bind state, han
 
 Use double curly braces `{{ }}` to interpolate reactive state or computed values directly into your markup:
 
-```html
+```html avenx-build
 <state name="Ada" />
 <p>Hello, {{ state.name }}!</p>
 ```
 
 Bare state keys work, and are reactive:
 
-```html
+```html avenx-build
 <state price="100" />
 <p>Total: {{ price * 1.1 }}</p>
 ```
@@ -155,7 +155,7 @@ By default, standard interpolation (`{{ expression }}`) automatically escapes sp
 
 To render raw HTML content (such as rich text editor output or sanitized Markdown markup), use triple curly braces **`{{{ expression }}}`**:
 
-```html
+```html avenx-build
 <state rawBio="<strong>Software Engineer</strong> &amp; Open Source Contributor" />
 
 <div class="user-bio">
@@ -191,7 +191,7 @@ export default class UserProfile extends AvenxComponent {
 }
 ```
 
-```html
+```html avenx-build
 <!-- Renders clean, sanitized HTML safely -->
 <div class="bio-content">
   {{{ state.safeBio }}}
@@ -202,14 +202,14 @@ export default class UserProfile extends AvenxComponent {
 
 Bind standard HTML attributes to a reactive value by using interpolation `{{ }}` directly inside the attribute string. Avenx-JS also automatically handles boolean attributes (like `disabled`, `checked`):
 
-```html
+```html avenx-build
 <state isSubmitting="true" />
 <button disabled="{{ state.isSubmitting }}">Submit</button>
 ```
 
 For CSS classes specifically, you can use the `data-ax-class` directive which supports object syntax:
 
-```html
+```html avenx-build
 <state isActive="true" />
 <div data-ax-class="{ active: state.isActive, inactive: !state.isActive }"></div>
 ```
@@ -239,7 +239,7 @@ Structural directives control whether and how elements are rendered using specia
 - `data-ax-show` — conditionally renders an element by toggling its inline `display` property.
 - `<@for>` — repeats an element for each item in an array using a custom loop tag.
 
-```html
+```html avenx-build
 <ul>
   <@for item in state.items key="item.id">
     <li>{{ item.name }}</li>

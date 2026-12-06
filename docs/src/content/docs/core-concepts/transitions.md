@@ -11,7 +11,7 @@ Avenx-JS features a built-in animation framework powered by the template compile
 
 The `<transition>` component does not render an element itself; instead, it injects dynamic CSS classes into its immediate child element during entry and exit hooks.
 
-```html
+```html avenx-build
 <transition name="fade">
   <div class="box">Animate Me!</div>
 </transition>
@@ -21,7 +21,7 @@ At compile time the `<transition>` wrapper is stripped out and replaced with a `
 
 If no `name` attribute is given, the transition defaults to `ax`, producing classes like `.ax-enter` and `.ax-leave`.
 
-```html
+```html avenx-build
 <transition>
   <p>Default name is "ax"</p>
 </transition>
@@ -31,7 +31,7 @@ If no `name` attribute is given, the transition defaults to `ax`, producing clas
 
 The `name` attribute also accepts a template expression so the transition identity can be driven by state:
 
-```html
+```html avenx-build
 <transition name="{{ state.transitionType }}">
   <div>Dynamic transition</div>
 </transition>
@@ -215,7 +215,7 @@ Here is a complete component example coupling a reactive visibility toggle with 
 }
 ```
 
-```html
+```html avenx-build
 <div class="app-container">
   <button @click="state.showNotification = !state.showNotification">Toggle Notification</button>
 

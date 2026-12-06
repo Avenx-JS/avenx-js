@@ -141,6 +141,15 @@ Changes under `lib/compiler/` (or to `lib/compiler.js`) should include a corresp
 
 For a legitimate change that does not need new or updated tests, such as a pure refactor already covered by existing tests, add `[no-test-needed]` to the pull request description and explain why no test change is needed. This suppresses the reminder; it does not waive the usual expectation to maintain adequate compiler coverage.
 
+### Documentation examples
+
+`npm run test:docs` compiles every documentation code block marked `avenx-build`.
+It checks application entries, pages, components and their stylesheets, and
+`avenx.config.json` blocks. A block can also assert the diagnostic it is meant
+to produce. The run fails if the number of marked blocks falls below the floor
+in `doc-examples-thresholds.json`. Mark new examples as you write them. See
+[docs/AGENTS.md](docs/AGENTS.md) for the marker syntax.
+
 ## Plugin tests
 
 Official plugins under `plugins/` ship their own suites. From the repository root run:
