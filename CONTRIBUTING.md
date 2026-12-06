@@ -141,14 +141,84 @@ Changes under `lib/compiler/` (or to `lib/compiler.js`) should include a corresp
 
 For a legitimate change that does not need new or updated tests, such as a pure refactor already covered by existing tests, add `[no-test-needed]` to the pull request description and explain why no test change is needed. This suppresses the reminder; it does not waive the usual expectation to maintain adequate compiler coverage.
 
-### Documentation examples
+## Documentation examples
 
-`npm run test:docs` compiles every documentation code block marked `avenx-build`.
-It checks application entries, pages, components and their stylesheets, and
-`avenx.config.json` blocks. A block can also assert the diagnostic it is meant
-to produce. The run fails if the number of marked blocks falls below the floor
-in `doc-examples-thresholds.json`. Mark new examples as you write them. See
-[docs/AGENTS.md](docs/AGENTS.md) for the marker syntax.
+Code blocks in `docs/src/content/docs` that present themselves as Avenx source
+or configuration are compiled in CI by `npm run test:docs`
+(`scripts/check-doc-examples.js`). A block takes part when its fence carries
+an `avenx-build` marker. An unmarked block is not checked, so mark every new
+block that a reader could copy into a project.
+
+### Marking a block
+
+Put the marker after the language, then any options:
+
+````markdown
+```html avenx-build name=counter
+<state count="0" />
+<p>{{ count }}</p>
+```
+````
+
+| Fence                                   | What the harness does                                                                                  |
+| --------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| ` ```js avenx-build `                   | Writes the block to `src/main.app.js` and runs `avenx build`.                                          |
+| ` ```html avenx-build `                 | Writes the block to `src/components/example/example.component.js` and builds.                          |
+| ` ```html avenx-build kind=page name=x` | Writes the block to `src/pages/x.page.js` and builds.                                                  |
+| ` ```css avenx-build name=x `           | Builds the block as the stylesheet of the page or component block named `x` on the same page.          |
+| ` ```json avenx-build `                 | Checks the block against `schema/avenx.config.schema.json`, then loads it with the real config loader. |
+
+Options:
+
+- `kind=entry|page|component|style|config` overrides the kind inferred from the
+  language (`js`/`javascript` → entry, `html` → component, `css` → style,
+  `json` → config). A component written as a `javascript` fence needs
+  `kind=component`.
+- `name=<kebab-case>` names the page or component file. The default is
+  `example`. A `style` block always needs `name=` to say which block it styles.
+  The nearest page or component block with that name before it is used, or else
+  the first one after it.
+- `avenx-build=<fixture>` builds in `test/fixtures/docs/<fixture>` instead of
+  `basic`. Use it when the example depends on other files, such as the route
+  table and pages in `routing`. To add a fixture, copy `basic` and add only the
+  supporting files the example imports or refers to. Do not edit the example to
+  make it pass, for instance by adding imports a reader would not see.
+- `expect=AVX_W03` (comma-separated for several) says the block exists to show
+  a diagnostic. The build must report exactly those codes, and it may fail
+  when one of them is an error. Use it for "Incorrect" examples, so that the
+  example keeps producing the diagnostic the page describes.
+
+A block without `expect=` must build with no `AVX_*` diagnostic at all,
+warnings included. If a warning is the point of the example, add `expect=`. If
+it is not, fix the example.
+
+### What not to mark
+
+Leave a block unmarked when it is not something a reader would compile as it
+stands, for example:
+
+- shell commands, terminal output, directory trees and diagrams
+- fragments that are deliberately partial, such as a single attribute or a
+  line taken out of a larger file
+- `index.html`, editor settings and other non-Avenx files
+- an "incorrect" example the compiler does not diagnose. Marking it would only
+  check that it builds, which says nothing about why it is wrong.
+
+Bridge and guard modules (`*.bridge.js`, `*.guard.js`) are only compiled when
+something imports them. To check one, put the importing code in the block, or
+add the module to a fixture.
+
+### Coverage floor
+
+`npm run test:docs` prints the covered and unmarked counts for each section.
+It fails when the covered count or the covered percentage drops below
+`doc-examples-thresholds.json`. When you mark more blocks, raise both numbers
+in that file to the new values in the same pull request. Do not lower them to
+make a change pass.
+
+Run `node scripts/check-doc-examples.js <directory>` to check a single
+directory, for example one section, while you work. The floor applies only to
+a full run.
 
 ## Plugin tests
 
