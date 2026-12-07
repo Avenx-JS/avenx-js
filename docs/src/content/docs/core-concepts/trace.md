@@ -410,6 +410,23 @@ await replay(trace, { mount: () => mountTestComponent(MyComponent, {}) });
 | `allowBestEffort` | Accept a trace the recorder marked best-effort. |
 | `strict` | Throw on divergence. Defaults to `true`. |
 
+Three more helpers serve tests that handle traces as data:
+
+`validateTrace(trace)` checks that a value, for example one parsed back from
+disk, is a trace this build can read, before you hand it to `replay`. It
+returns `{ ok, error }`, with `error` naming why the value was rejected when
+it was.
+
+`findContractViolations(trace)` is the programmatic form of the contract
+check in [7. Contracts](#7-contracts): it re-checks the trace's recorded
+`deterministic` and `pure` contracts and returns one entry per violation, in
+recorded order, carrying the compiler's own diagnostic `code`, the
+`contract`, the `unit` that broke its promise, a `detail` and the `nodeId`.
+
+`formatProblems(result)` renders a replay result's problems as a
+developer-readable report string, for printing a failed replay into a test
+log instead of inspecting the result object by hand.
+
 ---
 
 ## 10. Limitations
