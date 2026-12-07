@@ -1832,6 +1832,15 @@
       "contributions": [
         "doc"
       ]
+    },
+    {
+      "login": "suirindo",
+      "name": "Tomohiro Iida",
+      "avatar_url": "https://avatars.githubusercontent.com/u/45725946?v=4",
+      "profile": "https://netsujo.jp/en",
+      "contributions": [
+        "code"
+      ]
     }
   ],
   "commitType": "docs",
