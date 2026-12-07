@@ -50,6 +50,7 @@ export default defineConfig({
 						{ label: 'Pages & Routing', slug: 'core-concepts/routing' },
 						{ label: 'Deferred Loading', slug: 'core-concepts/defer' },
 						{ label: 'Compiler Contracts', slug: 'core-concepts/compiler-contracts' },
+						{ label: 'How Rendering Works', slug: 'core-concepts/rendering' },
 						{ label: 'Reactive Deadlock Boundaries', slug: 'core-concepts/deadlock' },
 						{ label: 'Avenx Atlas (impact & why)', slug: 'core-concepts/atlas' },
 						{ label: 'Avenx Trace (record & replay)', slug: 'core-concepts/trace' },

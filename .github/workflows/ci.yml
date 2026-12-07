@@ -49,6 +49,10 @@ jobs:
         if: matrix.node-version == 22
         run: npm run test:docs
 
+      - name: Check documentation sidebar coverage
+        if: matrix.node-version == 22
+        run: npm run test:doc-sidebar
+
       # Recomputes the test counts and the scaffold build figures README.md
       # states; sizes have a 2 % band, documented in the script.
       - name: Check README figures
