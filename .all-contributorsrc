@@ -1841,6 +1841,15 @@
       "contributions": [
         "code"
       ]
+    },
+    {
+      "login": "caseylee-TC",
+      "name": "Casey Lee",
+      "avatar_url": "https://avatars.githubusercontent.com/u/310428477?v=4",
+      "profile": "http://github.com/caseylee-TC/portfolio",
+      "contributions": [
+        "code"
+      ]
     }
   ],
   "commitType": "docs",
