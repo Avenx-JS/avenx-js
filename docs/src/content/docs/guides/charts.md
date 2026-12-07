@@ -51,6 +51,16 @@ app.use(avenxCharts);
 
 This registers the line chart under three tag names: `chart.line`, `ChartLine` and `chart-line`. `BaseChart` is also registered, for components that extend it.
 
+You can also install the plugin with `createAvenxCharts`. `avenxCharts` is the plugin object itself. `createAvenxCharts(options)` is a function that returns a plugin, which is the form to use when you want to pass options:
+
+```js
+import { createAvenxCharts } from '@avenx/charts';
+
+app.use(createAvenxCharts());
+```
+
+The current version keeps these options but does not read them, so they have no effect on charts. You can call it without arguments.
+
 If your application is compiled with the Avenx CLI rather than a bundler, the plugin is loaded from a script tag instead. See [Using the global script build](#using-the-global-script-build).
 
 ## Add a chart to a page
@@ -153,6 +163,21 @@ If a row has no value for a series key, that point is plotted as 0.
 
 Series colors cycle through six defaults: `#6366f1`, `#10b981`, `#f59e0b`, `#ec4899`, `#06b6d4` and `#8b5cf6`. To choose a color yourself, give that series a `color` in the object form of `y`.
 
+The package also exports `PALETTES`, a set of named color lists (`default`, `modern`, `neon` and `monochrome`), and `getColor(palette, index)`, which returns the color at a position in a list. `palette` is a name from `PALETTES` or an array of colors. The index wraps around, so index 5 of a five-color list returns the first color. An unknown name falls back to `default`.
+
+The chart's automatic colors do not read `PALETTES`, so changing it does not recolor a chart. Use these exports to pick colors yourself, then give each series its `color`. To extend a palette, copy it and add to the copy:
+
+```js
+import { PALETTES, getColor } from '@avenx/charts';
+
+const brand = [...PALETTES.default, '#0f766e'];
+
+const keys = ['revenue', 'profit', 'refunds'];
+const y = keys.map((key, i) => ({ key, color: getColor(brand, i) }));
+```
+
+Pass `y` to the chart in the object form shown above.
+
 ### Events
 
 The chart emits standard component events with `$emit`, so you listen with the `@` syntax described in [Events](/core-concepts/events).
@@ -179,6 +204,16 @@ theme={{ mode: 'dark', gridColor: 'rgba(148, 163, 184, 0.2)', fontSize: '12px' }
 
 Keys you can override: `background`, `textColor`, `textMuted`, `gridColor`, `axisColor`, `tooltipBg`, `tooltipText`, `tooltipBorder`, `tooltipShadow`, `crosshairColor`, `fontFamily` and `fontSize`.
 
+The two built-in themes are exported as `THEMES`, an object with a `light` entry and a `dark` entry. Start from one of them and change only the values you want:
+
+```js
+import { THEMES } from '@avenx/charts';
+
+const myTheme = { ...THEMES.dark, gridColor: 'rgba(148, 163, 184, 0.2)' };
+```
+
+`resolveTheme(theme)` returns the full set of theme values for a name or an object, using the rules above. An unknown name returns the light theme.
+
 ## Scale helpers
 
 The scale and extent helpers that the charts are built on are exported from `@avenx/charts`, so you can use them for your own SVG.
@@ -192,6 +227,16 @@ The scale and extent helpers that the charts are built on are exported from `@av
 | `getExtent(data, keys, options)` | Returns `[min, max]` across one or more keys. Option: `includeZero` (default `true`). Empty or non-numeric data returns `[0, 100]`. |
 
 A category that is not in the domain maps to the first position of a point or band scale.
+
+## Chart helpers
+
+These helpers are exported from `@avenx/charts`. Use them with your own SVG or with a chart built on `BaseChart`.
+
+| Helper | Description |
+|---|---|
+| `CHART_TYPES` | An object that maps chart type names to their component classes. It currently holds one entry, `line`, for `ChartLine`. The plugin registers each entry under three tag names, so `line` becomes `chart.line`, `ChartLine` and `chart-line`. |
+| `normalizeSeries(rawSeries, palette)` | Turns the value you give `y` into a list of series objects, each with `key`, `name`, `color` and `hidden`. It accepts one key, an array of keys, or an array of objects. A string key gets a readable name, so `netProfit` becomes "Net Profit". A `color` you set is kept. A series without one gets one of the six default colors. |
+| `formatValue(value, options)` | Formats a number for labels and tooltips. Without `precision`, thousands end in `k` and millions in `M`, so `2500` gives `2.5k`, and other numbers show at most one decimal. Options: `prefix` and `suffix` (both default to empty) and `precision` (a fixed number of decimals). A missing or non-numeric value returns `–`. |
 
 ## Using the global script build
 

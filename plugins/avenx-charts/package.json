@@ -23,7 +23,7 @@
     "build": "node scripts/build.js",
     "prepare": "npm run build",
     "pretest": "node ../../scripts/link-plugin-core.js && node scripts/build.js",
-    "test": "node test/charts.test.js && node test/chartsGlobalBuild.test.js"
+    "test": "node test/charts.test.js && node test/chartsGlobalBuild.test.js && node test/exportsDocumented.test.js"
   },
   "keywords": [
     "avenx",

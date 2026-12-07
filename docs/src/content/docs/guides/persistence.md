@@ -115,6 +115,14 @@ Install it before any persisted bridge is read. A bridge hydrates on first use
 and reads its configuration once at that moment; a plugin installed later warns
 that it arrived too late rather than applying to only half the application.
 
+You can also install the plugin with `createAvenxPersistence`. `avenxPersistence` is the plugin object itself, passed to `app.use` together with its options. `createAvenxPersistence(options)` takes the same options and returns a plugin with them already filled in, so you pass it on its own:
+
+```javascript
+import { createAvenxPersistence } from '@avenx/persistence';
+
+app.use(createAvenxPersistence({ prefix: 'shop:', version: 2 }));
+```
+
 :::note
 **Toolchain.** The Avenx CLI resolves and bundles imports from bridge modules,
 including third-party packages. The imports above use the same form with the

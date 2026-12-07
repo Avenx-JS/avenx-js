@@ -92,6 +92,7 @@ export class ChartLine extends BaseChart {
 /* Preprocessor                                                                */
 /* -------------------------------------------------------------------------- */
 
+/** @internal */
 export function parseChartAttributes(
   attrStr: string
 ): Record<string, string>;
@@ -142,6 +143,7 @@ export interface BandScaleOptions {
   paddingOuter?: number;
 }
 
+/** @internal */
 export function niceNum(
   x: number,
   round?: boolean
@@ -183,26 +185,31 @@ export function getExtent(
 /* Shapes                                                                      */
 /* -------------------------------------------------------------------------- */
 
+/** @internal */
 export function generateLinearPath(
   points: Point[]
 ): string;
 
+/** @internal */
 export function generateSmoothPath(
   points: Point[],
   tension?: number
 ): string;
 
+/** @internal */
 export function generateStepPath(
   points: Point[],
   stepPosition?: 'after' | 'before' | 'middle'
 ): string;
 
+/** @internal */
 export function generateAreaPath(
   points: Point[],
   baselineY: number,
   curve?: 'smooth' | 'linear' | 'step'
 ): string;
 
+/** @internal */
 export function generateGridLines(
   xCoords: number[],
   yCoords: number[],
@@ -276,6 +283,7 @@ export function normalizeSeries(
   palette?: string[] | string
 ): SeriesConfig[];
 
+/** @internal */
 export function renderLegendHtml(
   seriesList: SeriesConfig[],
   theme?: Partial<Theme>
@@ -290,6 +298,7 @@ export interface TooltipPoint {
   [key: string]: unknown;
 }
 
+/** @internal */
 export function findNearestIndex(
   mouseX: number,
   points: TooltipPoint[]
@@ -306,11 +315,13 @@ export interface TooltipInfo {
   items: TooltipItem[];
 }
 
+/** @internal */
 export function renderTooltipContent(
   info: TooltipInfo,
   theme?: Partial<Theme>
 ): string;
 
+/** @internal */
 export function calculateTooltipPosition(
   targetX: number,
   targetY: number,
