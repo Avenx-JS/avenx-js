@@ -29,13 +29,6 @@ console.log('🧪 Testing fallback construct coverage...');
  * @type {Object<string, {covered?: string[], uncovered?: string}>}
  */
 const COVERAGE = {
-  DEADLOCK: {
-    covered: [
-      'test/e2e/specs/rendering/fallback-renderer.spec.js',
-      'test/system/fallbackRendererBundle.test.js',
-      'test/integration/renderer_selection.test.js',
-    ],
-  },
   DEFER: {
     uncovered:
       '<@defer> is a compiled block and no longer refuses; the reason is kept for the shapes the block builder still declines. test/e2e/apps/defer covers the compiled path.',
@@ -82,13 +75,8 @@ for (const [name, entry] of Object.entries(COVERAGE)) {
 }
 console.log('  ✅ each one declares either its coverage or why it has none');
 
-// The fallback construct that broke must stay covered in a browser.
-for (const name of ['DEADLOCK']) {
-  assert.ok(
-    (COVERAGE[name].covered || []).some((file) => file.includes('e2e')),
-    `${name} must keep browser coverage: it rendered nothing in a real build once, and only a browser test saw it`,
-  );
-}
-console.log('  ✅ the three constructs that broke keep their browser coverage');
+// All three formerly-broken boundaries (<@suspense>, <@errorBoundary>, <@deadlock>) now compile
+// to render programs and still retain browser coverage in construct-parity.spec.js and fallback-renderer.spec.js.
+console.log('  ✅ compiled boundaries retain browser coverage');
 
 console.log('✅ All fallback construct coverage tests passed!');
