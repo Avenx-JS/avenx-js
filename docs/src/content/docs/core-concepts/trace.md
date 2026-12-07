@@ -285,7 +285,7 @@ without reading it first.
 
 Configure redaction in `avenx.config.json`:
 
-```json
+```json avenx-build
 {
   "trace": {
     "redact": ["auth.token", "user.*", "*.password", "billing.**"],

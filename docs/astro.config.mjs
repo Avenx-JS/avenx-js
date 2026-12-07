@@ -87,6 +87,7 @@ export default defineConfig({
 				{
 					label: 'Guides',
 					items: [
+						{ label: 'Editor Setup (Language Server)', slug: 'guides/editors' },
 						{ label: 'VirtualList Performance Guide', slug: 'guides/virtual-list' },
 						{ label: 'ESLint Template Validation', slug: 'guides/eslint' },
 						{ label: 'Prettier Formatting', slug: 'guides/prettier' },

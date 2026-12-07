@@ -745,7 +745,7 @@ Reactivity debugging can be enabled through three different mechanisms:
 
 Enable reactivity logging project-wide by setting `debug.debugReactivity` to `true`:
 
-```json
+```json avenx-build
 {
   "debug": {
     "debugReactivity": true

@@ -238,7 +238,7 @@ computed, resource or guard (src/components/cart-summary/cart-summary.component.
 Both run during `avenx build` and `avenx check`, appear in `avenx check --json`,
 and honour the `warnings` setting like every other code:
 
-```json
+```json avenx-build
 { "warnings": { "AVX_W40": "off", "AVX_W41": "error" } }
 ```
 

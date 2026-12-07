@@ -58,10 +58,7 @@ function scaffoldFallbackProject(construct) {
 
   const componentDir = path.join(dir, 'src', 'components', 'probe');
   fs.mkdirSync(componentDir, { recursive: true });
-  fs.writeFileSync(
-    path.join(componentDir, 'probe.component.js'),
-    `<state label="'probe'" />\n\n${construct}\n`,
-  );
+  fs.writeFileSync(path.join(componentDir, 'probe.component.js'), `<state label="'probe'" />\n\n${construct}\n`);
   fs.writeFileSync(
     path.join(dir, 'src', 'main.app.js'),
     `import { AvenxApp } from 'avenx-core/runtime';
@@ -138,10 +135,7 @@ try {
       const output = `${result.stdout}${result.stderr}`;
 
       assert.strictEqual(result.status, 0, `${name} (${mode}) should build:\n${output}`);
-      assert.ok(
-        output.includes('AVX_W47'),
-        `${name} (${mode}) should report the fallback through AVX_W47:\n${output}`,
-      );
+      assert.ok(output.includes('AVX_W47'), `${name} (${mode}) should report the fallback through AVX_W47:\n${output}`);
 
       const bundle = fs.readFileSync(path.join(dir, 'dist', 'bundle.js'), 'utf-8');
 
@@ -199,14 +193,14 @@ try {
   projects.push(chained);
   fs.mkdirSync(path.join(chained, 'node_modules'), { recursive: true });
   fs.rmSync(path.join(chained, 'node_modules', 'avenx-core'), { recursive: true, force: true });
-  fs.symlinkSync(path.join(store, 'avenx-core'), path.join(chained, 'node_modules', 'avenx-core'), process.platform === 'win32' ? 'junction' : 'dir');
+  fs.symlinkSync(
+    path.join(store, 'avenx-core'),
+    path.join(chained, 'node_modules', 'avenx-core'),
+    process.platform === 'win32' ? 'junction' : 'dir',
+  );
 
   const chainBuild = avenx(['build'], chained);
-  assert.strictEqual(
-    chainBuild.status,
-    0,
-    `a symlink chain should build:\n${chainBuild.stdout}${chainBuild.stderr}`,
-  );
+  assert.strictEqual(chainBuild.status, 0, `a symlink chain should build:\n${chainBuild.stdout}${chainBuild.stderr}`);
   const chainBundle = fs.readFileSync(path.join(chained, 'dist', 'bundle.js'), 'utf-8');
   assert.strictEqual(
     (chainBundle.match(/let installed = null/g) || []).length,
@@ -250,10 +244,7 @@ app.mount('Plain');
     !cleanBundle.includes('class TemplateRenderer'),
     'a fully compiled application must not carry the string renderer',
   );
-  assert.ok(
-    !cleanBundle.includes('class DomPatcher'),
-    'a fully compiled application must not carry the DOM patcher',
-  );
+  assert.ok(!cleanBundle.includes('class DomPatcher'), 'a fully compiled application must not carry the DOM patcher');
   console.log('  ✅ a fully compiled application still leaves the string renderer out');
 
   for (const [name, construct] of Object.entries(COMPILED_BOUNDARIES)) {
@@ -269,6 +260,54 @@ app.mount('Plain');
   }
   console.log('  ✅ <@suspense> and <@errorBoundary> compile without bundling the string renderer');
 
+  // Issue #2133: <VirtualList> compiles to a render program, emits zero AVX_W47,
+  // and keeps the string renderer out of production dist/bundle.js.
+  const vlDir = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'avenx-vlist-clean-')));
+  projects.push(vlDir);
+  avenx(['init'], vlDir);
+  fs.writeFileSync(
+    path.join(vlDir, 'src', 'pages', 'index.page.js'),
+    `<state rows="[{ label: 'Alpha' }, { label: 'Beta' }]" />
+<div style="height: 400px;">
+  <VirtualList :item-height="40" :items="rows">
+    <template data-ax-as="row">
+      <div class="r">#{{ index }} {{ row.label }}</div>
+    </template>
+  </VirtualList>
+</div>
+`,
+  );
+  const vlBuild = avenx(['build', '--production'], vlDir);
+  const vlOut = `${vlBuild.stdout}${vlBuild.stderr}`;
+  assert.strictEqual(vlBuild.status, 0, `<VirtualList> production build should succeed:\n${vlOut}`);
+  assert.ok(!vlOut.includes('AVX_W47'), `<VirtualList> should compile with zero AVX_W47:\n${vlOut}`);
+  const vlBundle = fs.readFileSync(path.join(vlDir, 'dist', 'bundle.js'), 'utf-8');
+  assert.ok(!vlBundle.includes('class TemplateRenderer'), '<VirtualList> must not bundle TemplateRenderer');
+  assert.ok(!vlBundle.includes('class DomPatcher'), '<VirtualList> must not bundle DomPatcher');
+  assert.ok(!vlBundle.includes('installStringRenderer({'), '<VirtualList> must not install string renderer');
+
+  const noVlDir = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'avenx-novlist-clean-')));
+  projects.push(noVlDir);
+  avenx(['init'], noVlDir);
+  fs.writeFileSync(
+    path.join(noVlDir, 'src', 'pages', 'index.page.js'),
+    `<state rows="[{ label: 'Alpha' }, { label: 'Beta' }]" />
+<div style="height: 400px;">
+  <@for row in rows>
+    <div class="r">#{{ index }} {{ row.label }}</div>
+  </@for>
+</div>
+`,
+  );
+  const noVlBuild = avenx(['build', '--production'], noVlDir);
+  assert.strictEqual(noVlBuild.status, 0, `control page build should succeed:\n${noVlBuild.stdout}${noVlBuild.stderr}`);
+  const noVlBundle = fs.readFileSync(path.join(noVlDir, 'dist', 'bundle.js'), 'utf-8');
+  const vlDeltaKb = (Buffer.byteLength(vlBundle) - Buffer.byteLength(noVlBundle)) / 1024;
+  assert.ok(
+    vlDeltaKb < 25,
+    `<VirtualList> production bundle delta over <@for> should stay small (< 25 KB), measured ${vlDeltaKb.toFixed(2)} KB`,
+  );
+  console.log(`  ✅ <VirtualList> compiles with zero AVX_W47 and no string renderer (+${vlDeltaKb.toFixed(2)} KB)`);
 
   // What needing the fallback renderer costs, asserted rather than assumed.
   //

@@ -27,12 +27,7 @@ const DIAGNOSTIC = /AVX_[WC]\d{2}/g;
  * needs a reason. An entry whose code no longer appears fails the test, so a
  * fix cannot leave a stale exemption behind.
  */
-const ALLOWLIST = {
-  // Hello.component.css is written as CSS selectors (`.title { ... }`) rather
-  // than named style blocks, so no `@css` directive reaches it: the same
-  // defect the persistence example had. Known defect, to be fixed separately.
-  'avenx-vite': [{ code: 'AVX_W49', reason: 'Hello.component.css uses selectors instead of style blocks' }],
-};
+const ALLOWLIST = {};
 
 for (const [plugin, entries] of Object.entries(ALLOWLIST)) {
   for (const entry of entries)

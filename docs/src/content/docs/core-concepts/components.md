@@ -38,7 +38,7 @@ The `this.$element` getter returns `Element` when mounted and `null` when unatta
 - **Post-mount (`onMount`, `onUpdate`)**: Guaranteed to return the mounted `Element` instance in the document DOM.
 - **Post-unmount (`onUnmount`)**: Returns the element during `onUnmount()` cleanup execution, and resets to `null` after unmounting completes.
 
-```html
+```html avenx-build
 <!-- src/components/chart-card/chart-card.component.js -->
 <action name="onMount">
   // Access root element safely inside onMount
@@ -211,7 +211,7 @@ selects Settings:
 
 The two component templates can be as small as:
 
-```html
+```html avenx-build
 <!-- src/components/profile-card/profile-card.component.js -->
 <section><h2>Profile</h2></section>
 
@@ -252,7 +252,7 @@ This allows component authors to define sensible defaults while still allowing c
 
 Child component:
 
-```html
+```html avenx-build
 <div class="card">
   <slot>
     <p>No content provided.</p>
@@ -268,7 +268,7 @@ Parent without slot content:
 
 Output:
 
-```html
+```html avenx-build
 <div class="card">
   <p>No content provided.</p>
 </div>
@@ -282,7 +282,7 @@ When the parent provides slot content, the fallback is ignored.
 
 Child component:
 
-```html
+```html avenx-build
 <div class="card">
   <slot>
     <p>No content provided.</p>
@@ -300,7 +300,7 @@ Parent:
 
 Output:
 
-```html
+```html avenx-build
 <div class="card">
   <p>Welcome back!</p>
 </div>
@@ -312,7 +312,7 @@ The provided slot content replaces the fallback defined inside the child compone
 
 Each slot can define its own fallback content independently.
 
-```html
+```html avenx-build
 <header>
   <slot name="title">
     <h2>Untitled</h2>
@@ -542,7 +542,7 @@ Error Boundaries are reusable container components that wrap dynamic UI sections
 
 #### Single-File Component Example (`ErrorBoundary.component.js`)
 
-```html
+```html avenx-build
 <state hasError="false" errorMessage="''" />
 
 <action name="onErrorCaptured">
@@ -643,7 +643,7 @@ This allows components to display sensible default content while still supportin
 
 Define fallback content by placing it between the opening and closing `<slot>` tags.
 
-```html
+```html avenx-build
 <div class="card">
   <slot>
     No content provided.
@@ -657,7 +657,7 @@ If a parent component does not supply any child content, the text inside the `<s
 
 Child component:
 
-```html
+```html avenx-build
 <div class="card">
   <slot>
     No content provided.
@@ -675,7 +675,7 @@ Parent component:
 
 Rendered output:
 
-```html
+```html avenx-build
 <div class="card">
   <p>Welcome to Avenx-JS!</p>
 </div>
@@ -687,7 +687,7 @@ The fallback content is ignored because the parent supplied slot content.
 
 Child component:
 
-```html
+```html avenx-build
 <div class="card">
   <slot>
     No content provided.
@@ -703,7 +703,7 @@ Parent component:
 
 Rendered output:
 
-```html
+```html avenx-build
 <div class="card">
   No content provided.
 </div>
@@ -717,7 +717,7 @@ Since no slot content was passed from the parent, the fallback content is render
 
 Each `<slot>` element manages its own fallback content independently.
 
-```html
+```html avenx-build
 <header>
   <slot>
     Default Header
@@ -782,7 +782,7 @@ This makes it easy to pass dynamic values from the template without defining add
 
 Any number of arguments can be supplied.
 
-```html
+```html avenx-build
 <button
   @click="updateUser(state.id, state.name, state.role)">
   Update User
