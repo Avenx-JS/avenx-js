@@ -5,6 +5,8 @@ description: 'Compiler Contracts (static, pure, deterministic, isolated, uncondi
 
 Avenx-JS introduces **Compiler Contracts** (`static`, `pure`, `deterministic`, `isolated`, `unconditional`). Compiler contracts are explicit semantic guarantees provided by the developer to the Avenx compiler. The compiler leverages these guarantees for static analysis, validation, and optimizations.
 
+For the compiled program these contracts help optimize, see [How Rendering Works](/core-concepts/rendering/).
+
 ---
 
 ## 1. Overview of Contracts
