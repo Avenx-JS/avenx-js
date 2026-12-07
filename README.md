@@ -788,8 +788,10 @@ so nothing in it can reach an application bundle.
 go-to-definition with no build step. Component and page files are markup rather
 than JavaScript, so they get tag and attribute completion and hover
 documentation instead; `avenx init` configures this. What checks the expressions
-*inside* them is the compiler — `avenx check` and `avenx build`. There is no
-Avenx language server today.
+*inside* them is the compiler — `avenx check` and `avenx build`. The
+[Avenx language server](https://docs.avenx-js.com/guides/editors/) brings those
+diagnostics into any LSP editor, with completion, hover, go to definition,
+rename and formatting; the VS Code extension ships it.
 
 **ESLint.** `avenx-core/tooling` exports an ESLint-compatible parser for
 `.component.js` / `.page.js` files and a rule that validates component tag
@@ -876,7 +878,7 @@ rather than to demonstrate correct behaviour, and
 [test/e2e/README.md](test/e2e/README.md) says which.
 
 > [!CAUTION]
-> **Known limitations**, stated plainly: no language server; the plugins are
+> **Known limitations**, stated plainly: the plugins are
 > not on npm; and the constructs marked *String renderer* above re-render their
 > whole template on every update.
 
