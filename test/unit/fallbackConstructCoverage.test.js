@@ -41,14 +41,15 @@ const COVERAGE = {
       '<@defer> is a compiled block and no longer refuses; the reason is kept for the shapes the block builder still declines. test/e2e/apps/defer covers the compiled path.',
   },
   RESOURCE: { uncovered: 'A <resource> in template position. test/unit/suspense.test.js covers declarations.' },
-  DYNAMIC_COMPONENT: { uncovered: 'Covered by test/unit/dynamicComponent.test.js on the string path; no browser coverage yet.' },
+  DYNAMIC_COMPONENT: {
+    uncovered: 'Covered by test/unit/dynamicComponent.test.js on the string path; no browser coverage yet.',
+  },
   DYNAMIC_ATTR: { uncovered: 'No browser coverage yet.' },
   ROUTER_VIEW: { uncovered: 'Exercised indirectly by every routing fixture, which mounts pages through the router.' },
   VALIDATION: { uncovered: 'Declarative form validation; covered on the string path by test/unit tests only.' },
   REF: { uncovered: 'Template refs; no browser coverage yet.' },
   TEMPLATE: { covered: ['test/system/scopedSlotBuild.test.js'] },
   SCOPED_SLOT: { covered: ['test/system/scopedSlotBuild.test.js'] },
-  VIRTUAL_LIST: { uncovered: 'Covered by test/unit/virtualList.test.js; the tag also pulls in its own built-in module.' },
   MALFORMED: { uncovered: 'Not a construct a user writes deliberately; AVX_C22 covers the reachable case.' },
   UNKNOWN_DIRECTIVE: { uncovered: 'Not a construct a user writes deliberately.' },
 };
@@ -77,10 +78,7 @@ console.log(`  ✅ all ${declared.length} refusal reasons are accounted for`);
 for (const [name, entry] of Object.entries(COVERAGE)) {
   const hasCovered = Array.isArray(entry.covered) && entry.covered.length > 0;
   const hasReason = typeof entry.uncovered === 'string' && entry.uncovered.length > 0;
-  assert.ok(
-    hasCovered !== hasReason,
-    `${name} must declare exactly one of "covered" or "uncovered"`,
-  );
+  assert.ok(hasCovered !== hasReason, `${name} must declare exactly one of "covered" or "uncovered"`);
 }
 console.log('  ✅ each one declares either its coverage or why it has none');
 

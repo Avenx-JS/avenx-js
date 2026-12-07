@@ -20,22 +20,22 @@ The spacer is not a second list. It gives the scrollbar the full dataset height 
 
 ## Props
 
-| Prop | Type | Default | Description |
-| :--- | :--- | :--- | :--- |
-| `items` | `Array` | `[]` | The array of dataset items to render in the virtual list. |
-| `itemHeight` / `item-height` | `Number` | `40` | Default row height in pixels. Supports both camelCase (`itemHeight`) and kebab-case (`item-height`). |
-| `pageSize` / `page-size` | `Number` | `0` | Number of items per page. When set (> 0), activates built-in paginated mode. |
-| `page` / `current-page` | `Number` | `1` | The 1-based page the list starts on. Changing it moves the list; a re-render with the same value keeps the page the Prev/Next controls moved to. |
-| `totalItems` / `total-items` | `Number` | `items.length` | Total dataset count. Useful for server-side pagination when `items` contains only the current page payload. |
-| `showControls` / `show-controls` | `Boolean` | `true` | Whether to display the bottom pagination control bar when `pageSize > 0`. |
+| Prop                             | Type      | Default        | Description                                                                                                                                      |
+| :------------------------------- | :-------- | :------------- | :----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `items`                          | `Array`   | `[]`           | The array of dataset items to render in the virtual list.                                                                                        |
+| `itemHeight` / `item-height`     | `Number`  | `40`           | Default row height in pixels. Supports both camelCase (`itemHeight`) and kebab-case (`item-height`).                                             |
+| `pageSize` / `page-size`         | `Number`  | `0`            | Number of items per page. When set (> 0), activates built-in paginated mode.                                                                     |
+| `page` / `current-page`          | `Number`  | `1`            | The 1-based page the list starts on. Changing it moves the list; a re-render with the same value keeps the page the Prev/Next controls moved to. |
+| `totalItems` / `total-items`     | `Number`  | `items.length` | Total dataset count. Useful for server-side pagination when `items` contains only the current page payload.                                      |
+| `showControls` / `show-controls` | `Boolean` | `true`         | Whether to display the bottom pagination control bar when `pageSize > 0`.                                                                        |
 
 > [!IMPORTANT]
 > `bufferSize` and `containerHeight` are not component props. The render buffer is fixed at five rows internally, and the viewport fills its parent with `height: 100%`. If the parent has no resolved height, the viewport falls back to a `clientHeight` of `400px`.
 
 ## Events
 
-| Event | Detail | Fired when |
-| :--- | :--- | :--- |
+| Event                        | Detail                                                             | Fired when                                                                                                      |
+| :--------------------------- | :----------------------------------------------------------------- | :-------------------------------------------------------------------------------------------------------------- |
 | `page-change` / `pageChange` | `{ page, pageSize, totalPages, totalItems, startIndex, endIndex }` | Once per navigation by the Prev/Next controls or `goToPage()`, after the page changes. `endIndex` is exclusive. |
 
 The parent does not have to echo `page-change` back into `page`. To keep the page in its own state, mirror it:
@@ -81,21 +81,23 @@ To define row markup inside `<VirtualList>`, place a `<template data-ax-as="..."
 
 The slot scope exposes:
 
-| Variable | Type | Description |
-| :--- | :--- | :--- |
-| `item` *(or custom alias)* | `Object \| any` | The dataset item for the current row. Rename it with `data-ax-as="alias"`. |
-| `index` | `Number` | The zero-based index of the current item in `items`. |
+| Variable                   | Type            | Description                                                                |
+| :------------------------- | :-------------- | :------------------------------------------------------------------------- |
+| `item` _(or custom alias)_ | `Object \| any` | The dataset item for the current row. Rename it with `data-ax-as="alias"`. |
+| `index`                    | `Number`        | The zero-based index of the current item in `items`.                       |
 
 ## Usage examples
 
 ### Basic usage
 
 ```html
-<state items="[
+<state
+  items="[
   { id: 1, name: 'Alice' },
   { id: 2, name: 'Bob' },
   { id: 3, name: 'Charlie' }
-]" />
+]"
+/>
 
 <VirtualList :item-height="50" :items="items">
   <template data-ax-as="user">
@@ -154,21 +156,13 @@ The default height is used only until the row is measured. A row that grows or s
 ```html
 <state items="[]" page="0" loading="false" hasMore="true" />
 
-<action name="onMount">
-  this.loadMore()
-</action>
+<action name="onMount"> this.loadMore() </action>
 
 <action name="loadMore">
-  if (this.state.loading || !this.state.hasMore) return
-  this.state.loading = true
-  fetch(`/api/items?page=${this.state.page}`)
-    .then((response) => response.json())
-    .then((next) => {
-      this.state.items = [...this.state.items, ...next.items]
-      this.state.page += 1
-      this.state.hasMore = next.has_more
-      this.state.loading = false
-    })
+  if (this.state.loading || !this.state.hasMore) return this.state.loading = true
+  fetch(`/api/items?page=${this.state.page}`) .then((response) => response.json()) .then((next) => { this.state.items =
+  [...this.state.items, ...next.items] this.state.page += 1 this.state.hasMore = next.has_more this.state.loading =
+  false })
 </action>
 
 <div class="virtual-list-shell">
@@ -222,7 +216,8 @@ When fetching large datasets (e.g., 10,000+ items) from an API endpoint using `<
 
 ## Performance tips
 
-- Keep row templates light. The component patches recycled nodes, but a heavy template still costs work on every scroll frame.
+- `<VirtualList>` compiles directly into the enclosing component's render program. Pages using `<VirtualList>` keep their compiled render program, emit no `AVX_W47` fallback warning, and do not pull the string renderer into production bundles unless another template construct requires it.
+- Keep row templates light. `<VirtualList>` recycles pooled row elements and updates only changed bindings per scroll frame, while complex row subtrees still incur DOM work when rows enter or recycle.
 - Prefer a stable `item-height` when rows are uniform. Dynamic heights are supported, but each measured change schedules a relayout.
 - Update `items` with a new array when data changes so the component's update path runs.
 - Do not add another `ResizeObserver` per row. The built-in observer already watches the viewport and every rendered row.
@@ -233,3 +228,4 @@ When fetching large datasets (e.g., 10,000+ items) from an API endpoint using `<
 - **The list does not scroll.** The parent has no resolved height. Give it an explicit height or a flex/grid container height.
 - **Rows jump while scrolling.** Dynamic row heights are being re-measured. Keep content heights stable or make the default `item-height` closer to the real first-measurement height.
 - **Nothing renders.** `items` is empty or no `<template>` slot was provided. The component requires a row template to create elements.
+- **Build reports `AVX_W47` on a page containing `<VirtualList>`.** Check the `<template data-ax-as="...">` row body for an uncompilable construct (such as `<@deadlock>` or a dynamic attribute name); `<VirtualList>` itself compiles cleanly, and `AVX_W47` names the inner construct that caused the fallback.

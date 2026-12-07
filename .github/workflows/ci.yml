@@ -71,6 +71,10 @@ jobs:
         if: matrix.node-version == 22
         run: npm run check:dts-exports
 
+      - name: Check export documentation
+        if: matrix.node-version == 22
+        run: npm run check:export-docs
+
   # The CLI and the dev server are the path- and spawn-sensitive parts of the
   # project: `avenx format` runs Prettier through process.execPath because
   # Windows will not spawn a .cmd without a shell, `serve --open` picks a

@@ -323,7 +323,7 @@ this.$route.params.id; // "42"
 
 Use `<a href="#/about">About</a>` for a standard link. The browser follows the hash in `href` directly. This button uses `data-ax-link` to navigate to the home route (`/`).
 
-```html
+```html avenx-build
 <button type="button" data-ax-link="/">Home</button>
 ```
 
@@ -345,7 +345,7 @@ In addition to `router.navigate(hash)`, `AvenxRouter` exposes methods for traver
 
 ### Back Buttons
 
-```html
+```html avenx-build
 <!-- src/components/nav-bar.component.js -->
 <button @click="goBack">← Back</button>
 
@@ -358,7 +358,7 @@ In addition to `router.navigate(hash)`, `AvenxRouter` exposes methods for traver
 
 `go(delta)` is useful for jumping more than one step at a time — for example, skipping back over several wizard steps that each pushed their own history entry:
 
-```html
+```html avenx-build
 <!-- src/components/checkout-wizard.component.js -->
 <button @click="backToPayment">← Back to Payment</button>
 
@@ -372,7 +372,7 @@ In addition to `router.navigate(hash)`, `AvenxRouter` exposes methods for traver
 
 A "Cancel" action in a form or modal commonly needs to return the user to wherever they came from, without hard-coding the previous hash:
 
-```html
+```html avenx-build
 <!-- src/pages/edit-profile.page.js -->
 <button @click="cancelEdit">Cancel</button>
 
@@ -520,7 +520,7 @@ can announce it again. Give routes meaningful titles for useful announcements.
 On later navigations, the router also moves focus to the new page's
 `[data-ax-page-heading]` element. Mark the heading in each page component:
 
-```html
+```html avenx-build
 <h1 data-ax-page-heading>Profile</h1>
 ```
 

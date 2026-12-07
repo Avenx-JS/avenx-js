@@ -109,7 +109,7 @@ All registered components automatically gain access to `this.state.appName` and 
 
 The compiler cannot see what a mixin provides at runtime, so a template that uses a mixin name directly, such as `{{ appName }}` or `{{ formatCurrency(5) }}`, is reported as an undeclared reference (`AVX_W03`). A mixin that publishes template-visible names must declare them in `avenx.config.json` under `templateGlobals`:
 
-```json
+```json avenx-build
 {
   "templateGlobals": ["appName", "formatCurrency"]
 }
