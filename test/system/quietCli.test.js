@@ -12,7 +12,7 @@ const write = (name, content) => {
   fs.mkdirSync(path.dirname(target), { recursive: true });
   fs.writeFileSync(target, content);
 };
-const run = (...args) => spawnSync(process.execPath, [bin, ...args, '--force'], {
+const run = (...args) => spawnSync(process.execPath, [bin, ...args], {
   cwd: root, encoding: 'utf8', env: { ...process.env, NO_COLOR: '1' },
 });
 const component = 'src/components/hello/hello.component.js';
