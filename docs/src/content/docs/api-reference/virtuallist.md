@@ -52,6 +52,28 @@ The parent does not have to echo `page-change` back into `page`. To keep the pag
 
 ---
 
+## Methods: `scrollToIndex`
+
+`scrollToIndex(index, options)` brings the row at a zero-based index in `items` into view.
+
+```javascript
+list.scrollToIndex(4312);
+list.scrollToIndex(4312, { align: 'center' });
+```
+
+| `align`     | Where the row lands                                      |
+| :---------- | :------------------------------------------------------- |
+| `'start'`   | At the top of the viewport (default).                    |
+| `'center'`  | In the middle of the viewport.                           |
+| `'end'`     | At the bottom of the viewport.                           |
+| `'nearest'` | At the closer edge, and only if it is not already shown. |
+
+An index outside the list is clamped to the first or last row. In paginated mode the list first moves to the page that holds the index, firing `page-change`. A call made before the list can lay out rows, for example before it has mounted or while `items` is still empty, is applied once it can.
+
+Rows that have not been measured yet count as `itemHeight`, so with dynamic row heights the first scroll can land slightly off. Call the method again after the rows have rendered to correct it.
+
+---
+
 ## Scroll container requirements
 
 The component owns its scroll container. The generated viewport uses:

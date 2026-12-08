@@ -16,6 +16,10 @@ rest of that directory, and nothing replaced it, so the reference was dead.)
 Production-readiness cycle. No public API was removed and no documented feature
 was dropped. Behaviour changes are listed with their migration.
 
+### Added — `VirtualList.scrollToIndex`
+
+- `scrollToIndex(index, { align })` brings a row into view, in paginated lists too. (#2290)
+
 ### Changed — `avenx check` separates warnings from errors and adds `--max-warnings` (breaking)
 
 - **`avenx check` now exits `0` on warnings when no errors are present**,
