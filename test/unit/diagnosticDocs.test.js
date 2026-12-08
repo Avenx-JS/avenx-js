@@ -49,7 +49,7 @@ try {
     docsDirectory: docs,
     exceptions: { AVX_B02: 'Intentionally internal and not part of the public troubleshooting reference.' },
   });
-assert.deepStrictEqual(withException.undocumented, []);
+  assert.deepStrictEqual(withException.undocumented, []);
 
   const duplicateRef = path.join(troubleshooting, 'duplicate-errors.md');
   fs.writeFileSync(
