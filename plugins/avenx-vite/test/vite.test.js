@@ -10,7 +10,6 @@ import os from 'os';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { Window } from 'happy-dom';
-import { build } from 'vite';
 import AvenxCompiler from '../../../lib/compiler.js';
 import { avenxPlugin } from '../src/index.js';
 import { isComponentFile, isPageFile } from '../src/utils.js';
@@ -258,6 +257,16 @@ async function testSilentWhenDebugOff() {
  */
 async function testExampleBuildAndRuntime() {
   console.log('  8. Testing example build, scoped CSS, and runtime interactivity...');
+
+  // Vite 8 requires Node ^20.19.0 || >=22.12.0 (Rolldown imports node:util styleText).
+  const [nodeMajor, nodeMinor] = process.versions.node.split('.').map(Number);
+  const supportsVite8 =
+    (nodeMajor === 20 && nodeMinor >= 19) || (nodeMajor === 22 && nodeMinor >= 12) || nodeMajor >= 23;
+  if (!supportsVite8) {
+    console.log(`  ⏭️  Skipping Vite build test: Vite 8 does not support Node ${process.versions.node}`);
+    return;
+  }
+  const { build } = await import('vite');
 
   // AC #5: Source hygiene (no stray src/Hello.component.css, no manual CSS import in main.js)
   assert.equal(
