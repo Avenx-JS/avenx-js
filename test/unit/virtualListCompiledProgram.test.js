@@ -318,15 +318,15 @@ async function runTests() {
     toggled.unmount();
 
     // 8. Fallback propagation when row template contains an unmodelled construct
-    const deadlockFallback = compilePage(
+    const validationFallback = compilePage(
       `<state rows="['a']" />
 <VirtualList :items="rows">
-  <template data-ax-as="row"><@deadlock name="d"><p>{{ row }}</p></@deadlock></template>
+  <template data-ax-as="row"><input aria-label="Row" data-ax-validate="required" /></template>
 </VirtualList>`,
       '/tmp/repro.page.js',
     );
-    assert.strictEqual(deadlockFallback.parser.renderFallbacks.length, 1);
-    assert.strictEqual(deadlockFallback.parser.renderFallbacks[0].reason, 'a <@deadlock> boundary');
+    assert.strictEqual(validationFallback.parser.renderFallbacks.length, 1);
+    assert.strictEqual(validationFallback.parser.renderFallbacks[0].reason, 'declarative form validation');
 
     const dynAttrFallback = compilePage(
       `<state rows="['a']" attr="'x'" />

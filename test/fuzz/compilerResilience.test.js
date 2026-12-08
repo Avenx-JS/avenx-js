@@ -44,7 +44,7 @@ assert.ok(
 
 // A refusal with a different reason on a scoped-slot tree is a defect.
 assert.ok(
-  !isDeclaredRefusal({ reason: 'a <@deadlock> boundary', detail: '<@deadlock>' }, scopedSlotRoot),
+  !isDeclaredRefusal({ reason: 'declarative form validation', detail: '<input data-ax-validate>' }, scopedSlotRoot),
   'a non-scoped-slot refusal must not be accepted on a scoped-slot tree',
 );
 
@@ -54,11 +54,8 @@ assert.ok(
   'a scoped-slot refusal of a tree without a scoped slot must not be accepted',
 );
 
-// End to end: a deadlock template refused on a tree with no scoped slot fails.
-const deadlockTemplate = '<div><@deadlock name="d"><p>Loading</p></@deadlock></div>';
-assert.throws(
-  () => assertResilientCase(deadlockTemplate, plainRoot),
-  /Unexpected refusal on valid syntax/,
-);
+// End to end: a validation template refused on a tree with no scoped slot fails.
+const refusedTemplate = '<div><input data-ax-validate="required" /></div>';
+assert.throws(() => assertResilientCase(refusedTemplate, plainRoot), /Unexpected refusal on valid syntax/);
 
 console.log('✅ Compiler resilience refusal handling tests passed.');
