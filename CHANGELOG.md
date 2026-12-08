@@ -33,6 +33,16 @@ was dropped. Behaviour changes are listed with their migration.
   `exitCode` alongside `valid`, `errorCount`, `warningCount`,
   `blockingWarningCount`, and `diagnostics`.
 
+### Added — `app.hasBridge()` and `app.getRegisteredBridges()`
+
+`app.hasBridge(name)` says whether a bridge is registered under `name`, so code
+that registers ad-hoc shared state can check first instead of letting
+`app.registerBridge()` throw `AVX_R10`. It returns `false` for a name that is not
+a string, and it reads only the registry, so a `bridge()` instance's `setup()`
+does not run. `app.getRegisteredBridges()` returns the registered names, like
+`getRegisteredComponents()` and `getRegisteredPages()`. The `AVX_R10` remedy and
+troubleshooting row now point at `hasBridge` instead of `name in app.bridges`.
+
 ### Fixed — `AVX_W01` names a configuration key that exists
 
 `AVX_W01` told developers to raise `build.bundleBudget`, which is not a
