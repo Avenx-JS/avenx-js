@@ -61,6 +61,7 @@ console.log('🧪 Testing that every flag parsed under bin/ is in `avenx help` a
  */
 const NOT_AVENX_FLAGS = new Set([
   // Arguments `avenx format` passes through to Prettier (bin/commands/format.js).
+  '--config',
   '--plugin',
   '--no-error-on-unmatched-pattern',
   '--list-different',
