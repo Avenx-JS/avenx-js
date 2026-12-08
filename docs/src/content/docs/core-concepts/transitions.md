@@ -181,7 +181,7 @@ When an element with `data-ax-show` is animated using a named transition:
 
 Here is a complete component example coupling a reactive visibility toggle with a CSS fade-and-scale transition:
 
-```css
+```css avenx-build name=pop-notification
 /* Define transition animations */
 .pop-enter-active,
 .pop-leave-active {
@@ -215,7 +215,7 @@ Here is a complete component example coupling a reactive visibility toggle with 
 }
 ```
 
-```html avenx-build
+```html avenx-build name=pop-notification
 <div class="app-container">
   <button @click="state.showNotification = !state.showNotification">Toggle Notification</button>
 

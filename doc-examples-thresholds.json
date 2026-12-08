@@ -1,5 +1,5 @@
 {
   "$comment": "Floor for npm run test:docs: the number of documentation code blocks marked avenx-build, and their share of all code blocks. Raise both when you mark more blocks; never lower them to make a change pass. See the Documentation examples section of CONTRIBUTING.md.",
-  "covered": 132,
-  "percent": 9.76
+  "covered": 133,
+  "percent": 9.82
 }
