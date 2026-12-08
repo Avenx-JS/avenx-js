@@ -1,6 +1,7 @@
 import assert from 'assert';
 import '../helpers/register-happy-dom.js';
 import { VirtualList } from '../../lib/core/runtime/VirtualList.js';
+import { flushPromises } from '../../lib/core/testing.js';
 
 // Setup Mock ResizeObserver if not natively present in happy-dom environment
 if (typeof global.ResizeObserver === 'undefined') {
@@ -26,11 +27,14 @@ async function runTests() {
     console.log('🧪 Testing VirtualList built-in pagination support...');
 
     const items = Array.from({ length: 50 }, (_, i) => ({ id: i + 1, name: `Item ${i + 1}` }));
-    const virtualListComp = new VirtualList({}, {
-      items,
-      pageSize: 10,
-      itemHeight: 30,
-    });
+    const virtualListComp = new VirtualList(
+      {},
+      {
+        items,
+        pageSize: 10,
+        itemHeight: 30,
+      },
+    );
 
     const templateEl = document.createElement('template');
     templateEl.setAttribute('data-ax-as', 'item');
@@ -85,13 +89,42 @@ async function runTests() {
     virtualListComp.prevPage();
     assert.strictEqual(virtualListComp.currentPage, 4, 'Current page should be 4 after prevPage()');
 
-    // 6. Server-side pagination override test (totalItems)
-    const serverVirtualList = new VirtualList({}, {
-      items: Array.from({ length: 10 }, (_, i) => ({ id: i + 1, name: `Page1 Item ${i + 1}` })),
-      pageSize: 10,
-      totalItems: 100,
-      page: 1,
+    // 5. scrollToIndex(): page navigation and alignment
+    const viewport = testRoot.querySelector('.virtual-list-viewport');
+    assert.ok(viewport, 'VirtualList viewport should exist');
+    Object.defineProperty(viewport, 'clientHeight', {
+      configurable: true,
+      value: 60,
     });
+
+    virtualListComp.scrollToIndex(15, { align: 'start' });
+    assert.strictEqual(virtualListComp.currentPage, 2, 'Should navigate to the page containing index 15');
+    assert.strictEqual(viewport.scrollTop, 150, 'start alignment should place the item at the top');
+
+    virtualListComp.scrollToIndex(15, { align: 'center' });
+    assert.strictEqual(viewport.scrollTop, 135, 'center alignment should center the item');
+
+    virtualListComp.scrollToIndex(15, { align: 'end' });
+    assert.strictEqual(viewport.scrollTop, 120, 'end alignment should place the item at the bottom');
+
+    viewport.scrollTop = 125;
+    virtualListComp.scrollToIndex(15, { align: 'nearest' });
+    assert.strictEqual(viewport.scrollTop, 125, 'nearest alignment should preserve scroll when item is visible');
+
+    virtualListComp.scrollToIndex(49, { align: 'start' });
+    assert.strictEqual(virtualListComp.currentPage, 5, 'Should navigate to the last page');
+    assert.strictEqual(viewport.scrollTop, 240, 'Scroll position should be clamped to the maximum');
+
+    // 6. Server-side pagination override test (totalItems)
+    const serverVirtualList = new VirtualList(
+      {},
+      {
+        items: Array.from({ length: 10 }, (_, i) => ({ id: i + 1, name: `Page1 Item ${i + 1}` })),
+        pageSize: 10,
+        totalItems: 100,
+        page: 1,
+      },
+    );
     serverVirtualList.templateNode = templateEl;
 
     const serverRoot = document.createElement('div');
@@ -102,11 +135,46 @@ async function runTests() {
     const serverPageInfo = serverRoot.querySelector('.virtual-list-pagination-info');
     assert.strictEqual(serverPageInfo.textContent, 'Page 1 of 10 (100 items)');
 
-    // 7. Non-paginated fallback mode
-    const defaultVirtualList = new VirtualList({}, {
-      items: [{ id: 1, name: 'A' }, { id: 2, name: 'B' }],
-      itemHeight: 30,
+    // Server-side scroll waits until the requested page data arrives.
+    const serverViewport = serverRoot.querySelector('.virtual-list-viewport');
+    assert.ok(serverViewport, 'Server-side VirtualList viewport should exist');
+    Object.defineProperty(serverViewport, 'clientHeight', {
+      configurable: true,
+      value: 60,
     });
+
+    serverVirtualList.scrollToIndex(25, { align: 'start' });
+    assert.strictEqual(serverVirtualList.currentPage, 3);
+    assert.strictEqual(serverViewport.scrollTop, 0, 'Should wait for server page data');
+
+    serverVirtualList.setProps({
+      items: Array.from({ length: 10 }, (_, i) => ({
+        id: 21 + i,
+        name: `Page3 Item ${i + 1}`,
+      })),
+      pageSize: 10,
+      totalItems: 100,
+      page: 3,
+    });
+    await serverVirtualList.$nextTick();
+
+    assert.strictEqual(
+      serverViewport.scrollTop,
+      200,
+      'Should scroll to the requested item after server page data arrives',
+    );
+
+    // 7. Non-paginated fallback mode
+    const defaultVirtualList = new VirtualList(
+      {},
+      {
+        items: [
+          { id: 1, name: 'A' },
+          { id: 2, name: 'B' },
+        ],
+        itemHeight: 30,
+      },
+    );
     defaultVirtualList.templateNode = templateEl;
 
     const defaultRoot = document.createElement('div');
@@ -114,7 +182,11 @@ async function runTests() {
     defaultVirtualList.mount(defaultRoot);
 
     const defaultPaginationEl = defaultRoot.querySelector('.virtual-list-pagination');
-    assert.strictEqual(defaultPaginationEl.style.display, 'none', 'Pagination bar should be hidden when pageSize is not set');
+    assert.strictEqual(
+      defaultPaginationEl.style.display,
+      'none',
+      'Pagination bar should be hidden when pageSize is not set',
+    );
 
     console.log('  ✅ VirtualList pagination unit tests passed successfully!');
     process.exit(0);

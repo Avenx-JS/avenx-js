@@ -573,6 +573,7 @@ export class VirtualList extends AvenxComponent<any> {
   goToPage(targetPage: number): void;
   nextPage(): void;
   prevPage(): void;
+  scrollToIndex(index: number, options?: { align?: 'start' | 'center' | 'end' | 'nearest' }): void;
 }
 
 export interface RouterA11yOptions {
