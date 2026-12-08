@@ -1859,6 +1859,15 @@
       "contributions": [
         "code"
       ]
+    },
+    {
+      "login": "kartikrathod23",
+      "name": "Kartik Rathod",
+      "avatar_url": "https://avatars.githubusercontent.com/u/160271685?v=4",
+      "profile": "https://github.com/kartikrathod23",
+      "contributions": [
+        "code"
+      ]
     }
   ],
   "commitType": "docs",
