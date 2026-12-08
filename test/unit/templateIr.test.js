@@ -203,7 +203,6 @@ function testComponentsAndSlots() {
 function testRefusals() {
   console.log('🧪 unmodelled constructs are refused by name');
   const cases = [
-    ['<@deadlock name="d"><p>x</p></@deadlock>', RefusalReason.DEADLOCK],
     ['<div data-ax-validate="x">y</div>', RefusalReason.VALIDATION],
     ['<@else><p>x</p></@else>', RefusalReason.MALFORMED],
     ['<@empty><p>x</p></@empty>', RefusalReason.MALFORMED],
@@ -211,6 +210,7 @@ function testRefusals() {
     ['<@fallback><p>x</p></@fallback>', RefusalReason.MALFORMED],
     ['<@suspense><@fallback>a</@fallback><@fallback>b</@fallback><p>x</p></@suspense>', RefusalReason.MALFORMED],
     ['<@errorBoundary><@fallback as="1bad">a</@fallback><p>x</p></@errorBoundary>', RefusalReason.MALFORMED],
+    ['<@deadlock><@fallback as="1bad">a</@fallback><p>x</p></@deadlock>', RefusalReason.MALFORMED],
   ];
   for (const [template, reason] of cases) {
     assert.strictEqual(refusal(template).reason, reason, `for ${template}`);
@@ -242,6 +242,42 @@ function testBoundaryBlocks() {
     IRKind.ERROR_BOUNDARY,
   );
   assert.strictEqual(ebDefault.errorAs, 'error');
+
+  const dl = find(
+    ir(
+      '<@deadlock name="metrics" maxDepth="12" action="fallback" isolated="true">' +
+        '<p>{{ x }}</p>' +
+        '<@fallback as="err"><i>{{ name }}: {{ err.message }}</i></@fallback>' +
+        '</@deadlock>',
+    ),
+    IRKind.DEADLOCK,
+  );
+  assert.strictEqual(dl.name, 'metrics');
+  assert.strictEqual(dl.maxDepth, 12);
+  assert.strictEqual(dl.action, 'fallback');
+  assert.strictEqual(dl.isolated, 'true');
+  assert.strictEqual(dl.errorAs, 'err');
+  assert.strictEqual(dl.body.kind, IRKind.FRAGMENT);
+  assert.strictEqual(dl.body.children[0].tag, 'p');
+  assert.strictEqual(dl.fallback.kind, IRKind.FRAGMENT);
+  assert.strictEqual(dl.fallback.children[0].tag, 'div');
+  assert.strictEqual(dl.fallback.children[0].attrs.class, 'ax-deadlock-fallback');
+  assert.strictEqual(dl.fallback.children[0].children[0].tag, 'i');
+
+  const dlInvalid = find(
+    ir('<@deadlock maxDepth="-3" action="explode" isolated="maybe"><p>ok</p></@deadlock>'),
+    IRKind.DEADLOCK,
+  );
+  assert.strictEqual(dlInvalid.name, 'anonymous');
+  assert.strictEqual(dlInvalid.maxDepth, null);
+  assert.strictEqual(dlInvalid.action, null);
+  assert.strictEqual(dlInvalid.isolated, null);
+  assert.strictEqual(dlInvalid.fallback, null);
+
+  const dlWalked = [];
+  walkIR(dl, (n) => dlWalked.push(n.kind));
+  assert.ok(dlWalked.includes(IRKind.INTERPOLATION), 'walkIR traverses deadlock body and fallback');
+
   console.log('  ✅ boundaries record their body, fallback and alias');
 }
 
@@ -318,10 +354,10 @@ function testVirtualList() {
   assert.strictEqual(empty.body, null);
   assert.strictEqual(empty.attrs.style, 'height: 100%;');
 
-  const nestedDeadlock = refusal(
-    '<VirtualList :items="rows"><template data-ax-as="row"><@deadlock name="d"><p>{{ row }}</p></@deadlock></template></VirtualList>',
+  const nestedValidation = refusal(
+    '<VirtualList :items="rows"><template data-ax-as="row"><input data-ax-validate="required" /></template></VirtualList>',
   );
-  assert.strictEqual(nestedDeadlock.reason, RefusalReason.DEADLOCK);
+  assert.strictEqual(nestedValidation.reason, RefusalReason.VALIDATION);
 
   const badAlias = refusal(
     '<VirtualList :items="rows"><template data-ax-as="1bad"><b>{{ row }}</b></template></VirtualList>',

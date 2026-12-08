@@ -109,16 +109,20 @@ const COMPILED_BOUNDARIES = {
     <span data-testid="inside">inside {{ label }}</span>
   </@errorBoundary>
 </div>`,
-};
-
-/** Constructs the IR refuses, each of which forces the fallback path. */
-const REFUSED = {
   deadlock: `<div>
   <p data-testid="outside">outside {{ label }}</p>
   <@deadlock name="probe-boundary">
     <span data-testid="inside">inside {{ label }}</span>
     <@fallback as="err"><i>{{ err.message }}</i></@fallback>
   </@deadlock>
+</div>`,
+};
+
+/** Constructs the IR refuses, each of which forces the fallback path. */
+const REFUSED = {
+  validation: `<div>
+  <p data-testid="outside">outside {{ label }}</p>
+  <input aria-label="Probe field" data-ax-validate="required" />
 </div>`,
 };
 
@@ -189,7 +193,7 @@ try {
   fs.mkdirSync(store, { recursive: true });
   fs.symlinkSync(repoRoot, path.join(store, 'avenx-core'), process.platform === 'win32' ? 'junction' : 'dir');
 
-  const chained = scaffoldFallbackProject(REFUSED.deadlock);
+  const chained = scaffoldFallbackProject(REFUSED.validation);
   projects.push(chained);
   fs.mkdirSync(path.join(chained, 'node_modules'), { recursive: true });
   fs.rmSync(path.join(chained, 'node_modules', 'avenx-core'), { recursive: true, force: true });
@@ -258,7 +262,7 @@ app.mount('Plain');
     assert.ok(!bundle.includes('class TemplateRenderer'), `${name} should not carry TemplateRenderer`);
     assert.ok(!bundle.includes('class DomPatcher'), `${name} should not carry DomPatcher`);
   }
-  console.log('  ✅ <@suspense> and <@errorBoundary> compile without bundling the string renderer');
+  console.log('  ✅ <@suspense>, <@errorBoundary>, and <@deadlock> compile without bundling the string renderer');
 
   // Issue #2133: <VirtualList> compiles to a render program, emits zero AVX_W47,
   // and keeps the string renderer out of production dist/bundle.js.
@@ -339,7 +343,7 @@ app.mount('Plain');
   const cleanBundleBytes = Buffer.byteLength(cleanBundle);
   const cleanGzipKb = zlib.gzipSync(cleanBundle).length / 1024;
 
-  const fallbackProject = scaffoldFallbackProject(REFUSED.deadlock);
+  const fallbackProject = scaffoldFallbackProject(REFUSED.validation);
   projects.push(fallbackProject);
   const sized = avenx(['build'], fallbackProject);
   assert.strictEqual(sized.status, 0, `sizing build should succeed:\n${sized.stdout}${sized.stderr}`);

@@ -1,7 +1,6 @@
 import assert from 'assert';
 import '../helpers/register-happy-dom.js';
 import { VirtualList } from '../../lib/core/runtime/VirtualList.js';
-import { flushPromises } from '../../lib/core/testing.js';
 
 // Setup Mock ResizeObserver if not natively present in happy-dom environment
 if (typeof global.ResizeObserver === 'undefined') {
@@ -113,7 +112,13 @@ async function runTests() {
 
     virtualListComp.scrollToIndex(49, { align: 'start' });
     assert.strictEqual(virtualListComp.currentPage, 5, 'Should navigate to the last page');
-    assert.strictEqual(viewport.scrollTop, 240, 'Scroll position should be clamped to the maximum');
+    assert.strictEqual(viewport.scrollTop, 270, 'start alignment should position the last item at the top');
+
+    virtualListComp.scrollToIndex(49, { align: 'end' });
+    assert.strictEqual(viewport.scrollTop, 240, 'end alignment should align the last item to the bottom');
+
+    virtualListComp.scrollToIndex(Number.NaN);
+    assert.strictEqual(viewport.scrollTop, 240, 'non-finite index should be ignored');
 
     // 6. Server-side pagination override test (totalItems)
     const serverVirtualList = new VirtualList(

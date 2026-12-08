@@ -21,7 +21,7 @@ If you have questions or want to contribute, feel free to reach out.
 ## 🌟 Contributors
 
 <!-- ALL-CONTRIBUTORS-BADGE:START - Do not remove or modify this section -->
-[![All Contributors](https://img.shields.io/badge/all_contributors-202-orange.svg?style=flat-square)](#contributors-)
+[![All Contributors](https://img.shields.io/badge/all_contributors-204-orange.svg?style=flat-square)](#contributors-)
 <!-- ALL-CONTRIBUTORS-BADGE:END -->
 
 <!-- ALL-CONTRIBUTORS-LIST:START - Do not remove or modify this section -->
@@ -288,6 +288,10 @@ If you have questions or want to contribute, feel free to reach out.
       <td align="center" valign="top" width="14.28%"><a href="https://github.com/theraghavbansal"><img src="https://avatars.githubusercontent.com/u/290272116?v=4&size=100" width="100px" height="100px" alt="Raghav Bansal"/><br /><sub><b>Raghav Bansal</b></sub></a><br /><a href="https://github.com/Avenx-JS/avenx-js/commits?author=theraghavbansal" title="Documentation">📖</a></td>
       <td align="center" valign="top" width="14.28%"><a href="https://netsujo.jp/en"><img src="https://avatars.githubusercontent.com/u/45725946?v=4&size=100" width="100px" height="100px" alt="Tomohiro Iida"/><br /><sub><b>Tomohiro Iida</b></sub></a><br /><a href="https://github.com/Avenx-JS/avenx-js/commits?author=suirindo" title="Code">💻</a></td>
       <td align="center" valign="top" width="14.28%"><a href="http://github.com/caseylee-TC/portfolio"><img src="https://avatars.githubusercontent.com/u/310428477?v=4&size=100" width="100px" height="100px" alt="Casey Lee"/><br /><sub><b>Casey Lee</b></sub></a><br /><a href="https://github.com/Avenx-JS/avenx-js/commits?author=caseylee-TC" title="Code">💻</a></td>
+      <td align="center" valign="top" width="14.28%"><a href="https://github.com/breachato"><img src="https://avatars.githubusercontent.com/u/148778899?v=4&size=100" width="100px" height="100px" alt="Enea Cortese"/><br /><sub><b>Enea Cortese</b></sub></a><br /><a href="https://github.com/Avenx-JS/avenx-js/commits?author=breachato" title="Code">💻</a></td>
+    </tr>
+    <tr>
+      <td align="center" valign="top" width="14.28%"><a href="https://github.com/kartikrathod23"><img src="https://avatars.githubusercontent.com/u/160271685?v=4&size=100" width="100px" height="100px" alt="Kartik Rathod"/><br /><sub><b>Kartik Rathod</b></sub></a><br /><a href="https://github.com/Avenx-JS/avenx-js/commits?author=kartikrathod23" title="Code">💻</a></td>
     </tr>
   </tbody>
 </table>

@@ -1149,7 +1149,7 @@ Codes surfaced by `avenx build`, `avenx check`, and the runtime (e.g. `AVX_C01`,
 
 ```bash
 npx avenx explain <CODE> [options]
-npx avenx explain --list [error|warning|C|R|W] [--category <name>] [--json]
+npx avenx explain --list [error|warning|C|R|W] [--category <name>] [--search <text>] [--json]
 ```
 
 #### Code Normalization
@@ -1169,6 +1169,7 @@ All three resolve to the same diagnostic. Normalization uppercases the input and
 | `--json`            | Outputs the full diagnostic metadata as structured JSON. Ideal for IDE plugins, editor tooling, and CI/CD pipelines that consume diagnostics programmatically.                                                                      |
 | `--list`            | Lists every catalogued code, grouped by category, with its default severity and whether a `warnings` entry in `avenx.config.json` can configure it. Takes an optional filter: `error`, `warning`, or a code letter (`C`, `R`, `W`). |
 | `--category <name>` | With `--list`, keeps only one category (`compiler`, `runtime`, `styling`, `routing`, `accessibility`, `environment`).                                                                                                               |
+| `--search <text>`   | With `--list`, matches a substring in the diagnostic code, name or summary, ignoring case. Also accepts `--search=<text>`. |
 
 #### Listing the Catalogue
 
@@ -1181,6 +1182,8 @@ COMPILER (73)
 ```
 
 With `--json`, the same entries are emitted as an array. Each entry has the fields of the single-code `--json` payload plus `configurable`, a boolean that is `true` only for `AVX_W*` warning codes. Filters combine: `avenx explain --list W --category runtime` lists the runtime warnings.
+
+Search combines with category, severity, and code-letter filters. Human-readable output shows the number of matches out of the entire catalogue. An empty search result exits successfully and prints a message or, with `--json`, an empty array (`[]`).
 
 #### Terminal Color Output
 
@@ -1203,8 +1206,8 @@ When an unknown code is provided, the command lists close matches from the catal
 
 #### Exit Codes
 
-- `0`: A valid diagnostic was found and printed.
-- `1`: No code was provided, or the code is unknown (suggestions, if any, are still shown).
+- `0`: A diagnostic or list was printed, including a search with no matches.
+- `1`: The code is missing or unknown, a list filter is invalid, or a human-readable list without search has no matches.
 
 #### Usage Examples
 
@@ -1222,6 +1225,10 @@ npx avenx explain AVX_R18 --json
 # List every code, or only the warnings
 npx avenx explain --list
 npx avenx explain --list warning --json
+
+# Search diagnostic text, optionally within a category
+npx avenx explain --list --search "style block"
+npx avenx explain --list --category runtime --search=bridge --json
 ```
 
 **Sample Output (warning):**

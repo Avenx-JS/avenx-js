@@ -573,6 +573,7 @@ export class VirtualList extends AvenxComponent<any> {
   goToPage(targetPage: number): void;
   nextPage(): void;
   prevPage(): void;
+  /** Brings the row at a zero-based index into view. */
   scrollToIndex(index: number, options?: { align?: 'start' | 'center' | 'end' | 'nearest' }): void;
 }
 
@@ -958,6 +959,19 @@ export class AvenxApp {
    * @param bridgeData Raw object schema or instance.
    */
   registerBridge(name: string, bridgeData: Record<string, any>): void;
+
+  /**
+   * Checks whether a bridge is registered under `name`. Returns `false` for a
+   * name that was never registered and for a non-string argument. Reads only
+   * the registry, so a `bridge()` instance's `setup()` does not run.
+   * @param name Bridge global identifier (e.g. `AuthBridge`).
+   */
+  hasBridge(name: string): boolean;
+
+  /**
+   * Returns the names of all registered bridges.
+   */
+  getRegisteredBridges(): string[];
 
   /**
    * Forces updates on all active component nodes.

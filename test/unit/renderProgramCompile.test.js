@@ -289,7 +289,6 @@ function testRefusals() {
     ['a scoped slot outlet', '<slot :label="label">Fallback</slot>'],
     ['a rewritten scoped slot outlet', '<slot data-props-label="label">Fallback</slot>'],
     ['a dynamic component', '<div data-avenx-comp-dynamic="which"></div>'],
-    ['a deadlock boundary', '<@deadlock name="d"><p>x</p></@deadlock>'],
     ['form validation', '<input data-ax-validate="required" />'],
     ['a router view', '<div data-ax-router-view="true"></div>'],
     ['a dynamic attribute name', '<div :[name]="value"></div>'],
@@ -359,11 +358,11 @@ function testChildComponentProps() {
 function testRefusalDiscardsPartialWork() {
   console.log('🧪 Testing a refusal discards partial work...');
 
-  const result = compileProgram('<div><p>{{ a }}</p><@deadlock name="d"><p>{{ b }}</p></@deadlock></div>');
+  const result = compileProgram('<div><p>{{ a }}</p><input data-ax-validate="required" /></div>');
   assert.strictEqual(result.program, null, 'no program may escape a refusal');
   assert.ok(
-    result.fallback.reason.includes('deadlock'),
-    `expected the deadlock reason, got: ${result.fallback.reason}`,
+    result.fallback.reason.includes('validation'),
+    `expected the validation reason, got: ${result.fallback.reason}`,
   );
 }
 
@@ -475,10 +474,10 @@ function testVirtualListProgram() {
   assert.strictEqual(multiRoot.blocks[0].html, '<div><span><!--axt:0--></span><b><!--axt:1--></b></div>');
   assert.strictEqual(ops(multiRoot).find((o) => o.k === OpKind.VIRTUAL_LIST).as, 'item');
 
-  const deadlockRow = refused(
-    '<VirtualList :items="rows"><template data-ax-as="row"><@deadlock name="d"><p>{{ row }}</p></@deadlock></template></VirtualList>',
+  const validationRow = refused(
+    '<VirtualList :items="rows"><template data-ax-as="row"><input data-ax-validate="required" /></template></VirtualList>',
   );
-  assert.ok(deadlockRow.reason.includes('deadlock'), `expected deadlock refusal, got ${deadlockRow.reason}`);
+  assert.ok(validationRow.reason.includes('validation'), `expected validation refusal, got ${validationRow.reason}`);
 
   const dynAttrRow = refused(
     '<VirtualList :items="rows"><template data-ax-as="row"><div :[attrName]="row.v"></div></template></VirtualList>',
@@ -507,6 +506,27 @@ function testBoundaries() {
     '<div><@errorBoundary><@fallback><b>{{ error.message }}</b></@fallback><p>{{ val }}</p></@errorBoundary></div>',
   );
   assert.deepStrictEqual(ops(ebDefault), [{ k: OpKind.ERROR_BOUNDARY, t: 0, b: 0, fb: 1 }]);
+
+  const dl = compiled(
+    '<div><@deadlock name="metrics" maxDepth="12" action="fallback" isolated="true">' +
+      '<p>{{ val }}</p>' +
+      '<@fallback as="err"><i>{{ name }}: {{ err.message }}</i></@fallback>' +
+      '</@deadlock></div>',
+  );
+  assert.ok(dl.html.includes('data-ax-deadlock="true"'));
+  assert.ok(dl.html.includes('data-ax-deadlock-name="metrics"'));
+  assert.ok(dl.html.includes('data-ax-deadlock-depth="12"'));
+  assert.ok(dl.html.includes('data-ax-deadlock-action="fallback"'));
+  assert.ok(dl.html.includes('data-ax-deadlock-isolated="true"'));
+  assert.ok(!dl.html.includes('data-ax-deadlock-loc'));
+  assert.deepStrictEqual(ops(dl), [{ k: OpKind.DEADLOCK, e: 0, t: 0, name: 'metrics', b: 0, fb: 1, as: 'err' }]);
+  assert.strictEqual(dl.blocks[1].html, '<div class="ax-deadlock-fallback"><i><!--axt:0-->: <!--axt:1--></i></div>');
+
+  const dlInnerRefusal = refused('<div><@deadlock name="d"><input data-ax-validate="required" /></@deadlock></div>');
+  assert.ok(
+    dlInnerRefusal.reason.includes('validation'),
+    `inner unmodelled construct should report its own refusal reason, got: ${dlInnerRefusal.reason}`,
+  );
 }
 
 /**
