@@ -60,6 +60,7 @@ ${bold(cyan('Options:'))}
   ${green('--json, -j')}                ${gray('Machine-readable output for check, doctor, stats, atlas, atlas diff, impact, why, explain, inspect, env, trace list, trace view and trace diff (explain: --json only, with --list too; trace: list, view and diff only)')}
   ${green('--list')}                    ${gray('explain: list every code with severity, category and whether warnings can configure it')}
   ${green('--category <name>')}         ${gray('explain --list: keep only one category (compiler, runtime, styling, routing, accessibility, environment)')}
+  ${green('--search <text>')}           ${gray('explain --list: search code, name and summary (case-insensitive)')}
   ${green('--depth=<n>')}               ${gray('How many hops "impact" and "why" follow (default: 12)')}
   ${green('--watch, -w')}               ${gray('Watch project component files for continuous template linting')}
   ${green('--max-warnings <n>')}        ${gray('Fail "check" (exit 2) when warnings exceed n (--max-warnings 0 fails on any warning)')}
