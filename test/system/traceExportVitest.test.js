@@ -31,7 +31,9 @@ if (!fs.existsSync(vitestBin)) {
 } else if (!(nodeMajor === 24 || nodeMajor >= 26 || (nodeMajor === 22 && nodeMinor >= 12))) {
   console.log(`Skipping the Vitest run: Vitest does not support Node ${process.versions.node}`);
 } else {
-  const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'avenx-trace-vitest-')));
+  // realpathSync.native expands Windows 8.3 short paths (e.g. RUNNER~1 from os.tmpdir()),
+  // which Vite rejects in isFileLoadingAllowed when preserveSymlinks skips realpath resolution.
+  const root = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'avenx-trace-vitest-')));
 
   /**
    * Writes a file, creating parent directories.
