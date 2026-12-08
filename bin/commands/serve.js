@@ -364,7 +364,7 @@ function injectDevelopmentHtml(cli, content) {
  * @param {object} cli
  * @param {number|string} port
  * @param {string} [host]
- * @param {boolean} [open]
+ * @param {boolean|string} [open] - true to open root, or a path to open that route.
  * @returns {object} The primary HTTP or HTTPS server.
  */
 export function serveProject(cli, port, host = 'localhost', open = false) {
@@ -481,7 +481,10 @@ export function serveProject(cli, port, host = 'localhost', open = false) {
       console.log(gray('   (or navigate away — the trace is sent automatically).\n'));
     }
     if (open) {
-      openBrowser(url);
+      const openUrl = typeof open === 'string'
+        ? url + (open.startsWith('#') ? '/#' : '/') + open.replace(/^#?\/+/, '')
+        : url;
+      openBrowser(openUrl);
     }
   });
   return server;

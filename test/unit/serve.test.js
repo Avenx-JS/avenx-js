@@ -191,6 +191,22 @@ async function testCliServeParsing() {
   // Test -o flag
   await cli.run('serve', ['-o']);
   assert.deepStrictEqual(lastCall, { port: 3000, host: 'localhost', open: true });
+
+  // Test --open with a path value
+  await cli.run('serve', ['--open', '/orders/4312']);
+  assert.deepStrictEqual(lastCall, { port: 3000, host: 'localhost', open: '/orders/4312' });
+
+  // Test --open with a hash path
+  await cli.run('serve', ['--open', '#/orders/4312']);
+  assert.deepStrictEqual(lastCall, { port: 3000, host: 'localhost', open: '#/orders/4312' });
+
+  // Test --open=path form
+  await cli.run('serve', ['--open=/dashboard']);
+  assert.deepStrictEqual(lastCall, { port: 3000, host: 'localhost', open: '/dashboard' });
+
+  // Test positional port with bare --open
+  await cli.run('serve', ['8080', '--open']);
+  assert.deepStrictEqual(lastCall, { port: 8080, host: 'localhost', open: true });
 }
 
 function testRequestLoggerFormatting() {
