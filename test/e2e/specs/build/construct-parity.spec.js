@@ -483,10 +483,6 @@ const CONSTRUCTS = {
   },
   'transition-on-show': {
     hash: '#/motion',
-    knownGap:
-      'A <transition> around a data-ax-show element applies no transition classes: toggling the binding changes ' +
-      'display immediately, in either build. templates.md and transitions.md both document the pairing. Nothing ' +
-      'else drives it; specs/transitions/ covers list rows only.',
     async steps({ page, section }) {
       await recordClasses(section);
       await section.getByTestId('toggle').click();
@@ -494,6 +490,8 @@ const CONSTRUCTS = {
       await expect
         .poll(() => recordedClasses(page), { timeout: 1_000 })
         .toEqual(expect.arrayContaining(['fade-enter-active']));
+      // At rest before the snapshot: the enter classes are removed again.
+      await expect(section.getByTestId('panel')).toHaveAttribute('class', '');
     },
   },
   'virtual-list': {
