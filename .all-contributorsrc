@@ -1850,6 +1850,15 @@
       "contributions": [
         "code"
       ]
+    },
+    {
+      "login": "breachato",
+      "name": "Enea Cortese",
+      "avatar_url": "https://avatars.githubusercontent.com/u/148778899?v=4",
+      "profile": "https://github.com/breachato",
+      "contributions": [
+        "code"
+      ]
     }
   ],
   "commitType": "docs",
