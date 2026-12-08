@@ -264,6 +264,40 @@ app.registerBridge('flags', { betaEnabled: false });
 
 A `bridge()` instance is indexed exactly as it is — it is already reactive and already read-only for consumers, so it is never re-wrapped. Registering the same name twice throws `AVX_R10`.
 
+### `hasBridge(name)`
+
+Returns `true` when a bridge is registered under `name`, and `false` for a name that was never registered or a `name` that is not a string. It only reads the registry: nothing is registered, and a `bridge()` instance's `setup()` does not run.
+
+**Returns**
+
+`boolean`
+
+The compiler emits `registerBridge` for every bridge the application imports, right after `new AvenxApp(...)` (or where a `// @avenx-inject` comment sits), so `hasBridge` already returns `true` for those before your own code runs. It is meant for the ad-hoc case above, where a plugin or a feature-flag module registers a plain object and cannot know whether something else already claimed the name. Do not use it to guard a hand-written `registerBridge` call for an imported bridge; remove that call instead.
+
+```javascript avenx-build
+const app = new AvenxApp({ target: '#app' });
+
+if (!app.hasBridge('flags')) {
+  app.registerBridge('flags', { betaEnabled: false });
+}
+```
+
+### `getRegisteredBridges()`
+
+Returns the names of all registered bridges, including the ones the compiler registered, as a new array on each call. `app.bridges` holds the registered objects themselves; this returns only their names.
+
+**Returns**
+
+`string[]`
+
+```javascript avenx-build
+const app = new AvenxApp({ target: '#app' });
+app.registerBridge('flags', { betaEnabled: false });
+
+console.log('Registered bridges:', app.getRegisteredBridges());
+// Example output: ['flags']
+```
+
 ### `onError(callback)`
 
 Registers an application-wide error handler callback. Handlers are stored in an execution list—calling `onError` multiple times **adds** each callback to the pipeline (it does not replace previous ones). Returns the `AvenxApp` instance for chaining.

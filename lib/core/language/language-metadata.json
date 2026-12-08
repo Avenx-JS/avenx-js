@@ -1182,7 +1182,7 @@
         "The compiler already emits registerBridge for every imported bridge, so a hand-written call registers it a second time, or two bridges were given the same name."
       ],
       "remedies": [
-        "Remove the hand-written registerBridge call for an imported bridge, or assign a unique name and check `name in app.bridges` before registering ad-hoc state."
+        "Remove the hand-written registerBridge call for an imported bridge, or assign a unique name and check `app.hasBridge(name)` before registering ad-hoc state."
       ],
       "docsUrl": "https://avenx-js.com/troubleshooting/errors#avx-r10-bridge-already-exists"
     },
