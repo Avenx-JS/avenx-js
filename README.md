@@ -103,7 +103,9 @@ then promoted, so a failure never leaves a new script beside a stale stylesheet.
 ```html
 <state name="World" />
 
-<action name="shout"> name = name.toUpperCase(); </action>
+<action name="shout">
+  name = name.toUpperCase();
+</action>
 
 <div @css card>
   <h1>Hello, {{ name }}!</h1>
@@ -282,7 +284,11 @@ restore goes through the same reactive machinery as an ordinary write, the DOM
 corrects itself.
 
 ```html
-<action name="incQty" atomic> busy = true; cart.addQty(props.id, 1); return api.setQty(props.id, qty); </action>
+<action name="incQty" atomic>
+  busy = true;
+  cart.addQty(props.id, 1);
+  return api.setQty(props.id, qty);
+</action>
 ```
 
 A library can do that much. What a library cannot do is tell you at build time
@@ -473,31 +479,31 @@ A component is two files in one directory: `<name>.component.js` (declarations
 and markup) and `<name>.component.css` (scoped styles). Pages are the same, as
 `<name>.page.js` / `<name>.page.css`, and live in `src/pages/`.
 
-| Declaration                             | Purpose                                                                                    |
-| :-------------------------------------- | :----------------------------------------------------------------------------------------- |
-| `<state count="0" title="Home" />`      | Reactive local state. Values are coerced: numbers, booleans, JSON and JavaScript literals. |
-| `<computed name="x" value="a * 2" />`   | A derived value, re-evaluated when what it reads changes.                                  |
-| `<action name="go"> … </action>`        | A method. The body is ordinary JavaScript. Add `atomic` to make its writes undoable.       |
-| `<resource name="users"> … </resource>` | A declarative async read, usable with `<@suspense>`.                                       |
+| Declaration | Purpose |
+| :--- | :--- |
+| `<state count="0" title="Home" />` | Reactive local state. Values are coerced: numbers, booleans, JSON and JavaScript literals. |
+| `<computed name="x" value="a * 2" />` | A derived value, re-evaluated when what it reads changes. |
+| `<action name="go"> … </action>` | A method. The body is ordinary JavaScript. Add `atomic` to make its writes undoable. |
+| `<resource name="users"> … </resource>` | A declarative async read, usable with `<@suspense>`. |
 
 State is reachable bare (`count`) or through its root (`state.count`); both
 resolve to the same value.
 
 ### Templates
 
-| Syntax                                                              | What it does                                                                             |
-| :------------------------------------------------------------------ | :--------------------------------------------------------------------------------------- |
-| `{{ expr }}`                                                        | Interpolation, HTML-escaped.                                                             |
-| `{{{ expr }}}`                                                      | Raw HTML. Never give it untrusted input.                                                 |
-| `<@if cond>` / `<@elseif>` / `<@else>` / `</@if>`                   | Conditional blocks. Bracket a top-level comparison: `<@if (n > 3)>`.                     |
-| `<@for item in list key="item.id">` / `<@empty>`                    | Keyed lists over arrays, objects, `Map`, `Set` or a number. `index` is always bound.     |
-| `<Child prop="{{ value }}" />`                                      | A child component. Also `data-props-name="expr"`.                                        |
-| `<slot>` / `<slot name="x">`                                        | Transclusion, with fallback content.                                                     |
-| `@click="handler()"`                                                | Event binding, with `.prevent`, `.stop`, `.self`, `.once`, `.passive` and key modifiers. |
-| `data-ax-bind="state.x"`                                            | Two-way binding for inputs, textareas, selects, checkboxes and radios.                   |
-| `data-ax-show` / `data-ax-class` / `data-ax-style` / `data-ax-html` | Reactive visibility, classes, inline styles and HTML.                                    |
-| `:[nameExpr]="valueExpr"`                                           | An attribute whose **name** is computed. Both slots are expressions.                     |
-| `<@defer>`                                                          | Render a block on idle, on a timer, on interaction or when visible.                      |
+| Syntax | What it does |
+| :--- | :--- |
+| `{{ expr }}` | Interpolation, HTML-escaped. |
+| `{{{ expr }}}` | Raw HTML. Never give it untrusted input. |
+| `<@if cond>` / `<@elseif>` / `<@else>` / `</@if>` | Conditional blocks. Bracket a top-level comparison: `<@if (n > 3)>`. |
+| `<@for item in list key="item.id">` / `<@empty>` | Keyed lists over arrays, objects, `Map`, `Set` or a number. `index` is always bound. |
+| `<Child prop="{{ value }}" />` | A child component. Also `data-props-name="expr"`. |
+| `<slot>` / `<slot name="x">` | Transclusion, with fallback content. |
+| `@click="handler()"` | Event binding, with `.prevent`, `.stop`, `.self`, `.once`, `.passive` and key modifiers. |
+| `data-ax-bind="state.x"` | Two-way binding for inputs, textareas, selects, checkboxes and radios. |
+| `data-ax-show` / `data-ax-class` / `data-ax-style` / `data-ax-html` | Reactive visibility, classes, inline styles and HTML. |
+| `:[nameExpr]="valueExpr"` | An attribute whose **name** is computed. Both slots are expressions. |
+| `<@defer>` | Render a block on idle, on a timer, on interaction or when visible. |
 
 ### Shared state with Bridges
 
@@ -538,7 +544,7 @@ import cart from '../global/cart.bridge.js';
 </div>
 ```
 
-Because the import _is_ the connection, the compiler sees every consumer: unused
+Because the import *is* the connection, the compiler sees every consumer: unused
 bridges are left out of the bundle, and a mistyped member or an unemitted event
 name is reported at build time. State is read-only outside the bridge, so every
 mutation has one traceable origin.
@@ -594,30 +600,30 @@ is compiled entirely or not at all.
 
 **⚡ Compiled** — an update touches only the bindings whose dependencies changed.
 
-|                                                |                                       |
-| :--------------------------------------------- | :------------------------------------ |
-| Components, pages, props                       | slots, named + fallback               |
-| Nested components, any depth                   | bounded at 50 levels, `AVX_R36`       |
-| State, computed values, actions                | watchers, lifecycle hooks             |
-| `<@if>` / `<@elseif>` / `<@else>`              | keyed `<@for>` / `<@empty>`           |
-| Events and modifiers                           | two-way binding, boolean attributes   |
+| | |
+| :--- | :--- |
+| Components, pages, props | slots, named + fallback |
+| Nested components, any depth | bounded at 50 levels, `AVX_R36` |
+| State, computed values, actions | watchers, lifecycle hooks |
+| `<@if>` / `<@elseif>` / `<@else>` | keyed `<@for>` / `<@empty>` |
+| Events and modifiers | two-way binding, boolean attributes |
 | `data-ax-show` / `-class` / `-style` / `-html` | `<@defer>`, `<resource>` declarations |
 
 **🧱 No rendering cost of their own** — these are not template constructs.
 
-|                                          |                                               |
-| :--------------------------------------- | :-------------------------------------------- |
-| Scoped CSS, `<@global>` `@def` variables | Sass / SCSS / Less / PostCSS                  |
-| Bridges, provide & inject                | atomic actions (Rewind)                       |
-| Router: params, query, wildcards         | guards, keep-alive, history, prefixes         |
-| Atlas — `atlas` / `impact` / `why`       | Trace, diagnostics catalogue _(compile-time)_ |
+| | |
+| :--- | :--- |
+| Scoped CSS, `<@global>` `@def` variables | Sass / SCSS / Less / PostCSS |
+| Bridges, provide & inject | atomic actions (Rewind) |
+| Router: params, query, wildcards | guards, keep-alive, history, prefixes |
+| Atlas — `atlas` / `impact` / `why` | Trace, diagnostics catalogue *(compile-time)* |
 
 **🐢 Available, but through the string renderer** — correct, and re-rendered whole on every update.
 
-|                                      |                        |
-| :----------------------------------- | :--------------------- |
-| `<@suspense>` and `<@errorBoundary>` | transitions            |
-| Virtualised lists, form validation   | dynamic component tags |
+| | |
+| :--- | :--- |
+| `<@suspense>` and `<@errorBoundary>` | transitions |
+| Virtualised lists, form validation | dynamic component tags |
 | Dynamic attribute names, router view | `<@deadlock>` boundary |
 
 > [!NOTE]
@@ -653,17 +659,17 @@ A freshly scaffolded application with one component, production build, measured
 with `avenx init -y`, `avenx generate component hello`, and `avenx build`
 (verified 2026-12-08):
 
-| Asset        |       Raw |   Gzipped |
-| :----------- | --------: | --------: |
-| `bundle.js`  | 435.12 KB | 100.26 KB |
-| `bundle.css` |   0.46 KB |   0.30 KB |
+| Asset | Raw | Gzipped |
+| :--- | ---: | ---: |
+| `bundle.js` | 435.12 KB | 100.26 KB |
+| `bundle.css` | 0.46 KB | 0.30 KB |
 
 That number is honest rather than flattering, and worth understanding: Avenx's
 minifier strips comments and indentation and nothing else. It does not rename
 identifiers or remove dead branches, because doing that safely needs a full
 ECMAScript parser and a minifier that guesses produces a bundle that is smaller
 and wrong. Line numbers therefore survive into production stack traces. Unused
-modules _are_ tree-shaken out of the graph — the same scaffolded build reports
+modules *are* tree-shaken out of the graph — the same scaffolded build reports
 `80 modules · 32 shaken out` — and comments and indentation are what gzip
 compresses best, so the gap on the wire is much narrower than on disk.
 
@@ -675,38 +681,38 @@ compresses best, so the gap on the wire is much narrower than on disk.
 
 ### Project
 
-| Command                           | Description                                                                  |
-| :-------------------------------- | :--------------------------------------------------------------------------- |
-| `avenx init`                      | Scaffold a new project.                                                      |
-| `avenx generate component <name>` | Generate a component (alias `g`; `avenx g <name>` also works).               |
-| `avenx generate page <name>`      | Generate a routed page (alias `g p`).                                        |
-| `avenx generate bridge <name>`    | Generate a shared reactive bridge.                                           |
-| `avenx generate guard <name>`     | Generate a route guard.                                                      |
-| `avenx destroy <type> <name>`     | Delete a component, page, bridge or guard and its registrations (alias `d`). |
+| Command | Description |
+| :--- | :--- |
+| `avenx init` | Scaffold a new project. |
+| `avenx generate component <name>` | Generate a component (alias `g`; `avenx g <name>` also works). |
+| `avenx generate page <name>` | Generate a routed page (alias `g p`). |
+| `avenx generate bridge <name>` | Generate a shared reactive bridge. |
+| `avenx generate guard <name>` | Generate a route guard. |
+| `avenx destroy <type> <name>` | Delete a component, page, bridge or guard and its registrations (alias `d`). |
 
 ### Build and serve
 
-| Command              | Description                                                                              |
-| :------------------- | :--------------------------------------------------------------------------------------- |
-| `avenx serve [port]` | Dev server with live reload (default `3000`).                                            |
-| `avenx watch`        | Rebuild on file change (alias `w`).                                                      |
-| `avenx build`        | Production build into `dist/` (alias `b`).                                               |
-| `avenx clean`        | Clear the build output directory.                                                        |
-| `avenx check`        | Validate templates without building (alias `lint`). Exits `1` on any warning.            |
-| `avenx format`       | Format component, page, CSS, JavaScript, Markdown and JSON files in place with Prettier. |
+| Command | Description |
+| :--- | :--- |
+| `avenx serve [port]` | Dev server with live reload (default `3000`). |
+| `avenx watch` | Rebuild on file change (alias `w`). |
+| `avenx build` | Production build into `dist/` (alias `b`). |
+| `avenx clean` | Clear the build output directory. |
+| `avenx check` | Validate templates without building (alias `lint`). Exits `1` on any warning. |
+| `avenx format` | Format component, page, CSS, JavaScript, Markdown and JSON files in place with Prettier. |
 
 ### Understand and diagnose
 
-| Command                                                                                        | Description                                                                                    |
-| :--------------------------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------- |
-| `avenx atlas`                                                                                  | The compiler's semantic map of the application.                                                |
-| `avenx impact <symbol>`                                                                        | What can be affected if this changes.                                                          |
-| `avenx why <symbol>`                                                                           | Where this value comes from.                                                                   |
-| `avenx inspect`                                                                                | Route and component hierarchy (alias `i`).                                                     |
-| `avenx stats`                                                                                  | Component and bundle footprint metrics (alias `s`).                                            |
-| `avenx doctor`                                                                                 | Diagnose environment, config and project health.                                               |
-| `avenx env`                                                                                    | Print and validate active environment variables.                                               |
-| `avenx explain <CODE>`                                                                         | Explain a diagnostic code, e.g. `avenx explain AVX_W53`.                                       |
+| Command | Description |
+| :--- | :--- |
+| `avenx atlas` | The compiler's semantic map of the application. |
+| `avenx impact <symbol>` | What can be affected if this changes. |
+| `avenx why <symbol>` | Where this value comes from. |
+| `avenx inspect` | Route and component hierarchy (alias `i`). |
+| `avenx stats` | Component and bundle footprint metrics (alias `s`). |
+| `avenx doctor` | Diagnose environment, config and project health. |
+| `avenx env` | Print and validate active environment variables. |
+| `avenx explain <CODE>` | Explain a diagnostic code, e.g. `avenx explain AVX_W53`. |
 | `avenx trace list (ls)` / `view (show) <id\|latest>` / `export <id\|latest>` / `prune (clean)` | Record, read and export causal traces. Bare `avenx trace` is equivalent to `avenx trace list`. |
 
 ### Options
@@ -716,32 +722,32 @@ compresses best, so the gap on the wire is much narrower than on disk.
 
 <br/>
 
-| Option                      | Applies to                                                                                                                  | Description                                                                               |
-| :-------------------------- | :-------------------------------------------------------------------------------------------------------------------------- | :---------------------------------------------------------------------------------------- |
-| `--dev` / `--prod`          | `build`                                                                                                                     | Development build (readable runtime, inline CSS source maps) or production (the default). |
-| `--dry-run`, `-d`           | `generate`, `destroy`                                                                                                       | Preview without writing or deleting anything.                                             |
-| `--force`, `-f`             | `generate`                                                                                                                  | Overwrite existing files.                                                                 |
-| `--with-test` / `--no-test` | `generate component`                                                                                                        | Generate or skip a colocated unit test.                                                   |
-| `--no-style`                | `generate component`, `generate page`                                                                                       | Skip the stylesheet and the template's `@css` references.                                 |
-| `--template`, `-t <name>`   | `generate`                                                                                                                  | Use a custom scaffold template.                                                           |
-| `--json`, `-j`              | `check`, `doctor`, `stats`, `atlas`, `impact`, `why`, `explain`, `inspect`, `env`, `trace list`, `trace view`, `trace diff` | Machine-readable output.                                                                  |
-| `--depth=<n>`               | `impact`, `why`                                                                                                             | How many hops to follow (default `12`).                                                   |
-| `--watch`, `-w`             | `check`                                                                                                                     | Continuous template linting.                                                              |
-| `--port`, `-p <port>`       | `serve`                                                                                                                     | Port to listen on. Also honours `PORT`.                                                   |
-| `--host`, `-h <host>`       | `serve`                                                                                                                     | Host to bind (default `localhost`).                                                       |
-| `--open`, `-o`              | `serve`                                                                                                                     | Open a browser on start.                                                                  |
-| `--no-live-reload`          | `serve`                                                                                                                     | Disable live reload.                                                                      |
-| `--trace`                   | `serve`                                                                                                                     | Record a causal trace. Development only, off by default.                                  |
-| `--out`, `-o <file>`        | `trace export`                                                                                                              | Where the generated regression test is written.                                           |
-| `--keep=<n>`, `--all`       | `trace prune`                                                                                                               | How much to remove.                                                                       |
-| `--no-color`                | all                                                                                                                         | Disable colour (`NO_COLOR` is honoured too).                                              |
-| `--version`, `-v`           | —                                                                                                                           | Print the version.                                                                        |
-| `--layout <name>`           | `init`                                                                                                                      | Project layout template (`blank`, `routing`).                                             |
-| `--style <preprocessor>`    | `init`                                                                                                                      | CSS preprocessor (`none`, `sass`, `less`, `postcss`).                                     |
-| `--git`                     | `init`                                                                                                                      | Initialize a git repository and make the first commit. Off by default.                    |
-| `--yes`, `-y`               | `init`                                                                                                                      | Skip interactive prompts and use default values.                                          |
-| `--dev` / `--prod`          | `build`                                                                                                                     | Development build (readable runtime, inline CSS source maps) or production (the default). |
-| `--dry-run`, `-d`           | `generate`, `destroy`                                                                                                       | Preview without writing or deleting anything.                                             |
+| Option | Applies to | Description |
+| :--- | :--- | :--- |
+| `--dev` / `--prod` | `build` | Development build (readable runtime, inline CSS source maps) or production (the default). |
+| `--dry-run`, `-d` | `generate`, `destroy` | Preview without writing or deleting anything. |
+| `--force`, `-f` | `generate` | Overwrite existing files. |
+| `--with-test` / `--no-test` | `generate component` | Generate or skip a colocated unit test. |
+| `--no-style` | `generate component`, `generate page` | Skip the stylesheet and the template's `@css` references. |
+| `--template`, `-t <name>` | `generate` | Use a custom scaffold template. |
+| `--json`, `-j` | `check`, `doctor`, `stats`, `atlas`, `impact`, `why`, `explain`, `inspect`, `env`, `trace list`, `trace view`, `trace diff` | Machine-readable output. |
+| `--depth=<n>` | `impact`, `why` | How many hops to follow (default `12`). |
+| `--watch`, `-w` | `check` | Continuous template linting. |
+| `--port`, `-p <port>` | `serve` | Port to listen on. Also honours `PORT`. |
+| `--host`, `-h <host>` | `serve` | Host to bind (default `localhost`). |
+| `--open`, `-o` | `serve` | Open a browser on start. |
+| `--no-live-reload` | `serve` | Disable live reload. |
+| `--trace` | `serve` | Record a causal trace. Development only, off by default. |
+| `--out`, `-o <file>` | `trace export` | Where the generated regression test is written. |
+| `--keep=<n>`, `--all` | `trace prune` | How much to remove. |
+| `--no-color` | all | Disable colour (`NO_COLOR` is honoured too). |
+| `--version`, `-v` | — | Print the version. |
+| `--layout <name>` | `init` | Project layout template (`blank`, `routing`). |
+| `--style <preprocessor>` | `init` | CSS preprocessor (`none`, `sass`, `less`, `postcss`). |
+| `--git` | `init` | Initialize a git repository and make the first commit. Off by default. |
+| `--yes`, `-y` | `init` | Skip interactive prompts and use default values. |
+| `--dev` / `--prod` | `build` | Development build (readable runtime, inline CSS source maps) or production (the default). |
+| `--dry-run`, `-d` | `generate`, `destroy` | Preview without writing or deleting anything. |
 
 </details>
 
@@ -782,7 +788,7 @@ so nothing in it can reach an application bundle.
 go-to-definition with no build step. Component and page files are markup rather
 than JavaScript, so they get tag and attribute completion and hover
 documentation instead; `avenx init` configures this. What checks the expressions
-_inside_ them is the compiler — `avenx check` and `avenx build`. There is no
+*inside* them is the compiler — `avenx check` and `avenx build`. There is no
 Avenx language server today.
 
 **ESLint.** `avenx-core/tooling` exports an ESLint-compatible parser for
@@ -793,14 +799,14 @@ casing against your registered components.
 **Official plugins** live in this repository under `plugins/`. They are **not
 yet published to npm**. Until a release publishes them, pack them from a
 checkout together with `avenx-core`; each guide below has the exact commands
-under _Installation_.
+under *Installation*.
 
-| Plugin               | What it adds                                                       | Version              |
-| :------------------- | :----------------------------------------------------------------- | :------------------- |
-| `@avenx/i18n`        | Reactive translations, locale fallback, `Intl` formatting.         | same as `avenx-core` |
-| `@avenx/persistence` | Bridge state that survives reloads.                                | same as `avenx-core` |
-| `@avenx/charts`      | Declarative, reactive charts.                                      | same as `avenx-core` |
-| `@avenx/vite`        | Component and page compilation, CSS processing and HMR under Vite. | same as `avenx-core` |
+| Plugin | What it adds | Version |
+| :--- | :--- | :--- |
+| `@avenx/i18n` | Reactive translations, locale fallback, `Intl` formatting. | same as `avenx-core` |
+| `@avenx/persistence` | Bridge state that survives reloads. | same as `avenx-core` |
+| `@avenx/charts` | Declarative, reactive charts. | same as `avenx-core` |
+| `@avenx/vite` | Component and page compilation, CSS processing and HMR under Vite. | same as `avenx-core` |
 
 **Versioning.** The plugins are versioned in lockstep with `avenx-core`: every
 release publishes each plugin at the core's version, and each plugin requires
@@ -844,13 +850,13 @@ migration.
 The repository's own verification, as it stands on the default branch
 `main` (counts verified 2026-12-09):
 
-| Suite                   |                  Count | How to run                 |
-| :---------------------- | ---------------------: | -------------------------- |
-| Unit                    |              363 files | `npm run test:unit`        |
-| Integration             |               25 files | `npm run test:integration` |
-| System / CLI            |               96 files | `npm run test:system`      |
-| Browser (E2E, Chromium) | ~210 test declarations | `npm run test:e2e`         |
-| Plugins                 |               4 suites | `npm run test:plugins`     |
+| Suite | Count | How to run |
+| :--- | ---: | --- |
+| Unit | 363 files | `npm run test:unit` |
+| Integration | 25 files | `npm run test:integration` |
+| System / CLI | 96 files | `npm run test:system` |
+| Browser (E2E, Chromium) | ~210 test declarations | `npm run test:e2e` |
+| Plugins | 4 suites | `npm run test:plugins` |
 
 The file counts come from `ls test/unit/*.test.js | wc -l`,
 `ls test/integration/*.test.js | wc -l`, and
@@ -871,7 +877,7 @@ rather than to demonstrate correct behaviour, and
 
 > [!CAUTION]
 > **Known limitations**, stated plainly: no language server; the plugins are
-> not on npm; and the constructs marked _String renderer_ above re-render their
+> not on npm; and the constructs marked *String renderer* above re-render their
 > whole template on every update.
 
 <div align="right"><a href="#avenxjs">↑ back to top</a></div>
@@ -887,17 +893,17 @@ Full documentation lives at **[docs.avenx-js.com](https://docs.avenx-js.com/)**.
 
 <br/>
 
-| Section            | Start here                                                                                                                                                                                                                                                                                                                              |
-| :----------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Getting started    | [Introduction](https://docs.avenx-js.com/getting-started/intro/) · [Installation](https://docs.avenx-js.com/getting-started/install/) · [Quick start](https://docs.avenx-js.com/getting-started/quickstart/) · [Project structure](https://docs.avenx-js.com/getting-started/structure/)                                                |
-| Writing components | [Components](https://docs.avenx-js.com/core-concepts/components/) · [Templates & slots](https://docs.avenx-js.com/core-concepts/templates/) · [Events](https://docs.avenx-js.com/core-concepts/events/) · [Lifecycle hooks](https://docs.avenx-js.com/core-concepts/lifecycle-hooks/)                                                   |
-| State              | [Reactivity](https://docs.avenx-js.com/core-concepts/reactivity/) · [Computed](https://docs.avenx-js.com/core-concepts/computed/) · [Bridges](https://docs.avenx-js.com/core-concepts/bridges/) · [Provide & inject](https://docs.avenx-js.com/core-concepts/provide-inject/)                                                           |
-| Styling            | [Scoped CSS](https://docs.avenx-js.com/core-concepts/styling/) · [Transitions](https://docs.avenx-js.com/core-concepts/transitions/) · [Directives](https://docs.avenx-js.com/core-concepts/directives/)                                                                                                                                |
-| Routing            | [Pages & routing](https://docs.avenx-js.com/core-concepts/routing/) · [Router & guards API](https://docs.avenx-js.com/api-reference/router-guard/)                                                                                                                                                                                      |
-| Async              | [Resources](https://docs.avenx-js.com/core-concepts/resources/) · [Defer](https://docs.avenx-js.com/core-concepts/defer/)                                                                                                                                                                                                               |
-| The compiler       | [Rendering](https://docs.avenx-js.com/core-concepts/rendering/) · [Template expressions](https://docs.avenx-js.com/core-concepts/template-expressions/) · [Atlas](https://docs.avenx-js.com/core-concepts/atlas/) · [Trace](https://docs.avenx-js.com/core-concepts/trace/) · [Rewind](https://docs.avenx-js.com/core-concepts/rewind/) |
-| Reference          | [CLI](https://docs.avenx-js.com/cli-reference/commands/) · [App](https://docs.avenx-js.com/api-reference/app/) · [Component](https://docs.avenx-js.com/api-reference/component/) · [Testing](https://docs.avenx-js.com/api-reference/testing/) · [Diagnostics](https://docs.avenx-js.com/troubleshooting/errors/)                       |
-| Going further      | [Deployment](https://docs.avenx-js.com/guides/deployment/) · [Best practices](https://docs.avenx-js.com/best-practices/guide/) · [TypeScript & JSDoc](https://docs.avenx-js.com/getting-started/typescript/)                                                                                                                            |
+| Section | Start here |
+| :--- | :--- |
+| Getting started | [Introduction](https://docs.avenx-js.com/getting-started/intro/) · [Installation](https://docs.avenx-js.com/getting-started/install/) · [Quick start](https://docs.avenx-js.com/getting-started/quickstart/) · [Project structure](https://docs.avenx-js.com/getting-started/structure/) |
+| Writing components | [Components](https://docs.avenx-js.com/core-concepts/components/) · [Templates & slots](https://docs.avenx-js.com/core-concepts/templates/) · [Events](https://docs.avenx-js.com/core-concepts/events/) · [Lifecycle hooks](https://docs.avenx-js.com/core-concepts/lifecycle-hooks/) |
+| State | [Reactivity](https://docs.avenx-js.com/core-concepts/reactivity/) · [Computed](https://docs.avenx-js.com/core-concepts/computed/) · [Bridges](https://docs.avenx-js.com/core-concepts/bridges/) · [Provide & inject](https://docs.avenx-js.com/core-concepts/provide-inject/) |
+| Styling | [Scoped CSS](https://docs.avenx-js.com/core-concepts/styling/) · [Transitions](https://docs.avenx-js.com/core-concepts/transitions/) · [Directives](https://docs.avenx-js.com/core-concepts/directives/) |
+| Routing | [Pages & routing](https://docs.avenx-js.com/core-concepts/routing/) · [Router & guards API](https://docs.avenx-js.com/api-reference/router-guard/) |
+| Async | [Resources](https://docs.avenx-js.com/core-concepts/resources/) · [Defer](https://docs.avenx-js.com/core-concepts/defer/) |
+| The compiler | [Rendering](https://docs.avenx-js.com/core-concepts/rendering/) · [Template expressions](https://docs.avenx-js.com/core-concepts/template-expressions/) · [Atlas](https://docs.avenx-js.com/core-concepts/atlas/) · [Trace](https://docs.avenx-js.com/core-concepts/trace/) · [Rewind](https://docs.avenx-js.com/core-concepts/rewind/) |
+| Reference | [CLI](https://docs.avenx-js.com/cli-reference/commands/) · [App](https://docs.avenx-js.com/api-reference/app/) · [Component](https://docs.avenx-js.com/api-reference/component/) · [Testing](https://docs.avenx-js.com/api-reference/testing/) · [Diagnostics](https://docs.avenx-js.com/troubleshooting/errors/) |
+| Going further | [Deployment](https://docs.avenx-js.com/guides/deployment/) · [Best practices](https://docs.avenx-js.com/best-practices/guide/) · [TypeScript & JSDoc](https://docs.avenx-js.com/getting-started/typescript/) |
 
 </details>
 
