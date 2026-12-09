@@ -1886,6 +1886,15 @@
       "contributions": [
         "code"
       ]
+    },
+    {
+      "login": "itsjobangrewal",
+      "name": "Joban Grewal",
+      "avatar_url": "https://avatars.githubusercontent.com/u/78139917?v=4",
+      "profile": "https://github.com/itsjobangrewal",
+      "contributions": [
+        "code"
+      ]
     }
   ],
   "commitType": "docs",
