@@ -162,3 +162,54 @@ test('empty filters without search keep their existing exit behavior', () => {
   assert.strictEqual(json.stderr, '');
   assert.deepStrictEqual(JSON.parse(json.stdout), []);
 });
+
+test('--severity filters to error or warning and prints total match count', () => {
+  const errorJson = explain(['--list', '--severity', 'error', '--json']);
+  assert.strictEqual(errorJson.status, 0, errorJson.stderr);
+  const errorEntries = JSON.parse(errorJson.stdout);
+  assert.ok(errorEntries.length > 0 && errorEntries.every((e) => e.severity === 'error'));
+  assert.deepStrictEqual(errorEntries, entries.filter((e) => e.severity === 'error'));
+
+  const warnHuman = explain(['--list', '--severity=warning']);
+  assert.strictEqual(warnHuman.status, 0, warnHuman.stderr);
+  const warnCount = entries.filter((e) => e.severity === 'warning').length;
+  assert.ok(warnHuman.stdout.trimEnd().endsWith(`${warnCount} of ${catalogueCodes.length} diagnostics match.`));
+});
+
+test('--configurable filters to configurable warnings and composes with --severity and --category', () => {
+  const confJson = explain(['--list', '--configurable', '--json']);
+  assert.strictEqual(confJson.status, 0, confJson.stderr);
+  const confEntries = JSON.parse(confJson.stdout);
+  assert.ok(confEntries.length > 0 && confEntries.every((e) => e.configurable === true));
+  assert.deepStrictEqual(confEntries, entries.filter((e) => e.configurable));
+
+  const combined = explain(['--list', '--severity', 'warning', '--configurable', '--category', 'accessibility', '--json']);
+  assert.strictEqual(combined.status, 0, combined.stderr);
+  assert.deepStrictEqual(
+    JSON.parse(combined.stdout),
+    entries.filter((e) => e.severity === 'warning' && e.configurable && e.category === 'accessibility'),
+  );
+});
+
+test('unknown or missing --severity reports valid severities and exits 1', () => {
+  const unknown = explain(['--list', '--severity', 'info', '--json']);
+  assert.strictEqual(unknown.status, 1);
+  assert.deepStrictEqual(JSON.parse(unknown.stdout), {
+    error: "Unknown severity 'info'. Valid severities: error, warning",
+  });
+
+  for (const args of [['--severity'], ['--severity=']]) {
+    const missing = explain(['--list', ...args, '--json']);
+    assert.strictEqual(missing.status, 1);
+    assert.deepStrictEqual(JSON.parse(missing.stdout), {
+      error: '--severity needs a severity level (error, warning)',
+    });
+  }
+});
+
+test('no-match with --severity or --configurable exits 0 with a clear message', () => {
+  const result = explain(['--list', '--severity', 'error', '--configurable']);
+  assert.strictEqual(result.status, 0, result.stderr);
+  assert.strictEqual(result.stderr, '');
+  assert.ok(result.stdout.includes(`No diagnostics match those filters (0 of ${catalogueCodes.length}).`));
+});
