@@ -1083,6 +1083,10 @@ Options:
 
 - `--json`: Print the raw trace instead of the tree.
 - `--roots=<n>`: Show only the first `n` causal roots, for a long session.
+- `--filter <text>`: Keep only the branches with a line that contains `text`, ignoring case. It matches what the tree prints: state paths, action and bridge member names, element selectors, and an action's source location once the project is built. Each match keeps the nodes above it, so the chain that led to it stays readable. For example, `npx avenx trace view latest --filter cart.revision`.
+- `--component <name>`: Keep only the branches with a node of that component: its events, actions, renders, computed values and DOM patches. A write records a state path rather than a component, so it shows when a matching node sits under it. Bridge actions and getters carry the bridge's name instead, which `--filter` finds. When no node belongs to the name, the output lists the components the trace has.
+
+With either filter, a line under the header says how many nodes matched, such as `3 of 214 nodes match "cart.revision"`. Given both, a node has to match both. `--roots=<n>` counts the roots left after filtering. `--json` always prints the whole trace.
 
 Source locations come from `dist/bundle.trace.json`, which the compiler writes beside the bundle. Build the project to get them.
 

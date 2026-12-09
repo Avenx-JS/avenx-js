@@ -84,6 +84,8 @@ ${bold(cyan('Options:'))}
   ${green('--no-error-overlay')}        ${gray('Do not show build diagnostics as a browser overlay while serving')}
   ${green('--trace')}                   ${gray('Record a causal trace while serving (dev only, off by default)')}
   ${green('--roots=<n>')}               ${gray('Show only the first n causal roots in "trace view"')}
+  ${green('--filter <text>')}           ${gray('"trace view": keep the branches whose lines contain the text (any case)')}
+  ${green('--component <name>')}        ${gray('"trace view": keep the branches with nodes of one component')}
   ${green('--fail-on-change')}          ${gray('Exit with status 1 when "trace diff" or "atlas diff" finds a change')}
   ${green('--out, -o <file>')}          ${gray('Output file for "trace export", Atlas/query graphs or "check --sarif"')}
   ${green('--graph --format <type>')}   ${gray('Draw atlas, impact, why or inspect as mermaid (default) or dot')}
