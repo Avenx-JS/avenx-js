@@ -815,6 +815,20 @@ export class AvenxRouter {
   ): () => void;
 
   /**
+   * Registers a hook that runs after every guard has allowed a navigation and before its page mounts.
+   * A returned promise delays the mount until it settles, up to `guardTimeout`. The hook cannot
+   * cancel or redirect the navigation: its return value is ignored.
+   * @param callback Called with the route being navigated to and the route being left.
+   * @returns Unregister function.
+   */
+  beforeResolve(
+    callback: (
+      to: { hash: string; path?: string; page: string; params: Record<string, any>; query?: Record<string, string | boolean | number>; meta?: Record<string, any> },
+      from: { hash: string; path?: string; page: string; params: Record<string, any>; query?: Record<string, string | boolean | number>; meta?: Record<string, any> } | null,
+    ) => void | Promise<void>,
+  ): () => void;
+
+  /**
    * Registers a global after hook callback that executes after successful route navigation.
    * @param callback The callback to execute after navigation.
    * @returns Unregister function.

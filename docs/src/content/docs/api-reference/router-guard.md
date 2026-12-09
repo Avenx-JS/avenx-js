@@ -88,6 +88,11 @@ const brandingRouter = app.initRouter(
   - **Arguments:** `callback: Function | typeof AvenxGuard | AvenxGuard`
   - **Returns:** `Function` (Unregister function)
 
+- ### `beforeResolve(callback)`
+  Registers a global hook that runs after every guard has allowed a navigation and before its page mounts. A returned promise delays the mount. See [`beforeResolve(callback)`](#beforeresolvecallback).
+  - **Arguments:** `callback: (to, from) => void | Promise<void>`
+  - **Returns:** `Function` (Unregister function)
+
 - ### `afterEach(callback)`
   Registers a global hook callback executed after successful route navigation completes.
   - **Arguments:** `callback: Function`
@@ -203,6 +208,34 @@ const unregister = router.beforeEach((to, from) => {
 unregister();
 ```
 
+### `beforeResolve(callback)`
+
+Registers a global navigation hook that runs after every guard has allowed a navigation and before its page mounts. This is the window in which the navigation is certain to happen but has not happened yet, so it is the place to preload the data the next page needs or to start a progress indicator. Work started in `beforeEach` is wasted when a guard denies or redirects; work started in `afterEach` is too late to prepare the page.
+
+- **Arguments:**
+  - `callback: (to, from) => void | Promise<void>`
+- **Returns:** `() => void`
+
+```javascript
+const unregister = router.beforeResolve(async (to) => {
+  progress.start();
+  await preload(to.page);
+});
+
+router.afterEach(() => progress.done());
+
+// Later
+unregister();
+```
+
+- **Delaying the mount.** When the hook returns a promise, the router waits for it to settle before mounting the page. Multiple hooks run one after another, in registration order.
+- **It cannot cancel.** `beforeResolve` runs after the decision has been made, so its return value is ignored. Use `beforeEach` or a route guard to deny or redirect a navigation.
+- **Errors.** A hook that throws or rejects is logged as `AVX_R07` and the navigation continues, the same way a failing `afterEach` hook is handled. The remaining hooks still run.
+- **Timeout.** A hook still pending after `guardTimeout` (5000 ms by default) is logged as `AVX_R14` and the page mounts without waiting for it any longer, so a hook that never settles cannot stall navigation.
+- **Superseded navigations.** If a newer navigation starts while a hook is pending, the older navigation is dropped and its page is never mounted.
+
+A `beforeResolve` hook does not run when a guard denies or redirects the navigation. For a redirect it runs once, for the navigation that is finally allowed.
+
 ### `afterEach(callback)`
 
 Registers a global navigation hook that runs after every successful navigation.
@@ -226,13 +259,23 @@ unregister();
 
 ## Unregistering Global Navigation Hooks
 
-Both `beforeEach()` and `afterEach()` return an unregister function (`() => void`).
+`beforeEach()`, `beforeResolve()` and `afterEach()` all return an unregister function (`() => void`).
 
 When registering global hooks dynamically inside components or services, always call the returned unregister function during lifecycle teardown (e.g., inside `onUnmount()` or a class `destroy()` method) to prevent memory leaks and dangling callback references across page transitions.
 
 ### Execution Order
 
-Multiple registered `beforeEach` and `afterEach` hooks execute **sequentially in registration order**. If a `beforeEach` hook returns `false` or a redirect path string, execution halts immediately and subsequent hooks in the sequence are skipped.
+A navigation runs its hooks in this order:
+
+| Step | What runs | Can stop the navigation |
+| --- | --- | --- |
+| 1 | `beforeEach` hooks | Yes |
+| 2 | Route guards (`guards: [...]`) | Yes |
+| 3 | `beforeResolve` hooks | No |
+| 4 | Lazy page and layout loading, then the page mounts | No |
+| 5 | `afterEach` hooks | No |
+
+Multiple registered hooks of the same kind execute **sequentially in registration order**. If a `beforeEach` hook returns `false` or a redirect path string, execution halts immediately: the subsequent hooks and guards are skipped, and no `beforeResolve` or `afterEach` hook runs for that navigation.
 
 ```javascript
 router.beforeEach(() => console.log('First'));
@@ -505,8 +548,8 @@ A guard only controls navigation in the browser. Enforce authorization on your s
 | Code | Constant | When it appears |
 | --- | --- | --- |
 | `AVX_R06` | `ROUTER_GUARD_DENIED` | A guard returned `false` or `{ cancel: true }`. |
-| `AVX_R07` | `ROUTER_GUARD_ERROR` | A guard threw an error. |
-| `AVX_R14` | `ROUTER_GUARD_TIMEOUT` | `canActivate` exceeded `guardTimeout`. |
+| `AVX_R07` | `ROUTER_GUARD_ERROR` | A guard, or a `beforeEach`, `beforeResolve` or `afterEach` hook, threw an error. |
+| `AVX_R14` | `ROUTER_GUARD_TIMEOUT` | `canActivate` exceeded `guardTimeout`, or a `beforeResolve` hook did (the page then mounts anyway). |
 | `AVX_W27` | `ROUTER_GUARD_UNDEFINED_RETURN` | A guard returned `undefined`; navigation continues with a warning. |
 
 ---
