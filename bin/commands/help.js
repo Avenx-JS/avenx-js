@@ -73,7 +73,7 @@ ${bold(cyan('Options:'))}
   ${green('--quiet, -q')}               ${gray('Suppress build/check progress while keeping warnings and errors')}
   ${green('--port, -p <port>')}         ${gray('Port for "serve" (else a bare port arg, then PORT, config server.port, 3000)')}
   ${green('--host, -h <host>')}         ${gray('Host for "serve" to bind (default: localhost)')}
-  ${green('--open, -o')}                ${gray('Open a browser when "serve" starts')}
+  ${green('--open, -o [path]')}         ${gray('Open a browser when "serve" starts, at the given path')}
   ${green('--https')}                   ${gray('Serve HTTPS (requires a certificate and key)')}
   ${green('--cert <file>, --key <file>')} ${gray('Development TLS certificate and private key')}
   ${green('--no-live-reload')}          ${gray('Disable live reload while serving')}

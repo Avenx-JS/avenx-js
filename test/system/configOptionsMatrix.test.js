@@ -22,7 +22,7 @@ import { fileURLToPath } from 'node:url';
 import loadConfig, { CONFIG_SCHEMA } from '../../lib/config.js';
 import AvenxCompiler from '../../lib/compiler.js';
 import { AvenxCLI } from '../../bin/cli.js';
-import { serveProject } from '../../bin/commands/serve.js';
+import { serveProject, normalizeOpenPath } from '../../bin/commands/serve.js';
 import { clearExpressionCache, getExpressionCacheStats } from '../../lib/core/expression/compile.js';
 import { isDebugReactivityEnabled } from '../../lib/core/reactive/watcher.js';
 import { TraceRecorder } from '../../lib/core/trace/recorder.js';
@@ -1521,6 +1521,34 @@ registerConfigTest(
     // Build mode deliberate inertness: build bundle never carries overlay code
     const { js } = fixture.build({ server: { errorOverlay: true } });
     assert.ok(!js.includes('__avenx-error-overlay'), 'build output must never contain dev-server error overlay code');
+  },
+  { step: 3 },
+);
+
+// 31b. server.open
+registerConfigTest(
+  'server.open',
+  async (fixture) => {
+    setupServeFixture(fixture);
+    fixture.writeFile('avenx.config.json', {});
+    const defaults = new AvenxCLI({ baseDir: fixture.root });
+    assert.strictEqual(defaults.config.server.open, false, 'a browser is not opened by default');
+
+    fixture.writeFile('avenx.config.json', { server: { open: true } });
+    const opened = new AvenxCLI({ baseDir: fixture.root });
+    assert.strictEqual(opened.config.server.open, true);
+    assert.strictEqual(normalizeOpenPath(opened.config.server.open), '', 'true opens the root');
+
+    // A configured path is appended to the URL the server announces. The
+    // browser itself is not launched here: a test run must not open windows.
+    fixture.writeFile('avenx.config.json', { server: { open: '#/orders/4312' } });
+    const routed = new AvenxCLI({ baseDir: fixture.root });
+    assert.strictEqual(routed.config.server.open, '#/orders/4312');
+    assert.strictEqual(
+      normalizeOpenPath(routed.config.server.open),
+      '#/orders/4312',
+      'the configured path is appended to the served URL',
+    );
   },
   { step: 3 },
 );
