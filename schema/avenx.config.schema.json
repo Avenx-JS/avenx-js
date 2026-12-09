@@ -136,6 +136,19 @@
             ]
           },
           "description": "Custom development server response headers."
+        },
+        "open": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "string",
+              "minLength": 1
+            }
+          ],
+          "default": false,
+          "description": "Open the browser when serve starts; true for root, or a path string."
         }
       }
     },

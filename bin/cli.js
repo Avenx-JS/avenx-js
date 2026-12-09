@@ -187,7 +187,7 @@ export class AvenxCLI {
    * Serves the project on specified port and host.
    * @param {number} port
    * @param {string} host
-   * @param {boolean} [open] - Whether to open the browser automatically.
+   * @param {boolean|string} [open] - Whether to open the browser, or a path to open.
    */
   serveProject(port, host, open) {
     return serveProject(this, port, host, open);
@@ -439,7 +439,18 @@ export class AvenxCLI {
           }
           this.config.server[name] = value;
         }
-        const open = args.includes('--open') || args.includes('-o');
+        const openIdx = args.findIndex((a) => a === '--open' || a === '-o');
+        const openEqIdx = args.findIndex((a) => a.startsWith('--open='));
+        let open = false;
+        if (openEqIdx !== -1) {
+          open = args[openEqIdx].slice(args[openEqIdx].indexOf('=') + 1) || true;
+        } else if (openIdx !== -1) {
+          const next = args[openIdx + 1];
+          open = (next && (next.startsWith('/') || next.startsWith('#/'))) ? next : true;
+        }
+        if (this.config.server.open && open === false) {
+          open = this.config.server.open;
+        }
 
         if (args.includes('--no-live-reload') || args.includes('--live-reload=false')) {
           this.config.server.liveReload = false;

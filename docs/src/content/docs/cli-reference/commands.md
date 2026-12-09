@@ -544,7 +544,7 @@ Launches a local live-reloading development server with automatic file watching 
 - `--no-error-overlay` / `--error-overlay=false`: Keeps live reload, but stops build diagnostics from being shown as a browser overlay. See [Build error overlay](#build-error-overlay).
 - `--trace`: Records a causal trace of the running application. Off by default. See [`avenx trace`](#14-avenx-trace) and the [Avenx Trace guide](/core-concepts/trace/).
 
-- `--open`, `-o`: Opens the default browser once the development server is listening. Off by default; closing the browser does not stop the server.
+- `--open`, `-o`: Opens the default browser once the development server is listening. Off by default; closing the browser does not stop the server. Accepts an optional path: `--open /orders/4312` or `--open "#/orders/4312"` opens that route instead of the root. A bare `--open` keeps the existing behaviour (root URL). The path is used as given; a router `prefix` is not prepended. `server.open` in `avenx.config.json` accepts `true` or a path string.
 
 Custom HTTP response headers (such as `Content-Security-Policy` or CORS headers) can be attached to every dev-server response via [`server.headers`](/getting-started/configuration#dev-server-response-headers-serverheaders) in `avenx.config.json`. These headers apply to `avenx serve` only and do not affect production builds.
 
