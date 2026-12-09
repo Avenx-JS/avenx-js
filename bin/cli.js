@@ -439,17 +439,23 @@ export class AvenxCLI {
           }
           this.config.server[name] = value;
         }
-        const openIdx = args.findIndex((a) => a === '--open' || a === '-o');
-        const openEqIdx = args.findIndex((a) => a.startsWith('--open='));
-        let open = false;
-        if (openEqIdx !== -1) {
-          open = args[openEqIdx].slice(args[openEqIdx].indexOf('=') + 1) || true;
-        } else if (openIdx !== -1) {
+        // `--open` opens the root; a value opens that URL fragment instead, so
+        // a developer working on one route does not click back to it on each
+        // restart. A bare flag followed by the positional port stays valid:
+        // `serve 8080 --open` must not read "8080" as a path.
+        const openIdx = args.findIndex(
+          (a) => a === '--open' || a === '-o' || a.startsWith('--open=') || a.startsWith('-o='),
+        );
+        let open = this.config.server?.open ?? false;
+        let openValueIdx = -1;
+        if (openIdx !== -1) {
+          const arg = args[openIdx];
+          const inline = arg.includes('=') ? arg.slice(arg.indexOf('=') + 1) : '';
           const next = args[openIdx + 1];
-          open = (next && (next.startsWith('/') || next.startsWith('#/'))) ? next : true;
-        }
-        if (this.config.server.open && open === false) {
-          open = this.config.server.open;
+          const value =
+            inline || (next && !next.startsWith('-') && !/^\d+$/.test(next) ? next : '');
+          open = value || true;
+          if (value && !inline) openValueIdx = openIdx + 1;
         }
 
         if (args.includes('--no-live-reload') || args.includes('--live-reload=false')) {
@@ -468,7 +474,7 @@ export class AvenxCLI {
         // flag — `serve --trace 8080`, `serve --open 8080` — silently fell back
         // to the default port.
         const flagValueIndexes = new Set();
-        for (const idx of [portIdx, hostIdx, certIdx, keyIdx]) {
+        for (const idx of [portIdx, hostIdx, certIdx, keyIdx, openValueIdx]) {
           if (idx !== -1 && !args[idx].includes('=')) {
             flagValueIndexes.add(idx + 1);
           }

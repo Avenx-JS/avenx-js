@@ -360,14 +360,32 @@ function injectDevelopmentHtml(cli, content) {
 }
 
 /**
+ * Turns the `open` option into the part added to the served URL.
+ *
+ * The value is a URL fragment, not a route, so it is used as given: a router
+ * configured with `prefix` does not get prefixed here. The hash form copied
+ * from the address bar (`#/orders`) and the path form (`/orders`) both stay
+ * valid, and a bare `true` opens the root as before.
+ * @param {boolean|string} open - The resolved `--open` or `server.open` value.
+ * @returns {string} The suffix to append to the served URL, or an empty string.
+ */
+export function normalizeOpenPath(open) {
+  if (typeof open !== 'string') return '';
+  const value = open.trim();
+  if (!value) return '';
+  return value.startsWith('#') || value.startsWith('/') ? value : `/${value}`;
+}
+
+/**
  * Starts a local development server and watches for changes.
  * @param {object} cli
  * @param {number|string} port
  * @param {string} [host]
- * @param {boolean|string} [open] - true to open root, or a path to open that route.
+ * @param {boolean|string} [open] - True to open the root, or a path to open instead.
  * @returns {object} The primary HTTP or HTTPS server.
  */
 export function serveProject(cli, port, host = 'localhost', open = false) {
+  const openPath = normalizeOpenPath(open);
   const tls = loadServerTls(cli);
   // The first build is recorded like any rebuild, so a warning from it is
   // already waiting when the first browser connects. A failure here is still
@@ -481,10 +499,7 @@ export function serveProject(cli, port, host = 'localhost', open = false) {
       console.log(gray('   (or navigate away — the trace is sent automatically).\n'));
     }
     if (open) {
-      const openUrl = typeof open === 'string'
-        ? url + (open.startsWith('#') ? '/#' : '/') + open.replace(/^#?\/+/, '')
-        : url;
-      openBrowser(openUrl);
+      openBrowser(`${url}${openPath}`);
     }
   });
   return server;

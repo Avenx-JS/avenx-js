@@ -21,6 +21,7 @@ import {
   buildStatusFromPass,
   overlayMessageFor,
   getErrorOverlayScript,
+  normalizeOpenPath,
 } from '../../bin/commands/serve.js';
 import { splitCodeFrame, parseDiagnostic } from '../../bin/commands/build.js';
 import { setColorEnabled } from '../../bin/colors.js';
@@ -192,21 +193,30 @@ async function testCliServeParsing() {
   await cli.run('serve', ['-o']);
   assert.deepStrictEqual(lastCall, { port: 3000, host: 'localhost', open: true });
 
-  // Test --open with a path value
+  // Test --open with a path and with the hash form
   await cli.run('serve', ['--open', '/orders/4312']);
   assert.deepStrictEqual(lastCall, { port: 3000, host: 'localhost', open: '/orders/4312' });
-
-  // Test --open with a hash path
   await cli.run('serve', ['--open', '#/orders/4312']);
   assert.deepStrictEqual(lastCall, { port: 3000, host: 'localhost', open: '#/orders/4312' });
+  await cli.run('serve', ['--open=/orders/4312']);
+  assert.deepStrictEqual(lastCall, { port: 3000, host: 'localhost', open: '/orders/4312' });
 
-  // Test --open=path form
-  await cli.run('serve', ['--open=/dashboard']);
-  assert.deepStrictEqual(lastCall, { port: 3000, host: 'localhost', open: '/dashboard' });
-
-  // Test positional port with bare --open
+  // A bare --open followed by the positional port must stay the boolean form.
   await cli.run('serve', ['8080', '--open']);
   assert.deepStrictEqual(lastCall, { port: 8080, host: 'localhost', open: true });
+  await cli.run('serve', ['--open', '8080']);
+  assert.deepStrictEqual(lastCall, { port: 8080, host: 'localhost', open: true });
+}
+
+function testOpenPathNormalization() {
+  assert.strictEqual(normalizeOpenPath(true), '', 'a bare --open keeps the root URL');
+  assert.strictEqual(normalizeOpenPath(false), '');
+  assert.strictEqual(normalizeOpenPath(''), '');
+  assert.strictEqual(normalizeOpenPath('  '), '');
+  assert.strictEqual(normalizeOpenPath('/orders/4312'), '/orders/4312', 'a path is used as given');
+  assert.strictEqual(normalizeOpenPath('#/orders/4312'), '#/orders/4312', 'the hash form is used as given');
+  assert.strictEqual(normalizeOpenPath('orders/4312'), '/orders/4312', 'a missing leading slash is added');
+  assert.strictEqual(normalizeOpenPath(' /orders '), '/orders', 'surrounding whitespace is ignored');
 }
 
 function testRequestLoggerFormatting() {
@@ -808,6 +818,7 @@ async function main() {
     await testWatchProjectMessagesByMode();
     runTests();
     await testCliServeParsing();
+    testOpenPathNormalization();
     console.log(
       'Dev server port fallback, request logger formatting, HTTP request logging, error-overlay payloads, and CLI serve sanitization tests passed!',
     );
