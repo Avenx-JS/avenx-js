@@ -118,6 +118,11 @@ bundle, so an application that records no traces downloads nothing extra.
 Build the project to get them.
 
 Useful flags: `--json` for the raw trace, `--roots=N` to cap a long session.
+To answer a question about one value, action or element, narrow the tree with
+`--filter <text>` (`avenx trace view latest --filter cart.revision`) or to one
+component with `--component <name>`. Each match is shown under the chain that
+led to it, and the header says how many nodes matched. `--json` stays the whole
+trace either way.
 
 ### Comparing two recordings
 

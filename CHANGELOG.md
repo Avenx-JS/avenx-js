@@ -16,6 +16,14 @@ rest of that directory, and nothing replaced it, so the reference was dead.)
 Production-readiness cycle. No public API was removed and no documented feature
 was dropped. Behaviour changes are listed with their migration.
 
+### Added — `avenx trace view --filter` and `--component`
+
+- `--filter <text>` keeps the branches of a trace whose lines contain the text,
+  ignoring case, and `--component <name>` the branches with nodes of one
+  component. Each match stays under the chain that led to it, a line says how
+  many nodes matched, `--roots=<n>` counts the roots left after filtering, and
+  `--json` still prints the whole trace. (#2316)
+
 ### Added — `VirtualList.scrollToIndex`
 
 - `scrollToIndex(index, { align })` brings a row into view, in paginated lists too. (#2290)
