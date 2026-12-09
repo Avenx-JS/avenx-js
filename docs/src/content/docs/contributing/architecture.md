@@ -289,3 +289,12 @@ effect on the next `avenx build`.
 - `tokenizer.js`: pure leaf module (zero imports) owning `ExpressionParseError`, the operator and keyword tables (`BINARY_PRECEDENCE`, `PUNCTUATORS`, `ASSIGNMENT_OPERATORS`, `LITERAL_KEYWORDS`, `UNARY_OPERATORS`, `RESERVED_KEYWORDS`), `tokenize()`, and the escape and template-hole helpers (`escapeLength`, `unescapeChar`, `findHoleEnd`).
 - `parse.js`: imports from `tokenizer.js` and owns the recursive-descent `Parser` class and AST construction for expressions, arrow callbacks, optional chains, and template literal parts.
 - `parser.js`: imports from `tokenizer.js` and `parse.js` to expose `parseExpression()`, `parseExpressionProgram()`, `tokenize()`, and `ExpressionParseError` with a single error class identity.
+
+## Atlas builder
+
+`lib/compiler/atlas/build.js` retains model assembly (`finishModel`, `resolveProvideInjectEdges`, `isOwnerKind`, `relativePath`) and re-exports the entry points. The four large passes live in focused modules under `lib/compiler/atlas/` receiving explicit arguments:
+
+- `atlas/expressions.js`: `analyzeExpression` scans and resolves expressions into `READS`, `WRITES`, `INVOKES`, and `unresolved` records with their reasons and locations.
+- `atlas/bridges.js`: `addBridgeUnit`, `recordSubscriptions`, `findBridgeDescriptor`, and `recordRewindEffects` for bridge declarations, imports, member bodies, and atomic rewind effects.
+- `atlas/components.js`: `addComponentUnit` for component and page declarations, provide/inject entries, bridge bindings, and member expression analysis before handing off to the template pass.
+- `atlas/templates.js`: `addTemplateRelationships` and `addRenderEdges` for template bindings, loops, event handlers, and rendered child component edges.
