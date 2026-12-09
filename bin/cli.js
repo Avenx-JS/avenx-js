@@ -187,7 +187,7 @@ export class AvenxCLI {
    * Serves the project on specified port and host.
    * @param {number} port
    * @param {string} host
-   * @param {boolean} [open] - Whether to open the browser automatically.
+   * @param {boolean|string} [open] - Whether to open the browser, or a path to open.
    */
   serveProject(port, host, open) {
     return serveProject(this, port, host, open);

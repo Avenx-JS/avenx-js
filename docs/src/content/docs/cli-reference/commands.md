@@ -805,6 +805,16 @@ requested `file` and `mode`, plus `reason` and `message` explaining how to
 build. The composition covers the main JavaScript artifact; use `--save` or
 `--compare` below to measure all assets, including code-split page chunks.
 
+#### Ranking and truncating the table
+
+On a large project the table is longer than the question it answers, which is usually "which ones are the big ones". Two flags shape the human table: `npx avenx stats --top 10` and `npx avenx stats --top 10 --sort css`.
+
+`--sort` picks the column that ranks the rows, largest first: `file` (source file size, the default), `template` (compiled template bytes), `css` (scoped CSS bytes) or `state` (reactive state properties). Ties fall back to the file path, so the order is stable between runs. An unknown value stops the command and names the four valid ones.
+
+`--top <n>` keeps the `n` largest units and adds one line stating how many were left out, for example `… and 190 more units`. A value at or above the number of units prints them all with no extra line. `--top` must be a positive integer. Both flags accept `--flag value` and `--flag=value`.
+
+Both flags change the table only: the summary totals still describe the whole project, and `--json` keeps reporting every unit.
+
 #### Save and compare a built bundle
 
 Build first, then measure the JavaScript and CSS under the configured `distDir`,
