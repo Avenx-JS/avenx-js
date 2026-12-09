@@ -661,7 +661,7 @@ with `avenx init -y`, `avenx generate component hello`, and `avenx build`
 
 | Asset | Raw | Gzipped |
 | :--- | ---: | ---: |
-| `bundle.js` | 435.12 KB | 100.26 KB |
+| `bundle.js` | 444.43 KB | 102.08 KB |
 | `bundle.css` | 0.46 KB | 0.30 KB |
 
 That number is honest rather than flattering, and worth understanding: Avenx's
@@ -670,7 +670,7 @@ identifiers or remove dead branches, because doing that safely needs a full
 ECMAScript parser and a minifier that guesses produces a bundle that is smaller
 and wrong. Line numbers therefore survive into production stack traces. Unused
 modules *are* tree-shaken out of the graph — the same scaffolded build reports
-`87 modules · 32 shaken out` — and comments and indentation are what gzip
+`90 modules · 32 shaken out` — and comments and indentation are what gzip
 compresses best, so the gap on the wire is much narrower than on disk.
 
 <div align="right"><a href="#avenxjs">↑ back to top</a></div>
@@ -854,7 +854,7 @@ The repository's own verification, as it stands on the default branch
 
 | Suite | Count | How to run |
 | :--- | ---: | --- |
-| Unit | 365 files | `npm run test:unit` |
+| Unit | 367 files | `npm run test:unit` |
 | Integration | 25 files | `npm run test:integration` |
 | System / CLI | 96 files | `npm run test:system` |
 | Browser (E2E, Chromium) | ~210 test declarations | `npm run test:e2e` |
