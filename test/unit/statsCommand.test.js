@@ -2,7 +2,7 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import assert from 'assert';
-import { analyzeStats, runStats, formatBytes } from '../../bin/commands/stats.js';
+import { analyzeStats, runStats, formatBytes, orderStatsItems, parseStatsDisplay } from '../../bin/commands/stats.js';
 
 const TEST_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'avenx-stats-unit-'));
 
@@ -179,6 +179,66 @@ describe('HomePage', () => {
   assert.ok(textOutput.includes('HomePage'), 'Page name should be in output table');
   assert.ok(textOutput.includes('AuthBridge'), 'Bridge name should be in output table');
   assert.ok(textOutput.includes('Summary Totals:'), 'Summary totals section should be present');
+
+  // 5. --top and --sort shape the table without touching --json
+  const rankedByFile = orderStatsItems(data.items, {});
+  assert.strictEqual(rankedByFile.shown.length, data.items.length, 'default ranking shows every unit');
+  assert.strictEqual(rankedByFile.omitted, 0, 'default ranking omits nothing');
+  for (let index = 1; index < rankedByFile.shown.length; index++) {
+    assert.ok(
+      rankedByFile.shown[index - 1].fileSizeBytes >= rankedByFile.shown[index].fileSizeBytes,
+      'default ranking orders by file size, largest first',
+    );
+  }
+
+  const limited = orderStatsItems(data.items, { top: 2 });
+  assert.strictEqual(limited.shown.length, 2, '--top keeps the requested number of rows');
+  assert.strictEqual(limited.omitted, data.items.length - 2, '--top reports the omitted rows');
+
+  const tooLarge = orderStatsItems(data.items, { top: 999 });
+  assert.strictEqual(tooLarge.shown.length, data.items.length, '--top beyond the unit count prints them all');
+  assert.strictEqual(tooLarge.omitted, 0, '--top beyond the unit count adds no omission line');
+
+  for (const sort of ['file', 'template', 'css', 'state']) {
+    const key = { file: 'fileSizeBytes', template: 'compiledTemplateBytes', css: 'scopedCssBytes', state: 'statePropsCount' }[sort];
+    const ranked = orderStatsItems(data.items, { sort }).shown;
+    for (let index = 1; index < ranked.length; index++) {
+      assert.ok(ranked[index - 1][key] >= ranked[index][key], `--sort ${sort} orders by ${key}`);
+    }
+  }
+
+  assert.deepStrictEqual(parseStatsDisplay([]), { top: undefined, sort: 'file' }, 'file is the default sort key');
+  assert.deepStrictEqual(parseStatsDisplay(['--top', '3', '--sort=css']), { top: 3, sort: 'css' });
+  assert.throws(() => parseStatsDisplay(['--sort', 'bytes']), /file, template, css or state/, 'unknown sort key names the valid ones');
+  assert.throws(() => parseStatsDisplay(['--top', '0']), /positive integer/, 'zero is not a valid --top');
+  assert.throws(() => parseStatsDisplay(['--top', 'two']), /positive integer/, 'text is not a valid --top');
+  assert.throws(() => parseStatsDisplay(['--top']), /requires a value/, '--top needs a value');
+
+  logs.length = 0;
+  console.log = (...args) => {
+    logs.push(args.join(' '));
+  };
+  runStats(fakeCli, ['--top', '2']);
+  console.log = origLog;
+  const truncatedOutput = logs.join('\n');
+  assert.ok(truncatedOutput.includes('CardComponent'), 'the largest unit stays in the truncated table');
+  assert.ok(
+    truncatedOutput.includes(`and ${data.items.length - 2} more units`),
+    'the truncated table states how many units were omitted',
+  );
+  assert.ok(truncatedOutput.includes('Summary Totals:'), 'summary totals stay after truncation');
+
+  logs.length = 0;
+  console.log = (...args) => {
+    logs.push(args.join(' '));
+  };
+  runStats(fakeCli, ['--json', '--top', '1']);
+  console.log = origLog;
+  assert.strictEqual(
+    JSON.parse(logs.join('\n')).items.length,
+    data.items.length,
+    '--json still reports every unit when --top is present',
+  );
 
   console.log('✅ Unit test for bin/commands/stats.js passed successfully!');
 } catch (err) {

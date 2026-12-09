@@ -27,3 +27,11 @@ Then follow the guide for your editor:
 - [JetBrains IDEs (LSP4IJ)](https://github.com/Avenx-JS/language-server/blob/main/docs/editors/jetbrains.md)
 
 Every editor has to recognize Avenx files as their own file type (language id `avenx`) instead of JavaScript or CSS: `*.component.js`, `*.page.js`, `*.bridge.js`, `*.guard.js`, `*.component.css` and `*.page.css`. `avenx.config.json` stays JSON. The [overview](https://github.com/Avenx-JS/language-server/blob/main/docs/editors/README.md) lists the file patterns, initialization options and settings shared by all guides.
+
+## What `avenx init` still sets up
+
+The language server does not replace the editor setup `avenx init` writes: the `jsconfig.json` exclusions for `*.component.js` and `*.page.js`, the HTML-mode file association and `avenx.html-data.json`. Those give tag and attribute completion with no install, and they stay in place once the server is running. See [TypeScript & JSDoc Support](/getting-started/typescript/) for that setup.
+
+## Relationship to ESLint and Prettier
+
+The server surfaces `avenx check` diagnostics and formats Avenx files while you edit. The [ESLint guide](/guides/eslint/) covers template validation on the command line and in CI, and the [Prettier guide](/guides/prettier/) covers formatting the rest of the project; those two are what run outside the editor.

@@ -544,7 +544,7 @@ Launches a local live-reloading development server with automatic file watching 
 - `--no-error-overlay` / `--error-overlay=false`: Keeps live reload, but stops build diagnostics from being shown as a browser overlay. See [Build error overlay](#build-error-overlay).
 - `--trace`: Records a causal trace of the running application. Off by default. See [`avenx trace`](#14-avenx-trace) and the [Avenx Trace guide](/core-concepts/trace/).
 
-- `--open`, `-o`: Opens the default browser once the development server is listening. Off by default; closing the browser does not stop the server.
+- `--open [path]`, `-o [path]`: Opens the default browser once the development server is listening. Off by default; closing the browser does not stop the server. A bare `--open` opens the root. A value opens that URL fragment instead, which is useful when the page under development sits behind several navigations: `avenx serve --open /orders/4312` and `avenx serve --open "#/orders/4312"` open the same route, and `avenx serve 8080 --open` still opens the root on port 8080. `server.open` in `avenx.config.json` accepts `true` or the same string. The value is a URL, not a route, so a router `prefix` is not added for you.
 
 Custom HTTP response headers (such as `Content-Security-Policy` or CORS headers) can be attached to every dev-server response via [`server.headers`](/getting-started/configuration#dev-server-response-headers-serverheaders) in `avenx.config.json`. These headers apply to `avenx serve` only and do not affect production builds.
 
@@ -804,6 +804,16 @@ row has `bytes` and `share` (a percentage). When unavailable it contains the
 requested `file` and `mode`, plus `reason` and `message` explaining how to
 build. The composition covers the main JavaScript artifact; use `--save` or
 `--compare` below to measure all assets, including code-split page chunks.
+
+#### Ranking and truncating the table
+
+On a large project the table is longer than the question it answers, which is usually "which ones are the big ones". Two flags shape the human table: `npx avenx stats --top 10` and `npx avenx stats --top 10 --sort css`.
+
+`--sort` picks the column that ranks the rows, largest first: `file` (source file size, the default), `template` (compiled template bytes), `css` (scoped CSS bytes) or `state` (reactive state properties). Ties fall back to the file path, so the order is stable between runs. An unknown value stops the command and names the four valid ones.
+
+`--top <n>` keeps the `n` largest units and adds one line stating how many were left out, for example `… and 190 more units`. A value at or above the number of units prints them all with no extra line. `--top` must be a positive integer. Both flags accept `--flag value` and `--flag=value`.
+
+Both flags change the table only: the summary totals still describe the whole project, and `--json` keeps reporting every unit.
 
 #### Save and compare a built bundle
 
