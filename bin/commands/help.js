@@ -61,6 +61,8 @@ ${bold(cyan('Options:'))}
   ${green('--list')}                    ${gray('explain: list every code with severity, category and whether warnings can configure it')}
   ${green('--category <name>')}         ${gray('explain --list: keep only one category (compiler, runtime, styling, routing, accessibility, environment)')}
   ${green('--search <text>')}           ${gray('explain --list: search code, name and summary (case-insensitive)')}
+  ${green('--severity <level>')}  ${gray('explain --list: keep only one severity (error or warning)')} 
+  ${green('--configurable')}      ${gray('explain --list: keep only configurable warning codes')}
   ${green('--depth=<n>')}               ${gray('How many hops "impact" and "why" follow (default: 12)')}
   ${green('--watch, -w')}               ${gray('Watch project component files for continuous template linting')}
   ${green('--max-warnings <n>')}        ${gray('Fail "check" (exit 2) when warnings exceed n (--max-warnings 0 fails on any warning)')}
