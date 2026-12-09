@@ -72,17 +72,35 @@ export function explainDiagnostic(cli, rawCode, asJson = false) {
 }
 
 /**
- * Reads the filters given to `avenx explain --list`: a severity ("error" or
- * "warning"), a code letter ("C", "R" or "W", with or without the AVX_ prefix),
- * `--category <name>` and `--search <text>` (both also accept `=`).
+ * Reads the filters given to `avenx explain --list`: a severity (`--severity <level>`
+ * or positional "error"/"warning"), `--configurable`, a code letter ("C", "R" or "W",
+ * with or without the AVX_ prefix), `--category <name>` and `--search <text>`
+ * (flag values also accept `=`).
  * @param {string[]} args
- * @returns {{severity: string|null, prefix: string|null, category: string|null, search: string|null, error?: string}}
+ * @returns {{severity: string|null, usedSeverityFlag: boolean, configurable: boolean, prefix: string|null, category: string|null, search: string|null, error?: string}}
  */
 function parseListFilters(args) {
-  const filters = { severity: null, prefix: null, category: null, search: null };
+  const filters = {
+    severity: null,
+    usedSeverityFlag: false,
+    configurable: false,
+    prefix: null,
+    category: null,
+    search: null,
+  };
   for (let i = 0; i < args.length; i++) {
     const arg = args[i];
-    if (arg === '--category' || arg.startsWith('--category=')) {
+    if (arg === '--severity' || arg.startsWith('--severity=')) {
+      const separate = arg === '--severity';
+      const value = separate ? args[++i] : arg.slice('--severity='.length);
+      if (!value?.trim() || (separate && value.startsWith('-'))) {
+        return { ...filters, error: '--severity needs a severity level (error, warning)' };
+      }
+      filters.severity = value.toLowerCase();
+      filters.usedSeverityFlag = true;
+    } else if (arg === '--configurable') {
+      filters.configurable = true;
+    } else if (arg === '--category' || arg.startsWith('--category=')) {
       const value = arg === '--category' ? args[++i] : arg.slice('--category='.length);
       if (!value) return { ...filters, error: '--category needs a category name' };
       filters.category = value.toLowerCase();
@@ -128,6 +146,10 @@ export function listDiagnostics(args = [], asJson = false) {
   const filters = parseListFilters(args);
   if (filters.error) fail(filters.error);
 
+  if (filters.severity && filters.severity !== 'error' && filters.severity !== 'warning') {
+    fail(`Unknown severity '${filters.severity}'. Valid severities: error, warning`);
+  }
+
   const catalogue = Object.values(DIAGNOSTIC_CATALOGUE);
   const categories = new Set(catalogue.map((d) => d.category));
   if (filters.category && !categories.has(filters.category)) {
@@ -139,6 +161,7 @@ export function listDiagnostics(args = [], asJson = false) {
     .filter((d) => !filters.severity || d.severity === filters.severity)
     .filter((d) => !filters.prefix || d.code.startsWith(filters.prefix))
     .filter((d) => !filters.category || d.category === filters.category)
+    .filter((d) => !filters.configurable || isConfigurable(d.code))
     .filter((d) => !needle || [d.code, d.name, d.summary].some((field) => field.toLowerCase().includes(needle)))
     .map((d) => ({ ...d, configurable: isConfigurable(d.code) }))
     .sort((a, b) => a.code.localeCompare(b.code));
@@ -149,9 +172,15 @@ export function listDiagnostics(args = [], asJson = false) {
   }
 
   if (entries.length === 0) {
-    if (!needle) fail('No diagnostic codes match those filters.');
-    console.log(`No diagnostics match ${JSON.stringify(filters.search)} (0 of ${catalogue.length}).`);
-    return;
+    if (needle) {
+      console.log(`No diagnostics match ${JSON.stringify(filters.search)} (0 of ${catalogue.length}).`);
+      return;
+    }
+    if (filters.usedSeverityFlag || filters.configurable) {
+      console.log(`No diagnostics match those filters (0 of ${catalogue.length}).`);
+      return;
+    }
+    fail('No diagnostic codes match those filters.');
   }
 
   const orderedCategories = [
@@ -175,5 +204,7 @@ export function listDiagnostics(args = [], asJson = false) {
 
   if (needle) {
     console.log(`\n${entries.length} of ${catalogue.length} diagnostics match ${JSON.stringify(filters.search)}.`);
+  } else if (filters.severity || filters.prefix || filters.category || filters.configurable) {
+    console.log(`\n${entries.length} of ${catalogue.length} diagnostics match.`);
   }
 }

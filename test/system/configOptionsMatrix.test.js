@@ -22,7 +22,7 @@ import { fileURLToPath } from 'node:url';
 import loadConfig, { CONFIG_SCHEMA } from '../../lib/config.js';
 import AvenxCompiler from '../../lib/compiler.js';
 import { AvenxCLI } from '../../bin/cli.js';
-import { serveProject } from '../../bin/commands/serve.js';
+import { serveProject, normalizeOpenPath } from '../../bin/commands/serve.js';
 import { clearExpressionCache, getExpressionCacheStats } from '../../lib/core/expression/compile.js';
 import { isDebugReactivityEnabled } from '../../lib/core/reactive/watcher.js';
 import { TraceRecorder } from '../../lib/core/trace/recorder.js';
@@ -1566,7 +1566,43 @@ registerConfigTest(
   { step: 3 },
 );
 
-// 33. logging.level
+// 33. server.open
+registerConfigTest(
+  'server.open',
+  async (fixture) => {
+    setupServeFixture(fixture);
+
+    fixture.writeFile('avenx.config.json', { server: { open: '/dashboard' } });
+    const cliPath = new AvenxCLI({ baseDir: fixture.root });
+    assert.strictEqual(cliPath.config.server.open, '/dashboard');
+    assert.strictEqual(normalizeOpenPath(cliPath.config.server.open), '/dashboard');
+
+    fixture.writeFile('avenx.config.json', { server: { open: '#/orders/4312' } });
+    const routed = new AvenxCLI({ baseDir: fixture.root });
+    assert.strictEqual(routed.config.server.open, '#/orders/4312');
+    assert.strictEqual(
+      normalizeOpenPath(routed.config.server.open),
+      '#/orders/4312',
+      'the configured path is appended to the served URL',
+    );
+
+    fixture.writeFile('avenx.config.json', { server: { open: true } });
+    const cliBool = new AvenxCLI({ baseDir: fixture.root });
+    assert.strictEqual(cliBool.config.server.open, true);
+    assert.strictEqual(normalizeOpenPath(cliBool.config.server.open), '', 'true opens the root');
+
+    fixture.writeFile('avenx.config.json', { server: { open: false } });
+    const cliDefault = new AvenxCLI({ baseDir: fixture.root });
+    assert.strictEqual(cliDefault.config.server.open, false);
+
+    fixture.writeFile('avenx.config.json', {});
+    const cliFallback = new AvenxCLI({ baseDir: fixture.root });
+    assert.strictEqual(cliFallback.config.server.open, false, 'a browser is not opened by default');
+  },
+  { step: 3 },
+);
+
+// 34. logging.level
 registerConfigTest(
   'logging.level',
   () => {
