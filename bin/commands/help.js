@@ -69,6 +69,8 @@ ${bold(cyan('Options:'))}
   ${green('--save [file]')}             ${gray('Save built asset sizes with "stats" (default: .avenx/size-baseline.json)')}
   ${green('--compare [file]')}          ${gray('Compare built asset sizes against a saved baseline')}
   ${green('--max-increase <n%>')}       ${gray('Fail "stats --compare" if total raw, minified or gzip growth exceeds n%')}
+  ${green('--top <n>')}                 ${gray('Show only the n largest units in "stats" and say how many were left out')}
+  ${green('--sort <metric>')}           ${gray('Rank "stats" by file, template, css or state (default: file)')}
   ${green('--no-color')}                ${gray('Disable colored output (the NO_COLOR variable is honored too)')}
   ${green('--quiet, -q')}               ${gray('Suppress build/check progress while keeping warnings and errors')}
   ${green('--port, -p <port>')}         ${gray('Port for "serve" (else a bare port arg, then PORT, config server.port, 3000)')}
