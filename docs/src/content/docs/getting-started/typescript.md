@@ -12,7 +12,8 @@ filled.
 | File | Editor support |
 | :--- | :--- |
 | `main.app.js`, `*.bridge.js`, `*.guard.js` | Full. Type checking, completion, hover documentation and go-to-definition from `avenx-core`'s declarations. |
-| `*.component.js`, `*.page.js` | Markup-level. Tag and attribute completion for Avenx's own declarations, hover documentation, folding and formatting. |
+| `*.component.js`, `*.page.js` (with `avenx init` alone) | Markup-level. Tag and attribute completion for Avenx's own declarations, hover documentation, folding and formatting. |
+| `*.component.js`, `*.page.js` (with the [Avenx language server](/guides/editors/)) | Adds `avenx check` diagnostics, completion, hover, go to definition, rename, formatting and code actions. |
 
 **Component and page files are not JavaScript.** A `.component.js` file is
 markup with `<state>`, `<computed>` and `<action>` declarations in it, so the
@@ -29,9 +30,10 @@ What checks the code *inside* them is the compiler, not the editor:
   binding is outside the expression language Avenx evaluates — `AVX_R32`, with
   the expression, the reason and the position.
 
-There is no Avenx language server today. Full in-editor diagnostics for the
-expressions inside a component file would need one, and this page will say so
-until there is.
+Full in-editor diagnostics for the expressions inside a component file come
+from the Avenx language server, which is a separate install on top of what
+`avenx init` sets up here. See [Editor Setup](/guides/editors/) for the VS Code
+extension and the Neovim, Zed, Helix, Sublime Text and JetBrains guides.
 
 ---
 
