@@ -16,6 +16,11 @@ rest of that directory, and nothing replaced it, so the reference was dead.)
 Production-readiness cycle. No public API was removed and no documented feature
 was dropped. Behaviour changes are listed with their migration.
 
+### Fixed — Repeated configuration warnings
+
+- `avenx check`, `avenx stats`, and `avenx atlas` now print each configuration
+  warning once, like `avenx build` and `avenx doctor`.
+
 ### Added — `avenx trace view --filter` and `--component`
 
 - `--filter <text>` keeps the branches of a trace whose lines contain the text,
