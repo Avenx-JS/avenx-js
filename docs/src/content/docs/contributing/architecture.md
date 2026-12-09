@@ -310,3 +310,11 @@ effect on the next `avenx build`.
 - `bridges.js`: bridge member declaration, bridge-to-bridge `IMPORTS` edges, member-body analysis, `EMITS` edges, `SUBSCRIBES` recording (`recordSubscriptions`), and `findBridgeDescriptor` via `buildBridgeUnit`.
 - `templates.js`: masked-source template walks (`collectTemplateRelationships`) for loops, bindings, two-way `data-ax-bind`, event handlers, and `data-slot-props`, plus component render-edge discovery (`collectRenderEdges`).
 - `components.js`: component and page assembly (`buildComponentUnit`) coordinating member declarations, `provide`/`inject` nodes, bridge imports, computed/action/resource bodies, and template relationships.
+
+## Module emitters
+
+`lib/compiler/modules.js` retains `entryModule()` (and its local app/route attribution, registration, and guard-injection phases) and re-exports the remaining 13 module-emitter symbols so external callers keep a single import surface. Focused helpers under `lib/compiler/modules/` form a strictly acyclic graph:
+
+- `modules/scan.js`: pure leaf module (imports only `path`) owning `pathSpecifier`, `collectImportStatements`, `findClosingParen`, `findClosingBrace`, and `splitTopLevelEntries` over a shared lexical scanner that skips strings, template literals (including nested `${...}` holes), comments, and regular-expression literals.
+- `modules/runtime.js`: zero-import leaf module owning the virtual runtime-capability prelude emitters (`globalsModule`, `rewindConfigModule`, `devtoolsModule`, `interpreterModule`, `stringRendererModule`).
+- `modules/units.js`: imports from `../codegen/expression.js` and `./scan.js` to emit unit and guard modules (`PAGE_CHUNK_RUNTIME_NAMES`, `componentModule`, `pageChunkModule`, `bridgeModule`, `builtinComponentModule`, `stringGuardOwners`).
