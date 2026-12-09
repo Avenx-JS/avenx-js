@@ -661,7 +661,7 @@ with `avenx init -y`, `avenx generate component hello`, and `avenx build`
 
 | Asset | Raw | Gzipped |
 | :--- | ---: | ---: |
-| `bundle.js` | 435.12 KB | 100.26 KB |
+| `bundle.js` | 444.43 KB | 102.08 KB |
 | `bundle.css` | 0.46 KB | 0.30 KB |
 
 That number is honest rather than flattering, and worth understanding: Avenx's
@@ -670,7 +670,7 @@ identifiers or remove dead branches, because doing that safely needs a full
 ECMAScript parser and a minifier that guesses produces a bundle that is smaller
 and wrong. Line numbers therefore survive into production stack traces. Unused
 modules *are* tree-shaken out of the graph — the same scaffolded build reports
-`83 modules · 32 shaken out` — and comments and indentation are what gzip
+`90 modules · 32 shaken out` — and comments and indentation are what gzip
 compresses best, so the gap on the wire is much narrower than on disk.
 
 <div align="right"><a href="#avenxjs">↑ back to top</a></div>
@@ -788,8 +788,10 @@ so nothing in it can reach an application bundle.
 go-to-definition with no build step. Component and page files are markup rather
 than JavaScript, so they get tag and attribute completion and hover
 documentation instead; `avenx init` configures this. What checks the expressions
-*inside* them is the compiler — `avenx check` and `avenx build`. There is no
-Avenx language server today.
+*inside* them is the compiler — `avenx check` and `avenx build`. The
+[Avenx language server](https://docs.avenx-js.com/guides/editors/) brings those
+diagnostics into any LSP editor, with completion, hover, go to definition,
+rename and formatting; the VS Code extension ships it.
 
 **ESLint.** `avenx-core/tooling` exports an ESLint-compatible parser for
 `.component.js` / `.page.js` files and a rule that validates component tag
@@ -852,7 +854,7 @@ The repository's own verification, as it stands on the default branch
 
 | Suite | Count | How to run |
 | :--- | ---: | --- |
-| Unit | 364 files | `npm run test:unit` |
+| Unit | 367 files | `npm run test:unit` |
 | Integration | 25 files | `npm run test:integration` |
 | System / CLI | 96 files | `npm run test:system` |
 | Browser (E2E, Chromium) | ~210 test declarations | `npm run test:e2e` |
@@ -876,7 +878,7 @@ rather than to demonstrate correct behaviour, and
 [test/e2e/README.md](test/e2e/README.md) says which.
 
 > [!CAUTION]
-> **Known limitations**, stated plainly: no language server; the plugins are
+> **Known limitations**, stated plainly: the plugins are
 > not on npm; and the constructs marked *String renderer* above re-render their
 > whole template on every update.
 
