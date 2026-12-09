@@ -1159,7 +1159,7 @@ Codes surfaced by `avenx build`, `avenx check`, and the runtime (e.g. `AVX_C01`,
 
 ```bash
 npx avenx explain <CODE> [options]
-npx avenx explain --list [error|warning|C|R|W] [--category <name>] [--search <text>] [--json]
+npx avenx explain --list [--severity <level>] [--configurable] [--category <name>] [--search <text>] [--json]
 ```
 
 #### Code Normalization
@@ -1179,6 +1179,8 @@ All three resolve to the same diagnostic. Normalization uppercases the input and
 | `--json`            | Outputs the full diagnostic metadata as structured JSON. Ideal for IDE plugins, editor tooling, and CI/CD pipelines that consume diagnostics programmatically.                                                                      |
 | `--list`            | Lists every catalogued code, grouped by category, with its default severity and whether a `warnings` entry in `avenx.config.json` can configure it. Takes an optional filter: `error`, `warning`, or a code letter (`C`, `R`, `W`). |
 | `--category <name>` | With `--list`, keeps only one category (`compiler`, `runtime`, `styling`, `routing`, `accessibility`, `environment`).                                                                                                               |
+| `--severity <level>` | With `--list`, keeps only diagnostics of that severity (`error` or `warning`). Also accepts `--severity=<level>`.                                                                                                                  |
+| `--configurable`    | With `--list`, keeps only warnings that a `warnings` entry in `avenx.config.json` can configure.                                                                                                                                   |
 | `--search <text>`   | With `--list`, matches a substring in the diagnostic code, name or summary, ignoring case. Also accepts `--search=<text>`. |
 
 #### Listing the Catalogue
@@ -1234,7 +1236,11 @@ npx avenx explain AVX_R18 --json
 
 # List every code, or only the warnings
 npx avenx explain --list
-npx avenx explain --list warning --json
+npx avenx explain --list --severity warning --json
+
+# List only configurable warnings, or filter by severity and category
+npx avenx explain --list --severity warning --configurable
+npx avenx explain --list --severity warning --category accessibility
 
 # Search diagnostic text, optionally within a category
 npx avenx explain --list --search "style block"

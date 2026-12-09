@@ -749,7 +749,7 @@ When both `silent` and `level` are provided, setting `silent` to `true` suppress
 
 ## Compiler Warning Configurations (`warnings`)
 
-The Avenx compiler allows project maintainers to customize how template validation and build warnings are handled across the project. Using the `warnings` configuration map in `avenx.config.json`, you can override the default severity of specific warning codes (e.g. `AVX_W01`, `AVX_W03`, `AVX_W09`).
+The Avenx compiler allows project maintainers to customize how template validation and build warnings are handled across the project. Using the `warnings` configuration map in `avenx.config.json`, you can override the default severity of specific warning codes (e.g. `AVX_W01`, `AVX_W03`, `AVX_W09`). Run `npx avenx explain --list --severity warning --configurable` to see every warning code that `warnings` can configure.
 
 ### Supported Severity Levels
 
