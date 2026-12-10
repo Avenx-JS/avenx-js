@@ -294,7 +294,7 @@ When binding conditional flags to inputs or buttons, bind your expression direct
 
 `<@if>` renders one of several branches, and renders nothing for the branches it
 does not take. Use it when a branch should not exist; use
-[`data-ax-show`](#4b-conditional-visibility-data-ax-show) when it should exist
+[`data-ax-show`](#6-conditional-visibility-data-ax-show) when it should exist
 but be hidden.
 
 ```html
@@ -627,7 +627,7 @@ values such as a category or status:
 
 For more on how list rows are reconciled and moved during updates, see the
 [rendering guide](./rendering.md). The later
-[reconciliation marker note](#11-static-subtree-optimization--reconciliation-markers-data-ax-static-data-ax-skip-data-ax-key)
+[reconciliation marker note](#14-static-subtree-optimization--reconciliation-markers-data-ax-static-data-ax-skip-data-ax-key)
 explains the internal `data-ax-key` attribute; templates should normally use
 the `key` expression on `<@for>` rather than setting that marker themselves.
 
