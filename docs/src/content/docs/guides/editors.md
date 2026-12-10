@@ -11,7 +11,7 @@ Install the [Avenx extension](https://github.com/Avenx-JS/vscode-extension). It 
 
 ## Other editors
 
-Install the server globally (Node.js 18 or later):
+Install the server globally (Node.js 20 or later):
 
 ```bash
 npm i -g avenx-language-server
@@ -26,7 +26,7 @@ Then follow the guide for your editor:
 - [Sublime Text](https://github.com/Avenx-JS/language-server/blob/main/docs/editors/sublime-text.md)
 - [JetBrains IDEs (LSP4IJ)](https://github.com/Avenx-JS/language-server/blob/main/docs/editors/jetbrains.md)
 
-Every editor has to recognize Avenx files as their own file type (language id `avenx`) instead of JavaScript or CSS: `*.component.js`, `*.page.js`, `*.bridge.js`, `*.guard.js`, `*.component.css` and `*.page.css`. `avenx.config.json` stays JSON. The [overview](https://github.com/Avenx-JS/language-server/blob/main/docs/editors/README.md) lists the file patterns, initialization options and settings shared by all guides.
+Every editor has to recognize components, pages and their stylesheets as their own file type (language id `avenx`) instead of JavaScript or CSS: `*.component.js`, `*.page.js`, `*.component.css` and `*.page.css`. App files, bridges and guards (`*.app.js`, `*.bridge.js`, `*.guard.js`) stay JavaScript, so your editor's JavaScript support keeps working in them; the server attaches to them as well. `avenx.config.json` stays JSON. The [overview](https://github.com/Avenx-JS/language-server/blob/main/docs/editors/README.md) lists the file patterns, initialization options and settings shared by all guides.
 
 ## What `avenx init` still sets up
 
