@@ -15,10 +15,11 @@ permissions:
   pages: write
   id-token: write
 
-# Allow only one concurrent deployment
+# Queue concurrent deployments instead of cancelling an in-flight Pages deploy
+# between upload-pages-artifact and deploy-pages.
 concurrency:
   group: "pages"
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   deploy:
