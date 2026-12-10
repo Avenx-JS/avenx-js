@@ -199,6 +199,7 @@ producing silence. Each entry carries a reason, the expression, and a location:
 | `slot-scope`            | A scoped-slot variable, whose value comes from whichever parent fills the slot.        |
 | `dynamic-component`     | A template tag naming no known component.                                              |
 | `dynamic-route`         | A route target that is not a literal page name.                                        |
+| `dynamic-emit`          | A component emits an event whose name is not a literal, or calls `dispatchEvent`.      |
 
 Every `impact` and `why` answer prints how many unresolved entries bear on it,
 **including when the count is zero**. Zero is information; silence is not.

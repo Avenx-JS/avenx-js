@@ -441,6 +441,7 @@ const app = new AvenxApp({
 | `[AVX_W54]` | Unterminated interpolation in template of {0}: {1} | **Identifier:** `COMPILER_UNTERMINATED_INTERPOLATION`.<br />**Cause:** A template opens an interpolation with `{{` but never closes it with `}}`. The unmatched expression is emitted as literal text, so visitors can see its braces and source instead of the intended value.<br />**Resolution:** Close the interpolation with `}}`, or escape the braces when they are intended as text. Silence with `"warnings": { "AVX_W54": "off" }` in `avenx.config.json` only when the literal output is intentional. |
 | `[AVX_W56]` | A template renders a component that the application never registers. | **Identifier:** `ATLAS_UNREGISTERED_COMPONENT`.<br />**Cause:** A page or component uses a component tag that was not registered with the app. Pages under `src/pages` are auto-registered by the compiler, but components are not. The runtime may also report `AVX_W13` when the page opens; the missing component renders as an empty element.<br />**Resolution:** Import the component and call `app.register("ComponentName", ComponentName)` in `src/main.app.js` (using its real path and name). Silence with `"warnings": { "AVX_W56": "off" }` in `avenx.config.json` only if the missing component is deliberate. |
 | `[AVX_W62]` | Slot "{0}" is not declared by component "{1}". | **Identifier:** `COMPILER_UNDECLARED_SLOT`.<br />**Cause:** A caller addresses a slot with `slot="…"` that the component does not declare with `<slot>` / `<slot name="…">`. The content is discarded with no runtime message.<br />**Resolution:** Fix the spelling (the warning suggests the closest declared name when one is near), or update the caller to match the component's slots. Silence with `"warnings": { "AVX_W62": "off" }` in `avenx.config.json` only if the mismatch is intentional. |
+| `[AVX_W82]` | <{0}> listens for "{1}" on <{2}>, which never emits it. | **Identifier:** `COMPILER_COMPONENT_UNKNOWN_EVENT`.<br />**Cause:** An `@event` listener on a component tag names an event the component never passes to `$emit`. The handler is registered but never runs.<br />**Resolution:** Fix the spelling (the warning lists the events the component emits and suggests the closest one), or remove the listener. Native DOM events such as `@click` are never reported. Silence with `"warnings": { "AVX_W82": "off" }` in `avenx.config.json` only if the listener is intentional. |
 | `[AVX_W52]` | <{0}> uses the inline event handler "{1}". | **Identifier:** `COMPILER_INLINE_EVENT_ATTRIBUTE`.<br />**Cause:** An HTML element has a static inline handler (`onclick="doThing()"`). It bypasses the event system and does not run under a strict CSP.<br />**Resolution:** Prefer `@click="doThing()"`. Kept as a capability; silence with `"warnings": { "AVX_W52": "off" }`. |
 | `[AVX_W63]` | "{0}" appears to be a JavaScript module rather than a template. A single-file component template was expected. | **Identifier:** `COMPILER_JS_MODULE_AS_TEMPLATE`.<br />**Cause:** A `.component.js` file contains a JavaScript module (export, import, class, etc.) instead of component markup.<br />**Resolution:** Use `.component.js` only for single-file component templates, or rename ordinary JavaScript files to `.js`. |
 | `[AVX_W65]` | <img> element is missing an alt attribute (in component <{0}>). | **Identifier:** `COMPILER_A11Y_IMAGE_ALT`.<br />**Cause:** An `<img>` tag is missing an `alt` attribute.<br />**Resolution:** Provide an `alt` attribute describing the image, or `alt=""` if the image is decorative. Silence with `"warnings": { "AVX_W65": "off" }` in `avenx.config.json`. |
@@ -4606,6 +4607,38 @@ The check runs on authored markup before compiler-generated markers are added,
 so normal static subtree optimization and keyed lists do not warn. This warning
 does not change rendering. To silence intentional usage, set
 `"warnings": { "AVX_W77": "off" }` in `avenx.config.json`; use `"error"` to reject it.
+
+### AVX_W82 — COMPILER_COMPONENT_UNKNOWN_EVENT
+
+**Cause:** A template listens on a component tag for an event that the component never emits:
+
+```html avenx-build kind=component name=child
+<!-- child.component.js -->
+<action name="fire">
+  this.$emit('saved', { ok: true });
+</action>
+
+<div><button @click="fire()">save</button></div>
+```
+
+```html
+<!-- home.page.js -->
+<div>
+  <Child @saved="onSaved()" />
+  <Child @save="onSaved()" />  <!-- AVX_W82: Child never emits "save" -->
+</div>
+```
+
+Avenx has no event declaration: a component emits whatever names it passes to `$emit('…')`, and a caller subscribes with `@name` on the component tag. A misspelled or renamed event therefore compiles and registers a handler that never runs. The warning names the caller, the event, the component, the file and line, and the events the component does emit.
+
+**When it stays quiet:** an emitted event bubbles out of the component's root element, so a listener on the component tag hears more than the component's own `$emit` calls. The check accounts for that and reports nothing when it cannot be sure:
+
+- **Native DOM events** (`@click`, `@input`, `@keydown`, `@submit`, …) are never reported. They bubble up from the component's markup to the listener on its tag.
+- **Nested components.** An event emitted by a component the child renders, at any depth, or by a component passed into it as slot content, counts as emitted by the child.
+- **Emits it cannot read.** A component whose event names are not all literal, such as `this.$emit(name)`, or that calls `dispatchEvent`, is exempt. Atlas records the reason as a `dynamic-emit` entry in `unresolved`. The same applies when the component renders a tag Atlas cannot resolve.
+- **Unknown and unregistered components.** A tag that names no component is reported as `AVX_W46`, and a component the application never registers (which renders nothing) as `AVX_W56`. Neither is reported again here.
+
+**Resolution:** Fix the spelling to match the name the component passes to `$emit`, or remove the listener if the component no longer emits that event. To silence this warning, set `"warnings": { "AVX_W82": "off" }` in `avenx.config.json`; use `"error"` to fail the build instead.
 
 ### AVX_W81 — COMPILER_MISPLACED_FOR_ATTRIBUTE
 
