@@ -316,6 +316,8 @@ dist/
 
 The `index.html` file is **not** copied into `dist/` by `npx avenx build`. It remains in the project root and must be deployed alongside the generated `dist/` assets.
 
+Static files — images, fonts, icons, a `robots.txt` — are **not** copied into `dist/` either. `avenx build` compiles `src/` and emits only the bundle; the `public/` and `assets/` directories that `avenx serve` watches are left in place. They are served from the project root (a file at `public/logo.png` is referenced as `/public/logo.png`), so deploy them alongside `dist/` and `index.html`, keeping the same relative layout, and those URLs resolve in production exactly as they do in development. The complete deployable set is therefore `index.html`, `dist/`, and any static directories your pages reference.
+
 A minimal `index.html` for the default output looks like this:
 
 ```html

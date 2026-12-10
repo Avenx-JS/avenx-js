@@ -548,6 +548,10 @@ Launches a local live-reloading development server with automatic file watching 
 
 Custom HTTP response headers (such as `Content-Security-Policy` or CORS headers) can be attached to every dev-server response via [`server.headers`](/getting-started/configuration#dev-server-response-headers-serverheaders) in `avenx.config.json`. These headers apply to `avenx serve` only and do not affect production builds.
 
+#### Static files
+
+Files are served from the project root, so `public/logo.png` is reached at `/public/logo.png` (not `/logo.png`). `avenx serve` watches `public/` and `assets/` in addition to `src/`, and reloads the browser when a file in either changes — it does not rebuild, because `avenx build` does not copy those directories into `distDir`. See [Project Structure](/getting-started/structure#static-assets) for where static files go and how to deploy them.
+
 #### HTTPS for device testing
 
 `--https --cert <file> --key <file>` serves the app, inspector and live-reload
