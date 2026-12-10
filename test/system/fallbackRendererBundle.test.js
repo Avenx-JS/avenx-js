@@ -337,7 +337,14 @@ app.mount('Plain');
   // Raised from 105 to 115 KB: subtree-scoped boundary rendering (`renderWithBoundaries`),
   // compiled `<transition>` ops, and compiled `<@suspense>` / `<@errorBoundary>` block
   // controllers (#2023) took the fallback bundle to ~109.7 KB gzipped.
-  const FALLBACK_GZIP_CEILING_KB = 115;
+  //
+  // Raised from 115 to 120 KB: compiled `<VirtualList>` (#2133) and `<@deadlock>` (#2210)
+  // render programs, `hasBridge()` / `getRegisteredBridges()` (#2288), and runtime
+  // collaborator splits (`AvenxApp` #2144, expression parser #2215, `AvenxRouter` #2216,
+  // program block managers #2272, and `AvenxComponent` #2284) took the fallback bundle
+  // to ~115.0-115.2 KB gzipped across zlib versions. 120 restores ~4% headroom inside
+  // the kilobytes an accidental import costs while staying above cross-platform zlib drift.
+  const FALLBACK_GZIP_CEILING_KB = 120;
   const FALLBACK_OVERHEAD_CEILING_KB = 70;
 
   const cleanBundleBytes = Buffer.byteLength(cleanBundle);
