@@ -162,6 +162,14 @@ Registers a component class so it can be resolved by component tag names in temp
 app.register('Navbar', NavbarComponent);
 ```
 
+### `unregister(name)`
+
+Removes a component registration, the inverse of `register`. Returns `true` when a registration was removed and `false` when `name` was not registered, so a caller can be idempotent without checking first. A component instance that is already mounted keeps working — it holds its class directly; the registration governs only what *future* mounts resolve by name.
+
+```javascript
+app.unregister('Navbar'); // true if it was registered, false otherwise
+```
+
 ### `registerPage(name, pageClass)`
 
 Registers a page view class for routing.
@@ -177,6 +185,22 @@ app.registerPage('Dashboard', () => import('./pages/dashboard.page.js'));
 ```
 
 While the loader has not resolved yet, `app.isPageLoader(name)` returns `true`; after it has, it returns `false`. See [Lazy Pages and Async Loaders](/core-concepts/routing/#lazy-pages-and-async-loaders) for the loading and failure behaviour.
+
+### `unregisterPage(name)`
+
+Removes a page registration, the inverse of `registerPage`. Returns `true` when a registration was removed and `false` when `name` was not registered. A page that is currently displayed keeps working; the router resolves pages by name on each navigation, so after removal, navigating to a route that resolved to `name` is a miss and behaves like any other unknown page.
+
+```javascript
+app.unregisterPage('Dashboard');
+```
+
+### `unregisterGuard(name)`
+
+Removes a route-guard registration (the inverse of `app.registerGuard(name, guardClass)`). Returns `true` when a registration was removed and `false` when `name` was not registered. A route that names the guard as a string resolves it on entry, so after removal that lookup misses.
+
+```javascript
+app.unregisterGuard('AuthGuard');
+```
 
 ### `getRegisteredPages()`
 
@@ -251,6 +275,14 @@ app.directive('color', (el, binding) => {
 
 See [Custom Directives](/core-concepts/directives/) for complete guides, modifier handling, and real-world examples.
 
+### `unregisterDirective(name)`
+
+Removes a custom directive registration, the inverse of `directive`. Returns `true` when a registration was removed and `false` when `name` was not registered. Elements already bound keep the behaviour their directive installed; the registration governs only what future renders resolve for `data-ax-<name>`.
+
+```javascript
+app.unregisterDirective('focus');
+```
+
 ### `registerBridge(name, bridgeData)`
 
 
@@ -263,6 +295,14 @@ app.registerBridge('flags', { betaEnabled: false });
 ```
 
 A `bridge()` instance is indexed exactly as it is — it is already reactive and already read-only for consumers, so it is never re-wrapped. Registering the same name twice throws `AVX_R10`.
+
+### `unregisterBridge(name)`
+
+Removes a bridge registration, the inverse of `registerBridge`. Returns `true` when a registration was removed and `false` when `name` was not registered. This un-indexes the name only: the bridge instance is not torn down, so modules that imported it keep their reference. Releasing the name lets it be registered again without `AVX_R10`.
+
+```javascript
+app.unregisterBridge('flags'); // the name is now free to register again
+```
 
 ### `hasBridge(name)`
 
