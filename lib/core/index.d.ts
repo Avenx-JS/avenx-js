@@ -689,8 +689,10 @@ export interface AvenxRouteDefinition {
 
   /**
    * Keeps the page instance in the LRU cache instead of unmounting it on leave.
+   * An object sets its eviction priority: when the cache is full, the least recently
+   * used page of the lowest priority present is evicted. `true` means `{ priority: 'normal' }`.
    */
-  keepAlive?: boolean;
+  keepAlive?: boolean | { priority?: 'low' | 'normal' | 'high' };
 
   /**
    * Arbitrary data for this route, readable as `$route.meta`.
@@ -986,7 +988,12 @@ export class AvenxApp {
   mountPage(
     name: string,
     params?: Record<string, any>,
-    options?: { layout?: string | typeof AvenxComponent; transition?: string; keepAlive?: boolean },
+    options?: {
+      layout?: string | typeof AvenxComponent;
+      transition?: string;
+      keepAlive?: boolean;
+      keepAlivePriority?: 'low' | 'normal' | 'high';
+    },
   ): void;
 
   /**

@@ -106,7 +106,7 @@ The `keepAliveLimit` option controls the maximum number of inactive pages config
 
 AvenxApp maintains an internal Least Recently Used (LRU) cache for keep-alive page instances. When a user navigates away from a keep-alive page, its `onDeactivate()` lifecycle hook runs and the page instance is moved into the cache instead of being destroyed immediately.
 
-If adding another inactive page would exceed `keepAliveLimit`, the least recently used cached page is evicted from memory and its `onUnmount()` lifecycle hook is called.
+If adding another inactive page would exceed `keepAliveLimit`, the least recently used cached page is evicted from memory and its `onUnmount()` lifecycle hook is called. When routes set a [keep-alive priority](/core-concepts/routing/#keep-alive-priority), the page evicted is the least recently used one of the lowest priority present, so a `keepAlive: { priority: 'high' }` page outlives `normal` and `low` pages. The cache never holds more than `keepAliveLimit` pages, whatever their priorities.
 
 The default value is `5`.
 
@@ -395,6 +395,7 @@ Calling `mountPage` with a compiled page name is enough for Atlas to treat that 
 | `layout`      | `string \| AvenxComponent class`  | Registered page name or component class used as a layout wrapper. The layout mounts first; the target page mounts into its `<slot>` or `[data-ax-router-view]` outlet. An unknown page name or invalid class throws `PAGE_NOT_FOUND`. |
 | `transition`  | `string`  | Transition name applied as leave/enter animations when replacing the current page. See [Page-Level Transitions](/core-concepts/transitions/#page-level-transitions). |
 | `keepAlive`   | `boolean` | When `true`, navigating away caches the page instance and DOM (subject to [`keepAliveLimit`](#keepalivelimit)) instead of fully unmounting. Restored pages receive `onActivate(params)` rather than a fresh `onMount()`. |
+| `keepAlivePriority` | `'low' \| 'normal' \| 'high'` | Eviction priority of the cached page when `keepAlive` is `true`. Default `'normal'`. The router sets it from a route's `keepAlive: { priority }`; see [Keep-alive priority](/core-concepts/routing/#keep-alive-priority). |
 
 When a later `mountPage` call targets the **same** page class already on screen (for example changing `{ id: 1 }` to `{ id: 2 }` with no layout change), the runtime updates params and state **in place** on the existing instance. It does not unmount and remount, so `onMount` / `onUnmount` do not re-run; `onUpdate` does when params actually changed. See [In-Place Parameter Updates](/core-concepts/routing/#7-in-place-parameter-updates) and [Page Reuse During Navigation](/api-reference/page/#page-reuse-during-navigation).
 
