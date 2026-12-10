@@ -414,7 +414,7 @@ Next.js uses the `NEXT_PUBLIC_` prefix for environment variables that are expose
 
 Only values that are safe to expose in the browser should be included in client-side configuration. Secrets and private API keys should remain on the backend.
 
-Static files such as images and icons can be placed in the `public/` directory.
+Static files such as images and icons can be placed in the `public/` directory, but Avenx-JS does not treat `public/` the way Next.js does. It is **not** mapped to the site root: a file at `public/logo.png` is served at `/public/logo.png`, not `/logo.png`, so reference it with the full path from the project root (`<img src="/public/logo.png">`). `avenx build` also does not copy `public/` into the build output — deploy it alongside `dist/` and `index.html`. See [Project Structure](../getting-started/structure) and the [Deployment Guide](../guides/deployment) for the full rules.
 
 For more information, see the [Router Guards](../api-reference/router-guard) and [Migration Overview](./overview) documentation.
 

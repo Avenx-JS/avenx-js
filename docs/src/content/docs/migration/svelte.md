@@ -418,3 +418,7 @@ When converting a Svelte component to Avenx-JS:
 7. [ ] Replace `on:event|modifier` with `@event.modifier`.
 8. [ ] Replace `writable()` stores with `bridge()` modules in `src/bridges/`, and import them where they are used.
 9. [ ] Move scoped CSS styles into `<@css>` blocks in the companion `.component.css`.
+
+### Static Assets
+
+SvelteKit serves `static/` from the site root, so `static/logo.png` is referenced as `/logo.png`. In Avenx-JS, static files live in `public/` by convention and are served from the project root (`/public/logo.png`), not copied into `dist/` by `avenx build`, and deployed alongside `dist/` and `index.html`. See [Project Structure](/getting-started/structure/#static-assets) for the rule.

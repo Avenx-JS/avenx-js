@@ -643,3 +643,7 @@ useEffect(() => {
 - **Fallbacks nest, they don't wrap**: the loading fallback goes *inside* `<@suspense>`, the error fallback goes *inside* `<@errorBoundary>` — not the other way around.
 - **`value` vs `error` by status**: `resource.value` is `undefined` until `resolved`; `resource.error` is set only on `rejected`. Guard template reads with the status or a boundary rather than assuming `value` is populated.
 - **Polling cleans itself up**: `pollInterval` timers are cleared by `teardown()` on unmount; there is no effect cleanup to forget.
+
+### Static Assets
+
+Create React App and Vite both serve `public/` from the site root, so `public/logo.png` is referenced as `/logo.png`. Avenx-JS does not: `public/` is served from the project root (`/public/logo.png`), `avenx build` does not copy it into `dist/`, and it is deployed alongside `dist/` and `index.html`. See [Project Structure](/getting-started/structure/#static-assets) for the rule.

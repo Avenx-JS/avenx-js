@@ -504,3 +504,7 @@ Use `router.navigate('#/profile/42')` for programmatic navigation. The `#` is pa
 ### 5.4 Route Data Resolvers to `<resource>`
 
 Angular route resolvers can load data before an activated view. In Avenx-JS, use a page's `<resource>` to fetch data reactively from route parameters and render loading or error states with `<@suspense>` and `<@errorBoundary>`. This is a **page-level data-loading pattern**, not a one-to-one resolver hook; see [Resources](/core-concepts/resources/) for the API and examples.
+
+### Static Assets
+
+Angular copies `src/assets/` (and `public/` in newer versions) into the build output and serves it from the site root. Avenx-JS serves static files from the project root (`public/logo.png` → `/public/logo.png`), does not copy them into `dist/` at build time, and expects them deployed alongside `dist/` and `index.html`. See [Project Structure](/getting-started/structure/#static-assets) for the rule.
