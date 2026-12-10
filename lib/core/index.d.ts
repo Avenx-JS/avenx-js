@@ -928,6 +928,14 @@ export class AvenxApp {
   register(name: string, compClass: typeof AvenxComponent): void;
 
   /**
+   * Removes a component registration. Returns `true` when a registration was
+   * removed, `false` when `name` was not registered. Already-mounted instances
+   * keep working; only what future mounts resolve by name changes.
+   * @param name Component identifier.
+   */
+  unregister(name: string): boolean;
+
+  /**
    * Registers a routing page component class or async loader function.
    * @param name Page name identifier.
    * @param pageClass Page class extension or async loader function returning the page class.
@@ -935,11 +943,26 @@ export class AvenxApp {
   registerPage(name: string, pageClass: typeof AvenxPage | (() => Promise<any>)): void;
 
   /**
+   * Removes a page registration. Returns `true` when a registration was
+   * removed, `false` when `name` was not registered. After removal, navigating
+   * to a route that resolved to `name` behaves like an unknown page.
+   * @param name Page name identifier.
+   */
+  unregisterPage(name: string): boolean;
+
+  /**
    * Registers a guard with the application, by name.
    * @param name The name of the guard.
    * @param guardClass The guard class or function.
    */
   registerGuard(name: string, guardClass: typeof AvenxGuard | ((...args: any[]) => any)): void;
+
+  /**
+   * Removes a guard registration. Returns `true` when a registration was
+   * removed, `false` when `name` was not registered.
+   * @param name The name of the guard.
+   */
+  unregisterGuard(name: string): boolean;
 
   /**
    * Checks if a registered page is an unresolved async loader function.
@@ -959,6 +982,15 @@ export class AvenxApp {
    * @param bridgeData Raw object schema or instance.
    */
   registerBridge(name: string, bridgeData: Record<string, any>): void;
+
+  /**
+   * Removes a bridge registration. Returns `true` when a registration was
+   * removed, `false` when `name` was not registered. Un-indexes the name only:
+   * the bridge instance is not torn down, and the name can be registered again
+   * without AVX_R10.
+   * @param name Bridge global identifier (e.g. `AuthBridge`).
+   */
+  unregisterBridge(name: string): boolean;
 
   /**
    * Checks whether a bridge is registered under `name`. Returns `false` for a
@@ -1051,6 +1083,14 @@ export class AvenxApp {
       unmounted?(el: any, binding: { value: any; oldValue: any; expression: string }): void;
     },
   ): this;
+
+  /**
+   * Removes a custom directive registration. Returns `true` when a registration
+   * was removed, `false` when `name` was not registered. Elements already bound
+   * keep their behaviour; only what future renders resolve changes.
+   * @param name Directive name.
+   */
+  unregisterDirective(name: string): boolean;
 }
 
 /** Releases a bridge subscription. Safe to call more than once. */
