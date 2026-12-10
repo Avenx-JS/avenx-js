@@ -398,8 +398,8 @@ The guard can be added to a route in the router configuration.
 import AuthGuard from './guards/auth.guard.js';
 
 app.initRouter({
-  '#/login': 'Login',
-  '#/dashboard': {
+  '/login': 'Login',
+  '/dashboard': {
     page: 'Dashboard',
     guards: [AuthGuard],
   },

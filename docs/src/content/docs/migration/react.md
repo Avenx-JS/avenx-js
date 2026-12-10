@@ -92,7 +92,7 @@ export function UserCard({ title, user, children }) {
 
 ### Passing Props with `data-props-*`
 
-React passes props as JSX attributes (`<UserCard user={currentUser} />`). Avenx-JS passes props with the **`data-props-<propName>` attribute**: the value is evaluated as an expression in the parent's scope and delivered to the child as `this.props.<propName>` — see [Slots & Transclusion](/core-concepts/templates#8-slots--transclusion) and the [Props reference](/api-reference/component).
+React passes props as JSX attributes (`<UserCard user={currentUser} />`). Avenx-JS passes props with the **`data-props-<propName>` attribute**: the value is evaluated as an expression in the parent's scope and delivered to the child as `this.props.<propName>` — see [Slots & Transclusion](/core-concepts/templates#11-slots--transclusion) and the [Props reference](/api-reference/component).
 
 ```html
 <MyProfile data-props-user="state.currentUser" data-props-isAdmin="state.isAdmin" />
@@ -211,7 +211,7 @@ The `card` block compiles to a hashed class applied only to elements bound with 
 - **Component Nesting**: Custom child components mount within `.page.js` files, not inside another standard `.component.js`.
 - **Props**: `data-props-*` attributes evaluate expressions in the parent scope; the child reads them via `this.props.*`.
 
-See the [Component Structure](/getting-started/structure) guide for the file layout, the [Slots & Transclusion](/core-concepts/templates#8-slots--transclusion) reference for transclusion details, and the [Migration Overview](/migration/overview) for where component structure fits in the overall paradigm map.
+See the [Component Structure](/getting-started/structure) guide for the file layout, the [Slots & Transclusion](/core-concepts/templates#11-slots--transclusion) reference for transclusion details, and the [Migration Overview](/migration/overview) for where component structure fits in the overall paradigm map.
 
 ---
 
@@ -546,9 +546,11 @@ function UserPosts({ userId }) {
 </resource>
 
 <ul>
-  <li data-ax-for="post in posts.value" key="post.id">
-    {{ post.title }}
-  </li>
+  <@for post in posts.value key="post.id">
+    <li>
+      {{ post.title }}
+    </li>
+  </@for>
 </ul>
 ```
 

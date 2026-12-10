@@ -163,30 +163,36 @@ Scoped CSS keeps rules inside the component. Use **deep selectors** when a paren
 
 ### Supported syntax
 
+A deep selector is written **inside a named block**, like every other rule in `<@css>`. The outer token of a `<@css>` rule is a block name, not a selector, so a top-level `.card :deep(.badge)` is read as the name of a block that no element can name: the compiler emits nothing for it and reports `AVX_W55`.
+
 | Form | Example | Idea |
 | :--- | :--- | :--- |
-| Parenthesized modern | `.card :deep(.badge)` | Prefer this form |
-| Parenthesized Vue-style | `.card ::v-deep(.badge)` | Same behavior |
-| Combinator form | `.card :deep .badge` | Space/`>`/`+`/`~` after `:deep` |
+| Parenthesized modern | `& :deep(.badge)` | Prefer this form |
+| Parenthesized Vue-style | `& ::v-deep(.badge)` | Same behavior |
+| Combinator form | `& :deep .badge` | Space/`>`/`+`/`~` after `:deep` |
 
 Conceptually:
 
 ```css
 /* Source (scoped component) */
-.card :deep(.badge) {
-  color: #6366f1;
-}
+<@css>
+    card {
+        & :deep(.badge) {
+            color: #6366f1;
+        }
+    }
+</@css>
 ```
 
 compiles like:
 
 ```css
-.card[data-ax-scope-a1b2c3] .badge {
+.avenx-hash .badge {
   color: #6366f1;
 }
 ```
 
-instead of attaching the scope attribute to `.badge` itself.
+where `.avenx-hash` is the scope class generated for the `card` block. The scope lands on the outer part of the selector only, so `.badge` itself stays unscoped.
 
 ### Example
 
@@ -486,7 +492,7 @@ Avenx-JS provides built-in integration support for modern CSS preprocessors, inc
 
 To enable CSS preprocessing, set the `style.preprocessor` option in your project's `avenx.config.json`:
 
-```json
+```json avenx-build
 {
   "style": {
     "preprocessor": "scss"
@@ -590,7 +596,7 @@ When component styles are compiled, Avenx-JS transforms named block selectors (`
 To trace compiled CSS rules in browser developer tools directly back to your original `.component.css` or Single File Component source lines:
 
 1. Enable source maps in your project's `avenx.config.json`:
-   ```json
+   ```json avenx-build
    {
      "style": {
        "sourceMap": true
@@ -634,7 +640,7 @@ Notes:
 
 ### Reactive inline styles (`data-ax-style`)
 
-For per-instance dynamic CSS values, use the [`data-ax-style`](/core-concepts/templates#5-reactive-style-bindings-data-ax-style) template directive with a JavaScript object. Prefer scoped classes for static layout; use `data-ax-style` for values that change with reactive state (colors, transforms, dimensions).
+For per-instance dynamic CSS values, use the [`data-ax-style`](/core-concepts/templates#7-reactive-style-bindings-data-ax-style) template directive with a JavaScript object. Prefer scoped classes for static layout; use `data-ax-style` for values that change with reactive state (colors, transforms, dimensions).
 
 ### Reference Counting Architecture
 
@@ -707,7 +713,7 @@ export class StatusPill extends AvenxComponent {
 
 When `<status-pill>` mounts, `StyleMountManager` automatically injects:
 
-```html
+```html avenx-build
 <style data-avenx-style="avenx-style-StatusPill">
   .status-pill {
     display: inline-flex;

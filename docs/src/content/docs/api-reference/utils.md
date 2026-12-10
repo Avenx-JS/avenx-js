@@ -224,7 +224,7 @@ const err = new AvenxError(code, ...args);
 | `message` | `string` | The formatted message including the `[code]` prefix. |
 | `name` | `string` | Always `'AvenxError'` (or `'CompilerError'` for build errors). |
 | `details` | `object` | Contextual diagnostic details object (e.g., expression text or failed props). |
-| `componentName` | `string \| null` | Name of the component where the exception occurred. |
+| `componentName` | `string \| null` | Name of the component where the exception occurred, when the diagnostic knows it. `null` otherwise. |
 | `sourceLine` | `number \| null` | Line number in the component template or script where the error originated. |
 
 ### Method Specification
@@ -412,11 +412,36 @@ try {
 
 ---
 
+## 4e. URL Policy: `isSafeUrl` and `isUrlAttribute`
+
+The renderer refuses dangerous URL schemes in attributes that navigate or load. Both halves of that policy are exported from `avenx-core/runtime` for code that builds URLs itself.
+
+### `isSafeUrl(value, options?)`
+
+Returns `true` when a URL may be placed in a navigating attribute.
+
+- Values with no scheme (relative paths, fragments, queries, and protocol-relative URLs) are allowed.
+- Any scheme other than the dangerous three is allowed, including `https:`, `http:`, and `mailto:`.
+- `javascript:`, `vbscript:`, and `data:` are rejected. The comparison is case-insensitive, so `JaVaScRiPt:` is rejected too, and leading whitespace and control characters are ignored, the way browsers ignore them.
+- `data:` is allowed for inert media only: images (`image/png`, `image/jpeg`, `image/gif`, `image/webp`, `image/avif`, `image/bmp`, `image/x-icon`) and fonts. A `data:text/html` URL is rejected. Pass `{ allowInertData: false }` to reject `data:` entirely.
+
+### `isUrlAttribute(name)`
+
+Returns `true` when an attribute's value is navigated to or loaded, so the URL policy applies to it: `href`, `src`, `xlink:href`, `action`, `formaction`, `ping`, `data`, `poster`, and `background`. The comparison is case-insensitive. It returns `false` for `srcdoc`, whose content is an HTML document rather than a URL, and for non-URL attributes such as `title`.
+
 ## 5. Reactivity API Reference
 
 Avenx-JS exposes APIs for programmatically creating reactive state objects and observing reactive values.
 
 The core reactivity APIs include `StateFactory`, `AvenxWatcher`, and the `AvenxComponent.watch()` instance method.
+
+## 5b. Predicates: `isReactive`, `isBridge`, and `isAtomic`
+
+Three small predicates report how a value was created. Tests, plugins, and tooling reach for them:
+
+- `isReactive(value)`: whether a value is a reactive proxy created by the reactivity system.
+- `isBridge(value)`: whether a value is a bridge instance created by `bridge()`.
+- `isAtomic(fn)`: whether a function was declared with `atomic()`.
 
 ## 6. `StateFactory`
 

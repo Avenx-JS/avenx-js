@@ -183,6 +183,8 @@ console.log('DETERMINISM:' + trace.determinism.status);
   write(
     runnablePath,
     generated
+      .replace("'vitest'", JSON.stringify(pathToFileURL(path.join(repoRoot, 'test/helpers/vitest-shim.js')).href))
+      .replace('import.meta.dirname', JSON.stringify(workDir))
       .replace("'avenx-core/testing'", JSON.stringify(pathToFileURL(path.join(repoRoot, 'lib/core/testing.js')).href))
       .replace(
         "'avenx-core/tooling'",

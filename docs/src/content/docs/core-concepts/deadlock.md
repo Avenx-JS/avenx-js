@@ -171,3 +171,15 @@ expect(container.querySelector('.deadlock-recovery')).not.toBeNull();
 ```
 
 Use dedicated scheduler tests when you need to verify cycle detection, `AVX_R18`, or `onSchedulerDeadlock()` payloads.
+
+---
+
+## Cost
+
+`<@deadlock>` compiles into the enclosing component's render program (`OpKind.DEADLOCK`), so pages and components declaring `<@deadlock>` keep their render program and production builds do not bundle the string renderer.
+
+Remaining runtime cost:
+
+- **Wrapper element:** Each `<@deadlock>` emits a `<div data-ax-deadlock="true">` container element carrying its configured boundary attributes (`data-ax-deadlock-name`, and `data-ax-deadlock-depth`, `data-ax-deadlock-action`, `data-ax-deadlock-isolated` when set) so the scheduler can attribute jobs to the enclosing boundary.
+- **Scheduler attribution:** On flush-depth or single-job frequency guard checks, the scheduler walks ancestor DOM nodes from a job's target node to locate `[data-ax-deadlock]` and read its attributes.
+- **Unmodelled inner constructs:** Placing a construct that still requires the string renderer (such as `data-ax-validate` or `<Component :is>`) inside `<@deadlock>` or `<@fallback>` causes the enclosing component to fall back with `AVX_W47` naming that inner construct.

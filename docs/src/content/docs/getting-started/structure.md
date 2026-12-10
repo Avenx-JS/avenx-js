@@ -3,36 +3,71 @@ title: 'Project Structure'
 description: 'Understand the folder and file structure of an Avenx-JS application workspace.'
 ---
 
-When you scaffold a project using the `avenx init` command, it builds a organized structure designed to cleanly separate routing, components, page layout, and global configurations.
+When you scaffold a project using `avenx init`, the CLI creates a workspace layout based on the `--layout` option (`routing` by default, or `blank`).
+
+## Routing Layout (`avenx init --layout routing`)
+
+The default `routing` layout scaffolds a multi-page starter with `home` and `about` pages and a shared `navbar` component:
 
 ```text
 my-avenx-app/
-├── .vscode/              # Editor configurations for VS Code
-│   ├── jsconfig.json     # Enables path intelligence
-│   └── settings.json     # Custom file association bindings
-├── dist/                 # Compilation target output (created by compiler)
-│   ├── bundle.js         # Single unified JavaScript runtime and app bundle
-│   └── bundle.css        # Combined and scoped application stylesheets
-├── src/                  # Main application source directory
-│   ├── components/       # Conventional location for reusable UI components
-│   │   └── counter/
-│   │       ├── counter.component.js
-│   │       └── counter.component.css
-│   ├── pages/            # Page Components (Routed views)
+├── .vscode/                        # Editor configurations for VS Code
+│   ├── avenx.html-data.json        # HTML tag/attribute completion and hover docs for Avenx tags
+│   ├── jsconfig.json               # Enables path intelligence
+│   └── settings.json               # Custom file association bindings
+├── dist/                           # Compilation target output (populated by `avenx build`)
+├── src/                            # Main application source directory
+│   ├── components/                 # Conventional location for reusable UI components
+│   │   └── navbar/
+│   │       ├── navbar.component.css
+│   │       └── navbar.component.js
+│   ├── global/                     # Shared global assets, styles, and bridges (populated by `avenx generate bridge`)
+│   ├── guards/                     # Route transition guards (populated by `avenx generate guard`)
+│   ├── pages/                      # Page components (routed views)
+│   │   ├── about.page.css
+│   │   ├── about.page.js
+│   │   ├── home.page.css
 │   │   └── home.page.js
-│   │   └── home.page.css
-│   ├── global/           # Shared global assets, Styles, and Bridges
-│   │   └── auth.bridge.js
-│   ├── guards/           # Route transition guards (e.g. AuthGuard)
-│   │   └── auth.guard.js
-│   └── main.app.js       # Main application bootstrap and configuration
-├── index.html            # Application entry document
-├── eslint.config.mjs     # ESLint flat config (optional template tag validation)
-└── package.json          # Node dependencies and project scripts
+│   └── main.app.js                 # Main application bootstrap and router setup
+├── .gitignore                      # Ignores node_modules, dist, .env files, and traces (checked by `avenx doctor`)
+├── .prettierrc                     # Loads the Avenx Prettier plugin for component formatting
+├── avenx.config.json               # Project configuration and `$schema` reference
+├── index.html                      # Application entry document
+└── package.json                    # Node dependencies and project scripts
 ```
 
-:::note
-**Compilation Note:** During builds, Avenx-JS compiles every `.component.js` file under `src/`, plus pages under `src/pages/`, bridges, and guards. It bundles the modules used by your app into `dist/bundle.js` and `dist/bundle.css`. `src/components/` is the conventional component location; components can also live beside the code that uses them, such as in `src/layouts/` or `src/features/`. No runtime bundler like Webpack/Vite is needed.
+## Blank Layout (`avenx init --layout blank`)
 
-For IDE and CI/CD component tag casing validation, configure `eslint.config.mjs` with `avenxTemplateParser` and `componentTagNamingRule`. See the [ESLint Template Validation Guide](/guides/eslint) for setup instructions.
+The `blank` layout scaffolds the same root configuration and directories without starter pages or components, leaving `src/main.app.js` minimal so you can mount your own root component:
+
+```text
+my-avenx-app/
+├── .vscode/                        # Editor configurations for VS Code
+│   ├── avenx.html-data.json        # HTML tag/attribute completion and hover docs for Avenx tags
+│   ├── jsconfig.json               # Enables path intelligence
+│   └── settings.json               # Custom file association bindings
+├── dist/                           # Compilation target output (populated by `avenx build`)
+├── src/                            # Main application source directory
+│   ├── components/                 # Conventional location for reusable UI components
+│   ├── global/                     # Shared global assets, styles, and bridges (populated by `avenx generate bridge`)
+│   ├── guards/                     # Route transition guards (populated by `avenx generate guard`)
+│   ├── pages/                      # Page components (routed views)
+│   └── main.app.js                 # Minimal application bootstrap
+├── .gitignore                      # Ignores node_modules, dist, .env files, and traces (checked by `avenx doctor`)
+├── .prettierrc                     # Loads the Avenx Prettier plugin for component formatting
+├── avenx.config.json               # Project configuration and `$schema` reference
+├── index.html                      # Application entry document
+└── package.json                    # Node dependencies and project scripts
+```
+
+## Key Configuration and Editor Files
+
+- **`avenx.config.json`** — Controls source/output directories, style preprocessors, and compiler options, and includes a `$schema` reference checked by `avenx doctor`. See the [Configuration Reference](/getting-started/configuration/).
+- **`.prettierrc`** — Registers the Avenx Prettier plugin so editor formatting and `avenx format` understand Avenx component syntax. See the [Prettier Guide](/guides/prettier/).
+- **`.vscode/avenx.html-data.json`** — Provides VS Code's HTML language service with tag and attribute completion and hover documentation for Avenx tags (referenced from `.vscode/settings.json`).
+- **`.gitignore`** — Excludes `node_modules/`, `dist/`, `.env*` secrets, and `.avenx/traces/` recordings; `avenx doctor` checks that these rules are present.
+- **`eslint.config.mjs` (optional, authored by hand)** — Not created by `avenx init`. Create it manually when you want IDE or CI component tag casing validation with `avenxTemplateParser` and `componentTagNamingRule`. See the [ESLint Template Validation Guide](/guides/eslint/).
+
+:::note
+**Compilation Note:** During builds, Avenx-JS compiles every `.component.js` file under `src/`, plus pages under `src/pages/`, bridges in `src/global/`, and guards in `src/guards/`. It bundles the modules used by your app into `dist/bundle.js` and `dist/bundle.css`. `src/components/` is the conventional component location; components can also live beside the code that uses them, such as in `src/layouts/` or `src/features/`. No runtime bundler like Webpack/Vite is needed.
 :::

@@ -84,6 +84,7 @@
     "test:unit": "node test/run-tests.js unit",
     "test:snapshots": "node scripts/compilerSnapshots.js",
     "test:docs": "node scripts/check-doc-examples.js",
+    "test:doc-sidebar": "node scripts/check-doc-sidebar.js",
     "test:diagnostic-docs": "node scripts/check-diagnostic-docs.js",
     "test:readme-figures": "node scripts/check-readme-figures.js",
     "test:snapshots:update": "node scripts/compilerSnapshots.js --update-snapshots",
@@ -130,6 +131,7 @@
     "url": "https://github.com/avenx-js/avenx-js/issues"
   },
   "homepage": "https://avenx-js.com/",
+  "dependencies": {},
   "devDependencies": {
     "@dagrejs/graphlib-dot": "^1.0.2",
     "@eslint/js": "^10.0.1",

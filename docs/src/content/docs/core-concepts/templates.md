@@ -13,13 +13,13 @@ Avenx-JS template expressions provide two interpolation modes:
 
 - **Escaped Text (`{{ expression }}`)**: Values are automatically passed through an HTML escaper (`HtmlEscaper`) to convert special characters (`<`, `>`, `&`, `"`, `'`) into entities, preventing Cross-Site Scripting (XSS).
 
-```html
+```html avenx-build
 <p>Hello {{ state.username }}</p>
 ```
 
 - **Unescaped Raw HTML (`{{{ expression }}}`)**: Allows inserting raw, unescaped HTML nodes directly into the DOM tree.
 
-```html
+```html avenx-build
 <div>{{{ state.rawHtml }}}</div>
 ```
 
@@ -51,14 +51,14 @@ export default class ForumPost extends AvenxComponent {
 }
 ```
 
-```html
+```html avenx-build
 <!-- Renders clean, sanitized HTML safely -->
 <article class="post-body">
   {{{ state.safeContent }}}
 </article>
 ```
 
-## Dynamic HTML Content (`data-ax-html`)
+## 2. Dynamic HTML Content (`data-ax-html`)
 
 The `data-ax-html` directive binds HTML content directly to an element. Unlike standard text interpolation (`{{ ... }}`), it is designed for rendering HTML.
 
@@ -66,7 +66,7 @@ The `data-ax-html` directive binds HTML content directly to an element. Unlike s
 
 When a normal string is provided, it is sanitized and then injected. Allowed markup such as `<strong>` renders; disallowed tags such as `<script>` and attributes such as `onclick` are stripped and reported as `AVX_W16` / `AVX_W17`. `id`, `name` and `target` are stripped too, so injected markup cannot clobber `window` globals or open a new tab that keeps `window.opener`.
 
-```html
+```html avenx-build
 <div data-ax-html="state.message"></div>
 ```
 
@@ -76,7 +76,7 @@ state.message = '<strong>Hello</strong><script>alert(1)</script>';
 
 Output:
 
-```html
+```html avenx-build
 <strong>Hello</strong>
 ```
 
@@ -96,7 +96,7 @@ state.message = html`<strong>Hello World</strong>`;
 
 Output:
 
-```html
+```html avenx-build
 <strong>Hello World</strong>
 ```
 
@@ -128,7 +128,7 @@ state.page = html`<h1>Report</h1>`;            // rendered as markup
 > checked, so markup with no scheme (`<img onerror=...>`) ran in the iframe. A
 > plain string bound to `srcdoc` is now escaped; wrap trusted HTML in `html`.
 
-## 2. Two-Way Bindings (`data-ax-bind`)
+## 3. Two-Way Bindings (`data-ax-bind`)
 
 Form inputs (input, textarea, select) support two-way bindings via `data-ax-bind`. This is translated at compile-time to an attribute binding and an event listener:
 
@@ -222,7 +222,7 @@ A `checked` attribute written by hand on a bound checkbox or radio is dropped: t
 | `<input type="checkbox">` bound to an array | `checked`, by membership | `change` | adds or removes the input's `value` |
 | `<input type="radio">` | `checked`, by equality | `change` | the input's `value` |
 
-## 3. Boolean Attributes Coercion
+## 4. Boolean Attributes Coercion
 
 The framework's template patcher (`lib/core/renderer/domPatch.js`) provides automatic handling for standard HTML boolean attributes when bound to expressions (e.g., `disabled="{{ state.isSubmitting }}"`).
 
@@ -260,7 +260,7 @@ Avenx-JS automatically coerces the following standard HTML boolean attributes:
 
 #### Button State
 
-```html
+```html avenx-build
 <button disabled="{{ state.isSubmitting }}">Submit</button>
 ```
 
@@ -275,13 +275,13 @@ When `state.isSubmitting` is `true`, the `disabled` attribute is present on the 
 
 #### Media Elements
 
-```html
+```html avenx-build
 <video controls="{{ state.showControls }}" autoplay="{{ state.autoPlay }}" muted="{{ state.muted }}"></video>
 ```
 
 #### Details Element
 
-```html
+```html avenx-build
 <details open="{{ state.expanded }}">
   <summary>More Information</summary>
   <p>Content...</p>
@@ -290,7 +290,7 @@ When `state.isSubmitting` is `true`, the `disabled` attribute is present on the 
 
 When binding conditional flags to inputs or buttons, bind your expression directly to the boolean attribute. Avenx-JS automatically handles adding/removing the attribute and setting the DOM property based on evaluated truthiness.
 
-## 4. Conditional Rendering (`<@if>`)
+## 5. Conditional Rendering (`<@if>`)
 
 `<@if>` renders one of several branches, and renders nothing for the branches it
 does not take. Use it when a branch should not exist; use
@@ -353,13 +353,13 @@ normally.
 
 ---
 
-## 4b. Conditional Visibility (`data-ax-show`)
+## 6. Conditional Visibility (`data-ax-show`)
 
 The `data-ax-show` directive reactively toggles the visibility of an element by modifying its inline CSS `display` property based on the evaluated expression.
 
 ### Basic Usage
 
-```html
+```html avenx-build
 <div data-ax-show="state.isVisible">This content is conditionally visible.</div>
 ```
 
@@ -379,7 +379,7 @@ Unlike simple directives that hardcode `display: block` or remove the element fr
 
 Because `__originalDisplay` is conserved, toggling visibility will never break custom layout containers:
 
-```html
+```html avenx-build
 <!-- The inline 'display: flex' is saved to __originalDisplay on init -->
 <div style="display: flex; gap: 10px;" data-ax-show="state.showToolbar">
   <button>Action 1</button>
@@ -403,13 +403,13 @@ If evaluating a `data-ax-show` expression fails (for instance, when referencing 
 :::
 
 
-## 5. Reactive Style Bindings (`data-ax-style`)
+## 7. Reactive Style Bindings (`data-ax-style`)
 
 Use the `data-ax-style` directive to dynamically apply inline CSS styles using a JavaScript object.
 
 ### Basic Usage
 
-```html
+```html avenx-build
 <p data-ax-style="{{ { color: state.textColor } }}">Dynamic text color</p>
 ```
 
@@ -417,7 +417,7 @@ When `state.textColor` changes, the element's `color` style is updated automatic
 
 ### Multiple Style Bindings
 
-```html
+```html avenx-build
 <div
   data-ax-style="{{ {
     color: state.textColor,
@@ -431,7 +431,7 @@ When `state.textColor` changes, the element's `color` style is updated automatic
 
 ### Conditional Styles
 
-```html
+```html avenx-build
 <span
   data-ax-style="{{ {
     color: state.isError ? 'red' : 'green',
@@ -444,7 +444,7 @@ When `state.textColor` changes, the element's `color` style is updated automatic
 
 Using object syntax keeps templates more readable and maintainable than manually constructing inline style strings.
 
-## 6. Dynamic Class Bindings (`data-ax-class`)
+## 8. Dynamic Class Bindings (`data-ax-class`)
 
 Use the `data-ax-class` directive to add or remove CSS classes reactively. Static `class="…"` attributes on the same element are preserved.
 
@@ -452,7 +452,7 @@ Use the `data-ax-class` directive to add or remove CSS classes reactively. Stati
 
 When the expression evaluates to a string, its space-separated tokens are applied as class names:
 
-```html
+```html avenx-build
 <div class="card" data-ax-class="state.themeClass">Themed card</div>
 ```
 
@@ -467,7 +467,7 @@ When `state.themeClass` changes, previously applied dynamic classes from this di
 
 Pass an object whose **truthy** keys become class names (quote keys that are not valid identifiers):
 
-```html
+```html avenx-build
 <button class="btn" data-ax-class="{ active: state.isActive, 'text-large': state.isLarge, disabled: state.isDisabled }">
   Action
 </button>
@@ -481,15 +481,15 @@ Pass an object whose **truthy** keys become class names (quote keys that are not
 
 > **Note:** Object and string forms are evaluated as template expressions in the component scope (same rules as other `data-ax-*` bindings). Prefer object form for multiple independent toggles.
 
-## Click Navigation (`data-ax-link`)
+## 9. Click Navigation (`data-ax-link`)
 
-The `data-ax-link` attribute lets an element such as a button trigger a route change on click. See [Declarative Navigation](/core-concepts/routing/#declarative-navigation-data-ax-link) for an example and how it works with a router prefix.
+The `data-ax-link` attribute lets any clickable element (such as a `<button>` or card) trigger a client-side route change without writing an `onClick` action. The router attaches a delegated click listener that resolves `e.target.closest("[data-ax-link]")` and navigates to the attribute value. See [Declarative Navigation](/core-concepts/routing/#5-declarative-navigation-data-ax-link) in the Pages & Routing guide for a full example and how it interacts with a router prefix.
 
-## 7. Loops (`<@for>`)
+## 10. Loops (`<@for>`)
 
 Render lists, objects, sets, maps, or numeric ranges using the custom `<@for>` loop tag. Loop bodies are compiled to their own block -- a skeleton parsed once for the life of the page and cloned per row -- and reconciled by key:
 
-```html
+```html avenx-build
 <@for item in state.todos key="item.id">
   <li>{{ item.title }}</li>
 </@for>
@@ -501,14 +501,14 @@ The `<@for>` loop can iterate over various sources:
 
 1. **Arrays**: Iterates over array elements.
 2. **Objects**: Iterates over the object's enumerable properties (entries). Use destructuring syntax to get `[key, value]`:
-   ```html
+   ```html avenx-build
    <@for [key, value] in state.settings key="key">
      <li>{{ key }}: {{ value }}</li>
    </@for>
    ```
 3. **Maps and Sets**: Iterates in insertion order. For maps, destructuring works just like objects: `[key, value]`.
 4. **Numeric Ranges**: Iterates `N` times from `0` to `N-1`.
-   ```html
+   ```html avenx-build
    <!-- Renders 0, 1, 2, 3, 4 -->
    <@for n in 5 key="n">
      <li>Item #{{ n }}</li>
@@ -519,7 +519,7 @@ The `<@for>` loop can iterate over various sources:
 
 In addition to your item variable, every `<@for>` loop automatically injects a zero-indexed `index` variable into the template scope. You don't need to declare it — `ListManager` adds it for you on each iteration:
 
-```html
+```html avenx-build
 <@for item in state.todos key="item.id">
   <li class="{{ index % 2 === 0 ? 'even' : 'odd' }}">
     {{ index + 1 }}. {{ item.title }}
@@ -531,7 +531,7 @@ In addition to your item variable, every `<@for>` loop automatically injects a z
 
 When the iterable source is empty (e.g. `[]`, `{}`, or `0`), you can display a fallback block using the `<@empty>` tag inside the loop:
 
-```html
+```html avenx-build
 <@for item in state.todos key="item.id">
   <li>{{ item.title }}</li>
   <@empty>
@@ -550,7 +550,7 @@ focus, and other local UI state, when items are reordered.
 
 Choose a key that is **stable and unique for each item**:
 
-```html
+```html avenx-build
 <@for item in state.todos key="item.id">
   <li>{{ item.title }}</li>
 </@for>
@@ -574,7 +574,7 @@ For example, after reversing this list, an index-keyed renderer reuses the
 first row's DOM for the new first item. An input value or component state that
 belonged to Alice can therefore appear beside Bob:
 
-```html
+```html avenx-build
 <!-- Avoid this when the list can change order. -->
 <@for person in state.people key="index">
   <label>
@@ -586,7 +586,7 @@ belonged to Alice can therefore appear beside Bob:
 
 Use the item's stable identifier instead:
 
-```html
+```html avenx-build
 <@for person in state.people key="person.id">
   <label>
     {{ person.name }}
@@ -631,13 +631,13 @@ For more on how list rows are reconciled and moved during updates, see the
 explains the internal `data-ax-key` attribute; templates should normally use
 the `key` expression on `<@for>` rather than setting that marker themselves.
 
-## 8. Slots & Transclusion
+## 11. Slots & Transclusion
 
 Components can receive child HTML blocks using `<slot>` elements. Both default and named slots are fully supported.
 
 #### Component Definition (e.g. `Card`)
 
-```html
+```html avenx-build
 <div class="card">
   <div class="card-header">
     <slot name="header">Default Header</slot>
@@ -705,7 +705,7 @@ if (this.$slots.has('header')) {
 
 If the slot is not provided, `this.$slots.has()` returns `false`, allowing components to conditionally render fallback content.
 
-## 9. Passing Props to Child Components (`data-props-*`)
+## 12. Passing Props to Child Components (`data-props-*`)
 
 Custom child components can receive props from a parent page or component using the `data-props-<propName>` attribute syntax. The parser evaluates the attribute's value as an expression in the parent's scope and passes the resulting value into the child component as a prop.
 
@@ -715,7 +715,7 @@ Custom child components can receive props from a parent page or component using 
 
 Here, `data-props-user` passes the value of `state.currentUser` from the parent scope into the `MyProfile` component as the `user` prop. Inside the child component, the prop is accessed via `this.props.user`:
 
-```html
+```html avenx-build
 <!-- src/components/my-profile/my-profile.component.js -->
 <div class="profile">
   <p>Welcome, {{ this.props.user.name }}</p>
@@ -748,14 +748,14 @@ changes.
 Use whichever reads better. The generated components and the Quick Start use
 the plain form.
 
-## 10. SVG Support
+## 13. SVG Support
 
 Avenx-JS natively supports rendering SVG elements inside templates. During template cloning and patching, the framework automatically preserves the correct SVG namespace (`http://www.w3.org/2000/svg`), ensuring that SVG graphics render correctly in the browser.
 This includes nested SVG elements such as `<rect>`, `<circle>`, `<path>`, and other SVG-specific tags. Even when templates are parsed using `DOMParser`, Avenx-JS automatically transitions SVG elements into the correct namespace during patching and cloning, so no additional configuration or manual namespace handling is required.
 
 #### Example
 
-```html
+```html avenx-build
 <svg width="200" height="200" viewBox="0 0 200 200">
   <rect x="20" y="20" width="160" height="160" rx="12" fill="#4F46E5" />
   <circle cx="100" cy="100" r="50" fill="#22C55E" />
@@ -765,7 +765,7 @@ This includes nested SVG elements such as `<rect>`, `<circle>`, `<path>`, and ot
 
 ---
 
-## 11. Static Subtree Optimization & Reconciliation Markers (`data-ax-static`, `data-ax-skip`, `data-ax-key`)
+## 14. Static Subtree Optimization & Reconciliation Markers (`data-ax-static`, `data-ax-skip`, `data-ax-key`)
 
 To achieve maximum rendering performance and eliminate Virtual DOM overhead, the Avenx-JS compiler performs static template analysis during component compilation. It decorates template subtrees with internal reconciliation attributes that instruct `DomPatcher` and `ListManager` to bypass unnecessary DOM diffing.
 
@@ -786,7 +786,7 @@ if (!isPatchRoot && oldNode.nodeType === Node.ELEMENT_NODE && oldNode.hasAttribu
 
 **Source SFC Template:**
 
-```html
+```html avenx-build
 <div class="user-card">
   <!-- Static Subtree: No interpolations or directives -->
   <header class="card-header">
@@ -818,6 +818,8 @@ if (!isPatchRoot && oldNode.nodeType === Node.ELEMENT_NODE && oldNode.hasAttribu
 
 Because `<header>` is tagged with `data-ax-static="true"`, any update to `state.username` re-diffs only `<div class="card-body">`, while `<header>` and its children are skipped entirely during DOM patching.
 
+Automatically detected static subtrees, and the `static` attribute form, mark the existing element. The `<@static>` block form is different: it wraps its content in a new `<div data-ax-static="true">`. See [Block Directives and Layout Boxes](#15-block-directives-and-layout-boxes).
+
 ### 2. Directive Bypass Marker (`data-ax-skip="true"`)
 
 Directives like `data-ax-html` or custom element directives can instruct `DomPatcher` to skip recursive child node diffing (`skipChildren = true`). This prevents `DomPatcher` from overwriting imperatively managed DOM structures or custom inner HTML trees.
@@ -828,3 +830,23 @@ During `<@for>` list rendering, `ListManager` assigns or reads `data-ax-key="val
 
 - **Node Reuse & Reordering**: During list reconciliations, `DomPatcher` matches elements by `data-ax-key`. Reordered array items are moved in the DOM rather than unmounted and re-created.
 - **Node Isolation**: Ensures component state and input focus inside list items are preserved cleanly during array mutations.
+
+## 15. Block Directives and Layout Boxes
+
+Some block directives compile to a wrapper `<div>` that becomes a box in the layout. Others do not. `<@if>` and `<@for>` add no element, so their lack of a wrapper does not apply to `<@static>`, `<@defer>`, or the async boundaries.
+
+Inside a flex or grid container, that extra box changes `gap`, `align-items`, and child selectors. The [Compiler Contracts](./compiler-contracts.md) page shows how to avoid the box for `static` and `isolated` by using the attribute form (`<header static>`) instead of the block form.
+
+| Directive | Introduces an element | Compiled output |
+| :--- | :--- | :--- |
+| `<@if>` | No | Handled by the render program. The taken branch's nodes appear as they are written. |
+| `<@for>` | No | A `<template data-ax-for>` (and an optional `<template data-ax-empty>`), which generate no box. |
+| `<transition>` | No | Does not render an element itself. It puts `data-ax-transition` on its child. See [Transition Animations](./transitions.md). |
+| `<@static>` | Yes | `<div data-ax-static="true">`. The attribute form (`<header static>`) marks the existing element instead. See [Compiler Contracts](./compiler-contracts.md). |
+| `<@isolated>` | Yes | `<div data-ax-isolated="true">`. The attribute form (`<div isolated>`) does not add a wrapper. |
+| `<@pure>` | Yes | `<div data-ax-pure="true">`. The attribute form does not add a wrapper. |
+| `<@deterministic>` | Yes | `<div data-ax-deterministic="true">`. The attribute form does not add a wrapper. |
+| `<@defer>` | Yes | `<div data-ax-defer="true">`, with deferred content in a `<template data-ax-defer-content>`. See [Deferred Loading](./defer.md). |
+| `<@suspense>` | Yes | `<div data-ax-suspense="true">`. See [Resources](./resources.md). |
+| `<@errorBoundary>` | Yes | `<div data-ax-error-boundary="true">`. The fallback is also wrapped in `<div class="ax-error-boundary">`. See [Resources](./resources.md). |
+| `<@deadlock>` | Yes | `<div data-ax-deadlock="true">`. See [`<@deadlock>` Reactive Boundary](./deadlock.md). |

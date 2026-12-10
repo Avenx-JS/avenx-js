@@ -23,6 +23,36 @@ When no `when` attribute is specified, `<@defer>` defaults to the `idle` trigger
 
 ---
 
+## Compiled output
+
+`<@defer>` compiles to a wrapper `<div data-ax-defer="true">` that also carries `data-ax-defer-when` (the trigger, defaulting to `idle`). That `<div>` is a layout box: inside a flex or grid container it counts as a child, so `gap`, `align-items`, and child selectors apply to the wrapper rather than to the deferred content alone.
+
+Deferred content is stored in a `<template data-ax-defer-content>` inside the wrapper. If you write a `<@placeholder>` or `<@loading>` branch, that content is also stored as a `<template>` inside the same `<div>` (`data-ax-defer-placeholder` or `data-ax-defer-loading`), not as a sibling of the wrapper.
+
+```html avenx-build
+<@defer when="visible">
+  <@placeholder>
+    <p>Scroll down to load chart...</p>
+  </@placeholder>
+  <span>Deferred chart</span>
+</@defer>
+```
+
+The compiler emits a structure like this (later passes may also mark static inner elements with `data-ax-static`):
+
+```html
+<div data-ax-defer="true" data-ax-defer-when="visible">
+  <template data-ax-defer-placeholder>
+    <p>Scroll down to load chart...</p>
+  </template>
+  <template data-ax-defer-content>
+    <span>Deferred chart</span>
+  </template>
+</div>
+```
+
+---
+
 ## Trigger Modes (`when="..."`)
 
 The `when` attribute defines when the deferred content should be loaded:
@@ -209,7 +239,7 @@ host cannot render into a disposed block.
 
 Processing of `<@defer>` takes place in two primary steps:
 
-1. **Compilation step:** The compiler recognizes `<@defer>` and lowers it into a **render program** (or converts it into a special defer container when falling back to the **string renderer** via `ComponentParser`). Depending on the content used, templates for `<@placeholder>`, `<@loading>`, and the deferred content itself can be stored within it.
+1. **Compilation step:** The compiler recognizes `<@defer>` and lowers it into a **render program** (or converts it into a special defer container when falling back to the **string renderer** via `ComponentParser`). On both paths the block becomes a `<div data-ax-defer="true">` as described in [Compiled output](#compiled-output). Depending on the content used, templates for `<@placeholder>`, `<@loading>`, and the deferred content itself can be stored within it.
 
 2. **Runtime step:** Compiled templates use `DeferBinding`; the string-renderer fallback uses `DeferManager` to process defer containers. Both set up the configured trigger using `requestIdleCallback`, `IntersectionObserver`, event listeners, or `setTimeout`, depending on the trigger.
 

@@ -16,6 +16,73 @@ rest of that directory, and nothing replaced it, so the reference was dead.)
 Production-readiness cycle. No public API was removed and no documented feature
 was dropped. Behaviour changes are listed with their migration.
 
+### Fixed — Repeated configuration warnings
+
+- `avenx check`, `avenx stats`, and `avenx atlas` now print each configuration
+  warning once, like `avenx build` and `avenx doctor`.
+
+### Added — `avenx trace view --filter` and `--component`
+
+- `--filter <text>` keeps the branches of a trace whose lines contain the text,
+  ignoring case, and `--component <name>` the branches with nodes of one
+  component. Each match stays under the chain that led to it, a line says how
+  many nodes matched, `--roots=<n>` counts the roots left after filtering, and
+  `--json` still prints the whole trace. (#2316)
+
+### Added — `VirtualList.scrollToIndex`
+
+- `scrollToIndex(index, { align })` brings a row into view, in paginated lists too. (#2290)
+
+### Changed — `avenx check` separates warnings from errors and adds `--max-warnings` (breaking)
+
+- **`avenx check` now exits `0` on warnings when no errors are present**,
+  matching `avenx build` and standard linters. Errors still exit `1`, and
+  `--strict` / `--strict-a11y` continues to exit `1` on accessibility warnings.
+  **Migration:** CI pipelines that depended on `avenx check` failing on any
+  warning should pass `avenx check --max-warnings 0` (or promote specific
+  codes to `"error"` under `warnings` in `avenx.config.json`).
+- **Added `--max-warnings <n>` (and `--max-warnings=<n>`)**: fails with exit
+  code `2` when `warningCount > n` and there are no errors (`1` still takes
+  precedence when errors exist). In `--watch` mode, `--max-warnings` controls
+  the colour of the per-run summary line (red when exceeded, yellow when
+  warnings remain within budget, green when clean) rather than exiting.
+- **`--json` output** adds `maxWarnings`, `warningBudgetExceeded`, and
+  `exitCode` alongside `valid`, `errorCount`, `warningCount`,
+  `blockingWarningCount`, and `diagnostics`.
+
+### Added — `app.hasBridge()` and `app.getRegisteredBridges()`
+
+`app.hasBridge(name)` says whether a bridge is registered under `name`, so code
+that registers ad-hoc shared state can check first instead of letting
+`app.registerBridge()` throw `AVX_R10`. It returns `false` for a name that is not
+a string, and it reads only the registry, so a `bridge()` instance's `setup()`
+does not run. `app.getRegisteredBridges()` returns the registered names, like
+`getRegisteredComponents()` and `getRegisteredPages()`. The `AVX_R10` remedy and
+troubleshooting row now point at `hasBridge` instead of `name in app.bridges`.
+
+### Fixed — `AVX_W01` names a configuration key that exists
+
+`AVX_W01` told developers to raise `build.bundleBudget`, which is not a
+configuration option, and the documented example produced an unknown-option
+warning. The supported key is the top-level `bundleSizeWarningKb` (default
+600, KB). It is now listed in the configuration reference, the JSON schema and
+the `AVX_W01` remedy. Migration: replace `"build": { "bundleBudget": { ... } }`
+with `"bundleSizeWarningKb": <KB>`. The separate JavaScript and CSS limits in
+the old example were never applied; the single limit applies to both.
+
+### Fixed — `AVX_W01` fired on every development build
+
+The bundle size budget now applies to production builds only. A development
+bundle carries the expression interpreter and is over the default budget even
+for a new project, so `"AVX_W01": "error"` also stopped `avenx serve`, `avenx
+watch` and `avenx build --dev` from running. Asset sizes are still printed.
+
+### Fixed — directive hook aliases were silently inert
+
+`app.directive()` now honours the documented `bind` / `update` / `unbind`
+aliases for `mounted` / `updated` / `unmounted`. A standard hook still wins
+when both are present.
+
 ### Added — editor APIs for the language server
 
 Everything the language server knows about Avenx now comes from
@@ -54,6 +121,39 @@ only the text it is given and never throws on broken input.
   gains `provide`, `inject`, the `<@static>` / `<@isolated>` / `<@pure>` /
   `<@deterministic>` blocks, `data-ax-ref`, `@defer when`, `@fallback as` and
   the `unconditional` / `always-render` contracts.
+
+### Fixed — `avenx trace export` wrote a test that could not run
+
+- The file `avenx trace export` writes now runs under Vitest, the runner its
+  header and the command's closing line name. It used to fail at load with
+  `TypeError: The URL must be of scheme file` and, past that, contained no
+  test, so Vitest rejected it. The export is now a `describe` / `it` file that
+  uses `expect`, resolves the component from `import.meta.dirname`, and
+  prints nothing of its own. A recording that no longer replays still fails
+  the test, with the `AVX_R27` divergence in the runner's output. Tests
+  exported earlier are not rewritten: export them again with `--force`.
+
+### Fixed — `avenx stats` reports the gzipped size of the file the build emits
+
+`avenx stats --save` and `--compare` gzipped a re-minified copy of each asset, so
+the gzipped figure could be well below the real transfer size (25% for a scaffolded
+stylesheet) and disagreed with `avenx build`. It now gzips the emitted file.
+Size baselines are version 2: a baseline saved by an earlier build is rejected
+with a message to run `avenx stats --save` again, so `--max-increase` never
+compares numbers measured two ways.
+
+### Fixed — `AvenxError.componentName` no longer reports an unrelated argument
+
+`componentName` returned the third value of the message (a size, an error string,
+a file path) for almost every diagnostic. It now holds a component name or `null`.
+If you grouped or filtered errors by `componentName`, errors that do not know their
+component now report `null`. Pass `{ componentName }` in the location options to set it.
+
+### Fixed — keep-alive no longer discards the page you navigate to
+
+- With `keepAliveLimit: N` and a cycle over N+1 keep-alive routes, the page you
+  navigated to could be evicted and rebuilt, losing its state on every lap. It
+  is now restored from the cache with its state intact (#2181).
 
 ### Fixed — inline validation messages on rules without an argument
 
@@ -253,6 +353,16 @@ console. Four separate defects met there, each individually invisible.
   not tell a handled failure from an unhandled one. The `AVX_R09` and `AVX_R12`
   diagnostics of a claimed error are now written at debug level and name the
   component that claimed it; an unclaimed error is still logged at error level.
+- `AVX_C21` on an `<action>` or `<resource>` body told the developer to move the
+  code into an `<action>`, which is where it already was, and `AVX_W48`,
+  `AVX_C27` and `AVX_C31` called an action body ordinary JavaScript without
+  qualification. A body runs through the same sandbox as a template expression,
+  so `__proto__`, `constructor` and `prototype` are refused there too. `AVX_C21`
+  now gives advice that fits a body, `avenx explain AVX_C21` covers both cases,
+  and the components, events, template expressions and deployment pages say
+  that a body cannot read those keys. The single-file `onErrorCaptured` example
+  in the component reference read `constructor.name` and could not build; it
+  now reads `$logContext.componentName`.
 
 ### Fixed — silent failures elsewhere
 
@@ -270,6 +380,21 @@ console. Four separate defects met there, each individually invisible.
   declined — so a declined `avenx build` reported success having built nothing.
 - An unrecognised command printed the help text and exited 0, so `avenx buidl &&
   deploy` deployed.
+- A transition whose active class gives its properties different lengths, such
+  as `opacity 100ms, transform 800ms`, ended on the first `transitionend`: the
+  faster property took the `-active` and `-to` classes off while the slower one
+  was still running, and the element jumped to its final value. The sequence now
+  ends with the property that finishes last, entering and leaving, and an end
+  event from a child element no longer ends its parent's transition. The
+  fallback timeout is unchanged.
+- A `<template slot="header">` without `data-slot-props` rendered an empty
+  `header` outlet in a template that is not compiled: the runtime projected the
+  `<template>` itself, whose content is inert, and the outlet counted as filled,
+  so its fallback was hidden too. The runtime now unwraps the template as the
+  compiled path already did, so its children fill the slot (a child with its
+  own `slot` goes there), and an empty one leaves the fallback. The components
+  guide now shows a parent filling a named slot, with an element and with a
+  `<template>`.
 
 ### Added
 

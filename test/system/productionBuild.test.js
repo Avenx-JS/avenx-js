@@ -52,9 +52,14 @@ import { PUBLIC_GLOBALS, NAMESPACE_GLOBAL, NAMESPACE_MEMBERS } from '../../lib/c
  * render diagnostics with template position and code frame (#1178), and DevTools
  * inspector component tree and bounded update timeline (#1181): the runtime additions
  * took the raw bundle to ~389.3 KB. 400 restores adequate headroom.
+ *
+ * Raised from 400 to 450 for compiled `<@suspense>` / `<@errorBoundary>` (#2200),
+ * `<VirtualList>` (#2133), `<@deadlock>` (#2210), `<transition>` on `data-ax-show`,
+ * and runtime collaborator splits (#2144, #2104), which took the raw bundle to ~436.0 KB.
+ * 450 restores ~3% headroom without masking accidental compiler or test imports.
  * @type {number}
  */
-const PRODUCTION_SIZE_CEILING_KB = 400;
+const PRODUCTION_SIZE_CEILING_KB = 450;
 
 /**
  * Ceiling for the same bundle over the wire, in KB.
@@ -95,9 +100,14 @@ const PRODUCTION_SIZE_CEILING_KB = 400;
  * and DevTools inspector component tree and bounded update timeline (#1181): the additions
  * brought the gzipped bundle to ~90.4 KB. 93 restores headroom comfortably inside
  * the kilobytes an accidental import costs.
+ *
+ * Raised from 93 to 105 alongside the raw ceiling for compiled `<@suspense>`,
+ * `<@errorBoundary>`, `<VirtualList>`, `<@deadlock>`, `<transition>` on `data-ax-show`,
+ * and runtime collaborator splits, which brought the gzipped bundle to ~100.3 KB.
+ * 105 restores ~4.5% headroom.
  * @type {number}
  */
-const GZIPPED_CEILING_KB = 93;
+const GZIPPED_CEILING_KB = 105;
 
 /**
  * Source that must never appear in a production bundle.

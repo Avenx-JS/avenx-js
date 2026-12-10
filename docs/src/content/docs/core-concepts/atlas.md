@@ -238,7 +238,7 @@ computed, resource or guard (src/components/cart-summary/cart-summary.component.
 Both run during `avenx build` and `avenx check`, appear in `avenx check --json`,
 and honour the `warnings` setting like every other code:
 
-```json
+```json avenx-build
 { "warnings": { "AVX_W40": "off", "AVX_W41": "error" } }
 ```
 
@@ -427,7 +427,7 @@ Differences are grouped into four categories:
 
 Two builds of an unchanged project report no differences, regardless of `generatedAt` timestamps or node ordering. A baseline with a mismatched `atlasVersion`, a missing file, or unparseable JSON fails with a diagnostic rather than a stack trace.
 
-## Drawing the application graph
+## 12. Drawing the application graph
 
 Export a diagram from the same retained model used by `impact` and `why`:
 

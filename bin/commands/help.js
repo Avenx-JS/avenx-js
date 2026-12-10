@@ -21,7 +21,7 @@ ${bold(cyan('Commands:'))}
   ${green('destroy guard <name>')}      ${gray('Delete a route guard')}
   ${green('build (b)')}                 ${gray('Build for production: minified runtime, optimized output')}
   ${green('clean')}                     ${gray('Clear build output directory (--dry-run previews without deleting)')}
-  ${green('check (lint)')}              ${gray('Validate templates without building')}
+  ${green('check [paths...] (lint)')}   ${gray('Validate templates (or specific files/directories) without building')}
   ${green('doctor')}                    ${gray('Diagnose project health; --fix repairs scaffold files, --dry-run previews, --json reports')}
   ${green('env')}                       ${gray('Print and validate active environment variables')}
   ${green('explain <CODE|--list>')}     ${gray('Explain a compiler/runtime error or warning code, or list them all')}
@@ -60,24 +60,32 @@ ${bold(cyan('Options:'))}
   ${green('--json, -j')}                ${gray('Machine-readable output for check, doctor, stats, atlas, atlas diff, impact, why, explain, inspect, env, trace list, trace view and trace diff (explain: --json only, with --list too; trace: list, view and diff only)')}
   ${green('--list')}                    ${gray('explain: list every code with severity, category and whether warnings can configure it')}
   ${green('--category <name>')}         ${gray('explain --list: keep only one category (compiler, runtime, styling, routing, accessibility, environment)')}
+  ${green('--search <text>')}           ${gray('explain --list: search code, name and summary (case-insensitive)')}
+  ${green('--severity <level>')}        ${gray('explain --list: keep only one severity (error or warning)')}
+  ${green('--configurable')}            ${gray('explain --list: keep only configurable warning codes')}
   ${green('--depth=<n>')}               ${gray('How many hops "impact" and "why" follow (default: 12)')}
   ${green('--watch, -w')}               ${gray('Watch project component files for continuous template linting')}
-  ${green('--strict, --strict-a11y')}   ${gray('Make "check" fail on accessibility warnings too')}
+  ${green('--max-warnings <n>')}        ${gray('Fail "check" (exit 2) when warnings exceed n (--max-warnings 0 fails on any warning)')}
+  ${green('--strict, --strict-a11y')}   ${gray('Fail "check" on accessibility warnings')}
   ${green('--sarif')}                   ${gray('Emit SARIF 2.1.0 from "check" for code scanning annotations')}
   ${green('--save [file]')}             ${gray('Save built asset sizes with "stats" (default: .avenx/size-baseline.json)')}
   ${green('--compare [file]')}          ${gray('Compare built asset sizes against a saved baseline')}
   ${green('--max-increase <n%>')}       ${gray('Fail "stats --compare" if total raw, minified or gzip growth exceeds n%')}
+  ${green('--top <n>')}                 ${gray('Show only the n largest units in "stats" and say how many were left out')}
+  ${green('--sort <metric>')}           ${gray('Rank "stats" by file, template, css or state (default: file)')}
   ${green('--no-color')}                ${gray('Disable colored output (the NO_COLOR variable is honored too)')}
   ${green('--quiet, -q')}               ${gray('Suppress build/check progress while keeping warnings and errors')}
   ${green('--port, -p <port>')}         ${gray('Port for "serve" (else a bare port arg, then PORT, config server.port, 3000)')}
   ${green('--host, -h <host>')}         ${gray('Host for "serve" to bind (default: localhost)')}
-  ${green('--open, -o')}                ${gray('Open a browser when "serve" starts')}
+  ${green('--open, -o [path]')}         ${gray('Open a browser when "serve" starts, at the given path')}
   ${green('--https')}                   ${gray('Serve HTTPS (requires a certificate and key)')}
   ${green('--cert <file>, --key <file>')} ${gray('Development TLS certificate and private key')}
   ${green('--no-live-reload')}          ${gray('Disable live reload while serving')}
   ${green('--no-error-overlay')}        ${gray('Do not show build diagnostics as a browser overlay while serving')}
   ${green('--trace')}                   ${gray('Record a causal trace while serving (dev only, off by default)')}
   ${green('--roots=<n>')}               ${gray('Show only the first n causal roots in "trace view"')}
+  ${green('--filter <text>')}           ${gray('"trace view": keep the branches whose lines contain the text (any case)')}
+  ${green('--component <name>')}        ${gray('"trace view": keep the branches with nodes of one component')}
   ${green('--fail-on-change')}          ${gray('Exit with status 1 when "trace diff" or "atlas diff" finds a change')}
   ${green('--out, -o <file>')}          ${gray('Output file for "trace export", Atlas/query graphs or "check --sarif"')}
   ${green('--graph --format <type>')}   ${gray('Draw atlas, impact, why or inspect as mermaid (default) or dot')}

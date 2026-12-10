@@ -119,6 +119,14 @@ try {
     assert.throws(() => loadWith({ warnings: { AVX_W55: 'disabled' } }), /Invalid severity "disabled" for warning "AVX_W55"/);
   }
 
+  // 11. bundleSizeWarningKb is a supported top-level option: it is accepted
+  // without the unknown-option warning and keeps the configured value.
+  {
+    const { config, warnings } = loadWith({ bundleSizeWarningKb: 750 });
+    assert.deepStrictEqual(warnings, [], 'bundleSizeWarningKb must not be reported as unknown');
+    assert.strictEqual(config.bundleSizeWarningKb, 750);
+  }
+
   console.log('✔ All config warning-code validation tests passed.');
 } finally {
   logger.warn = origWarn;

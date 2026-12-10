@@ -194,7 +194,7 @@ Avenx-JS injects a canonical set of runtime helpers directly into expression and
 | `$element` | Bare or `this.` | The component's root DOM element (`null` pre-mount). | `$element.scrollTop = 0` or `this.$element.focus()` |
 | `$slots` | Bare or `this.` | Slot introspection helpers (e.g., checking if parent provided a slot). | `<@if $slots.has('header')>` |
 | `$app` | Bare or `this.` | The parent `AvenxApp` application instance. | `$app.title` or `this.$app` |
-| `$resources` | Bare or `this.` | Imperative resource controls and status accessors. | `$resources.profile.mutate(data)` or `this.$resources.profile.refetch()` |
+| `$resources` | Bare or `this.` | Imperative resource controls and status accessors. See [Resources & Async Data](/core-concepts/resources). | `$resources.profile.mutate(data)` or `this.$resources.profile.refetch()` |
 | **All Other `$` Members** (`$destroy`, `$isMounted`, `$isUnmounted`, `$keepAlive`, `$inspect`, ...) | **`this.`-only** | Lifecycle control, diagnostic inspection, and internal component state. | `this.$destroy()`, `this.$isMounted`, `this.$inspect()` |
 
 > [!NOTE]
@@ -391,7 +391,7 @@ In a single-file component, destructure `[error, childInstance, info]` from `arg
 <!-- Single-file component -->
 <action name="onErrorCaptured">
   const [error, childInstance, info] = args;
-  console.error(`Captured error from ${childInstance.constructor.name} during ${info}:`, error);
+  console.error(`Captured error from ${childInstance.$logContext.componentName} during ${info}:`, error);
   this.state.hasError = true;
   this.state.errorMessage = error.message;
   return false; // Stop propagation
@@ -434,7 +434,7 @@ This pattern is especially useful for integrating libraries that need to re-init
 
 ### `static mixin(mixinObject)`
 
-Registers a global mixin merged into every subsequent `AvenxComponent` instance. `AvenxApp.mixin()` delegates to this method.
+Registers a global mixin merged into every subsequent `AvenxComponent` instance. `app.mixin()` delegates to this method.
 
 | Param | Type | Description |
 | :--- | :--- | :--- |

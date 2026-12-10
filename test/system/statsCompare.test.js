@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
+import zlib from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('../..', import.meta.url));
@@ -29,6 +30,10 @@ try {
   assert.deepEqual(JSON.parse(fs.readFileSync(baselineFile, 'utf8')), saved);
   assert.ok(saved.assets['bundle.js'].raw > 0);
   assert.ok(saved.assets['bundle.css'].gzipped > 0);
+  for (const name of ['bundle.js', 'bundle.css']) {
+    const emitted = fs.readFileSync(path.join(temporary, 'dist', name));
+    assert.equal(saved.assets[name].gzipped, zlib.gzipSync(emitted).length, `${name} gzipped matches the emitted file`);
+  }
 
   successful(execute('scripts/size-check.js', ['--action', 'build', '--repo', root, '--out', 'ci.json']));
   const ci = JSON.parse(fs.readFileSync(path.join(temporary, 'ci.json'), 'utf8'));
@@ -68,7 +73,12 @@ try {
     ['--save='], ['--compare', 'missing.json']]) {
     assert.equal(cli('stats', ...args).status, 1, args.join(' '));
   }
-  fs.writeFileSync(baselineFile, JSON.stringify({ version: 1, assets: { 'bundle.js': { raw: -1 } } }));
+  fs.writeFileSync(baselineFile, JSON.stringify({ version: 2, assets: { 'bundle.js': { raw: -1 } } }));
+  assert.equal(cli('stats', '--compare', '--json').status, 1);
+  fs.writeFileSync(baselineFile, JSON.stringify({ version: 1, assets: saved.assets }));
+  const old = cli('stats', '--compare', '--json');
+  assert.equal(old.status, 1);
+  assert.match(old.stderr + old.stdout, /Re-save it with avenx stats --save/);
   assert.equal(cli('stats', '--compare', '--json').status, 1);
   console.log('Bundle baselines, CI parity, deltas, chunks, removals and threshold exits pass.');
 } finally {

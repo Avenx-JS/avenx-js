@@ -41,7 +41,7 @@ import { AvenxErrorCodes } from '../../lib/core/runtime/AvenxError.js';
 
   triggerLifecycle(instance, 'onMount', globalMixins, {}, {
     scope: null,
-    reportError: (err, hook, msg) => {},
+    reportError: () => {},
   });
 
   assert.deepEqual(calls, ['mixin1:onMount', 'mixin2:onMount', 'instance:onMount']);
@@ -218,6 +218,8 @@ import { AvenxErrorCodes } from '../../lib/core/runtime/AvenxError.js';
     setUnmountPromise: (p) => { promiseState = p; },
   });
 
+  assert.equal(unmountingState, true);
+  assert.ok(promiseState instanceof Promise);
   assert.equal(unmountCalled, true);
   assert.equal(teardownCalled, true);
   assert.equal(teardownHook, 'onUnmount');
