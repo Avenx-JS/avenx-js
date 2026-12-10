@@ -63,6 +63,10 @@ jobs:
         if: matrix.node-version == 22
         run: npm run test:diagnostic-docs
 
+      - name: Check documentation links
+        if: matrix.node-version == 22
+        run: npm run check:doc-links
+
       - name: Run lint
         if: matrix.node-version != 18
         run: npm run lint
