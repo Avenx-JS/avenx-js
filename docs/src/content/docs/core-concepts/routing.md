@@ -63,6 +63,35 @@ const app = new AvenxApp({
 
 With this configuration, navigating among four or more keep-alive pages retains only the three most recently used inactive page instances in memory. Older cached pages are automatically removed as needed.
 
+### Keep-alive priority
+
+All keep-alive pages share one cache and one `keepAliveLimit`. By default they are equal, so an expensive page (a dashboard with charts, a scroll position and unsaved filters) can be evicted by a few cheap pages the user visited more recently. A route can say how much its cached page is worth keeping with an object in place of `true`:
+
+```javascript
+app.initRouter({
+  '/dashboard': { page: 'Dashboard', keepAlive: { priority: 'high' } },
+  '/settings': { page: 'Settings', keepAlive: true },
+  '/help': { page: 'Help', keepAlive: { priority: 'low' } },
+});
+```
+
+| `priority` | Meaning |
+| --- | --- |
+| `'low'` | Evicted before any `normal` or `high` page. |
+| `'normal'` | The default. `keepAlive: true` means `{ priority: 'normal' }`. |
+| `'high'` | Evicted only when no `normal` or `low` page is left to evict. |
+
+When the cache is full, the page evicted is the **least recently used page of the lowest priority present**. So:
+
+- The cache never holds more than `keepAliveLimit` pages, whatever their priorities. A `high` page is still evicted once every cached page is `high`.
+- When every cached page has the same priority, which is the case for any application that uses only `keepAlive: true`, eviction is plain least-recently-used order, exactly as before.
+- The page being navigated to is never evicted on the way in.
+- An evicted page runs `onUnmount()`, and a restored page runs `onActivate(params)` with the current route parameters, whatever its priority.
+
+Any other `priority` value logs a warning and is treated as `'normal'`. A priority can also be set for every route at once with the router option `keepAlive: { priority: '…' }`, which a route's own `keepAlive` overrides.
+
+A per-route limit, such as capping how many instances of a parameterised route like `/user/:id` stay cached, was considered alongside priority. It solves a different problem and is not part of this option.
+
 ### Programmatic Page Cache Invalidation
 
 In addition to automatic LRU eviction via `keepAliveLimit`, developers can manually purge cached page instances from memory using `clearKeepAliveCache(pageName?: string)`.
@@ -71,22 +100,21 @@ This is useful when page instances hold stale data or user-specific state that m
 
 Calling `this.clearKeepAliveCache('UserProfilePage')` (or `app.clearKeepAliveCache('UserProfilePage')`) evicts the specified cached page instance from memory and triggers its `onUnmount()` hook. Calling `this.clearKeepAliveCache()` without arguments purges all cached page instances.
 
-```javascript
-// Inside a Component Action (e.g. Logout / Refresh Button)
-export default {
-  actions: {
-    handleLogout() {
-      // Evict specific cached page instance
-      this.clearKeepAliveCache('UserProfilePage');
+```html avenx-build name=logout-button
+<!-- src/components/logout-button.component.js -->
+<!-- Inside a Component Action (e.g. Logout / Refresh Button) -->
+<action name="handleLogout">
+  // Evict specific cached page instance
+  this.clearKeepAliveCache('UserProfilePage');
 
-      // Or purge all cached keep-alive pages
-      this.clearKeepAliveCache();
+  // Or purge all cached keep-alive pages
+  this.clearKeepAliveCache();
 
-      // Navigate to login
-      this.$router.navigate('/login');
-    }
-  }
-};
+  // Navigate to login
+  this.$router.navigate('/login');
+</action>
+
+<button class="logout" @click="handleLogout">Log out</button>
 ```
 
 

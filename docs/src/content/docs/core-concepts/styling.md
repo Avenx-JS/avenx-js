@@ -387,7 +387,7 @@ This automatic renaming only applies to custom properties declared **inside** a 
 | | Declared in `<@global>` / `:root` | Declared inside `<@css>` |
 | --- | --- | --- |
 | Renamed at compile time | No | Yes, to `--ax-<hashId>-<name>` |
-| Visible outside the component | Yes | No â€” effectively private to that component |
+| Visible outside the component | Yes | No — effectively private to that component |
 | Typical use | Design tokens / theme variables shared across the app | Component-local values, including ones derived from props or state |
 
 #### Native Variables vs. `@def` Macros
@@ -395,7 +395,7 @@ This automatic renaming only applies to custom properties declared **inside** a 
 It's worth distinguishing the two variable systems available inside `<@css>` and `<@global>` blocks:
 
 - **`@def` macros** (e.g. `@def primary-color #6366f1;`, referenced as `@primary-color`) are resolved by simple text substitution at compile time. The `@primary-color` reference is replaced with its literal value before the CSS is emitted, so it produces no runtime CSS variable at all.
-- **Native custom properties** (e.g. `--color-primary: #6366f1;`, referenced as `var(--color-primary)`) remain real CSS custom properties in the compiled output. They are only renamed to avoid cross-component collisions â€” they still behave like normal CSS variables at runtime, including being overridable via inline styles or JavaScript.
+- **Native custom properties** (e.g. `--color-primary: #6366f1;`, referenced as `var(--color-primary)`) remain real CSS custom properties in the compiled output. They are only renamed to avoid cross-component collisions — they still behave like normal CSS variables at runtime, including being overridable via inline styles or JavaScript.
 
 Use `@def` macros for static design tokens that never need to change at runtime, and native custom properties when you need actual runtime-computed or overridable CSS variables scoped to a component.
 

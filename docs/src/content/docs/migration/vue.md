@@ -586,3 +586,7 @@ export default bridge({ /* ... */ });
 ```
 
 Helper constants and functions declared above `export default` are preserved — the module body is emitted inside its own scope. A `.bridge.js` file that is not built on `bridge()` fails the build with `AVX_C12`.
+
+### Static Assets
+
+Vite serves `public/` from the site root, so a Vue project references `public/logo.png` as `/logo.png`. Avenx-JS serves `public/` from the project root instead (`/public/logo.png`), does not copy it into `dist/` at build time, and expects it deployed alongside `dist/` and `index.html`. See [Project Structure](/getting-started/structure/#static-assets) for the rule.

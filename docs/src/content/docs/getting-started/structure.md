@@ -60,6 +60,18 @@ my-avenx-app/
 └── package.json                    # Node dependencies and project scripts
 ```
 
+## Static Assets
+
+Avenx-JS does not scaffold an assets directory, and there is no special build step for one. Put images, fonts, icons, a `robots.txt` and other static files anywhere in the project; `public/` is the conventional home, and `avenx serve` watches both `public/` and `assets/`, reloading the browser when a file in either changes.
+
+Static files are served from the project root — they are **not** mapped to `/`. A file at `public/logo.png` is served at `/public/logo.png` (requesting `/logo.png` returns a 404), so reference it by its path from the project root:
+
+```html
+<img src="/public/logo.png" alt="Logo" />
+```
+
+`avenx build` compiles `src/` into `dist/` and does **not** copy `public/` or `assets/`, so they are not part of `dist/`. Deploy them alongside `dist/` and `index.html`, keeping the same relative layout, so `/public/logo.png` resolves in production exactly as it does with `avenx serve`. See the [Deployment Guide](/guides/deployment/) for the complete set of files to deploy.
+
 ## Key Configuration and Editor Files
 
 - **`avenx.config.json`** — Controls source/output directories, style preprocessors, and compiler options, and includes a `$schema` reference checked by `avenx doctor`. See the [Configuration Reference](/getting-started/configuration/).
