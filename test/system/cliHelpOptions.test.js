@@ -53,6 +53,37 @@ const trailing = help.split('\n').filter((line) => /\S\s+$/.test(line));
 assert.deepStrictEqual(trailing, [], 'no help line should end in trailing whitespace');
 console.log('  ✅ no trailing whitespace after text');
 
+/**
+ * Column where every Options description starts: two spaces of indent, a
+ * 26-column flag field, then the description.
+ */
+const DESCRIPTION_COLUMN = 28;
+
+/**
+ * Option rows whose flag label is too wide for the field. They keep one space
+ * before the description, so they cannot start it at DESCRIPTION_COLUMN.
+ * @type {Set<string>}
+ */
+const OVERFLOWING_ROWS = new Set(['--cert <file>, --key <file>']);
+
+const optionRows = options.split('\n').filter((line) => /^ {2}-/.test(line));
+assert.ok(optionRows.length > 0, 'the Options block should have option rows');
+const misaligned = optionRows.filter((line) => {
+  if ([...OVERFLOWING_ROWS].some((label) => line.slice(2).startsWith(label))) return false;
+  const label = line.slice(2, DESCRIPTION_COLUMN).trimEnd();
+  return (
+    label.length > DESCRIPTION_COLUMN - 3 ||
+    line[DESCRIPTION_COLUMN - 1] !== ' ' ||
+    line[DESCRIPTION_COLUMN] === ' '
+  );
+});
+assert.deepStrictEqual(
+  misaligned,
+  [],
+  `every Options row should start its description at column ${DESCRIPTION_COLUMN}`,
+);
+console.log(`  ✅ all ${optionRows.length} Options rows start their description at column ${DESCRIPTION_COLUMN}`);
+
 console.log('🧪 Testing that every flag parsed under bin/ is in `avenx help` and the CLI reference...');
 
 /**
