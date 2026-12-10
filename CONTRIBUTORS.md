@@ -21,7 +21,7 @@ If you have questions or want to contribute, feel free to reach out.
 ## 🌟 Contributors
 
 <!-- ALL-CONTRIBUTORS-BADGE:START - Do not remove or modify this section -->
-[![All Contributors](https://img.shields.io/badge/all_contributors-207-orange.svg?style=flat-square)](#contributors-)
+[![All Contributors](https://img.shields.io/badge/all_contributors-208-orange.svg?style=flat-square)](#contributors-)
 <!-- ALL-CONTRIBUTORS-BADGE:END -->
 
 <!-- ALL-CONTRIBUTORS-LIST:START - Do not remove or modify this section -->
@@ -295,6 +295,7 @@ If you have questions or want to contribute, feel free to reach out.
       <td align="center" valign="top" width="14.28%"><a href="https://github.com/naveenpachahara"><img src="https://avatars.githubusercontent.com/u/160026999?v=4&size=100" width="100px" height="100px" alt="Naveen kumar"/><br /><sub><b>Naveen kumar</b></sub></a><br /><a href="https://github.com/Avenx-JS/avenx-js/commits?author=naveenpachahara" title="Code">💻</a></td>
       <td align="center" valign="top" width="14.28%"><a href="https://github.com/Furox-Art"><img src="https://avatars.githubusercontent.com/u/177975472?v=4&size=100" width="100px" height="100px" alt="Furox"/><br /><sub><b>Furox</b></sub></a><br /><a href="https://github.com/Avenx-JS/avenx-js/commits?author=Furox-Art" title="Code">💻</a></td>
       <td align="center" valign="top" width="14.28%"><a href="https://github.com/itsjobangrewal"><img src="https://avatars.githubusercontent.com/u/78139917?v=4&size=100" width="100px" height="100px" alt="Joban Grewal"/><br /><sub><b>Joban Grewal</b></sub></a><br /><a href="https://github.com/Avenx-JS/avenx-js/commits?author=itsjobangrewal" title="Code">💻</a></td>
+      <td align="center" valign="top" width="14.28%"><a href="https://github.com/friedman-max"><img src="https://avatars.githubusercontent.com/u/54125338?v=4&size=100" width="100px" height="100px" alt="Max Friedman"/><br /><sub><b>Max Friedman</b></sub></a><br /><a href="https://github.com/Avenx-JS/avenx-js/commits?author=friedman-max" title="Code">💻</a></td>
     </tr>
   </tbody>
 </table>
