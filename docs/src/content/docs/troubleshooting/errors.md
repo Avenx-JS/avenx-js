@@ -455,6 +455,8 @@ const app = new AvenxApp({
 | `[AVX_W73]` | Unknown ARIA attribute "{0}" on element <{1}> (in component <{2}>). | **Identifier:** `COMPILER_A11Y_ARIA_UNKNOWN_ATTRIBUTE`.<br />**Cause:** An element specifies an unknown or misspelled `aria-*` attribute name.<br />**Resolution:** Check spelling against the WAI-ARIA 1.2 specification. Silence with `"warnings": { "AVX_W73": "off" }` in `avenx.config.json`. |
 | `[AVX_W74]` | Invalid value "{0}" for ARIA attribute "{1}" on element <{2}> (in component <{3}>). | **Identifier:** `COMPILER_A11Y_ARIA_INVALID_VALUE`.<br />**Cause:** An `aria-*` attribute receives a value that does not match its expected type (boolean, token, integer, number).<br />**Resolution:** Provide a valid value matching the ARIA specification type requirements (e.g. `aria-hidden="true"` or `"false"`). Silence with `"warnings": { "AVX_W74": "off" }` in `avenx.config.json`. |
 | `[AVX_W75]` | Focusable element <{0}> has aria-hidden="true" (in component <{1}>). | **Identifier:** `COMPILER_A11Y_ARIA_HIDDEN_FOCUSABLE`.<br />**Cause:** An interactive or focusable element (`<button>`, `<input>`, `<a>` with `href`, or element with non-negative `tabindex`) specifies `aria-hidden="true"`.<br />**Resolution:** Remove `aria-hidden="true"` from focusable elements or use `tabindex="-1"`. Silence with `"warnings": { "AVX_W75": "off" }` in `avenx.config.json`. |
+| `[AVX_W83]` | Element <{0}> uses the autofocus attribute (in component <{1}>). | **Identifier:** `COMPILER_A11Y_AUTOFOCUS`.<br />**Cause:** An element specifies the `autofocus` attribute, moving keyboard and screen-reader focus on load before the user has oriented.<br />**Resolution:** Remove `autofocus` and manage focus explicitly in `onMount` or an action. Silence with `"warnings": { "AVX_W83": "off" }` in `avenx.config.json` when intentional (such as a modal dialog). |
+| `[AVX_W84]` | Element <{0}> uses the accesskey attribute (in component <{1}>). | **Identifier:** `COMPILER_A11Y_ACCESSKEY`.<br />**Cause:** An element specifies the `accesskey` attribute, whose shortcuts vary across browsers and often collide with assistive-technology or browser shortcuts.<br />**Resolution:** Remove `accesskey` and prefer visible controls or an explicit `@keydown` handler. Silence with `"warnings": { "AVX_W84": "off" }` in `avenx.config.json` if intentional. |
 | `[AVX_R36]` | Child components are still being mounted after {0} passes. | **Identifier:** `COMPONENT_NESTING_LIMIT`.<br />**Cause:** Mounting a child renders its template, which can introduce mount points of its own, so a page reconciles children in repeated passes until a pass mounts nothing new. Each pass reaches one level deeper. Reaching the limit means the tree nests components more than 50 deep, or a component renders its own tag. Anything below that depth is missing from the page rather than wrong.<br />**Resolution:** Look first for a component whose template renders itself, directly or through a cycle; that is almost always the cause. Otherwise flatten the tree. See [Nesting Components](/core-concepts/components#nesting-components). |
 | `[AVX_R35]` | Refused to set the inline event-handler attribute "{0}". | **Identifier:** `SECURITY_BLOCKED_EVENT_ATTRIBUTE`.<br />**Cause:** At run time a dynamic attribute name (`:[expr]`) resolved to an `on*` handler, whose value would run as JavaScript.<br />**Resolution:** Use `@event="handler"` rather than assembling an `on*` name. A bound `on*` written literally is refused earlier, at build time (`AVX_C28`). |
 | `[AVX_W35]` | Failed to parse <@deadlock> tag in component "{0}": {1} | **Cause:** Malformed attributes, an unclosed tag, or an invalid `maxDepth` on a `<@deadlock>` block. The compiler skips the boundary entirely, so it silently does not exist at runtime.<br />**Resolution:** Format `<@deadlock>` with valid attributes (`name`, `maxDepth`, `action`) and ensure nested `<@fallback as="...">` is properly closed. See the [<@deadlock> guide](/core-concepts/deadlock/). |
@@ -3505,6 +3507,54 @@ Focusable element <{0}> has aria-hidden="true" (in component <{1}>). Remove aria
 <!-- Or completely removed from tab sequence -->
 <button tabindex="-1" aria-hidden="true">Action</button>
 <div tabindex="-1" aria-hidden="true">Custom non-focusable</div>
+```
+
+### AVX_W83 — COMPILER_A11Y_AUTOFOCUS
+
+**Warning Message**
+
+```text
+Element {0} uses the autofocus attribute (in component <{1}>). Moving focus on load can disorient screen-reader and keyboard users; manage focus explicitly in onMount or an action instead, or silence with "warnings": { "AVX_W83": "off" } in avenx.config.json when intentional.
+```
+
+**Cause:** An element specifies the `autofocus` attribute, which jumps keyboard and screen-reader focus on load before the user has oriented on the page.
+
+**Resolution:** Remove `autofocus` and move focus explicitly in `onMount` or an action when the context calls for it. Silence with `"warnings": { "AVX_W83": "off" }` in `avenx.config.json` when intentional (for example, inside a modal dialog).
+
+**Incorrect**
+
+```html
+<input type="text" aria-label="Search" autofocus />
+```
+
+**Correct**
+
+```html
+<input type="text" aria-label="Search" />
+```
+
+### AVX_W84 — COMPILER_A11Y_ACCESSKEY
+
+**Warning Message**
+
+```text
+Element {0} uses the accesskey attribute (in component <{1}>). Browser and assistive-technology shortcuts vary and often collide with accesskey; prefer visible controls or an explicit @keydown handler instead, or silence with "warnings": { "AVX_W84": "off" } in avenx.config.json.
+```
+
+**Cause:** An element specifies the `accesskey` attribute. Its modifier keys differ across browsers and operating systems and frequently collide with built-in browser or screen-reader shortcuts.
+
+**Resolution:** Remove `accesskey` and rely on visible controls or an explicit `@keydown` handler. Silence with `"warnings": { "AVX_W84": "off" }` in `avenx.config.json` if intentional.
+
+**Incorrect**
+
+```html
+<button accesskey="k">Search</button>
+```
+
+**Correct**
+
+```html
+<button @click="openSearch()">Search</button>
 ```
 
 ## Runtime Codes (`AVX_R*`)
