@@ -349,7 +349,7 @@ function mountTestComponent<C extends AvenxComponent>(
 | `container` | `Element` | The parent container hosting the mounted component. |
 | `html` | `string` | Getter returning the current serialized inner HTML markup of the container. |
 | `update()` | `() => void` | Manually triggers a synchronous component update cycle. |
-| `unmount()` | `() => void` | Invokes component unmounting, cleanup watchers, and lifecycle hooks (`onBeforeUnmount`, `onUnmounted`). |
+| `unmount()` | `() => void` | Starts unmounting. The runtime calls `onBeforeLeave`, then `onLeave`, then `onUnmount` during teardown. If `onBeforeLeave` returns a promise, the remaining hooks and watcher cleanup wait for it to resolve. |
 | `find(selector)` | `(selector: string) => Element \| null` | Returns the first matching element. The component root itself is checked before descendants. |
 | `findAll(selector)` | `(selector: string) => Element[]` | Returns all matching elements, with duplicate matches removed. |
 | `findComponent(ComponentClassOrName)` | `(ComponentClassOrName: Function \| string) => AvenxComponent \| null` | Returns the first mounted component instance matching a class or component name. |
