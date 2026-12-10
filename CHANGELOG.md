@@ -16,6 +16,87 @@ rest of that directory, and nothing replaced it, so the reference was dead.)
 Production-readiness cycle. No public API was removed and no documented feature
 was dropped. Behaviour changes are listed with their migration.
 
+### Added — `avenx atlas diff` and architecture graphs
+
+- `avenx atlas diff <baseline.atlas.json>` compares the current application
+  model against an Atlas baseline, grouping changes into nodes, edges, routes
+  and unresolved references. It exits `0` by default and `1` with
+  `--fail-on-change` when anything differs; a missing file, invalid JSON or a
+  mismatched `atlasVersion` fails with a diagnostic.
+- `--graph` renders the model as a diagram on `avenx atlas`, `avenx impact`,
+  `avenx why` and `avenx inspect` — a Mermaid flowchart by default, Graphviz
+  with `--format dot`, saved with `--out`. `--graph` and `--json` are mutually
+  exclusive.
+
+### Added — `avenx trace diff`
+
+- `avenx trace diff <a> <b>` compares two recordings of the same interaction,
+  grouped by recorded input and causal parent. Each argument accepts a trace
+  id, `latest`, or an exported JSON file.
+
+### Added — `avenx generate test`
+
+- `avenx generate test [<kind>] <name>` adds a colocated test to an existing
+  component, page, bridge or guard, leaving the source, stylesheet and
+  registrations intact. With one name it selects the kind whose file exists and
+  exits `1` (writing nothing) when none exists or the name is ambiguous. It
+  accepts `--template`, `--dry-run` and `--force`.
+
+### Added — `avenx doctor --fix` and `--dry-run`
+
+- `avenx doctor --fix` applies mechanical repairs — an unresolved bundle
+  reference, a missing Git repository and the like — and reports each one's
+  outcome. `--dry-run` previews them without touching the filesystem, and
+  `--json` reports `dryRun` and a `repairs` list of `path`, `action` and
+  `status`. Repairs never follow symbolic links.
+
+### Added — `avenx check --sarif`
+
+- `avenx check --sarif` writes a SARIF 2.1.0 log to stdout, or to a file with
+  `--out <file>` (`-o`), to annotate a pull request with each diagnostic on the
+  line it refers to.
+
+### Added — `avenx serve --https`
+
+- `avenx serve --https --cert <file> --key <file>` serves the app, inspector
+  and live-reload channel over HTTPS, for testing on other devices on the same
+  network.
+
+### Added — `avenx stats` size baselines: `--save`, `--compare`, `--max-increase`
+
+- `avenx stats --save [file]` records a bundle-size baseline and `--compare
+  [file]` measures the current build against it, both defaulting to
+  `.avenx/size-baseline.json`. `--max-increase <percent>` exits `1` when any
+  total (raw, minified or gzipped) grows by more than the given percentage, for
+  a CI size gate.
+
+### Added — `--quiet` for `avenx build` and `avenx check`
+
+- `--quiet` (`-q`) suppresses progress, success summaries, asset sizes and CSP
+  reports while keeping warnings and errors. It overrides `logging.level` for
+  the one invocation without changing the config file; `--json` and `--sarif`
+  output are unaffected.
+
+### Added — `avenx generate --no-style`
+
+- `--no-style` writes a component or page without its `.component.css` /
+  `.page.css`, for projects that style another way. The generated template has
+  no `@css` reference, so it builds without `AVX_W49`.
+
+### Added — Published configuration JSON schema
+
+- `schema/avenx.config.schema.json` ships with the package, so the `$schema`
+  reference in `avenx.config.json` resolves and editors validate and complete
+  the configuration.
+
+### Changed — `avenx init` refuses to overwrite an existing project (breaking)
+
+- **`avenx init` now refuses to initialize when `avenx.config.json` already
+  exists**, before writing any file. **Migration:** pass `--force` to
+  reinitialize deliberately, or `avenx init <name>` to create a new project in
+  a subdirectory. `--yes` accepts wizard defaults only and does not authorize
+  overwriting; a `--dry-run` preview is still available without `--force`.
+
 ### Fixed — Repeated configuration warnings
 
 - `avenx check`, `avenx stats`, and `avenx atlas` now print each configuration

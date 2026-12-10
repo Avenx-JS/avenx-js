@@ -17,4 +17,5 @@ Closes #
 - [ ] `npm run lint` passes
 - [ ] Tests added or updated where appropriate
 - [ ] Documentation updated where user-facing behavior changed
+- [ ] `CHANGELOG.md`'s `[Unreleased]` updated if this changes user-facing behavior (or N/A)
 - [ ] If a diagnostic code was added, the steps in [CONTRIBUTING.md](../CONTRIBUTING.md) were followed
