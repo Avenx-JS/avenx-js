@@ -1895,6 +1895,15 @@
       "contributions": [
         "code"
       ]
+    },
+    {
+      "login": "friedman-max",
+      "name": "Max Friedman",
+      "avatar_url": "https://avatars.githubusercontent.com/u/54125338?v=4",
+      "profile": "https://github.com/friedman-max",
+      "contributions": [
+        "code"
+      ]
     }
   ],
   "commitType": "docs",
