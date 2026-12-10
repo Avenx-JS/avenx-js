@@ -807,7 +807,11 @@ rules and codes produce a warning, with a spelling suggestion when possible.
 
 Rule names are `img-alt`, `interactive-role`, `anchor-href`,
 `form-control-label`, `button-name`, `positive-tabindex`, `aria-unknown-role`,
-`aria-unknown-attribute`, `aria-invalid-value` and `aria-hidden-focusable`.
+`aria-unknown-attribute`, `aria-invalid-value`, `aria-hidden-focusable` and
+`iframe-name` (`AVX_W83`). The iframe rule requires a non-empty `title`,
+`aria-label` or `aria-labelledby`; interpolated or bound names are accepted.
+It skips `aria-hidden="true"` frames, which remain subject to `AVX_W75`.
+This rule covers `<iframe>` only; `<object>` and `<embed>` are not checked.
 
 `avenx check --strict-a11y` remains a command-line gate for accessibility
 warnings. Setting `warnings.accessibility` to `error` also promotes them in
