@@ -222,6 +222,35 @@ persisted value.
 Configuration mistakes are the exception — a missing `key`, an `include` naming
 a state key that does not exist — and those throw where they are written.
 
+## Debouncing writes
+
+By default (`debounce: 0`), `@avenx/persistence` coalesces writes per scheduler
+flush: multiple changes in the same tick produce one write, while changes across
+separate ticks (such as typing in a draft form or dragging a slider) each write
+synchronously.
+
+Pass `debounce` (in milliseconds) to wait for quiet across ticks before writing,
+either globally or on an individual `persist()` call (the per-bridge value
+overrides the global default):
+
+```javascript
+app.use(avenxPersistence, {
+  storage: browserLocalStorage(),
+  debounce: 300,
+});
+```
+
+When `debounce` is greater than `0`, any pending write is automatically flushed
+on bridge teardown (`$dispose()`), on `pagehide`, and when `document.visibilityState`
+becomes `'hidden'`. You can also force an immediate write at any time with
+`app.$persistence.flush()`.
+
+Be aware of the trade-off: a debounced value can lag up to `debounce`
+milliseconds behind live state, which is the window of exposure if a crash or
+abrupt termination prevents those flush hooks from running. (`debounce` was
+chosen over a fixed-interval `throttle` so bursts of typing settle into a single
+write after the user pauses.)
+
 ## Reaching persistence directly
 
 ```javascript

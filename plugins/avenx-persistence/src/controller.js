@@ -31,6 +31,7 @@ const BUILT_IN_DEFAULTS = {
   prefix: 'avenx:',
   version: 1,
   restore: true,
+  debounce: 0,
   serialize: JSON.stringify,
   deserialize: JSON.parse,
 };
@@ -70,6 +71,10 @@ export class PersistenceController {
   #priming = false;
   /** @type {Function} */
   #saveJob;
+  /** @type {ReturnType<typeof setTimeout>|null} */
+  #debounceTimer = null;
+  /** @type {Function|null} */
+  #removeLifecycleListeners = null;
 
   /**
    * @param {string} key - The persistence key, unique within the application.
@@ -177,6 +182,79 @@ export class PersistenceController {
   }
 
   /**
+   * Cancels any pending debounced write timer.
+   */
+  #clearDebounceTimer() {
+    if (this.#debounceTimer !== null) {
+      clearTimeout(this.#debounceTimer);
+      this.#debounceTimer = null;
+    }
+  }
+
+  /**
+   * Schedules a write either for the next scheduler flush (`debounce === 0`) or
+   * after `debounce` ms of quiet.
+   */
+  #scheduleSave() {
+    const { debounce } = this.#resolve();
+    if (debounce > 0) {
+      this.#clearDebounceTimer();
+      this.#debounceTimer = setTimeout(() => {
+        this.#debounceTimer = null;
+        this.save();
+      }, debounce);
+      return;
+    }
+    queueJob(this.#saveJob);
+  }
+
+  /**
+   * Attaches `pagehide` and `visibilitychange` flush listeners when debouncing
+   * is active so a pending write is not lost if the tab is closed or hidden.
+   */
+  #attachLifecycleListeners() {
+    if (this.#removeLifecycleListeners || this.#resolve().debounce <= 0) {
+      return;
+    }
+    const cleanups = [];
+    const flushIfPending = () => {
+      if (this.#debounceTimer !== null) {
+        this.save();
+      }
+    };
+    if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+      window.addEventListener('pagehide', flushIfPending);
+      cleanups.push(() => window.removeEventListener('pagehide', flushIfPending));
+    }
+    if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
+      const onVisibilityChange = () => {
+        if (document.visibilityState === 'hidden') {
+          flushIfPending();
+        }
+      };
+      document.addEventListener('visibilitychange', onVisibilityChange);
+      cleanups.push(() => document.removeEventListener('visibilitychange', onVisibilityChange));
+    }
+    if (cleanups.length > 0) {
+      this.#removeLifecycleListeners = () => {
+        for (const cleanup of cleanups) {
+          cleanup();
+        }
+      };
+    }
+  }
+
+  /**
+   * Removes any window/document lifecycle listeners attached by this controller.
+   */
+  #detachLifecycleListeners() {
+    if (this.#removeLifecycleListeners) {
+      this.#removeLifecycleListeners();
+      this.#removeLifecycleListeners = null;
+    }
+  }
+
+  /**
    * Begins persisting: restores once, then watches for changes.
    *
    * Restoration deliberately runs before the effect is created. Writing the
@@ -203,7 +281,7 @@ export class PersistenceController {
           // is tracked too. The read is the subscription.
           const tracked = this.keys.map((key) => this.owner[key]);
           if (!this.#priming) {
-            queueJob(this.#saveJob);
+            this.#scheduleSave();
           }
           return tracked;
         },
@@ -212,16 +290,18 @@ export class PersistenceController {
     } finally {
       this.#priming = false;
     }
+    this.#attachLifecycleListeners();
   }
 
   /**
-   * Stops watching. Any change made in the same tick is written first, so a
-   * teardown never loses the last mutation.
+   * Stops watching. Any change made in the same tick or waiting on a debounce
+   * timer is written first, so a teardown never loses the last mutation.
    */
   stop() {
     if (!this.#stopWatcher) {
       return;
     }
+    this.#detachLifecycleListeners();
     this.save();
     this.#stopWatcher();
     this.#stopWatcher = null;
@@ -233,6 +313,7 @@ export class PersistenceController {
    * data is not a reason for the application to stop.
    */
   save() {
+    this.#clearDebounceTimer();
     if (!this.#stopWatcher) {
       // Not watching: either persistence has not started, or the bridge was
       // disposed. Writing here would store the definition's defaults over data
