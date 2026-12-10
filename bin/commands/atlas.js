@@ -25,14 +25,15 @@ import { runAtlasGraph, runQueryGraph } from './atlasGraph.js';
  * @returns {AppModel} The model.
  */
 export function buildModel(cli) {
-  const compiler = new AvenxCompiler({
+  const options = {
     ...cli.config,
     // The CLI resolved the project root already; without passing it on, the
     // compiler would re-resolve it from process.cwd() and analyse a different
     // project than the one the command was aimed at.
     ...(cli.baseDir ? { rootDir: cli.baseDir } : {}),
     logging: { ...cli.config.logging, level: 'warn' },
-  });
+  };
+  const compiler = new AvenxCompiler(options, cli.loadedProjectConfig);
   return compiler.analyze();
 }
 

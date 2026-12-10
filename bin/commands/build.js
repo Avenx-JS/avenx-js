@@ -400,7 +400,7 @@ export function runCheckPass(cli, args = [], options = {}) {
       ...(targetFiles ? { targetFiles } : {}),
     };
 
-    const compiler = new AvenxCompiler(checkConfig);
+    const compiler = new AvenxCompiler(checkConfig, cli.loadedProjectConfig);
     const model = compiler.analyze({ targetFiles });
 
     for (const failure of model.errors) {

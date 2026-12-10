@@ -177,7 +177,8 @@ export class AvenxCLI {
     this.preloadedEnvKeys = new Set(Object.keys(process.env));
     loadEnv(this.baseDir);
     this.frameworkDir = path.join(__dirname, '..');
-    this.config = { ...loadConfig(this.baseDir), ...options };
+    this.loadedProjectConfig = loadConfig(this.baseDir);
+    this.config = { ...this.loadedProjectConfig, ...options };
     // Tint compiler warnings yellow and errors red for every command that compiles
     // (build, check, watch, serve). Stays inert when colors are unsupported.
     this.config.logging = { ...this.config.logging, formatter: createSeverityFormatter() };
