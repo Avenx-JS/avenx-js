@@ -16,6 +16,12 @@ rest of that directory, and nothing replaced it, so the reference was dead.)
 Production-readiness cycle. No public API was removed and no documented feature
 was dropped. Behaviour changes are listed with their migration.
 
+### Changed — Component event warning details
+
+- `AVX_W82` now lists up to five of a component's own emitted events with a
+  count of the rest, or says when the component emits none of its own.
+  Close-match suggestions still consider every emitted name. (#2370)
+
 ### Added — `avenx atlas diff` and architecture graphs
 
 - `avenx atlas diff <baseline.atlas.json>` compares the current application

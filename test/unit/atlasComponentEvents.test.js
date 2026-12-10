@@ -281,6 +281,67 @@ app.start();
     assert.strictEqual(getDiagnostic('W82').code, 'AVX_W82', 'the short form resolves too');
   }
 
+  // ── Event details are useful and bounded, even for a large component ────
+  {
+    const declarations = (names) => `<action name="fire">
+${names.map((name) => `  this.$emit('${name}');`).join('\n')}
+</action>
+<div>child</div>`;
+
+    const cases = [
+      {
+        child: declarations(['saved', 'closed']),
+        listener: 'totallyNotAnEvent',
+        detail: '<Child> emits: closed, saved.',
+        suggestion: false,
+      },
+      {
+        child: '<div>child</div>',
+        listener: 'totallyNotAnEvent',
+        detail: '<Child> emits no events of its own.',
+        suggestion: false,
+      },
+      {
+        child: declarations(['item-e', 'item-d', 'item-c', 'item-b', 'item-a']),
+        listener: 'totallyNotAnEvent',
+        detail: '<Child> emits: item-a, item-b, item-c, item-d, item-e.',
+        suggestion: false,
+      },
+      {
+        child: declarations(['saved', 'item-f', 'item-e', 'item-d', 'item-c', 'item-b', 'item-a']),
+        listener: 'savd',
+        detail: '<Child> emits: item-a, item-b, item-c, item-d, item-e (+2 more).',
+        suggestion: true,
+      },
+    ];
+
+    const actual = cases.map(({ child, listener }) => {
+      const model = analyze({
+        'src/components/child/child.component.js': child,
+        'src/pages/home.page.js': `<div><Child @${listener}="x()" /></div>`,
+      });
+      logger.configure({ level: 'warn', silent: false, formatter: (level, args) => args });
+      const warnings = [];
+      const originalWarn = console.warn;
+      console.warn = (...args) => warnings.push(args.join(' '));
+      try {
+        assert.strictEqual(reportAtlasDiagnostics(model, {}).unknownComponentEvents, 1);
+      } finally {
+        console.warn = originalWarn;
+      }
+
+      const message = warnings.find((item) => item.includes('AVX_W82'));
+      assert.ok(message, `expected AVX_W82, got:\n${warnings.join('\n')}`);
+      assert.ok(message.includes('Silence this class with "warnings": { "AVX_W82": "off" }'), message);
+      return {
+        detail: message.split('\n').find((line) => line.startsWith('<Child> emits')),
+        suggestion: message.includes('Did you mean "saved"?'),
+      };
+    });
+
+    assert.deepStrictEqual(actual, cases.map(({ detail, suggestion }) => ({ detail, suggestion })));
+  }
+
   console.log('✅ AVX_W82 tests passed.');
 } catch (err) {
   console.error('❌ AVX_W82 test failed:', err);
