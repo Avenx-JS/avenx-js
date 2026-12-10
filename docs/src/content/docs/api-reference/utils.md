@@ -798,23 +798,31 @@ import {
 
 Inside component actions or methods, use `await nextTick()` (or `this.nextTick()`) to inspect the DOM after new elements or classes have rendered:
 
-```javascript
-// src/components/chat-box.component.js
-export default {
-  actions: {
-    async sendMessage(text) {
-      // 1. Mutate reactive state
-      this.state.messages.push({ id: Date.now(), text });
+```html avenx-build name=chat-box
+<!-- src/components/chat-box.component.js -->
+<state messages="[]" />
 
-      // 2. Wait for DOM patch to complete
-      await nextTick();
+<action name="sendMessage">
+  const [text] = args;
 
-      // 3. Scroll to the newly rendered message
-      const chatContainer = this.$element.querySelector('.messages-list');
-      chatContainer.scrollTop = chatContainer.scrollHeight;
-    }
-  }
-};
+  // 1. Mutate reactive state
+  this.state.messages.push({ id: Date.now(), text });
+
+  // 2. Wait for DOM patch to complete
+  await this.nextTick();
+
+  // 3. Scroll to the newly rendered message
+  const chatContainer = this.$element.querySelector('.messages-list');
+  chatContainer.scrollTop = chatContainer.scrollHeight;
+</action>
+
+<div class="chat-box">
+  <ul class="messages-list">
+    <@for message in state.messages key="message.id">
+      <li>{{ message.text }}</li>
+    </@for>
+  </ul>
+</div>
 ```
 
 #### 2. Post-Flush Callbacks with `queueFlushCallback()`
