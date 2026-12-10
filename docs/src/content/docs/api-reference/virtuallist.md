@@ -9,7 +9,7 @@ The `<VirtualList>` component is a built-in, globally available component for re
 flowchart TB
     Items["items[]"]
     Viewport["scroll viewport<br/>(height: 100%)"]
-    Window["visible window + 5-row buffer"]
+    Window["visible window + overscan rows (default 5)"]
     Spacer["spacer<br/>(total list height)"]
     Items --> Viewport
     Viewport --> Window
@@ -20,17 +20,20 @@ The spacer is not a second list. It gives the scrollbar the full dataset height 
 
 ## Props
 
-| Prop                             | Type      | Default        | Description                                                                                                                                      |
-| :------------------------------- | :-------- | :------------- | :----------------------------------------------------------------------------------------------------------------------------------------------- |
-| `items`                          | `Array`   | `[]`           | The array of dataset items to render in the virtual list.                                                                                        |
-| `itemHeight` / `item-height`     | `Number`  | `40`           | Default row height in pixels. Supports both camelCase (`itemHeight`) and kebab-case (`item-height`).                                             |
-| `pageSize` / `page-size`         | `Number`  | `0`            | Number of items per page. When set (> 0), activates built-in paginated mode.                                                                     |
-| `page` / `current-page`          | `Number`  | `1`            | The 1-based page the list starts on. Changing it moves the list; a re-render with the same value keeps the page the Prev/Next controls moved to. |
-| `totalItems` / `total-items`     | `Number`  | `items.length` | Total dataset count. Useful for server-side pagination when `items` contains only the current page payload.                                      |
-| `showControls` / `show-controls` | `Boolean` | `true`         | Whether to display the bottom pagination control bar when `pageSize > 0`.                                                                        |
+| Prop                             | Type      | Default        | Description                                                                                                                                                                                  |
+| :------------------------------- | :-------- | :------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `items`                          | `Array`   | `[]`           | The array of dataset items to render in the virtual list.                                                                                                                                    |
+| `itemHeight` / `item-height`     | `Number`  | `40`           | Default row height in pixels. Supports both camelCase (`itemHeight`) and kebab-case (`item-height`).                                                                                         |
+| `pageSize` / `page-size`         | `Number`  | `0`            | Number of items per page. When set (> 0), activates built-in paginated mode.                                                                                                                 |
+| `page` / `current-page`          | `Number`  | `1`            | The 1-based page the list starts on. Changing it moves the list; a re-render with the same value keeps the page the Prev/Next controls moved to.                                             |
+| `totalItems` / `total-items`     | `Number`  | `items.length` | Total dataset count. Useful for server-side pagination when `items` contains only the current page payload.                                                                                  |
+| `showControls` / `show-controls` | `Boolean` | `true`         | Whether to display the bottom pagination control bar when `pageSize > 0`.                                                                                                                    |
+| `overscan` / `over-scan`         | `Number`  | `5`            | Rows rendered beyond the visible window in each direction. An absent, empty, non-numeric or negative value uses `5`; a fractional value is floored; a value above `100` is clamped to `100`. |
 
 > [!IMPORTANT]
-> `bufferSize` and `containerHeight` are not component props. The render buffer is fixed at five rows internally, and the viewport fills its parent with `height: 100%`. If the parent has no resolved height, the viewport falls back to a `clientHeight` of `400px`.
+> `containerHeight` is not a component prop. The viewport fills its parent with `height: 100%`. If the parent has no resolved height, the viewport falls back to a `clientHeight` of `400px`.
+
+Raise `overscan` when rows are expensive to create (charts, images, nested components) or when fast scrolling shows blank space before the next frame fills it. Lower it for short rows in a tall viewport, where the default of five extra rows per side is more than needed. The default is usually right; measure before changing it.
 
 ## Events
 
@@ -243,7 +246,7 @@ When fetching large datasets (e.g., 10,000+ items) from an API endpoint using `<
 - Prefer a stable `item-height` when rows are uniform. Dynamic heights are supported, but each measured change schedules a relayout.
 - Update `items` with a new array when data changes so the component's update path runs.
 - Do not add another `ResizeObserver` per row. The built-in observer already watches the viewport and every rendered row.
-- Let the fixed five-row buffer handle overscroll. Setting a larger buffer is not supported because the component owns that value internally.
+- Leave `overscan` at its default unless measurement shows blank rows during fast scrolling. A larger value renders more rows per frame, so it trades memory and work for smoother scrolling.
 
 ## Troubleshooting
 
