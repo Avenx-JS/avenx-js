@@ -1940,6 +1940,15 @@
       "contributions": [
         "doc"
       ]
+    },
+    {
+      "login": "ProstoAndriuha",
+      "name": "Andrei Toma",
+      "avatar_url": "https://avatars.githubusercontent.com/u/209294428?v=4",
+      "profile": "https://github.com/ProstoAndriuha",
+      "contributions": [
+        "code"
+      ]
     }
   ],
   "commitType": "docs",
