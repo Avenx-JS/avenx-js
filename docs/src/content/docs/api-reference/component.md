@@ -606,7 +606,7 @@ onMount() {
 
 **Snapshot assertions in unit tests**
 
-``` Javascript
+```javascript
 
 const wrapper = await mountTestComponent(UserProfile, {
   props: { name: 'Alice' },
@@ -621,10 +621,11 @@ assert.ok(Array.isArray(snapshot.slots));
 
 **Debugging in the browser console**
 
-``` Javascript
+```javascript
 
 const snapshot = component.$inspect();
 console.log(snapshot);
+```
 
 
 ---
