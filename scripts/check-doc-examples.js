@@ -15,15 +15,17 @@ const defaultThresholds = path.join(root, 'doc-examples-thresholds.json');
 /**
  * What a marked block is, and therefore which file of the fixture it becomes.
  * entry: src/main.app.js. page: src/pages/<name>.page.js.
- * component: src/components/<name>/<name>.component.js. config: avenx.config.json.
+ * component: src/components/<name>/<name>.component.js. bridge: src/global/<name>.bridge.js.
+ * config: avenx.config.json.
  * style: the stylesheet beside the page or component block of the same name
  * on the same documentation page, built together with it.
  */
-export const BLOCK_KINDS = ['entry', 'page', 'component', 'style', 'config'];
+export const BLOCK_KINDS = ['entry', 'page', 'component', 'bridge', 'style', 'config'];
 const KIND_LANGUAGES = {
   entry: ['js', 'javascript'],
   page: ['html', 'js', 'javascript'],
   component: ['html', 'js', 'javascript'],
+  bridge: ['js', 'javascript'],
   style: ['css'],
   config: ['json'],
 };
@@ -60,8 +62,8 @@ function parseMarker(language, info, where) {
   }
   const name = options.name ?? 'example';
   if (!/^[a-z][a-z0-9-]*$/.test(name)) throw new Error(`${where}: name "${name}" must be lower-case kebab-case`);
-  if (options.name !== undefined && !['page', 'component', 'style'].includes(kind)) {
-    throw new Error(`${where}: name= only applies to page, component and style blocks`);
+  if (options.name !== undefined && !['page', 'component', 'bridge', 'style'].includes(kind)) {
+    throw new Error(`${where}: name= only applies to page, component, bridge and style blocks`);
   }
   if (kind === 'style' && options.name === undefined) {
     throw new Error(`${where}: a style block needs name= to say which page or component block it styles`);
@@ -81,7 +83,10 @@ function parseMarker(language, info, where) {
 export function codeBlocks(source, file) {
   const blocks = [];
   let open = null;
+  let previousLine = '';
   for (const [index, line] of source.split(/\r?\n/).entries()) {
+    const precedingLine = previousLine;
+    if (line.trim()) previousLine = line.trim();
     if (open) {
       const close = line.match(/^ {0,3}(`+|~+)\s*$/);
       if (close && close[1][0] === open.fence[0] && close[1].length >= open.fence.length) {
@@ -95,7 +100,10 @@ export function codeBlocks(source, file) {
       if (start) {
         const [language = '', ...info] = start[2].trim().split(/\s+/);
         const marker = parseMarker(language, info, `${file}:${index + 1}`);
-        open = { file, line: index + 2, fence: start[1], language, marker, lines: [] };
+        const skip = precedingLine.match(/^<!-- avenx-build-skip:\s*(.*?)\s*-->$/)?.[1];
+        if (skip === '') throw new Error(`${file}:${index + 1}: avenx-build-skip requires a reason`);
+        if (skip && marker) throw new Error(`${file}:${index + 1}: use either avenx-build or avenx-build-skip`);
+        open = { file, line: index + 2, fence: start[1], language, marker, skip, lines: [] };
       }
     }
   }
@@ -203,7 +211,22 @@ const SOURCE_PATH = {
   entry: () => 'src/main.app.js',
   page: (name) => `src/pages/${name}.page.js`,
   component: (name) => `src/components/${name}/${name}.component.js`,
+  bridge: (name) => `src/global/${name}.bridge.js`,
 };
+
+function linkFixturePlugins(scratch) {
+  const manifest = path.join(scratch, 'plugins.json');
+  if (!fs.existsSync(manifest)) return;
+
+  const scope = path.join(scratch, 'node_modules', '@avenx');
+  fs.mkdirSync(scope, { recursive: true });
+  for (const name of JSON.parse(fs.readFileSync(manifest, 'utf8'))) {
+    if (!/^[a-z0-9-]+$/.test(name)) throw new Error(`Invalid fixture plugin: ${name}`);
+    const source = path.join(root, 'plugins', `avenx-${name}`);
+    if (!fs.existsSync(path.join(source, 'package.json'))) throw new Error(`Unknown fixture plugin: ${name}`);
+    fs.symlinkSync(source, path.join(scope, name), process.platform === 'win32' ? 'junction' : 'dir');
+  }
+}
 
 /**
  * Builds one marked block inside a copy of its fixture. Without expect= the
@@ -223,6 +246,7 @@ async function checkBlock(block) {
       checkConfig(block, scratch);
       return fixture;
     }
+    linkFixturePlugins(scratch);
     // Compile the published example verbatim. Supporting pages live in the
     // named fixture; do not patch snippets or inject imports to make them pass.
     const target = path.join(scratch, SOURCE_PATH[kind](name));
@@ -266,6 +290,7 @@ export async function checkExamples(directory, { report = console.log, threshold
   const marked = blocks.filter((block) => block.marker);
   const result = {
     covered: marked.length, unmarked: blocks.length - marked.length, failed: 0,
+    exempt: blocks.filter((block) => block.skip).length,
     percent: percent(marked.length, blocks.length), belowThreshold: [],
   };
   if (!marked.length) throw new Error('No marked documentation examples found');
@@ -342,6 +367,7 @@ export async function checkExamples(directory, { report = console.log, threshold
     for (const line of result.belowThreshold) report(`BELOW THRESHOLD ${line}`);
   }
   report(`Documentation examples: ${result.covered} covered, ${result.unmarked} unmarked, ${result.failed} failed (${result.percent}% covered)`);
+  if (result.exempt) report(`Explicitly exempt examples: ${result.exempt}`);
   return result;
 }
 

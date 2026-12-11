@@ -16,6 +16,8 @@ Only the line chart exists today. The package exports two components, `ChartLine
 repository and install the result. These commands assume the checkout sits next
 to your project, in the same parent folder:
 
+<!-- avenx-build-skip: Shell setup and package installation. -->
+
 ```bash
 # Once: get the repository and the tools its packages build with
 git clone https://github.com/avenx-js/avenx-js.git
@@ -43,6 +45,8 @@ becomes `npm install @avenx/charts` and nothing else changes.
 
 Install the plugin on your application with `app.use`:
 
+<!-- avenx-build-skip: Bundler fragment using an existing app. -->
+
 ```js
 import { avenxCharts } from '@avenx/charts';
 
@@ -52,6 +56,8 @@ app.use(avenxCharts);
 This registers the line chart under three tag names: `chart.line`, `ChartLine` and `chart-line`. `BaseChart` is also registered, for components that extend it.
 
 You can also install the plugin with `createAvenxCharts`. `avenxCharts` is the plugin object itself. `createAvenxCharts(options)` is a function that returns a plugin, which is the form to use when you want to pass options:
+
+<!-- avenx-build-skip: Bundler fragment using an existing app. -->
 
 ```js
 import { createAvenxCharts } from '@avenx/charts';
@@ -67,7 +73,7 @@ If your application is compiled with the Avenx CLI rather than a bundler, the pl
 
 Bind the chart to reactive state with the `ChartLine` tag:
 
-```html
+```html avenx-build=charts kind=page name=dashboard
 <state
     sales="[
         { month: 'Jan', value: 120 },
@@ -83,6 +89,8 @@ Bind the chart to reactive state with the `ChartLine` tag:
 
 To pass an array or an object, use the bound form:
 
+<!-- avenx-build-skip: Template fragment using the surrounding metrics state. -->
+
 ```html
 <ChartLine :data="metrics" x="month" :y="['revenue', 'profit']" legend />
 ```
@@ -95,11 +103,15 @@ Assign a new array instead of pushing into the old one, for example `sales = [..
 
 The plugin also ships a shorthand that a template preprocessor expands at build time. Under a bundler this is handled by `@avenx/vite`:
 
+<!-- avenx-build-skip: Bundler-specific chart shorthand using surrounding state. -->
+
 ```html
 <chart.line data={sales} x="month" y={['revenue','profit']} grid legend />
 ```
 
 The preprocessor turns each chart tag into a placeholder element that carries its props as `data-props-*` attributes:
+
+<!-- avenx-build-skip: Generated placeholder shown for reference. -->
 
 ```html
 <div data-avenx-comp="chart.line" data-props-data="sales" data-props-x="'month'" data-props-y="['revenue','profit']" data-props-grid="true" data-props-legend="true"></div>
@@ -146,6 +158,8 @@ Boolean props (`fill`, `dots`, `grid`, `legend`, `tooltip`) are switched on by `
 
 `y` accepts three forms:
 
+<!-- avenx-build-skip: Individual attribute alternatives. -->
+
 ```js
 y="value"                           // one series
 y={['revenue', 'profit']}           // several series
@@ -167,7 +181,7 @@ The package also exports `PALETTES`, a set of named color lists (`default`, `mod
 
 The chart's automatic colors do not read `PALETTES`, so changing it does not recolor a chart. Use these exports to pick colors yourself, then give each series its `color`. To extend a palette, copy it and add to the copy:
 
-```js
+```js avenx-build=charts
 import { PALETTES, getColor } from '@avenx/charts';
 
 const brand = [...PALETTES.default, '#0f766e'];
@@ -188,6 +202,8 @@ The chart emits standard component events with `$emit`, so you listen with the `
 | `leave` | `{}` | The pointer leaves the chart. |
 | `series-toggle` | `{ key, hidden }` | A legend entry is clicked. |
 
+<!-- avenx-build-skip: Template fragment requiring surrounding state and action handlers. -->
+
 ```html
 <ChartLine :data="sales" x="month" y="value" tooltip legend @hover="onHover()" @series-toggle="onToggle()" />
 ```
@@ -198,6 +214,8 @@ The chart emits standard component events with `$emit`, so you listen with the `
 
 To customise, pass an object. It is merged over the light theme, or over the dark theme when it contains `mode: 'dark'`:
 
+<!-- avenx-build-skip: Single template attribute. -->
+
 ```js
 theme={{ mode: 'dark', gridColor: 'rgba(148, 163, 184, 0.2)', fontSize: '12px' }}
 ```
@@ -206,7 +224,7 @@ Keys you can override: `background`, `textColor`, `textMuted`, `gridColor`, `axi
 
 The two built-in themes are exported as `THEMES`, an object with a `light` entry and a `dark` entry. Start from one of them and change only the values you want:
 
-```js
+```js avenx-build=charts
 import { THEMES } from '@avenx/charts';
 
 const myTheme = { ...THEMES.dark, gridColor: 'rgba(148, 163, 184, 0.2)' };
@@ -244,6 +262,8 @@ These helpers are exported from `@avenx/charts`. Use them with your own SVG or w
 **Toolchain.** With a bundler (Vite via `@avenx/vite`, Rollup, webpack) the imports above are all you need. The **Avenx CLI compiler** produces one self-contained bundle with the runtime inside, so the plugin cannot import it. Build the standalone plugin bundle with `npm run build` in `plugins/avenx-charts`, which writes `dist/avenx-charts.global.js` and a minified `dist/avenx-charts.global.min.js`. Load it from `index.html` **before** the application bundle, then call `app.use(AvenxCharts.avenxCharts)` in your app entry.
 :::
 
+<!-- avenx-build-skip: Script tags for index.html. -->
+
 ```html
 <script src="path/to/avenx-charts.global.js"></script>
 <script src="dist/bundle.js"></script>
@@ -256,7 +276,7 @@ Two more things are needed in a CLI-compiled application:
 - **Import the string renderer.** The chart components come from the plugin, not from your `src/`, so they render through Avenx's string renderer at runtime. A compiled application drops that renderer unless you ask for it. The import adds about 87 KB and is only needed because the chart comes from a plugin.
 - **Silence warning `AVX_W46`.** `ChartLine` is registered at runtime, so the compiler cannot see it and reports an unresolved component. Turn that one warning off in `avenx.config.json`.
 
-```json
+```json avenx-build kind=config
 {
   "warnings": {
     "AVX_W46": "off"
@@ -268,7 +288,7 @@ Two more things are needed in a CLI-compiled application:
 
 A page with a reactive `sales` array and two actions that change it.
 
-```html
+```html avenx-build=charts kind=page name=dashboard
 <state
     sales="[
         { month: 'Jan', value: 120 },
@@ -309,7 +329,7 @@ A page with a reactive `sales` array and two actions that change it.
 
 The application entry installs the plugin. This version is for the CLI build with the global script:
 
-```js
+```js avenx-build=charts
 import { AvenxApp } from 'avenx-core/runtime';
 import 'avenx-core/runtime/string-renderer';
 
@@ -323,6 +343,8 @@ app.initRouter({ '/': 'Dashboard' });
 ```
 
 With a bundler, drop the script tag and the global, and import the plugin instead:
+
+<!-- avenx-build-skip: Bundler fragment using an existing app. -->
 
 ```js
 import { avenxCharts } from '@avenx/charts';

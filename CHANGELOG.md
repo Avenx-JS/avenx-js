@@ -25,6 +25,18 @@ was dropped. Behaviour changes are listed with their migration.
   way, and a path Atlas records nothing in says so instead of reporting an
   unknown symbol. (#2340)
 
+### Changed — Component event warning details
+
+- `AVX_W82` now lists up to five of a component's own emitted events with a
+  count of the rest, or says when the component emits none of its own.
+  Close-match suggestions still consider every emitted name. (#2370)
+
+### Added — iframe accessible name warning
+
+- Accessibility warning `AVX_W83` (`iframe-name`) reports iframes without a
+  non-empty `title`, `aria-label` or `aria-labelledby`. Dynamic names are
+  accepted; frames with `aria-hidden="true"` remain covered by `AVX_W75`.
+
 ### Added — `avenx atlas diff` and architecture graphs
 
 - `avenx atlas diff <baseline.atlas.json>` compares the current application

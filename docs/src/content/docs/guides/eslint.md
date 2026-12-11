@@ -30,6 +30,8 @@ Validation relies on tooling utilities exported from `avenx-core/tooling`:
 
 ESLint 9+ uses Flat Config (`eslint.config.mjs`). Import `avenxParser`, `componentTagNamingRule`, and `templateAccessibilityRule` from `avenx-core/tooling/` and configure them as shown below:
 
+<!-- avenx-build-skip: ESLint configuration module. -->
+
 ```javascript
 import avenxParser from 'avenx-core/tooling/avenxTemplateParser';
 import { componentTagNamingRule } from 'avenx-core/tooling/eslintComponentTagNaming';
@@ -74,6 +76,8 @@ The `avenx/component-tag-naming` rule accepts a single options object with the f
 
 #### Auto-Detection with `componentsDir` (Recommended)
 
+<!-- avenx-build-skip: ESLint rules fragment. -->
+
 ```javascript
 rules: {
   'avenx/component-tag-naming': ['error', {
@@ -83,6 +87,8 @@ rules: {
 ```
 
 #### Explicit Component Array with `componentNames`
+
+<!-- avenx-build-skip: ESLint rules fragment. -->
 
 ```javascript
 rules: {
@@ -99,6 +105,8 @@ rules: {
 When non-PascalCase component tags are detected in templates, `componentTagNamingRule` emits an error using the `invalidName` message ID.
 
 ### Message Template
+
+<!-- avenx-build-skip: Example diagnostic text. -->
 
 ```text
 Avenx component <{{tagName}}> must use PascalCase: <{{expectedName}}>.
@@ -137,21 +145,27 @@ The `avenx/template-accessibility` rule verifies that templates adhere to fundam
 
 ### Diagnostic Examples
 
-```html
+```html avenx-build expect=AVX_W65,AVX_W66,AVX_W69
+<state detailsOpen="false" />
+
 <!-- ❌ AVX_W65: Missing alt attribute -->
 <img src="/avatar.png">
+
+<!-- ❌ AVX_W66: Non-interactive click without role/keyboard -->
+<div @click="detailsOpen = !detailsOpen">Details</div>
+
+<!-- ❌ AVX_W69: Empty button without accessible name -->
+<button class="icon-close"></button>
+```
+
+```html avenx-build
+<state detailsOpen="false" />
 
 <!-- ✅ Valid alt -->
 <img src="/avatar.png" alt="User avatar">
 
-<!-- ❌ AVX_W66: Non-interactive click without role/keyboard -->
-<div @click="toggleDetails()">Details</div>
-
 <!-- ✅ Use button instead -->
-<button type="button" @click="toggleDetails()">Details</button>
-
-<!-- ❌ AVX_W69: Empty button without accessible name -->
-<button class="icon-close"></button>
+<button type="button" @click="detailsOpen = !detailsOpen">Details</button>
 
 <!-- ✅ Provide aria-label -->
 <button class="icon-close" aria-label="Close dialog"></button>
@@ -165,11 +179,15 @@ The `avenx/template-accessibility` rule verifies that templates adhere to fundam
 
 Validate your templates by running ESLint directly:
 
+<!-- avenx-build-skip: Shell lint command. -->
+
 ```bash
 npx eslint .
 ```
 
 You can add a script to `package.json`:
+
+<!-- avenx-build-skip: package.json script fragment. -->
 
 ```json
 {
@@ -181,6 +199,8 @@ You can add a script to `package.json`:
 
 Then run:
 
+<!-- avenx-build-skip: Shell lint command. -->
+
 ```bash
 npm run lint
 ```
@@ -188,6 +208,8 @@ npm run lint
 ### Continuous Integration (CI/CD)
 
 Integrate ESLint in your GitHub Actions workflow alongside `avenx check` to validate template tag naming in automated checks:
+
+<!-- avenx-build-skip: GitHub Actions workflow. -->
 
 ```yaml
 # .github/workflows/ci.yml
@@ -216,6 +238,8 @@ To see real-time ESLint error highlights in VS Code when editing `.component.js`
 
 1. Install the official [VS Code ESLint Extension](https://marketplace.visualstudio.com/items?itemName=dbaeumer.vscode-eslint).
 2. Add the following to `.vscode/settings.json`:
+
+<!-- avenx-build-skip: VS Code editor settings. -->
 
 ```json
 {

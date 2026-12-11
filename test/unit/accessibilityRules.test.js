@@ -488,7 +488,44 @@ console.log('🧪 Testing Static Accessibility Lint Rules...');
 }
 
 // ----------------------------------------------------
-// 12. Integration with ComponentParser and Warning Reporter
+// 12. Iframe accessible names
+// ----------------------------------------------------
+{
+  const code = 'AVX_W83';
+  for (const attrs of ['', 'title=""', 'title="   "', 'aria-label=""', 'aria-labelledby=""']) {
+    const issues = findAccessibilityIssues(`<iframe ${attrs}></iframe>`, 'Frame');
+    assert.strictEqual(issues.length, 1, `missing name: ${attrs}`);
+    assert.strictEqual(issues[0].code, code);
+    assert.strictEqual(issues[0].componentName, 'Frame');
+    assert.match(issues[0].message, /title/);
+  }
+
+  for (const attrs of [
+    'title="Map"',
+    'aria-label="Map"',
+    'aria-labelledby="map-heading"',
+    'title="{{ frameTitle }}"',
+    ':title="frameTitle"',
+    'aria-label="{{ frameTitle }}"',
+    ':aria-labelledby="labelId"',
+    'title="" aria-label="Map"',
+    'title="" data-ax-dyn-attrs="title"',
+  ]) {
+    assert.strictEqual(findAccessibilityIssues(`<iframe ${attrs}></iframe>`).length, 0, attrs);
+  }
+  assert.deepEqual(
+    findAccessibilityIssues('<iframe aria-hidden="true"></iframe>').map((issue) => issue.code),
+    ['AVX_W75'],
+  );
+  assert.strictEqual(findAccessibilityIssues('<iframe aria-hidden="true" tabindex="-1"></iframe>').length, 0);
+  assert.strictEqual(findAccessibilityIssues('<iframe aria-hidden="false"></iframe>')[0].code, code);
+  assert.strictEqual(findAccessibilityIssues('<iframe :aria-hidden="hidden"></iframe>')[0].code, code);
+  assert.strictEqual(findAccessibilityIssues('<object></object><embed src="movie">').length, 0);
+  console.log('  ✅ Iframe accessible names passed');
+}
+
+// ----------------------------------------------------
+// 13. Integration with ComponentParser and Warning Reporter
 // ----------------------------------------------------
 {
   const styleProc = new StyleProcessor();
@@ -543,7 +580,7 @@ console.log('🧪 Testing Static Accessibility Lint Rules...');
 }
 
 // ----------------------------------------------------
-// 13. All 10 warning codes are registered in A11Y_WARNING_CODES
+// 14. All 11 warning codes are registered in A11Y_WARNING_CODES
 // ----------------------------------------------------
 {
   assert.strictEqual(A11Y_WARNING_CODES.has('AVX_W65'), true);
@@ -556,7 +593,8 @@ console.log('🧪 Testing Static Accessibility Lint Rules...');
   assert.strictEqual(A11Y_WARNING_CODES.has('AVX_W73'), true);
   assert.strictEqual(A11Y_WARNING_CODES.has('AVX_W74'), true);
   assert.strictEqual(A11Y_WARNING_CODES.has('AVX_W75'), true);
-  assert.strictEqual(A11Y_WARNING_CODES.size, 10);
+  assert.strictEqual(A11Y_WARNING_CODES.has('AVX_W83'), true);
+  assert.strictEqual(A11Y_WARNING_CODES.size, 11);
   console.log('  ✅ A11Y_WARNING_CODES registry verified');
 }
 

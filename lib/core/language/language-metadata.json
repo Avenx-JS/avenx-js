@@ -2877,19 +2877,34 @@
       "name": "CompilerComponentUnknownEvent",
       "severity": "warning",
       "category": "compiler",
-      "summary": "A template listens on a component tag for an event the component never emits.",
+      "summary": "A template listens on a component tag for an event the component never emits. The warning shows up to five emitted names and suggests a close match when available.",
       "causes": [
         "A typo in the event name on the component tag.",
         "The event was renamed in the component’s $emit call but not in the caller.",
         "The listener is left over from an event the component no longer emits."
       ],
       "remedies": [
-        "Fix the spelling — the warning lists the events the component emits and names the closest one.",
+        "Fix the spelling using the listed event names or the suggested close match.",
         "Update the caller to match the name the component passes to $emit.",
         "Remove the listener if the component no longer emits the event.",
         "If intentional, silence with `\"warnings\": { \"AVX_W82\": \"off\" }` in avenx.config.json."
       ],
       "docsUrl": "https://avenx-js.com/troubleshooting/errors#avx-w82-compiler-component-unknown-event"
+    },
+    {
+      "code": "AVX_W83",
+      "name": "CompilerA11yIframeName",
+      "severity": "warning",
+      "category": "accessibility",
+      "summary": "An iframe has no accessible name.",
+      "causes": [
+        "An <iframe> has no non-empty title, aria-label or aria-labelledby attribute."
+      ],
+      "remedies": [
+        "Add a title describing the frame contents, or provide aria-label or aria-labelledby.",
+        "Silence with \"warnings\": { \"AVX_W83\": \"off\" } in avenx.config.json if intentional."
+      ],
+      "docsUrl": "https://avenx-js.com/troubleshooting/errors#avx-w83-compiler-a11y-iframe-name"
     }
   ]
 }

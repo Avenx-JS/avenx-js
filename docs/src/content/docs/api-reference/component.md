@@ -597,7 +597,7 @@ Returns a diagnostic snapshot of a component.Props and state are sanitized clone
 
 **Logging component state in a lifecycle hook**
 
-```Javascript
+```javascript
 onMount() {
   const snapshot = this.$inspect();
   console.log('[Diagnostics]', snapshot);

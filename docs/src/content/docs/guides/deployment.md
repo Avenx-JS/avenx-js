@@ -20,6 +20,8 @@ The **bundler** owns everything module-specific: resolving specifiers, walking
 the dependency graph, eliminating what nothing reaches, and emitting the final
 script and its source map. It knows nothing about components or bridges.
 
+<!-- avenx-build-skip: Build pipeline diagram. -->
+
 ```text
 .component.js / .page.js
   → compiler        (templates, declarations, scoped CSS, Atlas)
@@ -95,6 +97,8 @@ the graph.
 
 The build reports what it did:
 
+<!-- avenx-build-skip: Example build output. -->
+
 ```text
 Bundled 66 modules · 5 shaken out
 ```
@@ -103,6 +107,8 @@ Bundled 66 modules · 5 shaken out
 
 `import('./thing.js')` works. The module joins the graph and is bundled, and the
 promise resolves with its namespace:
+
+<!-- avenx-build-skip: Fragments requiring a chart module and renderer from the application. -->
 
 ```javascript
 const { renderChart } = await import('./charts/renderer.js');
@@ -125,6 +131,8 @@ script with no module loader to resolve it at run time.
 as its own ES module in `dist/pages/`, and the bundle registers a loader for it
 instead of the class:
 
+<!-- avenx-build-skip: Router fragment requiring an existing app and page module. -->
+
 ```javascript
 app.registerPage("Home", () => import("./pages/home.page.js"));
 ```
@@ -137,6 +145,8 @@ documented under
 [Code splitting](/getting-started/configuration#code-splitting-codesplitting).
 
 **What to deploy.** A split build adds `dist/pages/` to the artifact:
+
+<!-- avenx-build-skip: Example deployment file tree. -->
 
 ```text
 index.html
@@ -171,13 +181,15 @@ Avenx builds in one of two modes.
 
 **Production is the default.** `npx avenx build` is what a deploy script runs, so it produces optimised output without a flag. `avenx serve` and `avenx watch` build in development mode, because a readable stack trace matters more than size while you are working. Either default can be overridden with `--dev` or `--prod`, or pinned in `avenx.config.json`:
 
-```json
+```json avenx-build kind=config
 {
   "mode": "production"
 }
 ```
 
 `NODE_ENV=development` also selects development mode. The active mode is printed in the build header:
+
+<!-- avenx-build-skip: Example compiler output. -->
 
 ```text
 --- Avenx-JS Compiler (production) ---
@@ -218,6 +230,8 @@ surface rather than a mechanism. The bundle installs:
 
 Anything else the runtime exports is reached by importing it:
 
+<!-- avenx-build-skip: Import example to insert into an application entry. -->
+
 ```javascript
 import { logger, LruCache } from 'avenx-core/runtime';
 ```
@@ -232,6 +246,8 @@ claims.
 ## Build Failures and Exit Codes
 
 `avenx build` exits `0` only when the application compiled and the output was written. Any fatal error exits non-zero, so a chained deployment step never runs after a failed build:
+
+<!-- avenx-build-skip: Shell deployment commands. -->
 
 ```bash
 npx avenx build && ./deploy.sh
@@ -253,7 +269,7 @@ If compilation fails, `deploy.sh` does not execute and CI marks the job as faile
 
 Warnings that are not escalated stay warnings: they are printed and the build still exits `0`. To make one fatal, set its severity in `avenx.config.json`:
 
-```json
+```json avenx-build kind=config
 {
   "warnings": {
     "AVX_W03": "error"
@@ -262,6 +278,8 @@ Warnings that are not escalated stay warnings: they are printed and the build st
 ```
 
 ### What a failure looks like
+
+<!-- avenx-build-skip: Example diagnostic output. -->
 
 ```text
 --- Avenx-JS Compiler (production) ---
@@ -303,6 +321,8 @@ By default, the compiler uses the following configuration:
 
 This produces the following generated structure:
 
+<!-- avenx-build-skip: Example build output tree. -->
+
 ```text
 dist/
 ├── bundle.js
@@ -319,6 +339,8 @@ The `index.html` file is **not** copied into `dist/` by `npx avenx build`. It re
 Static files — images, fonts, icons, a `robots.txt` — are **not** copied into `dist/` either. `avenx build` compiles `src/` and emits only the bundle; the `public/` and `assets/` directories that `avenx serve` watches are left in place. They are served from the project root (a file at `public/logo.png` is referenced as `/public/logo.png`), so deploy them alongside `dist/` and `index.html`, keeping the same relative layout, and those URLs resolve in production exactly as they do in development. The complete deployable set is therefore `index.html`, `dist/`, and any static directories your pages reference.
 
 A minimal `index.html` for the default output looks like this:
+
+<!-- avenx-build-skip: Standalone index.html document. -->
 
 ```html
 <!DOCTYPE html>
@@ -340,13 +362,15 @@ A minimal `index.html` for the default output looks like this:
 
 Changing the `outputName` in your `avenx.config.json`:
 
-```json
+```json avenx-build kind=config
 {
   "outputName": "app"
 }
 ```
 
 Produces the following assets instead:
+
+<!-- avenx-build-skip: Example build output paths. -->
 
 ```text
 dist/app.js
@@ -364,7 +388,7 @@ Avenx-JS does not automatically update your `index.html` file when the `outputNa
 
 The `srcDir` option controls the application source directory, while `distDir` controls the build output directory. Both are configurable in `avenx.config.json`. By default, they are set to `src` and `dist`.
 
-```json
+```json avenx-build kind=config
 {
   "srcDir": "src",
   "distDir": "dist"
@@ -374,6 +398,8 @@ The `srcDir` option controls the application source directory, while `distDir` c
 ### Environment Variable Interpolation
 
 Avenx-JS supports `${ENV_VAR}` interpolation within `avenx.config.json`.
+
+<!-- avenx-build-skip: Configuration fragment requiring BUILD_DIR in the environment. -->
 
 ```json
 {
@@ -387,7 +413,7 @@ The environment variable is resolved from the process environment before the con
 
 You can define synchronous shell commands that execute before and after the compiler runs. The `hooks.prebuild` command runs before the compiler build, and `hooks.postbuild` runs after the compiler build returns successfully. Both commands execute from the project base directory.
 
-```json
+```json avenx-build kind=config
 {
   "hooks": {
     "prebuild": "npm run prepare",
@@ -413,6 +439,8 @@ Avenx-JS loads the `.env` file from the project root directory. The file is pars
 - Existing `process.env` variables are **not** overwritten by values from the `.env` file.
 - Loading the `.env` file does **not** mean every variable is exposed to the browser.
 
+<!-- avenx-build-skip: Project environment file contents. -->
+
 ```text
 AVX_PUBLIC_API_URL=https://api.example.com
 API_INTERNAL_URL=https://internal.example.com
@@ -423,6 +451,8 @@ API_INTERNAL_URL=https://internal.example.com
 During the build process, Avenx replaces references to `process.env.AVX_PUBLIC_*` with their corresponding values from `process.env`. These values are stringified and inlined into the generated client-side JavaScript bundle.
 
 Both dotted access and bracket access (with single or double quotes, with optional whitespace inside the brackets) are supported:
+
+<!-- avenx-build-skip: Build fragment requiring AVX_PUBLIC_API_URL in the environment. -->
 
 ```javascript
 const apiUrl = process.env.AVX_PUBLIC_API_URL;
@@ -437,6 +467,8 @@ const apiUrlDoubleBracket = process.env["AVX_PUBLIC_API_URL"];
 Never use this prefix for passwords, database credentials, private API keys, private access tokens, authentication secrets, or other confidential values.
 
 ### Verifying Environment Configuration
+
+<!-- avenx-build-skip: Shell command. -->
 
 ```bash
 avenx env
@@ -458,6 +490,8 @@ When a user visits `/my-app/#/dashboard`, the server only receives a request for
 
 To deploy to GitHub Pages, build your application using:
 
+<!-- avenx-build-skip: Shell build commands. -->
+
 ```bash
 npm ci
 npx avenx build
@@ -474,6 +508,8 @@ GitHub Pages can also be deployed automatically with GitHub Actions. The complet
 ### Netlify
 
 To deploy to Netlify, set your build command to `npx avenx build`. Because your `index.html` remains in the project root while the compiled assets are in `dist/`, you must configure your publish directory to a location that preserves this structure:
+
+<!-- avenx-build-skip: Example deployment file tree. -->
 
 ```text
 index.html
@@ -503,6 +539,8 @@ Avenx-JS does **not** generate content-hashed filenames. The default generated f
 - `bundle.js`
 - `bundle.css`
 - `bundle.css.map`
+
+<!-- avenx-build-skip: Example build output tree. -->
 
 ```text
 dist/
@@ -534,6 +572,8 @@ unless you ask for it not to.
 Every build prints the row that applies to it, so you do not have to work it out
 from this table:
 
+<!-- avenx-build-skip: HTTP response header. -->
+
 ```text
 Content-Security-Policy: script-src 'self'; style-src 'self' 'unsafe-inline'
 ```
@@ -541,6 +581,8 @@ Content-Security-Policy: script-src 'self'; style-src 'self' 'unsafe-inline'
 The `style-src` relaxation is not about expressions. A component stylesheet is
 mounted as a `<style>` element the runtime creates, which `style-src 'self'`
 alone does not permit. Replace it with a per-response nonce instead:
+
+<!-- avenx-build-skip: Browser fragment requiring a server-provided nonce. -->
 
 ```js
 Avenx.styleMountManager.setCspNonce(nonce);
@@ -596,7 +638,7 @@ If a development build has to run under the same policy as production — a
 browser extension, an Electron renderer with a hardened CSP, a staging
 environment that mirrors the production headers — turn on CSP-strict mode:
 
-```json
+```json avenx-build kind=config
 {
   "csp": {
     "strict": true
@@ -629,6 +671,8 @@ interpreter, so all `csp.strict` adds there is the third check.
 The Vite plugin takes the same option, and refuses a module whose expressions
 did not all compile:
 
+<!-- avenx-build-skip: Vite configuration fragment. -->
+
 ```js
 avenxVite({ csp: { strict: true } })
 ```
@@ -659,6 +703,8 @@ What the build tells you is which directives its output can run under; sending
 them is the hosting platform's job. The policy the test suite serves an Avenx
 application under, and drives it through, is:
 
+<!-- avenx-build-skip: HTTP response header. -->
+
 ```text
 Content-Security-Policy: default-src 'self'; script-src 'self';
   style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'
@@ -681,6 +727,8 @@ The basic production pipeline consists of the following steps:
 GitHub Actions can automate the production build and deployment of an Avenx application.
 
 The following workflow example demonstrates a deployment to GitHub Pages. Because Avenx-JS keeps `index.html` outside of the `dist/` directory, the workflow creates a temporary `_site` directory to prepare the final artifact.
+
+<!-- avenx-build-skip: GitHub Actions workflow. -->
 
 ```yaml
 name: Deploy Avenx App
@@ -733,6 +781,8 @@ jobs:
 
 The resulting artifact structure uploaded to GitHub Pages will be:
 
+<!-- avenx-build-skip: Example deployment file tree. -->
+
 ```text
 index.html
 dist/
@@ -746,6 +796,8 @@ Note that the `bundle.css.map` file is optional and is not required for deployme
 ### CI Build Without Deployment
 
 The same CI process can be used solely for validation and build verification without deploying to a hosting provider.
+
+<!-- avenx-build-skip: Shell build commands. -->
 
 ```bash
 npm ci
@@ -772,11 +824,15 @@ The `avenx serve` command is designed exclusively for local development and shou
 
 It provides an active Server-Sent Events (SSE) endpoint used by the development server's live-reload functionality:
 
+<!-- avenx-build-skip: Development-server route. -->
+
 ```text
 /__avenx_live_reload__
 ```
 
 It also exposes a developer-oriented inspection dashboard that is part of the development server:
+
+<!-- avenx-build-skip: Development-server route. -->
 
 ```text
 /__avenx-inspect
@@ -785,6 +841,8 @@ It also exposes a developer-oriented inspection dashboard that is part of the de
 ### Production Deployment
 
 Production deployments should use:
+
+<!-- avenx-build-skip: Shell build command. -->
 
 ```bash
 npx avenx build

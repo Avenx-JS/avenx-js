@@ -348,15 +348,17 @@ function mountTestComponent<C extends AvenxComponent>(
 | `element` | `Element` | The root DOM element rendered by the component. |
 | `container` | `Element` | The parent container hosting the mounted component. |
 | `html` | `string` | Getter returning the current serialized inner HTML markup of the container. |
-| `update()` | `() => void` | Manually triggers a synchronous component update cycle. |
-| `unmount()` | `() => void` | Invokes component unmounting, cleanup watchers, and lifecycle hooks (`onBeforeUnmount`, `onUnmounted`). |
+| `update()` | `() => void` | Calls the component's `update()` method directly. |
+| `unmount()` | `() => void` | Starts the component's leave and teardown sequence. |
 | `find(selector)` | `(selector: string) => Element \| null` | Returns the first matching element. The component root itself is checked before descendants. |
 | `findAll(selector)` | `(selector: string) => Element[]` | Returns all matching elements, with duplicate matches removed. |
-| `findComponent(ComponentClassOrName)` | `(ComponentClassOrName: Function \| string) => AvenxComponent \| null` | Returns the first mounted component instance matching a class or component name. |
+| `findComponent(ComponentClassOrName)` | `(ComponentClassOrName: Function \| string) => AvenxComponent \| null` | Finds a mounted component by class or name, preferring a matching child over the wrapper's own instance. |
 | `trigger(selectorOrEl, eventName, detail?)` | `(selectorOrEl: string \| Element, eventName: string, detail?: object) => Promise<void>` | Finds or accepts an element and dispatches an event through `fireEvent()`. |
 | `toMatchSnapshot(name?, options?)` | `(name?: string, options?: SnapshotOptions) => void` | Asserts the mounted output against a stored snapshot. |
 
 `find` accepts only a selector. It checks the component's root element before searching its descendants; `findAll` returns every unique match.
+
+Unmounting calls `onBeforeLeave()` and `onLeave()` when defined, then runs `onUnmount()` and cleans up watchers during teardown. If `onBeforeLeave()` returns a promise, the component waits for it to resolve before continuing. To wait for teardown in a test, call `await wrapper.instance.unmount()`. The wrapper's `unmount()` returns `void`.
 
 ```javascript
 import assert from 'node:assert/strict';

@@ -441,7 +441,7 @@ const app = new AvenxApp({
 | `[AVX_W54]` | Unterminated interpolation in template of {0}: {1} | **Identifier:** `COMPILER_UNTERMINATED_INTERPOLATION`.<br />**Cause:** A template opens an interpolation with `{{` but never closes it with `}}`. The unmatched expression is emitted as literal text, so visitors can see its braces and source instead of the intended value.<br />**Resolution:** Close the interpolation with `}}`, or escape the braces when they are intended as text. Silence with `"warnings": { "AVX_W54": "off" }` in `avenx.config.json` only when the literal output is intentional. |
 | `[AVX_W56]` | A template renders a component that the application never registers. | **Identifier:** `ATLAS_UNREGISTERED_COMPONENT`.<br />**Cause:** A page or component uses a component tag that was not registered with the app. Pages under `src/pages` are auto-registered by the compiler, but components are not. The runtime may also report `AVX_W13` when the page opens; the missing component renders as an empty element.<br />**Resolution:** Import the component and call `app.register("ComponentName", ComponentName)` in `src/main.app.js` (using its real path and name). Silence with `"warnings": { "AVX_W56": "off" }` in `avenx.config.json` only if the missing component is deliberate. |
 | `[AVX_W62]` | Slot "{0}" is not declared by component "{1}". | **Identifier:** `COMPILER_UNDECLARED_SLOT`.<br />**Cause:** A caller addresses a slot with `slot="…"` that the component does not declare with `<slot>` / `<slot name="…">`. The content is discarded with no runtime message.<br />**Resolution:** Fix the spelling (the warning suggests the closest declared name when one is near), or update the caller to match the component's slots. Silence with `"warnings": { "AVX_W62": "off" }` in `avenx.config.json` only if the mismatch is intentional. |
-| `[AVX_W82]` | <{0}> listens for "{1}" on <{2}>, which never emits it. | **Identifier:** `COMPILER_COMPONENT_UNKNOWN_EVENT`.<br />**Cause:** An `@event` listener on a component tag names an event the component never passes to `$emit`. The handler is registered but never runs.<br />**Resolution:** Fix the spelling (the warning lists the events the component emits and suggests the closest one), or remove the listener. Native DOM events such as `@click` are never reported. Silence with `"warnings": { "AVX_W82": "off" }` in `avenx.config.json` only if the listener is intentional. |
+| `[AVX_W82]` | <{0}> listens for "{1}" on <{2}>, which never emits it. | **Identifier:** `COMPILER_COMPONENT_UNKNOWN_EVENT`.<br />**Cause:** An `@event` listener on a component tag names an event the component never passes to `$emit`. The handler is registered but never runs.<br />**Resolution:** Fix the spelling (the warning shows up to five emitted names and suggests a close match when available), or remove the listener. Native DOM events such as `@click` are never reported. Silence with `"warnings": { "AVX_W82": "off" }` in `avenx.config.json` only if the listener is intentional. |
 | `[AVX_W52]` | <{0}> uses the inline event handler "{1}". | **Identifier:** `COMPILER_INLINE_EVENT_ATTRIBUTE`.<br />**Cause:** An HTML element has a static inline handler (`onclick="doThing()"`). It bypasses the event system and does not run under a strict CSP.<br />**Resolution:** Prefer `@click="doThing()"`. Kept as a capability; silence with `"warnings": { "AVX_W52": "off" }`. |
 | `[AVX_W63]` | "{0}" appears to be a JavaScript module rather than a template. A single-file component template was expected. | **Identifier:** `COMPILER_JS_MODULE_AS_TEMPLATE`.<br />**Cause:** A `.component.js` file contains a JavaScript module (export, import, class, etc.) instead of component markup.<br />**Resolution:** Use `.component.js` only for single-file component templates, or rename ordinary JavaScript files to `.js`. |
 | `[AVX_W65]` | <img> element is missing an alt attribute (in component <{0}>). | **Identifier:** `COMPILER_A11Y_IMAGE_ALT`.<br />**Cause:** An `<img>` tag is missing an `alt` attribute.<br />**Resolution:** Provide an `alt` attribute describing the image, or `alt=""` if the image is decorative. Silence with `"warnings": { "AVX_W65": "off" }` in `avenx.config.json`. |
@@ -3476,6 +3476,34 @@ Invalid value "{0}" for ARIA attribute "{1}" on element <{2}> (in component <{3}
 <div aria-live="assertive">Urgent notice</div>
 ```
 
+### AVX_W83 — COMPILER_A11Y_IFRAME_NAME
+
+**Cause:** An `<iframe>` has no non-empty `title`, `aria-label` or
+`aria-labelledby`, so screen reader users cannot identify its contents.
+Empty or whitespace-only static names do not satisfy the check. Interpolated
+and bound names are accepted without evaluating their runtime values.
+
+**Resolution:** Prefer `title="Map of the venue"`, describing the frame's
+contents. An `aria-label` or `aria-labelledby` is also accepted. Configure
+`"warnings": { "AVX_W83": "off" }` to silence this warning, or `"error"` to
+reject it. The named rule is `iframe-name`, in the `accessibility` category.
+
+Frames with static `aria-hidden="true"` are exempt from this name check;
+`AVX_W75` still reports them when keyboard-focusable. The rule covers only
+`<iframe>`; `<object>` and `<embed>` are outside its scope.
+
+**Incorrect**
+
+```html
+<iframe src="/map" title=""></iframe>
+```
+
+**Correct**
+
+```html
+<iframe src="/map" title="Map of the venue"></iframe>
+```
+
 ### AVX_W75 — COMPILER_A11Y_ARIA_HIDDEN_FOCUSABLE
 
 **Warning Message**
@@ -4621,15 +4649,17 @@ does not change rendering. To silence intentional usage, set
 <div><button @click="fire()">save</button></div>
 ```
 
-```html
+```html avenx-build=component-events kind=page name=home expect=AVX_W82
 <!-- home.page.js -->
+<action name="onSaved">console.log("Saved");</action>
+
 <div>
   <Child @saved="onSaved()" />
   <Child @save="onSaved()" />  <!-- AVX_W82: Child never emits "save" -->
 </div>
 ```
 
-Avenx has no event declaration: a component emits whatever names it passes to `$emit('…')`, and a caller subscribes with `@name` on the component tag. A misspelled or renamed event therefore compiles and registers a handler that never runs. The warning names the caller, the event, the component, the file and line, and the events the component does emit.
+Avenx has no event declaration: a component emits whatever names it passes to `$emit('…')`, and a caller subscribes with `@name` on the component tag. A misspelled or renamed event therefore compiles and registers a handler that never runs. The warning names the caller, the event, the component, and the file and line. It shows up to five of the component’s own emitted names, followed by a count if there are more. If the component emits none of its own, the warning says so. A close match is suggested even if it is outside the displayed list.
 
 **When it stays quiet:** an emitted event bubbles out of the component's root element, so a listener on the component tag hears more than the component's own `$emit` calls. The check accounts for that and reports nothing when it cannot be sure:
 

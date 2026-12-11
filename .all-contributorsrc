@@ -1913,6 +1913,42 @@
       "contributions": [
         "code"
       ]
+    },
+    {
+      "login": "ChinesePrince07",
+      "name": "Andy Zhang",
+      "avatar_url": "https://avatars.githubusercontent.com/u/94189480?v=4",
+      "profile": "https://andypandy.org",
+      "contributions": [
+        "doc"
+      ]
+    },
+    {
+      "login": "amirplop",
+      "name": "Amir",
+      "avatar_url": "https://avatars.githubusercontent.com/u/96925769?v=4",
+      "profile": "https://github.com/amirplop",
+      "contributions": [
+        "code"
+      ]
+    },
+    {
+      "login": "Aaditya1305",
+      "name": "Aaditya1305",
+      "avatar_url": "https://avatars.githubusercontent.com/u/165294799?v=4",
+      "profile": "https://github.com/Aaditya1305",
+      "contributions": [
+        "doc"
+      ]
+    },
+    {
+      "login": "ProstoAndriuha",
+      "name": "Andrei Toma",
+      "avatar_url": "https://avatars.githubusercontent.com/u/209294428?v=4",
+      "profile": "https://github.com/ProstoAndriuha",
+      "contributions": [
+        "code"
+      ]
     }
   ],
   "commitType": "docs",
