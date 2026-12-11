@@ -35,7 +35,7 @@
 
     <header @css head>
         <h1 @css title>Monthly sales</h1>
-        <p @css hint>{{ sales.length }} points. Add one and watch the line redraw.</p>
+        <p @css hint>{{ sales.length }} points. Add one and watch both charts redraw.</p>
     </header>
 
     <!--
@@ -55,6 +55,7 @@
     -->
     <div @css chart>
         <ChartLine :data="sales" x="month" y="value" grid dots fill legend tooltip />
+        <ChartBar :data="sales" x="month" y="value" aria-label="Monthly sales bar chart" grid legend tooltip />
     </div>
 
     <div @css row>

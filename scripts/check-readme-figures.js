@@ -18,7 +18,14 @@
  * - Figures the README marks as approximate ("~250") may differ by
  *   APPROX_TOLERANCE (10 %).
  *
- * Usage: node scripts/check-readme-figures.js
+ * With --fix, every stale figure is rewritten in README.md with its measured
+ * value (counts exactly, sizes to two decimals, approximate figures to the
+ * nearest 10), and the "verified" date of each section that changed is set to
+ * today. Current figures are left as they are. The check itself is unchanged,
+ * so CI still fails on a stale figure; --fix only turns the correction into
+ * one local command.
+ *
+ * Usage: node scripts/check-readme-figures.js [--fix]
  */
 import fs from 'node:fs';
 import os from 'node:os';
@@ -32,6 +39,23 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const SIZE_TOLERANCE = 0.02;
 export const SIZE_FLOOR_KB = 0.01;
 export const APPROX_TOLERANCE = 0.1;
+
+/**
+ * The "verified" dates README.md states, one per section. --fix sets a
+ * section's date when it rewrites one of the figures that section measures.
+ */
+export const VERIFIED_DATES = [
+  {
+    label: 'Build figures verified date',
+    pattern: /^\(verified (\d{4}-\d{2}-\d{2})\):/m,
+    measures: ['jsKb', 'jsGzipKb', 'cssKb', 'cssGzipKb', 'modulesEmitted', 'modulesShaken'],
+  },
+  {
+    label: 'Test counts verified date',
+    pattern: /\(counts verified (\d{4}-\d{2}-\d{2})\):/,
+    measures: ['unitFiles', 'integrationFiles', 'systemFiles', 'e2eDeclarations', 'pluginSuites', 'e2eFixtures'],
+  },
+];
 
 /**
  * The figures README.md states. `pattern` locates the figure, `group` picks
@@ -152,6 +176,60 @@ export function compareFigures(figures, measured) {
     });
 }
 
+/**
+ * Formats a measured value the way the README states a figure of its kind.
+ * @param {string} kind - 'exact', 'size' or 'approx'.
+ * @param {number} actual - The measured value, unrounded.
+ * @returns {string} The figure as README.md writes it.
+ */
+export function formatFigure(kind, actual) {
+  if (kind === 'size') return actual.toFixed(2);
+  if (kind === 'approx') return String(Math.round(actual / 10) * 10);
+  return String(actual);
+}
+
+/**
+ * Replaces one capture group of the first match of `pattern` in `text`.
+ * @param {string} text - Text to edit.
+ * @param {RegExp} pattern - Pattern that locates the value.
+ * @param {number} group - Capture group holding the value.
+ * @param {string} value - Replacement for the captured text.
+ * @returns {string} The edited text.
+ */
+function replaceGroup(text, pattern, group, value) {
+  const match = new RegExp(pattern.source, `${pattern.flags.replace('g', '')}d`).exec(text);
+  if (!match) throw new Error(`README.md no longer matches ${pattern}`);
+  const [start, end] = match.indices[group];
+  return text.slice(0, start) + value + text.slice(end);
+}
+
+/**
+ * Rewrites every stale figure with its measured value and sets the "verified"
+ * date of each section that changed. Current figures are not touched.
+ * @param {string} readme - README.md contents.
+ * @param {object[]} figures - Output of readStatedFigures().figures.
+ * @param {Record<string, number>} measured - Measured values by `measure` key.
+ * @param {string} today - Date to record, as YYYY-MM-DD.
+ * @returns {{ readme: string, fixed: string[] }} Updated contents and one line per rewritten figure.
+ */
+export function fixFigures(readme, figures, measured, today) {
+  let updated = readme;
+  const fixed = [];
+  const changed = new Set();
+  for (const figure of figures) {
+    const actual = measured[figure.measure];
+    if (withinTolerance(figure.kind, figure.stated, actual)) continue;
+    const value = formatFigure(figure.kind, actual);
+    updated = replaceGroup(updated, figure.pattern, figure.group || 1, value);
+    fixed.push(`  ${figure.label}: ${figure.stated} -> ${value}`);
+    changed.add(figure.measure);
+  }
+  for (const date of VERIFIED_DATES) {
+    if (date.measures.some((measure) => changed.has(measure))) updated = replaceGroup(updated, date.pattern, 1, today);
+  }
+  return { readme: updated, fixed };
+}
+
 const countTestFiles = (directory) =>
   fs.readdirSync(path.join(root, directory)).filter((name) => name.endsWith('.test.js')).length;
 
@@ -240,17 +318,35 @@ export function measureFigures() {
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   try {
-    const { figures, missing } = readStatedFigures(fs.readFileSync(path.join(root, 'README.md'), 'utf8'));
-    const stale = compareFigures(figures, measureFigures());
-    const problems = [...missing.map((label) => `  ${label}: not found in README.md (sentence reworded?)`), ...stale];
-    if (problems.length) {
-      console.error(
-        `README.md figures are out of date:\n${problems.join('\n')}\n` +
-          'Update the figures in README.md and their "verified" dates, then rerun npm run test:readme-figures.',
-      );
-      process.exitCode = 1;
+    const readmePath = path.join(root, 'README.md');
+    const readme = fs.readFileSync(readmePath, 'utf8');
+    const { figures, missing } = readStatedFigures(readme);
+    const measured = measureFigures();
+    const missingLines = missing.map((label) => `  ${label}: not found in README.md (sentence reworded?)`);
+    if (process.argv.includes('--fix')) {
+      const today = new Date().toISOString().slice(0, 10);
+      const { readme: updated, fixed } = fixFigures(readme, figures, measured, today);
+      if (fixed.length) {
+        fs.writeFileSync(readmePath, updated);
+        console.log(`README.md figures updated:\n${fixed.join('\n')}`);
+      } else {
+        console.log(`README.md figures: all ${figures.length} current, nothing to update.`);
+      }
+      if (missingLines.length) {
+        console.error(`README.md figures --fix cannot locate:\n${missingLines.join('\n')}`);
+        process.exitCode = 1;
+      }
     } else {
-      console.log(`README.md figures: all ${figures.length} current.`);
+      const problems = [...missingLines, ...compareFigures(figures, measured)];
+      if (problems.length) {
+        console.error(
+          `README.md figures are out of date:\n${problems.join('\n')}\n` +
+            'Run npm run test:readme-figures -- --fix to update them and their "verified" dates, then commit README.md.',
+        );
+        process.exitCode = 1;
+      } else {
+        console.log(`README.md figures: all ${figures.length} current.`);
+      }
     }
   } catch (error) {
     console.error(error.message);

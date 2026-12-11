@@ -1,17 +1,16 @@
-# Charts example — a line chart that reacts to state
+# Charts example: line and bar charts that react to state
 
 A complete Avenx application, compiled with the Avenx CLI, showing
-`@avenx/charts` rendering one reactive chart:
+`@avenx/charts` rendering two reactive charts:
 
 - **[`src/pages/dashboard.page.js`](src/pages/dashboard.page.js)** — a page
-  with a `sales` array in `<state>` and a `<ChartLine :data="sales" ... />`
-  bound to it. Two actions change `sales`; the chart redraws on its own because
-  its `data` prop is a reactive binding.
+  with a `sales` array in `<state>` bound to `ChartLine` and `ChartBar`. Two
+  actions change `sales`; both charts redraw through their reactive `data` prop.
 - **[`src/main.app.js`](src/main.app.js)** — installs the plugin with
   `app.use(AvenxCharts.avenxCharts)`, which registers the chart components
   (`ChartLine` among them). It also imports `avenx-core/runtime/string-renderer`
   — see the note at the end for why.
-- **One chart type, one page.** The point is something you can build and open
+- **Two chart types, one page.** The point is something you can build and open
   in under a minute, not a gallery.
 
 ## Running it
@@ -40,7 +39,7 @@ and open <http://localhost:8000/example/>.
 
 ## Things to try
 
-1. **Click "Add a point."** A new month appears and the line extends to it. The
+1. **Click "Add a point."** A new month appears in both charts. The
    action assigns `sales` a new array; the chart's `:data` binding sees the new
    value and redraws.
 2. **Click it a few more times, then "Reset."** The chart snaps back to the

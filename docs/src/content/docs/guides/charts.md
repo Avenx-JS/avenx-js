@@ -1,11 +1,11 @@
 ---
 title: 'Charts (@avenx/charts)'
-description: 'Declarative, reactive SVG line charts for Avenx applications.'
+description: 'Declarative, reactive SVG line and bar charts for Avenx applications.'
 ---
 
-`@avenx/charts` is the official charts plugin for Avenx. It adds a line chart component that renders an SVG chart from a reactive array and redraws whenever that array changes.
+`@avenx/charts` is the official charts plugin for Avenx. Its line and bar charts render SVG from a reactive array and redraw whenever that array changes.
 
-Only the line chart exists today. The package exports two components, `ChartLine` and `BaseChart`. `BaseChart` is the shared base class (layout, axes, grid, legend, tooltip) for anyone writing a custom chart type. Other chart types such as bar, area and pie are not implemented yet.
+The package exports `ChartLine` and `ChartBar`. `BaseChart` is their shared base class and the extension point for custom charts. Other chart types such as area and pie are not implemented yet.
 
 ---
 
@@ -53,7 +53,7 @@ import { avenxCharts } from '@avenx/charts';
 app.use(avenxCharts);
 ```
 
-This registers the line chart under three tag names: `chart.line`, `ChartLine` and `chart-line`. `BaseChart` is also registered, for components that extend it.
+The plugin registers line charts as `chart.line`, `ChartLine` and `chart-line`, and bar charts as `chart.bar`, `ChartBar` and `chart-bar`. It also registers `BaseChart` for custom chart types.
 
 You can also install the plugin with `createAvenxCharts`. `avenxCharts` is the plugin object itself. `createAvenxCharts(options)` is a function that returns a plugin, which is the form to use when you want to pass options:
 
@@ -98,6 +98,34 @@ To pass an array or an object, use the bound form:
 :::note
 Assign a new array instead of pushing into the old one, for example `sales = [...sales, point]`. The new value is what triggers the redraw.
 :::
+
+### Bar charts
+
+Use `ChartBar` to compare categories. Give it the same reactive `data`, category key
+`x`, and value key or series `y` as a line chart. Its value axis always includes
+zero. Negative values extend in the opposite direction to positive values.
+
+- `orientation` is `vertical` by default. Set it to `horizontal` to place categories
+  on the vertical axis, for example when labels are long.
+- Multiple series are grouped by default. Set `stacked` to stack positives and
+  negatives separately from zero.
+- `bar-padding` controls the gap between categories; the default is `0.2`.
+- `aria-label` names the chart for assistive technology. With `tooltip` set,
+  focus the chart and use arrow keys, Home, or End to inspect categories.
+
+`grid`, `legend` and `tooltip` work like their line chart equivalents. The
+preprocessor accepts the `chart.bar` shorthand wherever it accepts
+`chart.line`.
+
+This page uses the runtime-registered `ChartBar` component. The compiler emits
+`AVX_W46` because it cannot see runtime registration; the charts example app
+shows the matching configuration.
+
+```html avenx-build kind=page name=bar-chart expect=AVX_W46
+<state revenue="[{ region: 'East', total: 120 }, { region: 'West', total: 80 }]" />
+<ChartBar :data="revenue" x="region" y="total" orientation="horizontal"
+    aria-label="Revenue by region" grid tooltip />
+```
 
 ### The `<chart.line />` shorthand
 
@@ -252,7 +280,7 @@ These helpers are exported from `@avenx/charts`. Use them with your own SVG or w
 
 | Helper | Description |
 |---|---|
-| `CHART_TYPES` | An object that maps chart type names to their component classes. It currently holds one entry, `line`, for `ChartLine`. The plugin registers each entry under three tag names, so `line` becomes `chart.line`, `ChartLine` and `chart-line`. |
+| `CHART_TYPES` | Maps `line` to `ChartLine` and `bar` to `ChartBar`. The plugin registers three tag names for each type. |
 | `normalizeSeries(rawSeries, palette)` | Turns the value you give `y` into a list of series objects, each with `key`, `name`, `color` and `hidden`. It accepts one key, an array of keys, or an array of objects. A string key gets a readable name, so `netProfit` becomes "Net Profit". A `color` you set is kept. A series without one gets one of the six default colors. |
 | `formatValue(value, options)` | Formats a number for labels and tooltips. Without `precision`, thousands end in `k` and millions in `M`, so `2500` gives `2.5k`, and other numbers show at most one decimal. Options: `prefix` and `suffix` (both default to empty) and `precision` (a fixed number of decimals). A missing or non-numeric value returns `–`. |
 

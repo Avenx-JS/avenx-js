@@ -15,7 +15,7 @@ import { isStorageAdapter } from './storage.js';
  * Settings accepted both per bridge and application-wide.
  * @type {string[]}
  */
-const SHARED_KEYS = ['storage', 'prefix', 'version', 'restore', 'serialize', 'deserialize', 'onError'];
+const SHARED_KEYS = ['storage', 'prefix', 'version', 'restore', 'debounce', 'serialize', 'deserialize', 'onError'];
 
 /**
  * Settings accepted only by `persist()`, not by `app.use(avenxPersistence)`.
@@ -106,6 +106,12 @@ export function normalizeSharedOptions(options, label, { allowBridgeOptions = fa
   }
   if (result.restore !== undefined && typeof result.restore !== 'boolean') {
     throw configError(`${label} received a "restore" that is not a boolean.`);
+  }
+  if (
+    result.debounce !== undefined &&
+    (typeof result.debounce !== 'number' || !Number.isFinite(result.debounce) || result.debounce < 0)
+  ) {
+    throw configError(`${label} received a "debounce" that is not a non-negative finite number.`);
   }
   for (const key of ['serialize', 'deserialize', 'onError']) {
     if (result[key] !== undefined && typeof result[key] !== 'function') {

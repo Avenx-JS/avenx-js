@@ -25,6 +25,12 @@ was dropped. Behaviour changes are listed with their migration.
   way, and a path Atlas records nothing in says so instead of reporting an
   unknown symbol. (#2340)
 
+### Added — reactive bar charts
+
+- `@avenx/charts` adds `ChartBar` for vertical or horizontal bars, with grouped
+  or signed stacked series and a zero baseline. The new chart supports reactive
+  updates, legends, tooltips, and keyboard category navigation.
+
 ### Changed — Component event warning details
 
 - `AVX_W82` now lists up to five of a component's own emitted events with a

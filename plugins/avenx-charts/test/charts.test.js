@@ -4,6 +4,7 @@ import { AvenxApp } from '../../../lib/core/runtime/AvenxApp.js';
 import {
   avenxCharts,
   ChartLine,
+  ChartBar,
   BaseChart,
   createLinearScale,
   createPointScale,
@@ -230,6 +231,75 @@ async function runChartTests() {
   const nearest = findNearestIndex(chartInstance.plotData[2].xCoord + 2, chartInstance.plotData);
   assert.strictEqual(nearest, 2, 'Finds closest data point index');
   console.log('  ✅ Tooltip hit-testing passed!');
+
+  // ChartBar uses the same component lifecycle with categorical value bands.
+  for (const alias of ['chart.bar', 'ChartBar', 'chart-bar']) {
+    assert(app.components.has(alias), 'bar chart alias registered: ' + alias);
+  }
+  assert.ok(chartsPreprocessor('<chart.bar data={sales} />').includes('data-avenx-comp="chart.bar"'));
+  const bars = document.createElement('div');
+  document.body.appendChild(bars);
+  const rows = [
+    { name: 'Repeat & one', a: 4, b: -2, c: 5 },
+    { name: 'Repeat & one', a: 3, b: 7, c: -1 },
+  ];
+  const config = {
+    data: rows,
+    x: 'name',
+    y: ['a', 'b', 'c'],
+    grid: true,
+    legend: true,
+    tooltip: true,
+    'aria-label': 'Example revenue',
+  };
+  const bar = new ChartBar({}, config);
+  bar.mount(bars);
+  const barSvg = bars.querySelector('svg');
+  assert.equal(barSvg.getAttribute('role'), 'img');
+  assert.equal(barSvg.getAttribute('aria-label'), 'Example revenue');
+  assert.equal(barSvg.getAttribute('tabindex'), '0');
+  assert.equal(barSvg.querySelectorAll('.ax-chart-bars rect').length, 6);
+  assert.equal(
+    [...barSvg.querySelectorAll('.ax-chart-axes text')].filter((el) => el.textContent === 'Repeat & one').length,
+    2,
+  );
+  assert.notEqual(bar.plotData[0].bars[0].x, bar.plotData[0].bars[1].x);
+  const baseY = bar.barModel.valueScale(0);
+  assert(bar.plotData[0].bars[0].y < baseY);
+  assert.equal(bar.plotData[0].bars[1].y, baseY);
+
+  bar.setProps({ ...config, orientation: 'horizontal', stacked: true });
+  await bar.nextTick();
+  const [a, b, c] = bar.plotData[0].bars;
+  assert.equal(a.y, b.y);
+  assert.equal(b.y, c.y);
+  assert.ok(Math.abs(a.x + a.width - c.x) < 1e-7);
+  assert.ok(Math.abs(b.x + b.width - a.x) < 1e-7);
+  assert.notEqual(bar.plotData[0].categoryCoord, bar.plotData[1].categoryCoord);
+  barSvg.getBoundingClientRect = () => ({ left: 0, top: 0, width: 600, height: 320 });
+  barSvg.dispatchEvent(new KeyboardEvent('keydown', { key: 'End', cancelable: true }));
+  assert.equal(bar.state.activePointIndex, 1);
+  assert.match(bars.querySelector('.ax-chart-tooltip').textContent, /Repeat & one/);
+  bars.querySelector('.ax-chart-legend-item').click();
+  assert.equal(barSvg.querySelectorAll('.ax-chart-bars rect').length, 4);
+
+  bar.setProps({ ...config, orientation: 'horizontal', data: [rows[0], { ...rows[1], name: 'Updated' }] });
+  await bar.nextTick();
+  assert.match(bars.querySelector('.ax-chart-tooltip').textContent, /Updated/);
+
+  bar.setProps({ ...config, data: [rows[0]], y: 'b', orientation: 'horizontal', barPadding: 0.5 });
+  await bar.nextTick();
+  await Promise.resolve();
+  assert.equal(barSvg.querySelectorAll('.ax-chart-bars rect').length, 1);
+  assert(bar.plotData[0].bars[0].width > 0);
+  assert.equal(bar.state.activePointIndex, -1);
+  const layout = bar.getLayout();
+  assert.ok(Math.abs(bar.plotData[0].categoryCoord - (layout.plotTop + layout.plotBottom) / 2) < 1e-7);
+  assert.equal(bars.querySelector('.ax-chart-tooltip').style.display, 'none');
+  barSvg.dispatchEvent(new KeyboardEvent('keydown', { key: 'Home', cancelable: true }));
+  assert.equal(bar.state.activePointIndex, 0);
+  assert.match(bars.querySelector('.ax-chart-tooltip').textContent, /Repeat & one/);
+  bar.unmount();
 
   // -------------------------------------------------------------------------
   // 9. Unmount & Cleanup
