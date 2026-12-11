@@ -160,9 +160,7 @@ export class BaseChart extends AvenxComponent {
     const clientX = event.touches ? event.touches[0].clientX : event.clientX;
     const clientY = event.touches ? event.touches[0].clientY : event.clientY;
 
-    const svgX = ((clientX - rect.left) / rect.width) * this.viewBoxWidth;
-
-    const nearestIdx = findNearestIndex(svgX, this.plotData);
+    const nearestIdx = this.findPointerIndex(clientX, clientY, rect);
     if (nearestIdx >= 0 && nearestIdx !== this.state.activePointIndex) {
       this.state.activePointIndex = nearestIdx;
       this.state.tooltipVisible = true;
@@ -179,6 +177,20 @@ export class BaseChart extends AvenxComponent {
       this.updateTooltipDOM(activeItem, clientX - rect.left, clientY - rect.top);
       this.updateInteractiveOverlay();
     }
+  }
+
+  /**
+   * Projects a pointer to the closest category. Horizontal charts can use
+   * the vertical coordinate instead.
+   * @param {number} clientX - Pointer X in the browser viewport.
+   * @param {number} clientY - Pointer Y in the browser viewport.
+   * @param {DOMRect} rect - SVG element bounds in the browser viewport.
+   * @returns {number} Index of the closest category, or -1.
+   * @protected
+   */
+  findPointerIndex(clientX, clientY, rect) {
+    const svgX = ((clientX - rect.left) / rect.width) * this.viewBoxWidth;
+    return findNearestIndex(svgX, this.plotData);
   }
 
   /**
@@ -313,44 +325,8 @@ export class BaseChart extends AvenxComponent {
       return;
     }
 
-    // Compute scales
-    const xKey = this.props.x || 'x';
-    const xCategories = data.map((d, i) => (d[xKey] !== undefined ? String(d[xKey]) : `Point ${i + 1}`));
-
-    const xScale = createPointScale(xCategories, [layout.plotLeft, layout.plotRight], { padding: 0.3 });
-
-    const activeSeriesKeys = this.seriesList.filter((s) => !s.hidden).map((s) => s.key);
-    const [yMin, yMax] = getExtent(data, activeSeriesKeys.length > 0 ? activeSeriesKeys : ['value'], {
-      includeZero: this.props.zero !== false && this.props.zero !== 'false',
-    });
-
-    const yScale = createLinearScale([yMin, yMax], [layout.plotBottom, layout.plotTop], {
-      nice: true,
-      tickCount: 5,
-    });
-
-    // Compute plot coordinates for all points
-    this.plotData = data.map((d, idx) => {
-      const xVal = d[xKey] !== undefined ? String(d[xKey]) : `Point ${idx + 1}`;
-      const xCoord = xScale(xVal);
-      const seriesCoords = {};
-
-      for (const s of this.seriesList) {
-        const val = d[s.key] !== undefined ? Number(d[s.key]) : 0;
-        seriesCoords[s.key] = {
-          value: val,
-          yCoord: yScale(val),
-        };
-      }
-
-      return {
-        raw: d,
-        index: idx,
-        xVal,
-        xCoord,
-        seriesCoords,
-      };
-    });
+    const { xScale, yScale, xCategories, plotData } = this.buildPlotModel(data, layout);
+    this.plotData = plotData;
 
     // Generate SVG layers
     let svgMarkup = '';
@@ -360,22 +336,7 @@ export class BaseChart extends AvenxComponent {
 
     // 2. Gridlines
     if (this.isPropTrue('grid')) {
-      const yTicks = yScale.ticks(5).map((t) => yScale(t));
-      const gridD = generateGridLines(
-        [],
-        yTicks,
-        [layout.plotLeft, layout.plotRight],
-        [layout.plotTop, layout.plotBottom],
-        {
-          horizontal: true,
-          vertical: false,
-        },
-      );
-      svgMarkup += `
-        <g class="ax-chart-grid" opacity="1">
-          <path d="${gridD}" stroke="${this.activeTheme.gridColor}" stroke-width="1" stroke-dasharray="3,3" fill="none" shape-rendering="crispEdges" />
-        </g>
-      `;
+      svgMarkup += this.renderGrid(layout, xScale, yScale);
     }
 
     // 3. Axes
@@ -397,6 +358,83 @@ export class BaseChart extends AvenxComponent {
 
     svgEl.setAttribute('viewBox', `0 0 ${layout.width} ${layout.height}`);
     svgEl.innerHTML = svgMarkup;
+  }
+
+  /**
+   * Builds chart-specific coordinates and scales. The default is the
+   * categorical point and continuous value model used by the line chart.
+   * @param {object[]} data - Data rows.
+   * @param {object} layout - Plot bounds.
+   * @returns {object} Scales, category labels, and cached tooltip coordinates.
+   * @protected
+   */
+  buildPlotModel(data, layout) {
+    // Compute scales
+    const xKey = this.props.x || 'x';
+    const xCategories = data.map((d, i) => (d[xKey] !== undefined ? String(d[xKey]) : `Point ${i + 1}`));
+
+    const xScale = createPointScale(xCategories, [layout.plotLeft, layout.plotRight], { padding: 0.3 });
+
+    const activeSeriesKeys = this.seriesList.filter((s) => !s.hidden).map((s) => s.key);
+    const [yMin, yMax] = getExtent(data, activeSeriesKeys.length > 0 ? activeSeriesKeys : ['value'], {
+      includeZero: this.props.zero !== false && this.props.zero !== 'false',
+    });
+
+    const yScale = createLinearScale([yMin, yMax], [layout.plotBottom, layout.plotTop], {
+      nice: true,
+      tickCount: 5,
+    });
+
+    // Compute plot coordinates for all points
+    const plotData = data.map((d, idx) => {
+      const xVal = d[xKey] !== undefined ? String(d[xKey]) : `Point ${idx + 1}`;
+      const xCoord = xScale(xVal);
+      const seriesCoords = {};
+
+      for (const s of this.seriesList) {
+        const val = d[s.key] !== undefined ? Number(d[s.key]) : 0;
+        seriesCoords[s.key] = {
+          value: val,
+          yCoord: yScale(val),
+        };
+      }
+
+      return {
+        raw: d,
+        index: idx,
+        xVal,
+        xCoord,
+        seriesCoords,
+      };
+    });
+    return { xScale, yScale, xCategories, plotData };
+  }
+
+  /**
+   * Draws grid lines at the quantitative ticks.
+   * @param {object} layout - Plot bounds.
+   * @param {Function} xScale - X scale.
+   * @param {Function} yScale - Y scale.
+   * @returns {string} Grid markup.
+   * @protected
+   */
+  renderGrid(layout, xScale, yScale) {
+    const yTicks = yScale.ticks(5).map((t) => yScale(t));
+    const gridD = generateGridLines(
+      [],
+      yTicks,
+      [layout.plotLeft, layout.plotRight],
+      [layout.plotTop, layout.plotBottom],
+      {
+        horizontal: true,
+        vertical: false,
+      },
+    );
+    return `
+        <g class="ax-chart-grid" opacity="1">
+          <path d="${gridD}" stroke="${this.activeTheme.gridColor}" stroke-width="1" stroke-dasharray="3,3" fill="none" shape-rendering="crispEdges" />
+        </g>
+      `;
   }
 
   /**

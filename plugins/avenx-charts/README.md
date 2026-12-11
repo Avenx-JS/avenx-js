@@ -8,12 +8,12 @@ Official, declarative, reactive charting plugin for [Avenx.js](https://github.co
 
 ## Features
 
-- **Declarative Syntax**: Use intuitive `<chart.line ... />` tags directly in your Avenx templates.
+- **Declarative Syntax**: Use `<chart.line ... />` or `<chart.bar ... />` in your Avenx templates.
 - **Deep Avenx Reactivity**: Automatically tracks Avenx reactive state and array mutations (e.g. `this.state.sales.push(...)`).
 - **Smooth Vector Graphics**: Pure SVG rendering with responsive `viewBox` scaling, Catmull-Rom cubic Bezier curve smoothing, and gradient area fills.
 - **Interactive Tooltips**: High-performance pointer tracking and hit-testing displaying nearest series values with crosshair guides.
 - **Configurable Axes & Grid**: Automatic "nice" tick calculation, formatted labels, and customizable gridlines.
-- **Extensible Base Architecture**: Built on `BaseChart` extending `AvenxComponent`, designed for future chart types (`chart.bar`, `chart.area`, `chart.pie`, `chart.donut`, `chart.scatter`).
+- **Extensible Base Architecture**: Built on `BaseChart` extending `AvenxComponent`, designed for future chart types (`chart.area`, `chart.pie`, `chart.donut`, `chart.scatter`).
 
 ---
 

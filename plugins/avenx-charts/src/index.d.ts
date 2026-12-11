@@ -25,6 +25,7 @@ export interface AvenxChartsPlugin extends AvenxPlugin {
 
 export const CHART_TYPES: {
   line: typeof ChartLine;
+  bar: typeof ChartBar;
 };
 
 export const avenxCharts: AvenxChartsPlugin;
@@ -62,6 +63,12 @@ export class BaseChart {
   getLayout(): Record<string, number | object>;
 
   renderChart(): void;
+  protected buildPlotModel(
+    data: unknown[],
+    layout: unknown
+  ): { plotData: unknown[]; xScale?: unknown; yScale?: unknown; xCategories?: string[] };
+  protected renderGrid(layout: unknown, xScale: unknown, yScale: unknown): string;
+  protected findPointerIndex(clientX: number, clientY: number, rect: DOMRect): number;
   renderDefs(layout: unknown, seriesList: unknown[]): string;
   renderAxes(
     layout: unknown,
@@ -77,6 +84,13 @@ export class BaseChart {
     mouseX: number,
     mouseY: number
   ): void;
+}
+
+export class ChartBar extends BaseChart {
+  constructor(
+    bridges?: Record<string, unknown>,
+    props?: Record<string, unknown>
+  );
 }
 
 export class ChartLine extends BaseChart {
