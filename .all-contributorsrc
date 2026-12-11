@@ -1913,6 +1913,15 @@
       "contributions": [
         "code"
       ]
+    },
+    {
+      "login": "ChinesePrince07",
+      "name": "Andy Zhang",
+      "avatar_url": "https://avatars.githubusercontent.com/u/94189480?v=4",
+      "profile": "https://andypandy.org",
+      "contributions": [
+        "doc"
+      ]
     }
   ],
   "commitType": "docs",
