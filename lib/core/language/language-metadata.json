@@ -2905,6 +2905,36 @@
         "Silence with \"warnings\": { \"AVX_W83\": \"off\" } in avenx.config.json if intentional."
       ],
       "docsUrl": "https://avenx-js.com/troubleshooting/errors#avx-w83-compiler-a11y-iframe-name"
+    },
+    {
+      "code": "AVX_W84",
+      "name": "CompilerA11yAutofocus",
+      "severity": "warning",
+      "category": "accessibility",
+      "summary": "An element uses the autofocus attribute, which moves focus on load.",
+      "causes": [
+        "An element specifies the autofocus attribute, which jumps keyboard and screen-reader focus on page load before the user has oriented."
+      ],
+      "remedies": [
+        "Remove autofocus and manage focus explicitly in onMount or an action when appropriate.",
+        "Silence with \"warnings\": { \"AVX_W84\": \"off\" } in avenx.config.json when intentional (such as a modal dialog)."
+      ],
+      "docsUrl": "https://avenx-js.com/troubleshooting/errors#avx-w84-compiler-a11y-autofocus"
+    },
+    {
+      "code": "AVX_W85",
+      "name": "CompilerA11yAccesskey",
+      "severity": "warning",
+      "category": "accessibility",
+      "summary": "An element uses the accesskey attribute, which can conflict with browser and assistive-technology shortcuts.",
+      "causes": [
+        "An element specifies the accesskey attribute, whose modifier keys vary across browsers and platforms and often collide with screen-reader or browser shortcuts."
+      ],
+      "remedies": [
+        "Remove accesskey and prefer visible controls or an explicit @keydown handler.",
+        "Silence with \"warnings\": { \"AVX_W85\": \"off\" } in avenx.config.json if intentional."
+      ],
+      "docsUrl": "https://avenx-js.com/troubleshooting/errors#avx-w85-compiler-a11y-accesskey"
     }
   ]
 }
