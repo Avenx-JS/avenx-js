@@ -441,7 +441,7 @@ const app = new AvenxApp({
 | `[AVX_W54]` | Unterminated interpolation in template of {0}: {1} | **Identifier:** `COMPILER_UNTERMINATED_INTERPOLATION`.<br />**Cause:** A template opens an interpolation with `{{` but never closes it with `}}`. The unmatched expression is emitted as literal text, so visitors can see its braces and source instead of the intended value.<br />**Resolution:** Close the interpolation with `}}`, or escape the braces when they are intended as text. Silence with `"warnings": { "AVX_W54": "off" }` in `avenx.config.json` only when the literal output is intentional. |
 | `[AVX_W56]` | A template renders a component that the application never registers. | **Identifier:** `ATLAS_UNREGISTERED_COMPONENT`.<br />**Cause:** A page or component uses a component tag that was not registered with the app. Pages under `src/pages` are auto-registered by the compiler, but components are not. The runtime may also report `AVX_W13` when the page opens; the missing component renders as an empty element.<br />**Resolution:** Import the component and call `app.register("ComponentName", ComponentName)` in `src/main.app.js` (using its real path and name). Silence with `"warnings": { "AVX_W56": "off" }` in `avenx.config.json` only if the missing component is deliberate. |
 | `[AVX_W62]` | Slot "{0}" is not declared by component "{1}". | **Identifier:** `COMPILER_UNDECLARED_SLOT`.<br />**Cause:** A caller addresses a slot with `slot="…"` that the component does not declare with `<slot>` / `<slot name="…">`. The content is discarded with no runtime message.<br />**Resolution:** Fix the spelling (the warning suggests the closest declared name when one is near), or update the caller to match the component's slots. Silence with `"warnings": { "AVX_W62": "off" }` in `avenx.config.json` only if the mismatch is intentional. |
-| `[AVX_W82]` | <{0}> listens for "{1}" on <{2}>, which never emits it. | **Identifier:** `COMPILER_COMPONENT_UNKNOWN_EVENT`.<br />**Cause:** An `@event` listener on a component tag names an event the component never passes to `$emit`. The handler is registered but never runs.<br />**Resolution:** Fix the spelling (the warning lists the events the component emits and suggests the closest one), or remove the listener. Native DOM events such as `@click` are never reported. Silence with `"warnings": { "AVX_W82": "off" }` in `avenx.config.json` only if the listener is intentional. |
+| `[AVX_W82]` | <{0}> listens for "{1}" on <{2}>, which never emits it. | **Identifier:** `COMPILER_COMPONENT_UNKNOWN_EVENT`.<br />**Cause:** An `@event` listener on a component tag names an event the component never passes to `$emit`. The handler is registered but never runs.<br />**Resolution:** Fix the spelling (the warning shows up to five emitted names and suggests a close match when available), or remove the listener. Native DOM events such as `@click` are never reported. Silence with `"warnings": { "AVX_W82": "off" }` in `avenx.config.json` only if the listener is intentional. |
 | `[AVX_W52]` | <{0}> uses the inline event handler "{1}". | **Identifier:** `COMPILER_INLINE_EVENT_ATTRIBUTE`.<br />**Cause:** An HTML element has a static inline handler (`onclick="doThing()"`). It bypasses the event system and does not run under a strict CSP.<br />**Resolution:** Prefer `@click="doThing()"`. Kept as a capability; silence with `"warnings": { "AVX_W52": "off" }`. |
 | `[AVX_W63]` | "{0}" appears to be a JavaScript module rather than a template. A single-file component template was expected. | **Identifier:** `COMPILER_JS_MODULE_AS_TEMPLATE`.<br />**Cause:** A `.component.js` file contains a JavaScript module (export, import, class, etc.) instead of component markup.<br />**Resolution:** Use `.component.js` only for single-file component templates, or rename ordinary JavaScript files to `.js`. |
 | `[AVX_W65]` | <img> element is missing an alt attribute (in component <{0}>). | **Identifier:** `COMPILER_A11Y_IMAGE_ALT`.<br />**Cause:** An `<img>` tag is missing an `alt` attribute.<br />**Resolution:** Provide an `alt` attribute describing the image, or `alt=""` if the image is decorative. Silence with `"warnings": { "AVX_W65": "off" }` in `avenx.config.json`. |
@@ -455,8 +455,8 @@ const app = new AvenxApp({
 | `[AVX_W73]` | Unknown ARIA attribute "{0}" on element <{1}> (in component <{2}>). | **Identifier:** `COMPILER_A11Y_ARIA_UNKNOWN_ATTRIBUTE`.<br />**Cause:** An element specifies an unknown or misspelled `aria-*` attribute name.<br />**Resolution:** Check spelling against the WAI-ARIA 1.2 specification. Silence with `"warnings": { "AVX_W73": "off" }` in `avenx.config.json`. |
 | `[AVX_W74]` | Invalid value "{0}" for ARIA attribute "{1}" on element <{2}> (in component <{3}>). | **Identifier:** `COMPILER_A11Y_ARIA_INVALID_VALUE`.<br />**Cause:** An `aria-*` attribute receives a value that does not match its expected type (boolean, token, integer, number).<br />**Resolution:** Provide a valid value matching the ARIA specification type requirements (e.g. `aria-hidden="true"` or `"false"`). Silence with `"warnings": { "AVX_W74": "off" }` in `avenx.config.json`. |
 | `[AVX_W75]` | Focusable element <{0}> has aria-hidden="true" (in component <{1}>). | **Identifier:** `COMPILER_A11Y_ARIA_HIDDEN_FOCUSABLE`.<br />**Cause:** An interactive or focusable element (`<button>`, `<input>`, `<a>` with `href`, or element with non-negative `tabindex`) specifies `aria-hidden="true"`.<br />**Resolution:** Remove `aria-hidden="true"` from focusable elements or use `tabindex="-1"`. Silence with `"warnings": { "AVX_W75": "off" }` in `avenx.config.json`. |
-| `[AVX_W83]` | Element <{0}> uses the autofocus attribute (in component <{1}>). | **Identifier:** `COMPILER_A11Y_AUTOFOCUS`.<br />**Cause:** An element specifies the `autofocus` attribute, moving keyboard and screen-reader focus on load before the user has oriented.<br />**Resolution:** Remove `autofocus` and manage focus explicitly in `onMount` or an action. Silence with `"warnings": { "AVX_W83": "off" }` in `avenx.config.json` when intentional (such as a modal dialog). |
-| `[AVX_W84]` | Element <{0}> uses the accesskey attribute (in component <{1}>). | **Identifier:** `COMPILER_A11Y_ACCESSKEY`.<br />**Cause:** An element specifies the `accesskey` attribute, whose shortcuts vary across browsers and often collide with assistive-technology or browser shortcuts.<br />**Resolution:** Remove `accesskey` and prefer visible controls or an explicit `@keydown` handler. Silence with `"warnings": { "AVX_W84": "off" }` in `avenx.config.json` if intentional. |
+| `[AVX_W84]` | Element <{0}> uses the autofocus attribute (in component <{1}>). | **Identifier:** `COMPILER_A11Y_AUTOFOCUS`.<br />**Cause:** An element specifies the `autofocus` attribute, moving keyboard and screen-reader focus on load before the user has oriented.<br />**Resolution:** Remove `autofocus` and manage focus explicitly in `onMount` or an action. Silence with `"warnings": { "AVX_W84": "off" }` in `avenx.config.json` when intentional (such as a modal dialog). |
+| `[AVX_W85]` | Element <{0}> uses the accesskey attribute (in component <{1}>). | **Identifier:** `COMPILER_A11Y_ACCESSKEY`.<br />**Cause:** An element specifies the `accesskey` attribute, whose shortcuts vary across browsers and often collide with assistive-technology or browser shortcuts.<br />**Resolution:** Remove `accesskey` and prefer visible controls or an explicit `@keydown` handler. Silence with `"warnings": { "AVX_W85": "off" }` in `avenx.config.json` if intentional. |
 | `[AVX_R36]` | Child components are still being mounted after {0} passes. | **Identifier:** `COMPONENT_NESTING_LIMIT`.<br />**Cause:** Mounting a child renders its template, which can introduce mount points of its own, so a page reconciles children in repeated passes until a pass mounts nothing new. Each pass reaches one level deeper. Reaching the limit means the tree nests components more than 50 deep, or a component renders its own tag. Anything below that depth is missing from the page rather than wrong.<br />**Resolution:** Look first for a component whose template renders itself, directly or through a cycle; that is almost always the cause. Otherwise flatten the tree. See [Nesting Components](/core-concepts/components#nesting-components). |
 | `[AVX_R35]` | Refused to set the inline event-handler attribute "{0}". | **Identifier:** `SECURITY_BLOCKED_EVENT_ATTRIBUTE`.<br />**Cause:** At run time a dynamic attribute name (`:[expr]`) resolved to an `on*` handler, whose value would run as JavaScript.<br />**Resolution:** Use `@event="handler"` rather than assembling an `on*` name. A bound `on*` written literally is refused earlier, at build time (`AVX_C28`). |
 | `[AVX_W35]` | Failed to parse <@deadlock> tag in component "{0}": {1} | **Cause:** Malformed attributes, an unclosed tag, or an invalid `maxDepth` on a `<@deadlock>` block. The compiler skips the boundary entirely, so it silently does not exist at runtime.<br />**Resolution:** Format `<@deadlock>` with valid attributes (`name`, `maxDepth`, `action`) and ensure nested `<@fallback as="...">` is properly closed. See the [<@deadlock> guide](/core-concepts/deadlock/). |
@@ -3478,6 +3478,34 @@ Invalid value "{0}" for ARIA attribute "{1}" on element <{2}> (in component <{3}
 <div aria-live="assertive">Urgent notice</div>
 ```
 
+### AVX_W83 — COMPILER_A11Y_IFRAME_NAME
+
+**Cause:** An `<iframe>` has no non-empty `title`, `aria-label` or
+`aria-labelledby`, so screen reader users cannot identify its contents.
+Empty or whitespace-only static names do not satisfy the check. Interpolated
+and bound names are accepted without evaluating their runtime values.
+
+**Resolution:** Prefer `title="Map of the venue"`, describing the frame's
+contents. An `aria-label` or `aria-labelledby` is also accepted. Configure
+`"warnings": { "AVX_W83": "off" }` to silence this warning, or `"error"` to
+reject it. The named rule is `iframe-name`, in the `accessibility` category.
+
+Frames with static `aria-hidden="true"` are exempt from this name check;
+`AVX_W75` still reports them when keyboard-focusable. The rule covers only
+`<iframe>`; `<object>` and `<embed>` are outside its scope.
+
+**Incorrect**
+
+```html
+<iframe src="/map" title=""></iframe>
+```
+
+**Correct**
+
+```html
+<iframe src="/map" title="Map of the venue"></iframe>
+```
+
 ### AVX_W75 — COMPILER_A11Y_ARIA_HIDDEN_FOCUSABLE
 
 **Warning Message**
@@ -3509,17 +3537,17 @@ Focusable element <{0}> has aria-hidden="true" (in component <{1}>). Remove aria
 <div tabindex="-1" aria-hidden="true">Custom non-focusable</div>
 ```
 
-### AVX_W83 — COMPILER_A11Y_AUTOFOCUS
+### AVX_W84 — COMPILER_A11Y_AUTOFOCUS
 
 **Warning Message**
 
 ```text
-Element {0} uses the autofocus attribute (in component <{1}>). Moving focus on load can disorient screen-reader and keyboard users; manage focus explicitly in onMount or an action instead, or silence with "warnings": { "AVX_W83": "off" } in avenx.config.json when intentional.
+Element {0} uses the autofocus attribute (in component <{1}>). Moving focus on load can disorient screen-reader and keyboard users; manage focus explicitly in onMount or an action instead, or silence with "warnings": { "AVX_W84": "off" } in avenx.config.json when intentional.
 ```
 
 **Cause:** An element specifies the `autofocus` attribute, which jumps keyboard and screen-reader focus on load before the user has oriented on the page.
 
-**Resolution:** Remove `autofocus` and move focus explicitly in `onMount` or an action when the context calls for it. Silence with `"warnings": { "AVX_W83": "off" }` in `avenx.config.json` when intentional (for example, inside a modal dialog).
+**Resolution:** Remove `autofocus` and move focus explicitly in `onMount` or an action when the context calls for it. Silence with `"warnings": { "AVX_W84": "off" }` in `avenx.config.json` when intentional (for example, inside a modal dialog).
 
 **Incorrect**
 
@@ -3533,17 +3561,17 @@ Element {0} uses the autofocus attribute (in component <{1}>). Moving focus on l
 <input type="text" aria-label="Search" />
 ```
 
-### AVX_W84 — COMPILER_A11Y_ACCESSKEY
+### AVX_W85 — COMPILER_A11Y_ACCESSKEY
 
 **Warning Message**
 
 ```text
-Element {0} uses the accesskey attribute (in component <{1}>). Browser and assistive-technology shortcuts vary and often collide with accesskey; prefer visible controls or an explicit @keydown handler instead, or silence with "warnings": { "AVX_W84": "off" } in avenx.config.json.
+Element {0} uses the accesskey attribute (in component <{1}>). Browser and assistive-technology shortcuts vary and often collide with accesskey; prefer visible controls or an explicit @keydown handler instead, or silence with "warnings": { "AVX_W85": "off" } in avenx.config.json.
 ```
 
 **Cause:** An element specifies the `accesskey` attribute. Its modifier keys differ across browsers and operating systems and frequently collide with built-in browser or screen-reader shortcuts.
 
-**Resolution:** Remove `accesskey` and rely on visible controls or an explicit `@keydown` handler. Silence with `"warnings": { "AVX_W84": "off" }` in `avenx.config.json` if intentional.
+**Resolution:** Remove `accesskey` and rely on visible controls or an explicit `@keydown` handler. Silence with `"warnings": { "AVX_W85": "off" }` in `avenx.config.json` if intentional.
 
 **Incorrect**
 
@@ -4671,15 +4699,17 @@ does not change rendering. To silence intentional usage, set
 <div><button @click="fire()">save</button></div>
 ```
 
-```html
+```html avenx-build=component-events kind=page name=home expect=AVX_W82
 <!-- home.page.js -->
+<action name="onSaved">console.log("Saved");</action>
+
 <div>
   <Child @saved="onSaved()" />
   <Child @save="onSaved()" />  <!-- AVX_W82: Child never emits "save" -->
 </div>
 ```
 
-Avenx has no event declaration: a component emits whatever names it passes to `$emit('…')`, and a caller subscribes with `@name` on the component tag. A misspelled or renamed event therefore compiles and registers a handler that never runs. The warning names the caller, the event, the component, the file and line, and the events the component does emit.
+Avenx has no event declaration: a component emits whatever names it passes to `$emit('…')`, and a caller subscribes with `@name` on the component tag. A misspelled or renamed event therefore compiles and registers a handler that never runs. The warning names the caller, the event, the component, and the file and line. It shows up to five of the component’s own emitted names, followed by a count if there are more. If the component emits none of its own, the warning says so. A close match is suggested even if it is outside the displayed list.
 
 **When it stays quiet:** an emitted event bubbles out of the component's root element, so a listener on the component tag hears more than the component's own `$emit` calls. The check accounts for that and reports nothing when it cannot be sure:
 

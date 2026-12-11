@@ -862,6 +862,117 @@ async function testValidation() {
   console.log('  ✅ persist() validation passed!');
 }
 
+// ---------------------------------------------------------------------------
+// 16. Debouncing writes
+// ---------------------------------------------------------------------------
+
+/**
+ * Verifies cross-tick coalescing, teardown flush, pagehide/visibilitychange
+ * flush, explicit save()/flush(), global vs per-bridge overrides, and option
+ * validation for `debounce`.
+ */
+async function testDebounce() {
+  console.log('  16. Testing debounce option...');
+  const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+  // 1. Validation: negative, NaN, Infinity, non-numeric rejected
+  reset();
+  for (const bad of [-1, -100, Number.NaN, Number.POSITIVE_INFINITY, '300', true]) {
+    assert.throws(
+      () => avenxPersistence.install(createApp(), { debounce: bad }),
+      /"debounce" that is not a non-negative finite number/,
+      `invalid debounce ${String(bad)} is rejected on plugin install`,
+    );
+  }
+
+  // 2. Coalescing across ticks with debounce > 0
+  reset();
+  const storage = countingStorage();
+  const counter = counterBridge({ storage, debounce: 40 });
+  counter.increment();
+  await nextTick();
+  counter.increment();
+  await nextTick();
+  counter.increment();
+  await nextTick();
+  assert.strictEqual(storage.counts.writes, 0, 'no write before debounce window elapses');
+
+  await wait(70);
+  assert.strictEqual(storage.counts.writes, 1, 'rapid changes across ticks coalesce into one write');
+  assert.strictEqual(JSON.parse(storage.getItem('avenx:counter')).state.count, 3);
+  counter.$dispose();
+
+  // 3. Teardown flush: stop()/$dispose() flushes pending debounced write immediately
+  reset();
+  const teardownStorage = countingStorage();
+  const cTeardown = counterBridge({ storage: teardownStorage, debounce: 200 });
+  cTeardown.increment();
+  await nextTick();
+  assert.strictEqual(teardownStorage.counts.writes, 0, 'write is pending before dispose');
+  cTeardown.$dispose();
+  assert.strictEqual(teardownStorage.counts.writes, 1, 'dispose flushes pending debounced write');
+  assert.strictEqual(JSON.parse(teardownStorage.getItem('avenx:counter')).state.count, 1);
+
+  // 4. pagehide flushes pending debounced write
+  reset();
+  const pagehideStorage = countingStorage();
+  const cPagehide = counterBridge({ storage: pagehideStorage, debounce: 200 });
+  cPagehide.rename('draft-1');
+  await nextTick();
+  assert.strictEqual(pagehideStorage.counts.writes, 0, 'write is pending before pagehide');
+  window.dispatchEvent(new Event('pagehide'));
+  assert.strictEqual(pagehideStorage.counts.writes, 1, 'pagehide flushes pending debounced write');
+  assert.strictEqual(JSON.parse(pagehideStorage.getItem('avenx:counter')).state.label, 'draft-1');
+  cPagehide.$dispose();
+
+  // 5. visibilitychange to hidden flushes pending debounced write
+  reset();
+  const visStorage = countingStorage();
+  const cVis = counterBridge({ storage: visStorage, debounce: 200 });
+  cVis.rename('draft-2');
+  await nextTick();
+  assert.strictEqual(visStorage.counts.writes, 0, 'write is pending before visibilitychange');
+  const origDesc = Object.getOwnPropertyDescriptor(document, 'visibilityState');
+  Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true });
+  try {
+    document.dispatchEvent(new Event('visibilitychange'));
+  } finally {
+    if (origDesc) {
+      Object.defineProperty(document, 'visibilityState', origDesc);
+    } else {
+      delete document.visibilityState;
+    }
+  }
+  assert.strictEqual(visStorage.counts.writes, 1, 'visibilitychange(hidden) flushes pending debounced write');
+  assert.strictEqual(JSON.parse(visStorage.getItem('avenx:counter')).state.label, 'draft-2');
+  cVis.$dispose();
+
+  // 6. Explicit save() / flush() writes immediately and cancels timer
+  reset();
+  const flushStorage = countingStorage();
+  const cFlush = counterBridge({ storage: flushStorage, debounce: 200 });
+  cFlush.increment();
+  await nextTick();
+  assert.strictEqual(flushStorage.counts.writes, 0);
+  getController('counter').save();
+  assert.strictEqual(flushStorage.counts.writes, 1, 'explicit save() writes immediately');
+  assert.strictEqual(JSON.parse(flushStorage.getItem('avenx:counter')).state.count, 1);
+  cFlush.$dispose();
+
+  // 7. Global default vs per-bridge override (more specific wins)
+  reset();
+  const app = createApp();
+  const globalStorage = countingStorage();
+  app.use(avenxPersistence, { storage: globalStorage, debounce: 200 });
+  const immediate = counterBridge({ key: 'immediate', debounce: 0 });
+  immediate.increment();
+  await nextTick();
+  assert.strictEqual(globalStorage.counts.writes, 1, 'per-bridge debounce: 0 overrides global debounce');
+  immediate.$dispose();
+
+  console.log('  ✅ debounce option passed!');
+}
+
 /**
  * Runs the suite.
  */
@@ -883,6 +994,7 @@ async function runTests() {
   await testCleanup();
   await testPersistenceHandle();
   await testValidation();
+  await testDebounce();
 
   console.log('\n🎉 ALL AVENX PERSISTENCE PLUGIN TESTS PASSED SUCCESSFULLY!\n');
 }

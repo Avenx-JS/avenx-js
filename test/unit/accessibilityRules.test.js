@@ -488,7 +488,44 @@ console.log('🧪 Testing Static Accessibility Lint Rules...');
 }
 
 // ----------------------------------------------------
-// 12. Integration with ComponentParser and Warning Reporter
+// 12. Iframe accessible names
+// ----------------------------------------------------
+{
+  const code = 'AVX_W83';
+  for (const attrs of ['', 'title=""', 'title="   "', 'aria-label=""', 'aria-labelledby=""']) {
+    const issues = findAccessibilityIssues(`<iframe ${attrs}></iframe>`, 'Frame');
+    assert.strictEqual(issues.length, 1, `missing name: ${attrs}`);
+    assert.strictEqual(issues[0].code, code);
+    assert.strictEqual(issues[0].componentName, 'Frame');
+    assert.match(issues[0].message, /title/);
+  }
+
+  for (const attrs of [
+    'title="Map"',
+    'aria-label="Map"',
+    'aria-labelledby="map-heading"',
+    'title="{{ frameTitle }}"',
+    ':title="frameTitle"',
+    'aria-label="{{ frameTitle }}"',
+    ':aria-labelledby="labelId"',
+    'title="" aria-label="Map"',
+    'title="" data-ax-dyn-attrs="title"',
+  ]) {
+    assert.strictEqual(findAccessibilityIssues(`<iframe ${attrs}></iframe>`).length, 0, attrs);
+  }
+  assert.deepEqual(
+    findAccessibilityIssues('<iframe aria-hidden="true"></iframe>').map((issue) => issue.code),
+    ['AVX_W75'],
+  );
+  assert.strictEqual(findAccessibilityIssues('<iframe aria-hidden="true" tabindex="-1"></iframe>').length, 0);
+  assert.strictEqual(findAccessibilityIssues('<iframe aria-hidden="false"></iframe>')[0].code, code);
+  assert.strictEqual(findAccessibilityIssues('<iframe :aria-hidden="hidden"></iframe>')[0].code, code);
+  assert.strictEqual(findAccessibilityIssues('<object></object><embed src="movie">').length, 0);
+  console.log('  ✅ Iframe accessible names passed');
+}
+
+// ----------------------------------------------------
+// 13. Integration with ComponentParser and Warning Reporter
 // ----------------------------------------------------
 {
   const styleProc = new StyleProcessor();
@@ -543,7 +580,7 @@ console.log('🧪 Testing Static Accessibility Lint Rules...');
 }
 
 // ----------------------------------------------------
-// 13. All 10 warning codes are registered in A11Y_WARNING_CODES
+// 14. All 11 warning codes are registered in A11Y_WARNING_CODES
 // ----------------------------------------------------
 {
   assert.strictEqual(A11Y_WARNING_CODES.has('AVX_W65'), true);
@@ -558,65 +595,67 @@ console.log('🧪 Testing Static Accessibility Lint Rules...');
   assert.strictEqual(A11Y_WARNING_CODES.has('AVX_W75'), true);
   assert.strictEqual(A11Y_WARNING_CODES.has('AVX_W83'), true);
   assert.strictEqual(A11Y_WARNING_CODES.has('AVX_W84'), true);
-  assert.strictEqual(A11Y_WARNING_CODES.size, 12);
+  assert.strictEqual(A11Y_WARNING_CODES.has('AVX_W85'), true);
+  assert.strictEqual(A11Y_WARNING_CODES.size, 13);
   console.log('  ✅ A11Y_WARNING_CODES registry verified');
 }
 
 // ----------------------------------------------------
-// 14. Rules 11 & 12: AVX_W83 (autofocus) and AVX_W84 (accesskey)
+// 14. Rules 12 & 13: AVX_W84 (autofocus) and AVX_W85 (accesskey)
 // ----------------------------------------------------
 {
   const autofocusIssues = findAccessibilityIssues(
     '<div>\n  <input type="text" aria-label="Search" autofocus />\n</div>',
     { componentName: 'SearchBar', filePath: 'src/components/search-bar.component.js' },
   );
-  const w83 = autofocusIssues.filter((i) => i.code === AvenxErrorCodes.COMPILER_A11Y_AUTOFOCUS);
-  assert.strictEqual(w83.length, 1);
-  assert.strictEqual(w83[0].code, 'AVX_W83');
-  assert.strictEqual(w83[0].element, '<input>');
-  assert.strictEqual(w83[0].componentName, 'SearchBar');
-  assert.strictEqual(w83[0].line, 2);
-  assert.ok(w83[0].message.includes('autofocus'));
-  assert.ok(w83[0].message.includes('onMount'));
+  const w84 = autofocusIssues.filter((i) => i.code === AvenxErrorCodes.COMPILER_A11Y_AUTOFOCUS);
+  assert.strictEqual(w84.length, 1);
+  assert.strictEqual(w84[0].code, 'AVX_W84');
+  assert.strictEqual(w84[0].element, '<input>');
+  assert.strictEqual(w84[0].componentName, 'SearchBar');
+  assert.strictEqual(w84[0].line, 2);
+  assert.ok(w84[0].message.includes('autofocus'));
+  assert.ok(w84[0].message.includes('onMount'));
 
   const noAutofocusIssues = findAccessibilityIssues(
     '<input type="text" aria-label="Search" />',
     { componentName: 'SearchBar' },
   );
   assert.strictEqual(
-    noAutofocusIssues.filter((i) => i.code === 'AVX_W83').length,
+    noAutofocusIssues.filter((i) => i.code === 'AVX_W84').length,
     0,
-    'No AVX_W83 when autofocus is absent',
+    'No AVX_W84 when autofocus is absent',
   );
 
   const accesskeyIssues = findAccessibilityIssues(
     '<div>\n  <div accesskey="k">a</div>\n  <button accesskey="{{ key }}">Go</button>\n</div>',
     { componentName: 'ShortcutBar', filePath: 'src/components/shortcut-bar.component.js' },
   );
-  const w84 = accesskeyIssues.filter((i) => i.code === AvenxErrorCodes.COMPILER_A11Y_ACCESSKEY);
-  assert.strictEqual(w84.length, 2, 'Reports both static and interpolated accesskey');
-  assert.strictEqual(w84[0].element, '<div>');
-  assert.strictEqual(w84[0].line, 2);
-  assert.strictEqual(w84[1].element, '<button>');
-  assert.strictEqual(w84[1].line, 3);
-  assert.ok(w84[0].message.includes('accesskey'));
+  const w85 = accesskeyIssues.filter((i) => i.code === AvenxErrorCodes.COMPILER_A11Y_ACCESSKEY);
+  assert.strictEqual(w85.length, 2, 'Reports both static and interpolated accesskey');
+  assert.strictEqual(w85[0].code, 'AVX_W85');
+  assert.strictEqual(w85[0].element, '<div>');
+  assert.strictEqual(w85[0].line, 2);
+  assert.strictEqual(w85[1].element, '<button>');
+  assert.strictEqual(w85[1].line, 3);
+  assert.ok(w85[0].message.includes('accesskey'));
 
   const noAccesskeyIssues = findAccessibilityIssues(
     '<button>Go</button>',
     { componentName: 'ShortcutBar' },
   );
   assert.strictEqual(
-    noAccesskeyIssues.filter((i) => i.code === 'AVX_W84').length,
+    noAccesskeyIssues.filter((i) => i.code === 'AVX_W85').length,
     0,
-    'No AVX_W84 when accesskey is absent',
+    'No AVX_W85 when accesskey is absent',
   );
 
   // Independently silenceable via warnings config
   const styleProc = new StyleProcessor();
   const parser = new ComponentParser(styleProc, [], {
-    warnings: { AVX_W83: 'off', AVX_W84: 'error' },
+    warnings: { AVX_W84: 'off', AVX_W85: 'error' },
   });
-  let threwW84 = false;
+  let threwW85 = false;
   try {
     parser.validateTemplate(
       '<input type="text" aria-label="Search" autofocus /><button accesskey="s">Save</button>',
@@ -628,10 +667,10 @@ console.log('🧪 Testing Static Accessibility Lint Rules...');
       'ShortcutBar',
     );
   } catch (err) {
-    threwW84 = err.message.includes('AVX_W84') && !err.message.includes('AVX_W83');
+    threwW85 = err.message.includes('AVX_W85') && !err.message.includes('AVX_W84');
   }
-  assert.strictEqual(threwW84, true, 'AVX_W83 and AVX_W84 are independently configurable');
-  console.log('  ✅ Rules 11 & 12 (AVX_W83 autofocus, AVX_W84 accesskey) passed');
+  assert.strictEqual(threwW85, true, 'AVX_W84 and AVX_W85 are independently configurable');
+  console.log('  ✅ Rules 12 & 13 (AVX_W84 autofocus, AVX_W85 accesskey) passed');
 }
 
 console.log('🎉 All static accessibility lint rule unit tests passed!');

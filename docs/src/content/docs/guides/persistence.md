@@ -24,6 +24,8 @@ fails with a 404. Until a release publishes it, build it from a checkout of the
 Avenx repository and install the result. These commands assume the checkout
 sits next to your project, in the same parent folder:
 
+<!-- avenx-build-skip: Shell setup and package installation. -->
+
 ```bash
 # Once: get the repository and the tools its packages build with
 git clone https://github.com/avenx-js/avenx-js.git
@@ -51,7 +53,7 @@ becomes `npm install @avenx/persistence` and nothing else changes.
 A bridge already has a hook that runs once, the first time anything reads it:
 `setup()`. Call `persist()` there and return its result.
 
-```javascript
+```javascript avenx-build=persistence kind=bridge name=cart
 // src/global/cart.bridge.js
 import { bridge } from 'avenx-core/runtime';
 import { persist } from '@avenx/persistence';
@@ -75,9 +77,9 @@ export default bridge({
 
 That is the whole integration. Nothing in any component changes:
 
-```html
-<!-- src/components/cart-badge.component.js -->
-import cart from '../global/cart.bridge.js';
+```html avenx-build=persistence kind=component name=cart-badge
+<!-- src/components/cart-badge/cart-badge.component.js -->
+import cart from '../../global/cart.bridge.js';
 
 <span class="badge">{{ cart.items.length }}</span>
 ```
@@ -101,7 +103,7 @@ lifetime persistence needs.
 application-wide defaults for every persisted bridge and adds
 `app.$persistence`:
 
-```javascript
+```javascript avenx-build=persistence
 // src/main.app.js
 import { AvenxApp } from 'avenx-core/runtime';
 import { avenxPersistence } from '@avenx/persistence';
@@ -116,6 +118,8 @@ and reads its configuration once at that moment; a plugin installed later warns
 that it arrived too late rather than applying to only half the application.
 
 You can also install the plugin with `createAvenxPersistence`. `avenxPersistence` is the plugin object itself, passed to `app.use` together with its options. `createAvenxPersistence(options)` takes the same options and returns a plugin with them already filled in, so you pass it on its own:
+
+<!-- avenx-build-skip: App fragment requiring an existing app. -->
 
 ```javascript
 import { createAvenxPersistence } from '@avenx/persistence';
@@ -139,6 +143,8 @@ are derived, and recompute from the restored state on their own.
 
 Use `exclude` for anything that should not outlive the page:
 
+<!-- avenx-build-skip: Method fragment to place inside a bridge. -->
+
 ```javascript
 setup() {
   return persist(this, { key: 'cart', exclude: ['isLoading', 'draftNote'] });
@@ -154,6 +160,8 @@ stuck spinner, and anything you would rather not leave on the device at all.
 The `storage` option takes any object with the three methods Web Storage
 already defines — `getItem`, `setItem`, `removeItem` — so `window.localStorage`
 qualifies as it stands, and so does a custom backend:
+
+<!-- avenx-build-skip: Import and method fragment to place in a bridge module. -->
 
 ```javascript
 import { browserSessionStorage } from '@avenx/persistence';
@@ -184,6 +192,8 @@ starts from its declared defaults — an old shape never reaches code that no
 longer understands it. Bump `version` whenever you change the shape of
 persisted state, and add `migrate` when the old data is worth keeping:
 
+<!-- avenx-build-skip: Method fragment to place inside a bridge. -->
+
 ```javascript
 setup() {
   return persist(this, {
@@ -206,6 +216,8 @@ Persistence never throws into your application. A store that is blocked, full
 or holding unreadable data leaves the bridge on its declared defaults, and the
 failure is reported through the Avenx logger and to an `onError` callback:
 
+<!-- avenx-build-skip: App fragment requiring the plugin and an application error reporter. -->
+
 ```javascript
 app.use(avenxPersistence, {
   onError: ({ key, phase, message }) => {
@@ -222,7 +234,38 @@ persisted value.
 Configuration mistakes are the exception — a missing `key`, an `include` naming
 a state key that does not exist — and those throw where they are written.
 
+## Debouncing writes
+
+By default (`debounce: 0`), `@avenx/persistence` coalesces writes per scheduler
+flush: multiple changes in the same tick produce one write, while changes across
+separate ticks (such as typing in a draft form or dragging a slider) each write
+synchronously.
+
+Pass `debounce` (in milliseconds) to wait for quiet across ticks before writing,
+either globally or on an individual `persist()` call (the per-bridge value
+overrides the global default):
+
+```javascript
+app.use(avenxPersistence, {
+  storage: browserLocalStorage(),
+  debounce: 300,
+});
+```
+
+When `debounce` is greater than `0`, any pending write is automatically flushed
+on bridge teardown (`$dispose()`), on `pagehide`, and when `document.visibilityState`
+becomes `'hidden'`. You can also force an immediate write at any time with
+`app.$persistence.flush()`.
+
+Be aware of the trade-off: a debounced value can lag up to `debounce`
+milliseconds behind live state, which is the window of exposure if a crash or
+abrupt termination prevents those flush hooks from running. (`debounce` was
+chosen over a fixed-interval `throttle` so bursts of typing settle into a single
+write after the user pauses.)
+
 ## Reaching persistence directly
+
+<!-- avenx-build-skip: App fragment requiring an installed persistence plugin. -->
 
 ```javascript
 app.$persistence.flush(); // write pending changes now
@@ -232,6 +275,8 @@ app.$persistence.clear(); // discard everything this application persists
 
 `flush()` belongs in a `pagehide` handler, because the queued write runs at the
 end of the tick and a page that is going away may not get one:
+
+<!-- avenx-build-skip: Browser fragment requiring an app with persistence installed. -->
 
 ```javascript
 window.addEventListener('pagehide', () => app.$persistence.flush());
