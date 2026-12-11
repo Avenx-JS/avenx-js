@@ -2,17 +2,21 @@ import fs from 'fs';
 import path from 'path';
 import AvenxCompiler from '../../lib/compiler.js';
 import { ATLAS_VERSION, AtlasNodeKind } from '../../lib/compiler/atlas/AppModel.js';
+import { relativePath } from '../../lib/compiler/atlas/build.js';
 import { diffAtlas, formatAtlasDiff } from '../../lib/compiler/atlas/diff.js';
 import { buildAtlas } from '../../lib/compiler/atlas/emit.js';
 import {
   displayName,
+  fileOf,
   flatten,
   locationOf,
   relevantUnresolved,
   resolveSymbol,
+  symbolsInPath,
   walk,
 } from '../../lib/compiler/atlas/query.js';
 import { bold, cyan, gray, green, red, yellow } from '../colors.js';
+import { UsageError } from '../fatal.js';
 import { runAtlasGraph, runQueryGraph } from './atlasGraph.js';
 
 /**
@@ -85,6 +89,19 @@ function positional(args) {
 }
 
 /**
+ * Whether an argument that matched nothing was probably meant as a path, so
+ * the not-found answer can say there is no such file either. A full node id
+ * such as `route:/checkout` has a slash in it too, but it is plainly a symbol.
+ * @param {string} query - What was typed.
+ * @returns {boolean} True when it reads as a path.
+ */
+function looksLikePath(query) {
+  const prefix = /^([a-z]+):/.exec(query);
+  if (prefix && Object.values(AtlasNodeKind).includes(prefix[1])) return false;
+  return /[\\/]/.test(query);
+}
+
+/**
  * Prints the candidates for an ambiguous or unknown symbol.
  *
  * Guessing would be worse than asking: `impact items` on a project with three
@@ -97,6 +114,7 @@ function positional(args) {
 function reportAmbiguous(model, query, matches) {
   if (matches.length === 0) {
     console.error(`❌ No symbol named "${query}" in the Atlas.`);
+    if (looksLikePath(query)) console.error('   No file or directory at that path in this project either.');
     console.error(`\nTry ${cyan('avenx atlas')} to see what the model contains.`);
     return;
   }
@@ -291,7 +309,165 @@ export function runAtlas(cli, args = []) {
 }
 
 /**
- * Executes `avenx impact <symbol>` and `avenx why <symbol>`.
+ * Reads a query argument as a file or directory inside the project.
+ *
+ * Only consulted once the argument has matched no symbol, so a route such as
+ * `/checkout`, and every argument that named a symbol before, resolve exactly
+ * as they did. A relative path is read from the project root, as
+ * `avenx check <paths>` reads it.
+ * @param {object} cli - The AvenxCLI instance.
+ * @param {string} argument - What was typed.
+ * @returns {{files: string[], directory: boolean}|null} The root-relative
+ *   path as typed, then as the file system spells it when that differs, or null
+ *   when the argument names no file or directory in the project.
+ */
+function pathTarget(cli, argument) {
+  const root = path.resolve((cli && cli.baseDir) || (cli && cli.config && cli.config.rootDir) || process.cwd());
+  const resolved = path.resolve(root, argument);
+  let stat;
+  try {
+    stat = fs.statSync(resolved);
+  } catch {
+    return null;
+  }
+  if (!stat.isFile() && !stat.isDirectory()) return null;
+
+  const inside = (from, to) => {
+    const rel = path.relative(from, to);
+    return rel !== '..' && !rel.startsWith(`..${path.sep}`) && !path.isAbsolute(rel);
+  };
+  const files = [];
+  if (inside(root, resolved)) files.push(relativePath(resolved, root));
+  // Atlas records each file under the name the compiler found it by. A path
+  // typed in another letter case, or through a symlink from elsewhere in the
+  // project, only matches once resolved the way the file system resolves it.
+  try {
+    const realRoot = fs.realpathSync.native(root);
+    const real = fs.realpathSync.native(resolved);
+    if (inside(realRoot, real)) files.push(relativePath(real, realRoot));
+  } catch {
+    // Unresolvable: the path as typed is all there is to go on.
+  }
+  const unique = [...new Set(files)];
+  return unique.length > 0 ? { files: unique, directory: stat.isDirectory() } : null;
+}
+
+/**
+ * The `target` record of a query answer.
+ * @param {object} node - The queried node.
+ * @returns {object} Its id, kind, name and location.
+ */
+function targetRecord(node) {
+  return { id: node.id, kind: node.kind, name: node.name, ...(node.loc ? { loc: node.loc } : {}) };
+}
+
+/**
+ * Answers `impact` or `why` for a file or directory: one answer per symbol
+ * Atlas records there, so each part of the result stays attributable to the
+ * declaration it is about.
+ * @param {object} model - The model.
+ * @param {string[]} args - CLI arguments.
+ * @param {'in'|'out'} direction - Which way to walk.
+ * @param {string} query - What was typed.
+ * @param {{files: string[], directory: boolean}} target - From {@link pathTarget}.
+ * @returns {void}
+ */
+function runPathQuery(model, args, direction, query, target) {
+  const options = { directory: target.directory };
+  const file = target.files.find((candidate) => symbolsInPath(model, candidate, options).length > 0) ?? target.files[0];
+  const shown = file ? `${file}${target.directory ? '/' : ''}` : '.';
+  const pathFields = { path: file || '.', pathKind: target.directory ? 'directory' : 'file' };
+
+  if (args.includes('--graph')) {
+    if (wantsJson(args)) throw new UsageError('Choose --graph or --json, not both.');
+    throw new UsageError('--graph draws one symbol, not a file or directory.', {
+      hint: `Name a symbol, or pass ${cyan('--json')} for every symbol in ${shown}.`,
+    });
+  }
+
+  const symbols = symbolsInPath(model, file, options);
+  if (symbols.length === 0) {
+    if (wantsJson(args)) {
+      console.log(JSON.stringify({ query, error: 'no-symbols', ...pathFields }, null, 2));
+    } else {
+      console.error(`❌ No symbols recorded ${target.directory ? 'under' : 'in'} "${shown}".`);
+      console.error(`\nTry ${cyan('avenx atlas')} to see what the model contains.`);
+    }
+    process.exitCode = 1;
+    return;
+  }
+
+  const depth = numericFlag(args, 'depth', 12);
+  const answers = symbols.map((node) => {
+    const result = walk(model, node.id, { direction, depth });
+    const reached = flatten(result.root);
+    return { node, result, reached, unresolved: relevantUnresolved(model, reached, node.id) };
+  });
+  // One unresolved entry can bear on several symbols; the whole answer lists
+  // it once, in the model's own order.
+  const bearing = new Set(answers.flatMap((answer) => answer.unresolved));
+  const unresolved = model.unresolved.filter((entry) => bearing.has(entry));
+  const truncated = answers.some((answer) => answer.result.truncated);
+
+  if (wantsJson(args)) {
+    const files = [];
+    for (const answer of answers) {
+      const file = fileOf(answer.node);
+      if (files.length === 0 || files[files.length - 1].file !== file) files.push({ file, symbols: [] });
+      files[files.length - 1].symbols.push({
+        target: targetRecord(answer.node),
+        reached: answer.reached,
+        unresolved: answer.unresolved,
+        truncated: answer.result.truncated,
+      });
+    }
+    console.log(
+      JSON.stringify(
+        { query, direction: direction === 'in' ? 'impact' : 'why', ...pathFields, files, unresolved, truncated },
+        null,
+        2,
+      ),
+    );
+    return;
+  }
+
+  const fileCount = new Set(symbols.map(fileOf)).size;
+  const heading = direction === 'in' ? 'What depends on' : 'What this depends on';
+  console.log(bold(cyan(`${heading}: ${shown}`)));
+  console.log(
+    gray(
+      `   ${symbols.length} symbol${symbols.length === 1 ? '' : 's'} in ${fileCount} file${fileCount === 1 ? '' : 's'}\n`,
+    ),
+  );
+
+  for (const answer of answers) {
+    const where = locationOf(answer.node);
+    console.log(`${bold(displayName(model, answer.node))}${gray(`  ${answer.node.kind}${where ? `  ${where}` : ''}`)}`);
+    if (answer.result.children.length === 0) {
+      console.log(
+        gray(
+          direction === 'in'
+            ? '  Nothing in the application depends on this.'
+            : '  This depends on nothing Atlas models.',
+        ),
+      );
+    } else {
+      printTree(model, answer.result.root);
+    }
+    console.log('');
+  }
+
+  const related = new Set(answers.flatMap((answer) => answer.reached.map((record) => record.id))).size;
+  console.log(
+    gray(
+      `${related} related node${related === 1 ? '' : 's'} across ${symbols.length} symbol${symbols.length === 1 ? '' : 's'}${truncated ? ' (depth limit reached — pass --depth=N for more)' : ''}`,
+    ),
+  );
+  printUnresolved(unresolved);
+}
+
+/**
+ * Executes `avenx impact <symbol|path>` and `avenx why <symbol|path>`.
  *
  * One implementation because they are one traversal in opposite directions:
  * impact follows edges into a node, why follows edges out of it.
@@ -312,6 +488,16 @@ export function runQuery(cli, args, direction) {
 
   const model = buildModel(cli);
   const matches = resolveSymbol(model, symbol);
+
+  // A path is read only when no symbol matched, so every argument that named
+  // a symbol before, routes such as `/checkout` included, still does.
+  if (matches.length === 0) {
+    const target = pathTarget(cli, symbol);
+    if (target) {
+      runPathQuery(model, args, direction, symbol, target);
+      return;
+    }
+  }
 
   if (matches.length !== 1) {
     if (wantsJson(args)) {
@@ -349,7 +535,7 @@ export function runQuery(cli, args, direction) {
         {
           query: symbol,
           direction: direction === 'in' ? 'impact' : 'why',
-          target: { id: target.id, kind: target.kind, name: target.name, ...(target.loc ? { loc: target.loc } : {}) },
+          target: targetRecord(target),
           reached,
           unresolved,
           truncated: result.truncated,

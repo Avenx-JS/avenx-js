@@ -381,10 +381,10 @@ Known and deliberate:
 | `avenx atlas`                 | Print an overview of the application model.                        |
 | `avenx atlas --json`          | Print the whole model.                                             |
 | `avenx atlas diff <baseline>` | Compare the current application model against a baseline artifact. |
-| `avenx impact <symbol>`       | What can be affected if this changes.                              |
-| `avenx why <symbol>`          | Where this value comes from.                                       |
+| `avenx impact <symbol\|path>` | What can be affected if this changes.                              |
+| `avenx why <symbol\|path>`    | Where this value comes from.                                       |
 
-`impact` and `why` take `--json` and `--depth=<n>`. `atlas diff` takes `--json` and `--fail-on-change`.
+`impact` and `why` take `--json` and `--depth=<n>`, and a file or directory in place of a symbol. `atlas diff` takes `--json` and `--fail-on-change`.
 
 `avenx inspect` and `avenx stats` read the same model, so the hierarchy they
 print and the answers a query gives always agree.
