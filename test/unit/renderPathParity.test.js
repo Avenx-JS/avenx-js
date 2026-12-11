@@ -53,22 +53,12 @@ let seq = 0;
 function testDynamicComponentIRFallback() {
   console.log('🧪 Testing dynamic component IR fallback...');
 
-  for (const template of [
-    '<Component :is="currentView" />',
-    '<Component is="currentView" />',
-  ]) {
+  for (const template of ['<Component :is="currentView" />', '<Component is="currentView" />']) {
     const result = buildTemplateIR(template);
 
-    assert.strictEqual(
-      result.ir,
-      null,
-      `${template} must not compile as a static component reference`,
-    );
+    assert.strictEqual(result.ir, null, `${template} must not compile as a static component reference`);
 
-    assert.ok(
-      result.refusal,
-      `${template} must provide a compilation refusal`,
-    );
+    assert.ok(result.refusal, `${template} must provide a compilation refusal`);
 
     assert.strictEqual(
       result.refusal.reason,
@@ -120,25 +110,37 @@ async function testCustomDirectiveCompiledPath() {
   await component.$nextTick();
   assert.strictEqual(mounted, 2, 'the shorthand callback must run again when its binding changes');
   assert.strictEqual(host.querySelector('#custom').style.color, 'rebeccapurple');
-  assert.deepStrictEqual(lifecycle, [
-    ['mounted', 'custom', 'tomato'],
-    ['updated', 'custom', 'rebeccapurple', 'tomato'],
-  ], 'object directives must run updated with the previous value');
+  assert.deepStrictEqual(
+    lifecycle,
+    [
+      ['mounted', 'custom', 'tomato'],
+      ['updated', 'custom', 'rebeccapurple', 'tomato'],
+    ],
+    'object directives must run updated with the previous value',
+  );
   component.state.showCustom = false;
   await component.$nextTick();
   assert.strictEqual(host.querySelector('#custom'), null, 'the conditional must remove the directive element');
-  assert.deepStrictEqual(lifecycle, [
-    ['mounted', 'custom', 'tomato'],
-    ['updated', 'custom', 'rebeccapurple', 'tomato'],
-    ['unmounted', 'custom', 'rebeccapurple'],
-  ], 'object directives must run unmounted when a conditional removes their element');
+  assert.deepStrictEqual(
+    lifecycle,
+    [
+      ['mounted', 'custom', 'tomato'],
+      ['updated', 'custom', 'rebeccapurple', 'tomato'],
+      ['unmounted', 'custom', 'rebeccapurple'],
+    ],
+    'object directives must run unmounted when a conditional removes their element',
+  );
   assert.strictEqual(component.$isMounted, true, 'removing a conditional child must leave its component mounted');
   component.unmount();
-  assert.deepStrictEqual(lifecycle, [
-    ['mounted', 'custom', 'tomato'],
-    ['updated', 'custom', 'rebeccapurple', 'tomato'],
-    ['unmounted', 'custom', 'rebeccapurple'],
-  ], 'disposing the parent must not unmount the already removed directive again');
+  assert.deepStrictEqual(
+    lifecycle,
+    [
+      ['mounted', 'custom', 'tomato'],
+      ['updated', 'custom', 'rebeccapurple', 'tomato'],
+      ['unmounted', 'custom', 'rebeccapurple'],
+    ],
+    'disposing the parent must not unmount the already removed directive again',
+  );
   host.remove();
 }
 
@@ -181,13 +183,20 @@ async function testCustomDirectiveExpressionWithoutDebugTable() {
   await component.$nextTick();
   assert.deepStrictEqual(
     seen,
-    [['mounted', 'n'], ['updated', 'n']],
+    [
+      ['mounted', 'n'],
+      ['updated', 'n'],
+    ],
     'updated must report the directive attribute source',
   );
   component.unmount();
   assert.deepStrictEqual(
     seen,
-    [['mounted', 'n'], ['updated', 'n'], ['unmounted', 'n']],
+    [
+      ['mounted', 'n'],
+      ['updated', 'n'],
+      ['unmounted', 'n'],
+    ],
     'unmounted must report the directive attribute source',
   );
   host.remove();
@@ -255,6 +264,7 @@ function normalise(markup) {
       // is not in the bundle at all, let alone in the markup. Asserted on its
       // own in testBookkeepingIsConsumed.
       .replace(/\s+data-ax-event="[^"]*"/g, '')
+      .replace(/\s+data-ax-deadlock-loc="[^"]*"/g, '')
       .replace(/>\s+</g, '><')
       .replace(/\s+/g, ' ')
       .replace(/\s*=\s*/g, '=')
@@ -441,11 +451,7 @@ async function testNamespaceAndTableParity() {
 <table><thead><tr><th>{{ label }}</th></tr></thead><tbody><tr><td>{{ r }}</td></tr></tbody></table></div>`,
     async (component, host) => {
       const circle = host.querySelector('circle');
-      assert.strictEqual(
-        circle.namespaceURI,
-        'http://www.w3.org/2000/svg',
-        'an SVG child must keep its namespace',
-      );
+      assert.strictEqual(circle.namespaceURI, 'http://www.w3.org/2000/svg', 'an SVG child must keep its namespace');
       assert.ok(host.querySelector('td'), 'a table cell must not be relocated out of its row');
 
       component.state.r = 20;
@@ -597,10 +603,7 @@ async function testBookkeepingIsConsumed() {
   const legacy = mount(ComponentClass, false);
 
   for (const attribute of ['data-ax-show', 'data-ax-class', 'data-ax-static']) {
-    assert.ok(
-      !compiled.host.innerHTML.includes(attribute),
-      `a compiled component must not ship ${attribute}`,
-    );
+    assert.ok(!compiled.host.innerHTML.includes(attribute), `a compiled component must not ship ${attribute}`);
     assert.ok(
       legacy.host.innerHTML.includes(attribute),
       `the string renderer still needs ${attribute}, so this test is comparing something`,
@@ -608,10 +611,7 @@ async function testBookkeepingIsConsumed() {
   }
 
   // The observable result is the same either way, which is the point.
-  assert.strictEqual(
-    compiled.host.querySelector('i').className,
-    legacy.host.querySelector('i').className,
-  );
+  assert.strictEqual(compiled.host.querySelector('i').className, legacy.host.querySelector('i').className);
   assert.strictEqual(
     compiled.host.querySelector('section').style.display,
     legacy.host.querySelector('section').style.display,
@@ -730,13 +730,13 @@ function testConditionalCannotFallBack() {
   assert.throws(
     () =>
       compileComponent(
-        `<state a="1" />\n<div><@if a><b>x</b></@if><@suspense><p>y</p></@suspense></div>`,
+        `<state a="1" />\n<div><@if a><b>x</b></@if><input data-ax-validate="required" /></div>`,
         `ParityIfFallback${seq++}`,
       ),
     (error) => {
       assert.match(error.message, /AVX_C22/, 'the refusal is a coded build error');
       assert.match(error.message, /<@if>/, 'it names the construct that cannot fall back');
-      assert.match(error.message, /<@suspense> boundary/, 'and the construct that caused the refusal');
+      assert.match(error.message, /declarative form validation/, 'and the construct that caused the refusal');
       return true;
     },
     'a template mixing <@if> with an uncompilable construct must fail the build',
@@ -910,7 +910,10 @@ async function testReservedNameDirectiveNeverRuns() {
   } finally {
     logger.warn = origWarn;
   }
-  assert.ok(warnings.some((w) => w.includes('"data-ax-link" is reserved')), 'registering a reserved name must warn');
+  assert.ok(
+    warnings.some((w) => w.includes('"data-ax-link" is reserved')),
+    'registering a reserved name must warn',
+  );
 
   const component = new ComponentClass({}, {});
   component.$app = app;
@@ -1141,7 +1144,10 @@ async function testRenderDiagnosticParity() {
       ['compiled', compiledR08],
       ['fallback', fallbackR08],
     ]) {
-      assert.ok(msg.includes('obj.deep.value'), `${mode} ${pathName}: names the expression source, not the table index`);
+      assert.ok(
+        msg.includes('obj.deep.value'),
+        `${mode} ${pathName}: names the expression source, not the table index`,
+      );
       assert.ok(!msg.includes('"0"'), `${mode} ${pathName}: must not name the expression "0"`);
       assert.ok(msg.includes(':3:23'), `${mode} ${pathName}: carries file:line:column`);
       assert.ok(msg.includes('{{ obj.deep.value }}'), `${mode} ${pathName}: carries the code frame`);
@@ -1153,34 +1159,41 @@ async function testRenderDiagnosticParity() {
 }
 
 async function testRefParity() {
-  await parity('plain and list refs', `
+  await parity(
+    'plain and list refs',
+    `
 <state rows="[{id: 1}, {id: 2}]" count="0" />
 <div>
   <input aria-label="Focus target" data-ax-ref="box" />
   <p>{{ count }}</p>
   <@for row in rows key="row.id"><span data-ax-ref="last">{{ row.id }}</span></@for>
-</div>`, async (component, host) => {
-    const box = component.$refs.box;
-    assert.equal(box, host.querySelector('input'));
-    box.focus();
-    assert.equal(document.activeElement, box);
-    assert.equal(component.$refs.last.textContent, '2');
-    component.state.count++;
-    component.state.rows = [{id: 2}, {id: 1}];
-    await component.$nextTick();
-    assert.equal(component.$refs.box, box);
-    assert.equal(component.$refs.last.textContent, '1');
-    component.state.rows = [];
-    await component.$nextTick();
-    assert.equal(component.$refs.last, undefined);
-    component.unmount();
-    assert.deepEqual(component.$refs, {});
-  });
+</div>`,
+    async (component, host) => {
+      const box = component.$refs.box;
+      assert.equal(box, host.querySelector('input'));
+      box.focus();
+      assert.equal(document.activeElement, box);
+      assert.equal(component.$refs.last.textContent, '2');
+      component.state.count++;
+      component.state.rows = [{ id: 2 }, { id: 1 }];
+      await component.$nextTick();
+      assert.equal(component.$refs.box, box);
+      assert.equal(component.$refs.last.textContent, '1');
+      component.state.rows = [];
+      await component.$nextTick();
+      assert.equal(component.$refs.last, undefined);
+      component.unmount();
+      assert.deepEqual(component.$refs, {});
+    },
+  );
   // <@if> has no string-renderer implementation, so test its compiled range
   // directly rather than comparing against literal, unprocessed markup.
-  const Conditional = compileComponent(`
+  const Conditional = compileComponent(
+    `
 <state visible="true" />
-<div><@if visible><span data-ax-ref="conditional">shown</span></@if></div>`, `RefsConditional${seq++}`);
+<div><@if visible><span data-ax-ref="conditional">shown</span></@if></div>`,
+    `RefsConditional${seq++}`,
+  );
   const { component, host } = mount(Conditional, true);
   try {
     const first = component.$refs.conditional;
@@ -1199,7 +1212,33 @@ async function testRefParity() {
   }
 }
 
+async function testDeadlockBoundaryParity() {
+  await parity(
+    '<@deadlock> boundary',
+    `
+<state label="'metrics'" />
+<div>
+  <p data-testid="out">{{ label }}</p>
+  <@deadlock name="parity-dl" maxDepth="10" action="fallback" isolated="true">
+    <span data-testid="in">inside {{ label }}</span>
+    <@fallback as="err"><i data-testid="fb">{{ name }}: {{ err.message }}</i></@fallback>
+  </@deadlock>
+</div>`,
+    async (component, host) => {
+      assert.equal(host.querySelector('[data-testid="out"]').textContent, 'metrics');
+      assert.equal(host.querySelector('[data-testid="in"]').textContent, 'inside metrics');
+      component.state.label = 'updated';
+      await component.$nextTick();
+      assert.equal(host.querySelector('[data-testid="in"]').textContent, 'inside updated');
+      component.$tripDeadlockBoundary('parity-dl', { message: 'halted' });
+      assert.equal(host.querySelector('[data-testid="in"]'), null);
+      assert.equal(host.querySelector('[data-testid="fb"]').textContent, 'parity-dl: halted');
+    },
+  );
+}
+
 testConditionalCannotFallBack();
+await testDeadlockBoundaryParity();
 await testRefParity();
 await testCustomDirectiveCompiledPath();
 await testCustomDirectiveExpressionWithoutDebugTable();

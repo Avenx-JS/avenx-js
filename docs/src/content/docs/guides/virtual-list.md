@@ -32,14 +32,14 @@ flowchart TB
 
 ## Component Props Reference
 
-| Prop | Type | Default | Description |
-| :--- | :--- | :--- | :--- |
-| `items` | `Array` | `[]` | The array of dataset items to render in the virtual list. |
-| `itemHeight` / `item-height` | `Number` | `40` | Initial estimated row height in pixels before dynamic measurement. |
-| `pageSize` / `page-size` | `Number` | `0` | Items per page. When set (> 0), enables built-in paginated mode. |
-| `page` / `current-page` | `Number` | `1` | The active 1-based page index. |
-| `totalItems` / `total-items` | `Number` | `items.length` | Total item count. Useful for server-side paginated endpoints. |
-| `showControls` / `show-controls` | `Boolean` | `true` | Show/hide bottom pagination navigation buttons. |
+| Prop                             | Type      | Default        | Description                                                        |
+| :------------------------------- | :-------- | :------------- | :----------------------------------------------------------------- |
+| `items`                          | `Array`   | `[]`           | The array of dataset items to render in the virtual list.          |
+| `itemHeight` / `item-height`     | `Number`  | `40`           | Initial estimated row height in pixels before dynamic measurement. |
+| `pageSize` / `page-size`         | `Number`  | `0`            | Items per page. When set (> 0), enables built-in paginated mode.   |
+| `page` / `current-page`          | `Number`  | `1`            | The active 1-based page index.                                     |
+| `totalItems` / `total-items`     | `Number`  | `items.length` | Total item count. Useful for server-side paginated endpoints.      |
+| `showControls` / `show-controls` | `Boolean` | `true`         | Show/hide bottom pagination navigation buttons.                    |
 
 ### Container Height & Render Buffer Specifications
 
@@ -66,7 +66,7 @@ To define the markup for each row, place a `<template data-ax-as="...">` slot ta
 
 ### Slot Scope Variables
 
-- `item` *(or custom alias set via `data-ax-as="alias"`)*: The data item for the current row.
+- `item` _(or custom alias set via `data-ax-as="alias"`)_: The data item for the current row.
 - `index`: Zero-based index of the item in the dataset.
 
 ---
@@ -92,9 +92,7 @@ Pass `:page-size="20"` to slice a large local dataset into pages:
 
 <VirtualList :items="state.products" :page-size="20" :item-height="40" style="height: 450px;">
   <template data-ax-as="product">
-    <div class="product-row">
-      <strong>{{ product.title }}</strong> — ${{ product.price }}
-    </div>
+    <div class="product-row"><strong>{{ product.title }}</strong> — ${{ product.price }}</div>
   </template>
 </VirtualList>
 ```
@@ -135,6 +133,6 @@ Combine `<resource>`, `<@suspense>`, and `<VirtualList>` for high-volume API dat
 
 ## Performance Best Practices
 
-1. **Lightweight Row Markup**: Keep row templates simple. Node recycling minimizes DOM node creation, but complex DOM structures still incur patching costs per scroll frame.
+1. **Lightweight Row Markup**: Keep row templates simple. Node recycling minimizes DOM node creation, and compiled row blocks update changed bindings in place without reparsing markup.
 2. **Predictable Row Styling**: Use `box-sizing: border-box` and inner padding rather than vertical margins on row items to ensure predictable `ResizeObserver` measurements.
 3. **Parent Container Sizing**: Always ensure the parent element of `<VirtualList>` has a fixed or flex-calculated height so `height: 100%` resolves properly.

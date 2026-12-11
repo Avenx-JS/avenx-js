@@ -63,6 +63,35 @@ const app = new AvenxApp({
 
 With this configuration, navigating among four or more keep-alive pages retains only the three most recently used inactive page instances in memory. Older cached pages are automatically removed as needed.
 
+### Keep-alive priority
+
+All keep-alive pages share one cache and one `keepAliveLimit`. By default they are equal, so an expensive page (a dashboard with charts, a scroll position and unsaved filters) can be evicted by a few cheap pages the user visited more recently. A route can say how much its cached page is worth keeping with an object in place of `true`:
+
+```javascript
+app.initRouter({
+  '/dashboard': { page: 'Dashboard', keepAlive: { priority: 'high' } },
+  '/settings': { page: 'Settings', keepAlive: true },
+  '/help': { page: 'Help', keepAlive: { priority: 'low' } },
+});
+```
+
+| `priority` | Meaning |
+| --- | --- |
+| `'low'` | Evicted before any `normal` or `high` page. |
+| `'normal'` | The default. `keepAlive: true` means `{ priority: 'normal' }`. |
+| `'high'` | Evicted only when no `normal` or `low` page is left to evict. |
+
+When the cache is full, the page evicted is the **least recently used page of the lowest priority present**. So:
+
+- The cache never holds more than `keepAliveLimit` pages, whatever their priorities. A `high` page is still evicted once every cached page is `high`.
+- When every cached page has the same priority, which is the case for any application that uses only `keepAlive: true`, eviction is plain least-recently-used order, exactly as before.
+- The page being navigated to is never evicted on the way in.
+- An evicted page runs `onUnmount()`, and a restored page runs `onActivate(params)` with the current route parameters, whatever its priority.
+
+Any other `priority` value logs a warning and is treated as `'normal'`. A priority can also be set for every route at once with the router option `keepAlive: { priority: '…' }`, which a route's own `keepAlive` overrides.
+
+A per-route limit, such as capping how many instances of a parameterised route like `/user/:id` stay cached, was considered alongside priority. It solves a different problem and is not part of this option.
+
 ### Programmatic Page Cache Invalidation
 
 In addition to automatic LRU eviction via `keepAliveLimit`, developers can manually purge cached page instances from memory using `clearKeepAliveCache(pageName?: string)`.
@@ -71,22 +100,21 @@ This is useful when page instances hold stale data or user-specific state that m
 
 Calling `this.clearKeepAliveCache('UserProfilePage')` (or `app.clearKeepAliveCache('UserProfilePage')`) evicts the specified cached page instance from memory and triggers its `onUnmount()` hook. Calling `this.clearKeepAliveCache()` without arguments purges all cached page instances.
 
-```javascript
-// Inside a Component Action (e.g. Logout / Refresh Button)
-export default {
-  actions: {
-    handleLogout() {
-      // Evict specific cached page instance
-      this.clearKeepAliveCache('UserProfilePage');
+```html avenx-build name=logout-button
+<!-- src/components/logout-button.component.js -->
+<!-- Inside a Component Action (e.g. Logout / Refresh Button) -->
+<action name="handleLogout">
+  // Evict specific cached page instance
+  this.clearKeepAliveCache('UserProfilePage');
 
-      // Or purge all cached keep-alive pages
-      this.clearKeepAliveCache();
+  // Or purge all cached keep-alive pages
+  this.clearKeepAliveCache();
 
-      // Navigate to login
-      this.$router.navigate('/login');
-    }
-  }
-};
+  // Navigate to login
+  this.$router.navigate('/login');
+</action>
+
+<button class="logout" @click="handleLogout">Log out</button>
 ```
 
 
@@ -128,7 +156,7 @@ Navigating to `#/old` updates `location.hash` to `#/second` (replacing the curre
 - **Order relative to guards:** Route-level `redirect` runs **before** any route guards (`beforeEach` or `guards`), `afterEach` hooks, or page mounting on the source route. Guards run on the target route after the redirect resolves.
 - **Loop and chain protection:** `AvenxRouter` tracks the redirect chain for each navigation. It aborts with an error if a target appears twice in the chain (redirect loop) or if the chain exceeds the maximum of **10** redirects (`MAX_REDIRECT`).
 
-For conditional redirects based on runtime state, return a redirect path from a [route guard](#7-route-guards) instead.
+For conditional redirects based on runtime state, return a redirect path from a [route guard](#10-route-guards) instead.
 
 ### Lazy Pages and Async Loaders
 
@@ -278,7 +306,7 @@ The matched subpath is exposed as `state.wildcard`, just like a `:param` value:
   <h1>Viewing: {{ wildcard }}</h1>
 </div>
 ```
-## Accessing Active Route Data
+## 4. Accessing Active Route Data
 
 Components can access information about the currently active route using the reactive `$route` getter provided by `AvenxComponent`.
 
@@ -319,11 +347,11 @@ Then:
 this.$route.params.id; // "42"
 ```
 
-## Declarative Navigation (`data-ax-link`)
+## 5. Declarative Navigation (`data-ax-link`)
 
 Use `<a href="#/about">About</a>` for a standard link. The browser follows the hash in `href` directly. This button uses `data-ax-link` to navigate to the home route (`/`).
 
-```html
+```html avenx-build
 <button type="button" data-ax-link="/">Home</button>
 ```
 
@@ -333,7 +361,7 @@ With a single browser router configured with `prefix: '/widget'`, both About tar
 
 The `MemoryNavigationDelegate` has no DOM click listener. Call `router.navigate('/')` to exercise the Home transition in memory-mode tests.
 
-## Programmatic History Navigation
+## 6. Programmatic History Navigation
 
 In addition to `router.navigate(hash)`, `AvenxRouter` exposes methods for traversing the browser / session history stack programmatically: `back()`, `forward()`, and `go(delta)`. These are available on the router instance and, inside components, via `this.$router`.
 
@@ -345,7 +373,7 @@ In addition to `router.navigate(hash)`, `AvenxRouter` exposes methods for traver
 
 ### Back Buttons
 
-```html
+```html avenx-build
 <!-- src/components/nav-bar.component.js -->
 <button @click="goBack">← Back</button>
 
@@ -358,7 +386,7 @@ In addition to `router.navigate(hash)`, `AvenxRouter` exposes methods for traver
 
 `go(delta)` is useful for jumping more than one step at a time — for example, skipping back over several wizard steps that each pushed their own history entry:
 
-```html
+```html avenx-build
 <!-- src/components/checkout-wizard.component.js -->
 <button @click="backToPayment">← Back to Payment</button>
 
@@ -372,7 +400,7 @@ In addition to `router.navigate(hash)`, `AvenxRouter` exposes methods for traver
 
 A "Cancel" action in a form or modal commonly needs to return the user to wherever they came from, without hard-coding the previous hash:
 
-```html
+```html avenx-build
 <!-- src/pages/edit-profile.page.js -->
 <button @click="cancelEdit">Cancel</button>
 
@@ -409,7 +437,7 @@ delegate.forward();
 delegate.getHash(); // '#/step-2'
 ```
 
-## 4. In-Place Parameter Updates
+## 7. In-Place Parameter Updates
 
 :::caution
 When navigating between routes that resolve to the **same page component class** (for example, from `#/profile/1` to `#/profile/2`), Avenx does **not** unmount and remount the page. It updates the route parameters and state on the existing page instance in place instead. This means `onMount()` and `onUnmount()` do **not** re-run during this kind of navigation — only `onUpdate()` fires.
@@ -436,7 +464,7 @@ Guard the comparison against the previous value. `onUpdate()` runs after **every
 :::
 See [Page Reuse During Navigation](/api-reference/page/#page-reuse-during-navigation) in the `AvenxPage` API reference for more detail on when a page instance is reused versus recreated.
 
-## 5. Multi-Router Setup & Namespaces
+## 8. Multi-Router Setup & Namespaces
 
 Avenx-JS supports running **multiple independent `AvenxRouter` instances at the same time** on the same page — for example, a host application and one or more embedded micro-frontends, each with their own routes, pages, and navigation lifecycle.
 
@@ -479,7 +507,7 @@ Only named routes count when checking whether another router "owns" a hash — w
 Because routers coordinate through a shared global registry, always call `router.destroy()` when tearing down a router instance (for example, when unmounting a micro-frontend). A router left in `window.__avenx_routers` after it's no longer in use keeps its `hashchange` listener attached and continues to be consulted by other routers' fallback checks.
 :::
 
-## 6. Page Titles
+## 9. Page Titles
 
 When a route is resolved, the router can automatically update `document.title`. Add a `title` property to any route definition — either a static string or a dynamic function that receives the parsed route parameters:
 
@@ -520,7 +548,7 @@ can announce it again. Give routes meaningful titles for useful announcements.
 On later navigations, the router also moves focus to the new page's
 `[data-ax-page-heading]` element. Mark the heading in each page component:
 
-```html
+```html avenx-build
 <h1 data-ax-page-heading>Profile</h1>
 ```
 
@@ -545,7 +573,7 @@ If the custom selector finds nothing in the new page, the router still tries
 `[data-ax-page-heading]` before falling back to the page container. See the
 [router API reference](/api-reference/router-guard) for option defaults.
 
-## 7. Route Guards
+## 10. Route Guards
 
 Guards decide whether a transition to a page is allowed. Create a guard using the CLI:
 
@@ -585,7 +613,7 @@ app.initRouter({
 
 ---
 
-## 8. Nested Routes & Layout Components
+## 11. Nested Routes & Layout Components
 
 `AvenxRouter` supports one level of nested routes with a persistent parent layout (`children: [...]`, `layout: Component`). Child views can share surrounding UI — such as navigation headers, sidebars, breadcrumbs, and footers — without re-rendering or unmounting the wrapper during sibling transitions. The layout can be a component class, as shown below, or the name of a registered page.
 

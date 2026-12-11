@@ -3,11 +3,26 @@ import path from 'path';
 import ComponentParser from '../../lib/compiler/ComponentParser.js';
 import StyleProcessor from '../../lib/compiler/StyleProcessor.js';
 import { AtlasNodeKind } from '../../lib/compiler/atlas/AppModel.js';
+import {
+  isBridgeSource,
+  isComponentSource,
+  isGuardSource,
+  isPageSource,
+} from '../../lib/compiler/build/discovery.js';
 import { buildModel } from './atlas.js';
 import { withWarningsSuppressed } from '../../lib/compiler/utils/warningReporter.js';
 import { bold, cyan, green, yellow, gray } from '../colors.js';
 import { runBundleStats } from './bundleStats.js';
 import { readCompositionStats, printCompositionStats } from './compositionStats.js';
+import { UsageError } from '../fatal.js';
+
+/** Columns `avenx stats --sort` can rank by, as names shown in the table. */
+const STATS_SORT_KEYS = Object.freeze({
+  file: 'fileSizeBytes',
+  template: 'compiledTemplateBytes',
+  css: 'scopedCssBytes',
+  state: 'statePropsCount',
+});
 
 /**
  * Formats byte counts into human readable strings (e.g. 500 B, 1.25 KB, 2.10 MB).
@@ -150,17 +165,13 @@ export function analyzeStats(cli) {
     const stat = fs.statSync(file);
     const fileSizeBytes = stat.size;
 
-    const isPage = file.includes(`${path.sep}pages${path.sep}`) || filename.endsWith('.page.js');
-    const isBridge =
-      file.includes(`${path.sep}bridges${path.sep}`) ||
-      file.includes(`${path.sep}global${path.sep}`) ||
-      filename.endsWith('.bridge.js');
-    const isGuard = file.includes(`${path.sep}guards${path.sep}`) || filename.endsWith('.guard.js');
-    const isComponent =
-      !isPage &&
-      !isBridge &&
-      !isGuard &&
-      (file.includes(`${path.sep}components${path.sep}`) || filename.endsWith('.component.js'));
+    // Suffix classification matches the compiler (discovery / atlas / inspect):
+    // `widget.component.test.js` must not count as a component just because it
+    // lives under `components/` or contains `.component.` in the name.
+    const isPage = isPageSource(filename);
+    const isBridge = isBridgeSource(filename);
+    const isGuard = isGuardSource(filename);
+    const isComponent = isComponentSource(filename);
 
     let type = 'other';
     if (isComponent) type = 'component';
@@ -310,6 +321,59 @@ export function analyzeStats(cli) {
 }
 
 /**
+ * Reads a flag that takes a value, in both `--flag value` and `--flag=value` forms.
+ * @param {string[]} args - Command arguments.
+ * @param {string} name - Flag name, including the leading dashes.
+ * @returns {string|undefined} The value, or undefined when the flag is absent.
+ */
+function flagValue(args, name) {
+  const inline = args.find((arg) => arg.startsWith(`${name}=`));
+  if (inline !== undefined) {
+    const value = inline.slice(name.length + 1);
+    if (!value) throw new UsageError(`${name} requires a value.`);
+    return value;
+  }
+  const index = args.indexOf(name);
+  if (index < 0) return undefined;
+  const value = args[index + 1];
+  if (!value || value.startsWith('-')) throw new UsageError(`${name} requires a value.`);
+  return value;
+}
+
+/**
+ * Reads the table-shaping flags of `avenx stats`. They only affect the human
+ * table: `--json` keeps reporting every unit.
+ * @param {string[]} args - Command arguments.
+ * @returns {{top: number|undefined, sort: string}} Requested slice and sort key.
+ */
+export function parseStatsDisplay(args = []) {
+  const rawTop = flagValue(args, '--top');
+  const sort = flagValue(args, '--sort') ?? 'file';
+  if (!Object.hasOwn(STATS_SORT_KEYS, sort)) {
+    throw new UsageError(`--sort must be file, template, css or state, not "${sort}".`);
+  }
+  if (rawTop === undefined) return { top: undefined, sort };
+  if (!/^\d+$/.test(rawTop) || Number(rawTop) < 1) {
+    throw new UsageError(`--top must be a positive integer, not "${rawTop}".`);
+  }
+  return { top: Number(rawTop), sort };
+}
+
+/**
+ * Ranks the units largest first by one column and keeps the requested slice.
+ * Ties fall back to the file path so the order is stable across runs.
+ * @param {object[]} items - Units reported by {@link analyzeStats}.
+ * @param {{top?: number, sort?: string}} options - Requested slice and sort key.
+ * @returns {{shown: object[], omitted: number}} Rows to print and how many were left out.
+ */
+export function orderStatsItems(items, { top, sort = 'file' } = {}) {
+  const key = STATS_SORT_KEYS[sort];
+  const ranked = [...items].sort((a, b) => b[key] - a[key] || a.file.localeCompare(b.file));
+  if (top === undefined || ranked.length <= top) return { shown: ranked, omitted: 0 };
+  return { shown: ranked.slice(0, top), omitted: ranked.length - top };
+}
+
+/**
  * Runs the `avenx stats` CLI command to output footprint metrics in text or JSON format.
  * @param {object} cli - AvenxCLI instance.
  * @param {string[]} [args] - Command arguments.
@@ -319,6 +383,7 @@ export function runStats(cli, args = []) {
     return runBundleStats(cli, args);
   }
   const isJson = args.includes('--json') || args.includes('-j');
+  const display = parseStatsDisplay(args);
   const statsData = analyzeStats(cli);
   statsData.bundle = readCompositionStats(cli);
 
@@ -355,7 +420,8 @@ export function runStats(cli, args = []) {
   );
   console.log(gray('─'.repeat(85)));
 
-  for (const item of items) {
+  const { shown, omitted } = orderStatsItems(items, display);
+  for (const item of shown) {
     const fileStr = formatBytes(item.fileSizeBytes).padStart(10);
     const rawStr = item.rawTemplateBytes > 0 ? formatBytes(item.rawTemplateBytes).padStart(10) : gray('-'.padStart(10));
     const compStr =
@@ -374,6 +440,12 @@ export function runStats(cli, args = []) {
 
     console.log(
       `${item.name.padEnd(25)}  ${typeStr}  ${fileStr}  ${rawStr}  ${compStr}  ${cssStr}  ${stateStr}`,
+    );
+  }
+
+  if (omitted > 0) {
+    console.log(
+      gray(`  … and ${omitted} more ${omitted === 1 ? 'unit' : 'units'} (summary totals below cover the whole project).`),
     );
   }
 

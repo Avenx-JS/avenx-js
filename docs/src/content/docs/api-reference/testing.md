@@ -445,19 +445,23 @@ import { MemoryNavigationDelegate } from 'avenx-core/runtime';
 import AuthGuard from '../src/guards/auth.guard.js';
 
 describe('Router Headless Tests', () => {
+  let app;
   let delegate;
   let router;
 
   beforeEach(() => {
+    document.body.innerHTML = '<div id="app"></div>';
+    app = new AvenxApp({ target: '#app' });
+
     // 1. Create an in-memory navigation delegate starting at '#/'
     delegate = new MemoryNavigationDelegate('#/');
 
     // 2. Initialize router with memory delegate
-    router = AvenxApp.initRouter(
+    router = app.initRouter(
       {
-        '#/': { page: 'Home', title: 'Home Page' },
-        '#/dashboard': { page: 'Dashboard', title: 'Dashboard', guards: [AuthGuard] },
-        '#/login': { page: 'Login', title: 'Login Page' },
+        '/': { page: 'Home', title: 'Home Page' },
+        '/dashboard': { page: 'Dashboard', title: 'Dashboard', guards: [AuthGuard] },
+        '/login': { page: 'Login', title: 'Login Page' },
       },
       {
         navigationDelegate: delegate,
@@ -704,6 +708,43 @@ assertSnapshot(myElement, 'custom element state', {
   ]
 });
 ```
+
+### Finding Obsolete Snapshots
+
+Snapshots outlive the tests that wrote them: rename or delete a test and its
+entries stay in `__snapshots__/<testfile>.snap`, silently passing forever.
+`getObsoleteSnapshots` returns the names stored for a test file that no
+`assertSnapshot` or `toMatchSnapshot` call used during the run, so a suite
+can fail on stale baselines instead of accumulating them:
+
+```javascript
+import { getObsoleteSnapshots } from 'avenx-core/testing';
+
+// Last test in the file, or a teardown step:
+const obsolete = getObsoleteSnapshots(new URL(import.meta.url).pathname);
+if (obsolete.length > 0) {
+  throw new Error(`Obsolete snapshots: ${obsolete.join(', ')}`);
+}
+```
+
+It returns an empty array when the test file has no snapshot file yet.
+
+### Serializing Markup Yourself
+
+`serializeSnapshot` is the formatter `assertSnapshot` compares with, exposed
+for projects that keep their own assertion or storage:
+
+```javascript
+import { serializeSnapshot } from 'avenx-core/testing';
+
+const markup = serializeSnapshot(myElement, {
+  masks: [{ match: /id-[0-9]+/g, replace: 'id-[mask]' }]
+});
+```
+
+It normalizes a DOM node or HTML string into stable, deterministic markup:
+attributes are sorted alphabetically, whitespace is trimmed, and generated
+`ax-` identifiers are masked by default before any custom `masks` apply.
 
 ### Dynamic Content & Masking
 

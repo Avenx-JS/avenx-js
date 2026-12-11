@@ -801,12 +801,14 @@
       "name": "CompilerExpressionRefused",
       "severity": "error",
       "category": "compiler",
-      "summary": "A template expression cannot be compiled because it breaks the sandbox rules.",
+      "summary": "A template expression, or an action or resource body, cannot be compiled because it breaks the sandbox rules.",
       "causes": [
-        "The expression names a restricted global or touches __proto__, constructor, or prototype."
+        "A template expression or inline handler names a restricted global, or touches __proto__, constructor or prototype.",
+        "An action or resource body touches __proto__, constructor or prototype, or calls eval or Function. Bodies may use browser APIs, but they run through the same sandbox as template expressions."
       ],
       "remedies": [
-        "Keep the template to supported expressions, or move the logic into an action if it genuinely needs a browser API."
+        "In a template expression or inline handler, keep to supported expressions, or move the logic into an action if it genuinely needs a browser API.",
+        "In an action or resource body, read the value another way (a component's name is $logContext.componentName), or move that code into a plain .js module and call it from the action."
       ],
       "docsUrl": "https://avenx-js.com/troubleshooting/errors#avx-c21-compiler-expression-refused"
     },
@@ -903,7 +905,7 @@
       ],
       "remedies": [
         "Rewrite the expression in the supported expression language; the message names the file, the line and the reason.",
-        "Move the logic into an <action>, whose body is ordinary JavaScript, and call it from the template.",
+        "Move the logic into an <action>, whose body is ordinary JavaScript apart from the sandbox's property restrictions, and call it from the template.",
         "Use \"avenx build --dev\" to keep building with AVX_W48 while you fix it. A production bundle has no interpreter, so the expression would throw AVX_R32 when evaluated."
       ],
       "docsUrl": "https://avenx-js.com/troubleshooting/errors#avx-c27-compiler-expression-not-executable"
@@ -966,7 +968,7 @@
       ],
       "remedies": [
         "Rewrite the expression in the supported expression language; the message names the component, the file, the line and the reason.",
-        "Move the logic into an <action>, whose body is ordinary JavaScript, and call it from the template.",
+        "Move the logic into an <action>, whose body is ordinary JavaScript apart from the sandbox's property restrictions, and call it from the template.",
         "Remove \"csp\": { \"strict\": true } from avenx.config.json to go back to AVX_W48 in development while you work on it."
       ],
       "docsUrl": "https://avenx-js.com/troubleshooting/errors#avx-c31-compiler-csp-strict-expression"
@@ -1177,10 +1179,10 @@
       "category": "runtime",
       "summary": "A bridge with the same name is already registered.",
       "causes": [
-        "A bridge was registered twice under one name. Bridge names must be unique across the application."
+        "The compiler already emits registerBridge for every imported bridge, so a hand-written call registers it a second time, or two bridges were given the same name."
       ],
       "remedies": [
-        "Register each bridge once under a unique name, or reuse the bridge that is already registered."
+        "Remove the hand-written registerBridge call for an imported bridge, or assign a unique name and check `app.hasBridge(name)` before registering ad-hoc state."
       ],
       "docsUrl": "https://avenx-js.com/troubleshooting/errors#avx-r10-bridge-already-exists"
     },
@@ -1635,7 +1637,7 @@
       ],
       "remedies": [
         "Review generated assets and split or remove large dependencies.",
-        "Raise build.bundleBudget in avenx.config.json if the size is expected."
+        "Raise bundleSizeWarningKb in avenx.config.json if the size is expected."
       ],
       "docsUrl": "https://avenx-js.com/troubleshooting/errors#avx-w01-compiler-bundle-size-exceeded"
     },
@@ -2854,6 +2856,40 @@
         "Silence with \"warnings\": { \"AVX_W80\": \"off\" } if the reference is intentional."
       ],
       "docsUrl": "https://avenx-js.com/troubleshooting/errors#avx-w80-compiler-non-public-env"
+    },
+    {
+      "code": "AVX_W81",
+      "name": "CompilerMisplacedForAttribute",
+      "severity": "warning",
+      "category": "compiler",
+      "summary": "Authored markup places data-ax-for on an element other than <template>.",
+      "causes": [
+        "A template sets data-ax-for on an ordinary element such as <li> or <div> instead of using <@for>. The renderer only processes data-ax-for on <template> elements produced by compiler lowering."
+      ],
+      "remedies": [
+        "Replace the element attribute with <@for item in items>...</@for>.",
+        "Silence intentional usage with \"warnings\": { \"AVX_W81\": \"off\" } in avenx.config.json."
+      ],
+      "docsUrl": "https://avenx-js.com/troubleshooting/errors#avx-w81-compiler-misplaced-for-attribute"
+    },
+    {
+      "code": "AVX_W82",
+      "name": "CompilerComponentUnknownEvent",
+      "severity": "warning",
+      "category": "compiler",
+      "summary": "A template listens on a component tag for an event the component never emits.",
+      "causes": [
+        "A typo in the event name on the component tag.",
+        "The event was renamed in the component’s $emit call but not in the caller.",
+        "The listener is left over from an event the component no longer emits."
+      ],
+      "remedies": [
+        "Fix the spelling — the warning lists the events the component emits and names the closest one.",
+        "Update the caller to match the name the component passes to $emit.",
+        "Remove the listener if the component no longer emits the event.",
+        "If intentional, silence with `\"warnings\": { \"AVX_W82\": \"off\" }` in avenx.config.json."
+      ],
+      "docsUrl": "https://avenx-js.com/troubleshooting/errors#avx-w82-compiler-component-unknown-event"
     }
   ]
 }

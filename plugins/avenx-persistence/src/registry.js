@@ -2,11 +2,10 @@
  * The plugin's bookkeeping: application-level defaults, and the controllers
  * created by `persist()`.
  *
- * A bridge is module-scoped, so `persist()` runs when the bridge module is
- * imported — before `app.use(avenxPersistence)` has had a chance to run. The
- * two halves meet here: `persist()` registers a controller as it is created,
- * and installing the plugin deposits the defaults that every controller reads
- * when it first resolves its configuration.
+ * A bridge runs `setup()` lazily on first use, while `app.use(avenxPersistence)`
+ * installs application-wide defaults at startup. The two halves meet here:
+ * installing the plugin deposits the defaults that every controller reads
+ * when its bridge first initializes and registers its controller.
  *
  * This holds plugin configuration and controller identities. It holds no
  * application state: that stays in the bridges, where Avenx keeps it.

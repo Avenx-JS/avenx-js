@@ -573,6 +573,8 @@ export class VirtualList extends AvenxComponent<any> {
   goToPage(targetPage: number): void;
   nextPage(): void;
   prevPage(): void;
+  /** Brings the row at a zero-based index into view. */
+  scrollToIndex(index: number, options?: { align?: 'start' | 'center' | 'end' | 'nearest' }): void;
 }
 
 export interface RouterA11yOptions {
@@ -687,8 +689,10 @@ export interface AvenxRouteDefinition {
 
   /**
    * Keeps the page instance in the LRU cache instead of unmounting it on leave.
+   * An object sets its eviction priority: when the cache is full, the least recently
+   * used page of the lowest priority present is evicted. `true` means `{ priority: 'normal' }`.
    */
-  keepAlive?: boolean;
+  keepAlive?: boolean | { priority?: 'low' | 'normal' | 'high' };
 
   /**
    * Arbitrary data for this route, readable as `$route.meta`.
@@ -813,6 +817,20 @@ export class AvenxRouter {
   ): () => void;
 
   /**
+   * Registers a hook that runs after every guard has allowed a navigation and before its page mounts.
+   * A returned promise delays the mount until it settles, up to `guardTimeout`. The hook cannot
+   * cancel or redirect the navigation: its return value is ignored.
+   * @param callback Called with the route being navigated to and the route being left.
+   * @returns Unregister function.
+   */
+  beforeResolve(
+    callback: (
+      to: { hash: string; path?: string; page: string; params: Record<string, any>; query?: Record<string, string | boolean | number>; meta?: Record<string, any> },
+      from: { hash: string; path?: string; page: string; params: Record<string, any>; query?: Record<string, string | boolean | number>; meta?: Record<string, any> } | null,
+    ) => void | Promise<void>,
+  ): () => void;
+
+  /**
    * Registers a global after hook callback that executes after successful route navigation.
    * @param callback The callback to execute after navigation.
    * @returns Unregister function.
@@ -926,6 +944,14 @@ export class AvenxApp {
   register(name: string, compClass: typeof AvenxComponent): void;
 
   /**
+   * Removes a component registration. Returns `true` when a registration was
+   * removed, `false` when `name` was not registered. Already-mounted instances
+   * keep working; only what future mounts resolve by name changes.
+   * @param name Component identifier.
+   */
+  unregister(name: string): boolean;
+
+  /**
    * Registers a routing page component class or async loader function.
    * @param name Page name identifier.
    * @param pageClass Page class extension or async loader function returning the page class.
@@ -933,11 +959,26 @@ export class AvenxApp {
   registerPage(name: string, pageClass: typeof AvenxPage | (() => Promise<any>)): void;
 
   /**
+   * Removes a page registration. Returns `true` when a registration was
+   * removed, `false` when `name` was not registered. After removal, navigating
+   * to a route that resolved to `name` behaves like an unknown page.
+   * @param name Page name identifier.
+   */
+  unregisterPage(name: string): boolean;
+
+  /**
    * Registers a guard with the application, by name.
    * @param name The name of the guard.
    * @param guardClass The guard class or function.
    */
   registerGuard(name: string, guardClass: typeof AvenxGuard | ((...args: any[]) => any)): void;
+
+  /**
+   * Removes a guard registration. Returns `true` when a registration was
+   * removed, `false` when `name` was not registered.
+   * @param name The name of the guard.
+   */
+  unregisterGuard(name: string): boolean;
 
   /**
    * Checks if a registered page is an unresolved async loader function.
@@ -959,6 +1000,28 @@ export class AvenxApp {
   registerBridge(name: string, bridgeData: Record<string, any>): void;
 
   /**
+   * Removes a bridge registration. Returns `true` when a registration was
+   * removed, `false` when `name` was not registered. Un-indexes the name only:
+   * the bridge instance is not torn down, and the name can be registered again
+   * without AVX_R10.
+   * @param name Bridge global identifier (e.g. `AuthBridge`).
+   */
+  unregisterBridge(name: string): boolean;
+
+  /**
+   * Checks whether a bridge is registered under `name`. Returns `false` for a
+   * name that was never registered and for a non-string argument. Reads only
+   * the registry, so a `bridge()` instance's `setup()` does not run.
+   * @param name Bridge global identifier (e.g. `AuthBridge`).
+   */
+  hasBridge(name: string): boolean;
+
+  /**
+   * Returns the names of all registered bridges.
+   */
+  getRegisteredBridges(): string[];
+
+  /**
    * Forces updates on all active component nodes.
    */
   updateAll(): void;
@@ -971,7 +1034,12 @@ export class AvenxApp {
   mountPage(
     name: string,
     params?: Record<string, any>,
-    options?: { layout?: string | typeof AvenxComponent; transition?: string; keepAlive?: boolean },
+    options?: {
+      layout?: string | typeof AvenxComponent;
+      transition?: string;
+      keepAlive?: boolean;
+      keepAlivePriority?: 'low' | 'normal' | 'high';
+    },
   ): void;
 
   /**
@@ -1036,6 +1104,14 @@ export class AvenxApp {
       unmounted?(el: any, binding: { value: any; oldValue: any; expression: string }): void;
     },
   ): this;
+
+  /**
+   * Removes a custom directive registration. Returns `true` when a registration
+   * was removed, `false` when `name` was not registered. Elements already bound
+   * keep their behaviour; only what future renders resolve changes.
+   * @param name Directive name.
+   */
+  unregisterDirective(name: string): boolean;
 }
 
 /** Releases a bridge subscription. Safe to call more than once. */
@@ -1139,7 +1215,10 @@ export interface RewindOutcome {
   unrewindable: string[];
 }
 
-/** One transaction's record of what it changed. */
+/**
+ * One transaction's record of what it changed.
+ * @internal
+ */
 export class JournalFrame {
   constructor(options?: {
     owner?: string;
@@ -1201,7 +1280,10 @@ export function atomic<T extends (...args: any[]) => any>(fn: T, options?: { onC
 /** Reports whether a function was declared atomic. */
 export function isAtomic(fn: unknown): boolean;
 
-/** Reads the transaction options off a marked function, or null. */
+/**
+ * Reads the transaction options off a marked function, or null.
+ * @internal
+ */
 export function atomicOptions(fn: unknown): { onConflict?: RewindConflictPolicy } | null;
 
 /**
@@ -1510,10 +1592,30 @@ export function watchEffect(
 ): () => void;
 
 export function initInspector(app: AvenxApp, options?: { maxTimelineSize?: number }): void;
+/**
+ * The inspector data behind `/__avenx-inspect`.
+ * @internal
+ */
 export function getInspectorData(app: AvenxApp): any;
+/**
+ * The inspector timeline entries.
+ * @internal
+ */
 export function getTimeline(): any[];
+/**
+ * Drops every inspector timeline entry.
+ * @internal
+ */
 export function clearTimeline(): void;
+/**
+ * Records one inspector timeline entry.
+ * @internal
+ */
 export function recordTimelineEntry(type: 'mount' | 'update' | 'unmount', comp: any, extra?: any): any;
+/**
+ * Builds the inspector component tree from flat node records.
+ * @internal
+ */
 export function buildComponentTree(flatNodes: any[]): any[];
 
 export class LruCache<T = any> {
@@ -1551,6 +1653,10 @@ export function onSchedulerDeadlock(handler: (event: SchedulerDeadlockEvent) => 
 export function resetScheduler(): void;
 
 export function getActiveCausationTrace(): string[];
+/**
+ * Drops the active causation trace.
+ * @internal
+ */
 export function clearCausationTrace(): void;
 
 /**
@@ -1703,7 +1809,10 @@ export interface Trace {
   nodes: TraceNode[];
 }
 
-/** Records one session's causal trace. */
+/**
+ * Records one session's causal trace.
+ * @internal
+ */
 export class TraceRecorder {
   constructor(options?: { id?: string; maxNodes?: number; redact?: string[]; meta?: Record<string, any> });
   readonly id: string;
@@ -1729,7 +1838,10 @@ export function startRecording(options?: {
 /** Stops the active recording and returns the finished trace. */
 export function stopRecording(): Trace | null;
 
-/** The recorder currently attached, if any. */
+/**
+ * The recorder currently attached, if any.
+ * @internal
+ */
 export function activeRecorder(): TraceRecorder | null;
 
 /** The control surface `avenx serve --trace` publishes on `window.avenxTrace`. */
@@ -1749,6 +1861,7 @@ export interface TraceController {
  *
  * Called by the dev server only for `avenx serve --trace`. Nothing in the
  * trace runtime runs until this is called.
+ * @internal
  */
 export function installTraceRecorder(options?: {
   endpoint?: string;
@@ -1757,13 +1870,22 @@ export function installTraceRecorder(options?: {
   autoSave?: boolean;
 }): TraceController;
 
-/** Stops a recording started by installTraceRecorder. */
+/**
+ * Stops a recording started by installTraceRecorder.
+ * @internal
+ */
 export function uninstallTraceRecorder(): Trace | null;
 
-/** Whether a browser recording is currently running. */
+/**
+ * Whether a browser recording is currently running.
+ * @internal
+ */
 export function isRecording(): boolean;
 
-/** Where installTraceRecorder posts a saved trace. */
+/**
+ * Where installTraceRecorder posts a saved trace.
+ * @internal
+ */
 export const TRACE_ENDPOINT: string;
 
 /**
@@ -1783,6 +1905,7 @@ export function getFallbackReport(): Array<{ source: string; reason: string }>;
  *
  * Development only: it consults the parser, which a production bundle does not
  * carry.
+ * @internal
  */
 export function isCompilable(source: string): boolean;
 
@@ -1822,28 +1945,49 @@ export function isUrlAttribute(name: string): boolean;
 /** Reads a property with the key already resolved, refusing forbidden keys. */
 export function axRead(object: any, key: any, optional?: boolean): any;
 
-/** Writes a property with the key already resolved, refusing forbidden keys. */
+/**
+ * Writes a property with the key already resolved, refusing forbidden keys.
+ * @internal
+ */
 export function axWrite(object: any, key: any, value: any): any;
 
-/** Calls a function on behalf of an expression, refusing dynamic-code constructors. */
+/**
+ * Calls a function on behalf of an expression, refusing dynamic-code constructors.
+ * @internal
+ */
 export function axCall(fn: any, thisArg: any, args: any[], description: string): any;
 
-/** Constructs a value on behalf of an expression. */
+/**
+ * Constructs a value on behalf of an expression.
+ * @internal
+ */
 export function axNew(ctor: any, args: any[], description: string): any;
 
 /** Resolves a free identifier against the scope, then the allowed globals. */
 export function axGet(scope: object, name: string): any;
 
-/** Assigns to a free identifier, refusing to shadow a restricted global. */
+/**
+ * Assigns to a free identifier, refusing to shadow a restricted global.
+ * @internal
+ */
 export function axSet(scope: object, name: string, value: any): any;
 
-/** `typeof` applied to a free identifier, which must not throw when unbound. */
+/**
+ * `typeof` applied to a free identifier, which must not throw when unbound.
+ * @internal
+ */
 export function axTypeof(scope: object, name: string): string;
 
-/** Validates a computed object-literal key. */
+/**
+ * Validates a computed object-literal key.
+ * @internal
+ */
 export function axKey(key: any): any;
 
-/** `in`, with the right-hand side coerced the way the interpreter coerced it. */
+/**
+ * `in`, with the right-hand side coerced the way the interpreter coerced it.
+ * @internal
+ */
 export function axIn(key: any, target: any): boolean;
 
 /** Resolves a free identifier in an `<action>` or `<resource>` body: scope, then allowed globals, then the host global. */
@@ -1858,7 +2002,10 @@ export function axTypeofAmbient(scope: object, name: string): string;
 /** The object an assignment to a free identifier in an action body writes to. */
 export function axAmbientTarget(scope: object, name: string): object;
 
-/** Every expression primitive, keyed by the name the compiler emits for it. */
+/**
+ * Every expression primitive, keyed by the name the compiler emits for it.
+ * @internal
+ */
 export const EXPRESSION_OPS: Record<string, Function>;
 
 /** Schedules a callback after the current reactive flush cycle (or awaits the flush when omitted). */

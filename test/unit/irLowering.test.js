@@ -132,10 +132,7 @@ function testEventsAreOps() {
   assert.deepStrictEqual(event.m, ['prevent']);
   assert.strictEqual(event.x, 0);
   assert.deepStrictEqual(statements, ['save()']);
-  assert.ok(
-    !program.html.includes('data-ax-event'),
-    'the handler source is not JSON-encoded into the skeleton',
-  );
+  assert.ok(!program.html.includes('data-ax-event'), 'the handler source is not JSON-encoded into the skeleton');
   console.log('  ✅ handler bodies leave the markup entirely');
 }
 
@@ -160,10 +157,7 @@ function testComponentsAndSlots() {
   console.log('🧪 components and slots lower into the program');
   const { program, expressions } = lower('<Card :title="h" flat="1" kind="wide"><slot /></Card>');
   assert.ok(program.html.includes('data-avenx-comp="Card"'), 'the mount point keeps the shape the mounter expects');
-  assert.ok(
-    !program.html.includes('data-props-'),
-    'no prop travels as an attribute holding its own expression source',
-  );
+  assert.ok(!program.html.includes('data-props-'), 'no prop travels as an attribute holding its own expression source');
 
   const props = program.ops.filter((candidate) => candidate.k === OpKind.PROP);
   const byName = Object.fromEntries(props.map((candidate) => [candidate.n, expressions[candidate.x]]));
@@ -209,7 +203,48 @@ function testComponentRefs() {
   assert.deepStrictEqual(bound.expressions, ['name']);
   const parts = lower('<Card data-ax-ref="card-{{ id }}" />');
   assert.strictEqual(op(parts.program, OpKind.ATTR_PARTS).a, 'data-ax-ref');
-  assert.deepStrictEqual(op(parts.program, OpKind.ATTR_PARTS).p, ['card-', {x: 0}]);
+  assert.deepStrictEqual(op(parts.program, OpKind.ATTR_PARTS).p, ['card-', { x: 0 }]);
+}
+
+function testVirtualListLowering() {
+  console.log('🧪 <VirtualList> lowers to host props/attrs plus OpKind.VIRTUAL_LIST and row block');
+  const { program, expressions, statements } = lower(
+    '<div style="height: 400px;">' +
+      '<VirtualList :item-height="40" :items="rows" class="my-list" data-ax-show="visible" @page-change="onPage($event)">' +
+      '<template data-ax-as="row"><div class="r">#{{ index }} {{ row.label }}</div></template>' +
+      '</VirtualList></div>',
+  );
+  assert.ok(program.html.includes('data-avenx-comp="VirtualList"'));
+  assert.ok(program.html.includes('class="my-list"'));
+  assert.ok(program.html.includes('style="height: 100%;"'));
+
+  const vlist = op(program, OpKind.VIRTUAL_LIST);
+  assert.ok(vlist, 'expected OpKind.VIRTUAL_LIST');
+  assert.strictEqual(vlist.as, 'row');
+  assert.strictEqual(typeof vlist.e, 'number');
+  assert.strictEqual(typeof vlist.b, 'number');
+
+  const propOps = program.ops.filter((candidate) => candidate.k === OpKind.PROP);
+  const propMap = Object.fromEntries(propOps.map((candidate) => [candidate.n, expressions[candidate.x]]));
+  assert.strictEqual(propMap['item-height'], '40');
+  assert.strictEqual(propMap.items, 'rows');
+
+  const showOp = op(program, OpKind.SHOW);
+  assert.strictEqual(expressions[showOp.x], 'visible');
+  const evtOp = op(program, OpKind.EVENT);
+  assert.strictEqual(evtOp.n, 'page-change');
+  assert.strictEqual(statements[evtOp.x], 'onPage($event)');
+
+  const rowBlock = programBlocks(program)[vlist.b];
+  assert.strictEqual(rowBlock.html, '<div class="r">#<!--axt:0--> <!--axt:1--></div>');
+  assert.strictEqual(rowBlock.ops.length, 2);
+  assert.strictEqual(expressions[rowBlock.ops[0].x], 'index');
+  assert.strictEqual(expressions[rowBlock.ops[1].x], 'row.label');
+
+  const dynStyle = lower('<VirtualList :items="rows" data-ax-style="{ height: h }" />');
+  assert.ok(!dynStyle.program.html.includes('style="height: 100%;"'), 'dynamic style stays intact');
+  assert.strictEqual(op(dynStyle.program, OpKind.VIRTUAL_LIST), undefined, 'empty body emits no vlist block op');
+  console.log('  ✅ VirtualList lowers with host bindings, props, and compiled row block');
 }
 
 testComponentRefs();
@@ -224,5 +259,6 @@ testBindingsAndBooleans();
 testComponentsAndSlots();
 testSlotFallbackIsInline();
 testStaticSubtree();
+testVirtualListLowering();
 
 console.log('\n✅ IR lowering tests passed');

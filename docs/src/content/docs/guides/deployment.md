@@ -316,6 +316,8 @@ dist/
 
 The `index.html` file is **not** copied into `dist/` by `npx avenx build`. It remains in the project root and must be deployed alongside the generated `dist/` assets.
 
+Static files — images, fonts, icons, a `robots.txt` — are **not** copied into `dist/` either. `avenx build` compiles `src/` and emits only the bundle; the `public/` and `assets/` directories that `avenx serve` watches are left in place. They are served from the project root (a file at `public/logo.png` is referenced as `/public/logo.png`), so deploy them alongside `dist/` and `index.html`, keeping the same relative layout, and those URLs resolve in production exactly as they do in development. The complete deployable set is therefore `index.html`, `dist/`, and any static directories your pages reference.
+
 A minimal `index.html` for the default output looks like this:
 
 ```html avenx-exempt=host-html-shell
@@ -578,8 +580,8 @@ constructor and built-in prototypes are still unreachable. Two checks moved
 template expression or inline handler, or writing a forbidden key (`__proto__`,
 `constructor`, `prototype`), now fails the build with a file and a line rather
 than throwing when that branch first runs. `<action>` and `<resource>` bodies are
-ordinary JavaScript and may use browser APIs; only `eval` and `Function` are
-refused there (see [Template expressions](/core-concepts/template-expressions/#action-and-resource-bodies)).
+ordinary JavaScript and may use browser APIs, but the forbidden keys apply there
+too, and `eval` and `Function` are refused (see [Template expressions](/core-concepts/template-expressions/#action-and-resource-bodies)).
 
 #### Development builds
 
@@ -642,7 +644,8 @@ development build reports `AVX_W48` and still builds, so the rest of a
 component you are editing keeps rendering.
 
 Rewrite each one in the supported expression language, or move the logic into an
-`<action>`, whose body is ordinary JavaScript.
+`<action>`, whose body is ordinary JavaScript apart from the sandbox's property
+restrictions.
 
 > Before 2026-09, a production build only warned (`AVX_W48`) and reported
 > success, and the expressions failed in the browser. A project whose production

@@ -115,6 +115,14 @@ Install it before any persisted bridge is read. A bridge hydrates on first use
 and reads its configuration once at that moment; a plugin installed later warns
 that it arrived too late rather than applying to only half the application.
 
+You can also install the plugin with `createAvenxPersistence`. `avenxPersistence` is the plugin object itself, passed to `app.use` together with its options. `createAvenxPersistence(options)` takes the same options and returns a plugin with them already filled in, so you pass it on its own:
+
+```javascript
+import { createAvenxPersistence } from '@avenx/persistence';
+
+app.use(createAvenxPersistence({ prefix: 'shop:', version: 2 }));
+```
+
 :::note
 **Toolchain.** The Avenx CLI resolves and bundles imports from bridge modules,
 including third-party packages. The imports above use the same form with the
@@ -122,10 +130,6 @@ CLI, Vite via `@avenx/vite`, Rollup, and webpack. The plugin also provides
 `dist/avenx-persistence.global.js` for applications that prefer a script tag;
 it is an alternative, not a requirement of the CLI. See the plugin README for
 both forms.
-
-Successful bundling does not verify persistence at runtime. The reported
-`persist()` failure in bridge `setup()` is tracked separately in
-[#1798](https://github.com/Avenx-JS/avenx-js/issues/1798).
 :::
 
 ## Choosing what is persisted
@@ -159,11 +163,11 @@ setup() {
 }
 ```
 
-| Adapter | Lifetime |
-|---|---|
-| `browserLocalStorage()` | Survives reloads and a closed browser. **The default.** |
-| `browserSessionStorage()` | Survives reloads; ends with the tab. |
-| `memoryStorage()` | Ends with the page. For tests and server-side rendering. |
+| Adapter                   | Lifetime                                                 |
+| ------------------------- | -------------------------------------------------------- |
+| `browserLocalStorage()`   | Survives reloads and a closed browser. **The default.**  |
+| `browserSessionStorage()` | Survives reloads; ends with the tab.                     |
+| `memoryStorage()`         | Ends with the page. For tests and server-side rendering. |
 
 If the browser has storage switched off or refuses a write — private browsing,
 an exhausted quota — the two browser adapters warn once and fall back to
@@ -223,7 +227,7 @@ a state key that does not exist — and those throw where they are written.
 ```javascript avenx-exempt="app-fragment (undeclared app)"
 app.$persistence.flush();       // write pending changes now
 app.$persistence.clear('cart'); // discard stored data; live state is untouched
-app.$persistence.clear();       // discard everything this application persists
+app.$persistence.clear(); // discard everything this application persists
 ```
 
 `flush()` belongs in a `pagehide` handler, because the queued write runs at the

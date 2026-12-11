@@ -7,7 +7,7 @@ Classes responsible for navigation controls and route access authorization.
 
 ## AvenxRouter
 
-Created by calling `AvenxApp.initRouter(routes, options)`.
+Created by calling `app.initRouter(routes, options)`.
 
 ### Configuration Options
 
@@ -33,7 +33,8 @@ successful navigation:
 | `a11y.focusTarget` | `string` | `'[data-ax-page-heading]'` | Selector searched within the new page for a focus target. If it matches nothing, the router tries `[data-ax-page-heading]`, then the page container. A target without `tabindex` receives `tabindex="-1"` and is focused with `preventScroll: true`. |
 
 ```javascript
-const router = AvenxApp.initRouter(routes, {
+const app = new AvenxApp({ target: '#app' });
+const router = app.initRouter(routes, {
   prefix: '/app',
   guardTimeout: 8000,
   guardTimeoutRedirect: '#/login',
@@ -43,10 +44,10 @@ const router = AvenxApp.initRouter(routes, {
   transition: 'fade',
 });
 
-const brandingRouter = AvenxApp.initRouter(
+const brandingRouter = app.initRouter(
   {
-    '#/': { page: 'Home', title: 'Home' },
-    '#/profile/:id': {
+    '/': { page: 'Home', title: 'Home' },
+    '/profile/:id': {
       page: 'Profile',
       title: (params) => `Profile ${params.id}`,
     },
@@ -87,6 +88,11 @@ const brandingRouter = AvenxApp.initRouter(
   - **Arguments:** `callback: Function | typeof AvenxGuard | AvenxGuard`
   - **Returns:** `Function` (Unregister function)
 
+- ### `beforeResolve(callback)`
+  Registers a global hook that runs after every guard has allowed a navigation and before its page mounts. A returned promise delays the mount. See [`beforeResolve(callback)`](#beforeresolvecallback).
+  - **Arguments:** `callback: (to, from) => void | Promise<void>`
+  - **Returns:** `Function` (Unregister function)
+
 - ### `afterEach(callback)`
   Registers a global hook callback executed after successful route navigation completes.
   - **Arguments:** `callback: Function`
@@ -114,18 +120,18 @@ const brandingRouter = AvenxApp.initRouter(
 
   **Example**
 
-  ```javascript
-  const router = AvenxApp.initRouter([
-    { path: '/home', component: Home },
-    { path: '/users/:id', component: User },
-    { path: '*', component: NotFound },
-  ]);
+```javascript
+const router = app.initRouter({
+  '/home': 'Home',
+  '/users/:id': 'User',
+  '*': 'NotFound',
+});
 
-  router.matches('#/home');          // true
-  router.matches('#/users/42');      // true
-  router.matches('#/unknown');       // false (wildcard-only does not count)
-  router.matches('#/users/%2E%2E');  // decoded before match
-  ```
+router.matches('#/home');            // true
+router.matches('#/users/42');        // true
+router.matches('#/unknown');         // false (wildcard-only does not count)
+router.matches('#/users/Jane%20Doe'); // true (decoded before match)
+```
 
 
 ---
@@ -143,14 +149,16 @@ import { AvenxApp } from 'avenx-core/runtime';
 import AuthGuard from './guards/auth.guard.js';
 import AdminGuard from './guards/admin.guard.js';
 
-AvenxApp.initRouter({
-  '#/': 'Home',
-  '#/login': 'Login',
-  '#/dashboard': {
+const app = new AvenxApp({ target: '#app' });
+
+app.initRouter({
+  '/': 'Home',
+  '/login': 'Login',
+  '/dashboard': {
     page: 'Dashboard',
     guards: [AuthGuard],
   },
-  '#/admin': {
+  '/admin': {
     page: 'AdminSettings',
     guards: [AuthGuard, AdminGuard],
   },
@@ -159,12 +167,14 @@ AvenxApp.initRouter({
 
 When navigating to `#/admin`, the router executes `AuthGuard` first, followed by `AdminGuard`. If any guard returns `false` or a redirect target, subsequent guards in the chain are skipped and navigation halts or redirects immediately.
 
+`app.registerGuard(name, guardClass)` indexes a guard class or function under `app.guards[name]` for runtime lookup or test harnesses. Route definitions in `app.initRouter(...)` take the guard class (or an object with a `canActivate` method) directly in `guards: [AuthGuard]` rather than its registered string name—passing a string in `guards` leaves the route unguarded and emits build warning `AVX_W76`.
+
 ### Global Navigation Guards
 
 Use `router.beforeEach()` to register guards that execute before **every** route transition, including the entry route when the page is first loaded (for example, a direct deep link to `#/admin`). A global guard applies to the entry route only if it is registered synchronously after `initRouter()` returns. A guard registered later does not run for the entry route. Per-route guards (`guards: [...]`) always run for a deep link.
 
 ```javascript
-const router = AvenxApp.initRouter(routes);
+const router = app.initRouter(routes);
 
 // Register a global guard function or class
 const unregister = router.beforeEach((to, from) => {
@@ -198,6 +208,34 @@ const unregister = router.beforeEach((to, from) => {
 unregister();
 ```
 
+### `beforeResolve(callback)`
+
+Registers a global navigation hook that runs after every guard has allowed a navigation and before its page mounts. This is the window in which the navigation is certain to happen but has not happened yet, so it is the place to preload the data the next page needs or to start a progress indicator. Work started in `beforeEach` is wasted when a guard denies or redirects; work started in `afterEach` is too late to prepare the page.
+
+- **Arguments:**
+  - `callback: (to, from) => void | Promise<void>`
+- **Returns:** `() => void`
+
+```javascript
+const unregister = router.beforeResolve(async (to) => {
+  progress.start();
+  await preload(to.page);
+});
+
+router.afterEach(() => progress.done());
+
+// Later
+unregister();
+```
+
+- **Delaying the mount.** When the hook returns a promise, the router waits for it to settle before mounting the page. Multiple hooks run one after another, in registration order.
+- **It cannot cancel.** `beforeResolve` runs after the decision has been made, so its return value is ignored. Use `beforeEach` or a route guard to deny or redirect a navigation.
+- **Errors.** A hook that throws or rejects is logged as `AVX_R07` and the navigation continues, the same way a failing `afterEach` hook is handled. The remaining hooks still run.
+- **Timeout.** A hook still pending after `guardTimeout` (5000 ms by default) is logged as `AVX_R14` and the page mounts without waiting for it any longer, so a hook that never settles cannot stall navigation.
+- **Superseded navigations.** If a newer navigation starts while a hook is pending, the older navigation is dropped and its page is never mounted.
+
+A `beforeResolve` hook does not run when a guard denies or redirects the navigation. For a redirect it runs once, for the navigation that is finally allowed.
+
 ### `afterEach(callback)`
 
 Registers a global navigation hook that runs after every successful navigation.
@@ -221,13 +259,23 @@ unregister();
 
 ## Unregistering Global Navigation Hooks
 
-Both `beforeEach()` and `afterEach()` return an unregister function (`() => void`).
+`beforeEach()`, `beforeResolve()` and `afterEach()` all return an unregister function (`() => void`).
 
 When registering global hooks dynamically inside components or services, always call the returned unregister function during lifecycle teardown (e.g., inside `onUnmount()` or a class `destroy()` method) to prevent memory leaks and dangling callback references across page transitions.
 
 ### Execution Order
 
-Multiple registered `beforeEach` and `afterEach` hooks execute **sequentially in registration order**. If a `beforeEach` hook returns `false` or a redirect path string, execution halts immediately and subsequent hooks in the sequence are skipped.
+A navigation runs its hooks in this order:
+
+| Step | What runs | Can stop the navigation |
+| --- | --- | --- |
+| 1 | `beforeEach` hooks | Yes |
+| 2 | Route guards (`guards: [...]`) | Yes |
+| 3 | `beforeResolve` hooks | No |
+| 4 | Lazy page and layout loading, then the page mounts | No |
+| 5 | `afterEach` hooks | No |
+
+Multiple registered hooks of the same kind execute **sequentially in registration order**. If a `beforeEach` hook returns `false` or a redirect path string, execution halts immediately: the subsequent hooks and guards are skipped, and no `beforeResolve` or `afterEach` hook runs for that navigation.
 
 ```javascript
 router.beforeEach(() => console.log('First'));
@@ -246,8 +294,6 @@ router.beforeEach(() => console.log('Second'));
 import { onMount, onUnmount } from 'avenx';
 
 export class FeatureComponent {
-  private unregisterBefore: () => void;
-  private unregisterAfter: () => void;
 
   onMount() {
     // Register hooks and store their unregister callbacks
@@ -273,8 +319,6 @@ export class FeatureComponent {
 
 ```javascript
 export class NavigationLogger {
-  private unregister: () => void;
-
   constructor(router) {
     this.unregister = router.afterEach((to) => {
       console.log(`Navigated to: ${to.hash}`);
@@ -362,6 +406,17 @@ canActivate(to) {
 
 This produces a redirect to `#/login?next=%23%2Fdashboard`.
 
+### The `GuardContext` Object
+
+Every guard is constructed with a `GuardContext` for the navigation being decided. The router also passes it as the third argument to `canActivate`, and it is available on the guard itself as `this.$context`. It is the capabilities object for the navigation:
+
+- `bridges`: the application's registered bridges, by name.
+- `bridge(name)`: looks a bridge up by name, returning `undefined` when it is not registered.
+- `app`: the application instance, when the router has one.
+- `router`: the router performing this navigation.
+
+It deliberately exposes no browser globals: a guard that needs one reads it through a bridge.
+
 ### Navigation Redirects & Async Activation
 
 A route guard can return a hash path or a Promise resolving to a hash path to redirect the user to another route. This is essential for authentication, authorization, or onboarding flows.
@@ -431,21 +486,7 @@ Rules that apply to guards:
 - Guard files end in `.guard.js` and live in `src/guards/` or `src/global/`.
 - A guard is part of the bundle only when your application imports it, normally in `main.app.js` where it is listed on a route. A guard that nothing imports is not emitted.
 
-A guard can also be given by name string instead of by class:
-
-```js
-// src/main.app.js -- no import of AuthGuard needed
-app.initRouter({
-  '#/secret': { page: 'Secret', guards: ['AuthGuard'] },
-});
-```
-
-The compiler resolves the name to the guard file that declares it (the class
-it exports, falling back to the file name), imports it and registers it on the
-app, so the string form behaves exactly like passing the class. A name with no
-guard file is warned about at build time, and the router denies navigation to
-a route naming it at run time: a route that looks guarded is never silently
-open.
+Import the guard class and pass the class itself in the route's `guards` array—passing a string name (such as `guards: ['AuthGuard']`) triggers `AVX_W76` and leaves the route unguarded.
 
 ### Example: a guard that reads a bridge
 
@@ -492,9 +533,9 @@ import AuthGuard from './guards/auth.guard.js';
 const app = new AvenxApp({ target: '#app' });
 
 app.initRouter({
-  '': 'Home',
-  '#/login': 'Login',
-  '#/secret': { page: 'Secret', guards: [AuthGuard] },
+  '/': 'Home',
+  '/login': 'Login',
+  '/secret': { page: 'Secret', guards: [AuthGuard] },
 });
 ```
 
@@ -507,8 +548,8 @@ A guard only controls navigation in the browser. Enforce authorization on your s
 | Code | Constant | When it appears |
 | --- | --- | --- |
 | `AVX_R06` | `ROUTER_GUARD_DENIED` | A guard returned `false` or `{ cancel: true }`. |
-| `AVX_R07` | `ROUTER_GUARD_ERROR` | A guard threw an error. |
-| `AVX_R14` | `ROUTER_GUARD_TIMEOUT` | `canActivate` exceeded `guardTimeout`. |
+| `AVX_R07` | `ROUTER_GUARD_ERROR` | A guard, or a `beforeEach`, `beforeResolve` or `afterEach` hook, threw an error. |
+| `AVX_R14` | `ROUTER_GUARD_TIMEOUT` | `canActivate` exceeded `guardTimeout`, or a `beforeResolve` hook did (the page then mounts anyway). |
 | `AVX_W27` | `ROUTER_GUARD_UNDEFINED_RETURN` | A guard returned `undefined`; navigation continues with a warning. |
 
 ---
@@ -547,22 +588,27 @@ Avenx-JS provides two built-in navigation delegates:
 
 ### Configuring Navigation Delegates
 
-Pass a custom delegate or configuration mode to `AvenxApp.initRouter(routes, options)`:
+Pass a custom delegate or configuration mode to `app.initRouter(routes, options)`:
 
 ```javascript
-import { AvenxApp } from 'avenx-core/runtime';
-import { MemoryNavigationDelegate } from 'avenx-core/runtime';
+import { AvenxApp, MemoryNavigationDelegate } from 'avenx-core/runtime';
+
+const app = new AvenxApp({ target: '#app' });
 
 // Method 1: Explicit MemoryNavigationDelegate instance
 const delegate = new MemoryNavigationDelegate('#/dashboard');
-const router = AvenxApp.initRouter(routes, { navigationDelegate: delegate });
+const router = app.initRouter(routes, { navigationDelegate: delegate });
 
 // Method 2: Mode configuration option (automatically instantiates MemoryNavigationDelegate)
-const router = AvenxApp.initRouter(routes, {
+const memoryRouter = app.initRouter(routes, {
   mode: 'memory',
   initialHash: '#/dashboard',
 });
 ```
+
+### The `createNavigationDelegate` Factory
+
+`AvenxRouter` builds its delegate through the exported `createNavigationDelegate(options)` factory, which makes the same choice when you call it directly: it returns `options.delegate` when one is passed; a `MemoryNavigationDelegate` seeded with `options.initialHash` (default `'#/'`) when `options.mode` is `'memory'` or there is no `window` (Node.js, SSR, and headless tests); and a `BrowserNavigationDelegate` otherwise.
 
 ### `MemoryNavigationDelegate` API Reference
 
@@ -726,5 +772,3 @@ console.log(result.params.query);
 // { page: 2, active: true, q: 'js' }
 ```
 ```
-
-

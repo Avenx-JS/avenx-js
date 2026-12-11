@@ -12,7 +12,8 @@ filled.
 | File | Editor support |
 | :--- | :--- |
 | `main.app.js`, `*.bridge.js`, `*.guard.js` | Full. Type checking, completion, hover documentation and go-to-definition from `avenx-core`'s declarations. |
-| `*.component.js`, `*.page.js` | Markup-level. Tag and attribute completion for Avenx's own declarations, hover documentation, folding and formatting. |
+| `*.component.js`, `*.page.js` (with `avenx init` alone) | Markup-level. Tag and attribute completion for Avenx's own declarations, hover documentation, folding and formatting. |
+| `*.component.js`, `*.page.js` (with the [Avenx language server](/guides/editors/)) | Adds `avenx check` diagnostics, completion, hover, go to definition, rename, formatting and code actions. |
 
 **Component and page files are not JavaScript.** A `.component.js` file is
 markup with `<state>`, `<computed>` and `<action>` declarations in it, so the
@@ -29,43 +30,50 @@ What checks the code *inside* them is the compiler, not the editor:
   binding is outside the expression language Avenx evaluates — `AVX_R32`, with
   the expression, the reason and the position.
 
-There is no Avenx language server today. Full in-editor diagnostics for the
-expressions inside a component file would need one, and this page will say so
-until there is.
+Full in-editor diagnostics for the expressions inside a component file come
+from the Avenx language server, which is a separate install on top of what
+`avenx init` sets up here. See [Editor Setup](/guides/editors/) for the VS Code
+extension and the Neovim, Zed, Helix, Sublime Text and JetBrains guides.
 
 ---
 
 ## Configuring `.vscode/jsconfig.json`
 
-`avenx init` writes this for you. It turns type checking **on** for the
+`avenx init` writes this for you from `templates/vscode/jsconfig.json.template`. It turns type checking **on** for the
 JavaScript in your project, and excludes component and page files, which are
-markup:
+markup-based.
 
 ```json
 {
   "compilerOptions": {
-    "target": "ESNext",
-    "module": "ESNext",
-    "moduleResolution": "node",
     "checkJs": true,
     "allowJs": true,
-    "strict": false
+    "moduleResolution": "bundler",
+    "module": "ESNext",
+    "target": "ESNext",
+    "strict": false,
+    "noEmit": true
   },
-  "exclude": [
-    "node_modules",
-    "dist"
-  ]
+  "include": ["../src/**/*.js", "../*.js"],
+  "exclude": ["../node_modules", "../dist", "../src/**/*.component.js", "../src/**/*.page.js"]
 }
+
 ```
 
 ### Compiler Options Explained
 
 | Option | Value | Description |
 | --- | --- | --- |
-| `checkJs` | `true` | Enables real-time type checking and error reporting for `.js` files directly in your IDE. |
-| `allowJs` | `true` | Allows JavaScript files to be imported and type-checked alongside TypeScript declarations. |
-| `moduleResolution` | `"node"` | Resolves imports from `avenx-core` and `node_modules` automatically. |
-| `target` | `"ESNext"` | Supports modern ES syntax, top-level `async/await`, and private fields. |
+| `checkJs` | `true` | Enables type checking and error reporting in JavaScript files. |
+| `allowJs` | `true` | Allows JavaScript files to be included in the TypeScript project. |
+| `moduleResolution` | `"bundler"` | Uses bundler-compatible module resolution for modern JavaScript projects. |
+| `module` | `"ESNext"` | Specifies the module system used when interpreting JavaScript modules. |
+| `target` | `"ESNext"` | Specifies the JavaScript language features and syntax level supported by the project. |
+| `strict` | `false` | Disables the full set of strict type-checking options while retaining other applicable checks. |
+| `noEmit` | `true` | Prevents TypeScript from generating output files, allowing type checking without compilation. |
+| `include` | `["../src/**/*.js", "../*.js"]` | Targets JavaScript files in `src/` and the project root relative to `.vscode/`. |
+| `exclude` | `["../node_modules", "../dist", "../src/**/*.component.js", "../src/**/*.page.js"]` | Excludes dependencies, build artifacts, and markup-based `.component.js`/`.page.js` files. |
+
 
 ---
 
@@ -77,7 +85,7 @@ Avenx-JS components and framework utilities integrate seamlessly with JSDoc anno
 
 In Avenx-JS single-file components, state properties, actions, and computed getters are declared using `<state>`, `<action>`, and `<computed>` tags. You can add JSDoc comments to type state properties and action parameters:
 
-```html
+```html avenx-build name=user-card
 <!-- src/components/user-card.component.js -->
 <state
   /** @type {string} */
@@ -91,9 +99,7 @@ In Avenx-JS single-file components, state properties, actions, and computed gett
   this.state.age++;
 </action>
 
-<computed uppercaseName>
-  return this.state.name.toUpperCase();
-</computed>
+<computed name="uppercaseName" value="name.toUpperCase()" />
 
 <div>
   <h3>{{ uppercaseName }}</h3>
@@ -185,7 +191,7 @@ See the [Bridges guide](/core-concepts/bridges/) for the full type story.
 
 Register custom directives on `AvenxApp` with typed lifecycle hooks (`mounted`, `updated`, `unmounted`):
 
-```javascript
+```javascript avenx-build
 import { AvenxApp } from 'avenx-core/runtime';
 
 const app = new AvenxApp({ target: '#app' });

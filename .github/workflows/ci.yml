@@ -29,6 +29,10 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Check documentation sidebar coverage
+        if: matrix.node-version == 22
+        run: npm run test:doc-sidebar
+
       - name: Run tests
         run: npm test
 
@@ -61,6 +65,10 @@ jobs:
         if: matrix.node-version == 22
         run: npm run test:diagnostic-docs
 
+      - name: Check documentation links
+        if: matrix.node-version == 22
+        run: npm run check:doc-links
+
       - name: Run lint
         if: matrix.node-version != 18
         run: npm run lint
@@ -72,6 +80,10 @@ jobs:
       - name: Check declaration exports
         if: matrix.node-version == 22
         run: npm run check:dts-exports
+
+      - name: Check export documentation
+        if: matrix.node-version == 22
+        run: npm run check:export-docs
 
   # The CLI and the dev server are the path- and spawn-sensitive parts of the
   # project: `avenx format` runs Prettier through process.execPath because

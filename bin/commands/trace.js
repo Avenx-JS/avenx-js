@@ -115,12 +115,58 @@ export function traceList(cli, args = []) {
 }
 
 /**
+ * Flags of `avenx trace` that take the next argument as their value, so that
+ * value is never read as a trace id.
+ * @type {string[]}
+ */
+const VALUE_FLAGS = ['--filter', '--component'];
+
+/**
+ * The arguments that are neither flags nor the value of one.
+ * @param {string[]} args - Everything after the subcommand.
+ * @returns {string[]} The positional arguments, in order.
+ */
+function positionalArgs(args) {
+  return args.filter((arg, index) => !arg.startsWith('-') && !VALUE_FLAGS.includes(args[index - 1]));
+}
+
+/**
+ * Reads a flag given as `--name <value>` or `--name=<value>`. The first one
+ * counts, as with `--roots=`.
+ * @param {string[]} args - Command arguments.
+ * @param {string} name - The flag, e.g. `--filter`.
+ * @returns {{value?: string, missing?: boolean}} The value, or `missing` when the flag has none.
+ */
+function readValueFlag(args, name) {
+  const index = args.findIndex((arg) => arg === name || arg.startsWith(`${name}=`));
+  if (index === -1) {
+    return {};
+  }
+  const separate = args[index] === name;
+  const value = separate ? args[index + 1] : args[index].slice(name.length + 1);
+  return !value || !value.trim() || (separate && value.startsWith('-')) ? { missing: true } : { value };
+}
+
+/**
  * `avenx trace view` — prints one trace as a causal tree.
  * @param {object} cli - The CLI instance.
  * @param {string} id - The trace id, or `latest`.
  * @param {string[]} args - Command arguments.
  */
 export function traceView(cli, id, args = []) {
+  const filter = readValueFlag(args, '--filter');
+  const component = readValueFlag(args, '--component');
+  if (filter.missing || component.missing) {
+    const problem = filter.missing ? '--filter needs text to look for' : '--component needs a component name';
+    console.error(
+      red(
+        `❌ ${problem}, for example \`avenx trace view latest ${filter.missing ? '--filter cart.total' : '--component CartItem'}\`.`,
+      ),
+    );
+    process.exitCode = 1;
+    return;
+  }
+
   const target = id || 'latest';
   let found;
   try {
@@ -141,6 +187,8 @@ export function traceView(cli, id, args = []) {
     return;
   }
 
+  // The JSON stays the whole trace whatever --filter and --component say: it is
+  // the recording itself, and a tool reading it can select for itself.
   if (args.includes('--json')) {
     console.log(JSON.stringify(found.trace, null, 2));
     return;
@@ -151,8 +199,13 @@ export function traceView(cli, id, args = []) {
 
   annotateTrace(found.trace, loadSidecar(cli));
 
+  const options = {};
+  if (maxRoots) options.maxRoots = maxRoots;
+  if (filter.value) options.filter = filter.value;
+  if (component.value) options.component = component.value;
+
   console.log('');
-  console.log(formatTrace(found.trace, maxRoots ? { maxRoots } : {}));
+  console.log(formatTrace(found.trace, options));
   console.log('');
 }
 
@@ -452,7 +505,7 @@ export function tracePrune(cli, args = []) {
  */
 export function runTrace(cli, args = []) {
   const [sub, ...rest] = args;
-  const positional = rest.filter((arg) => !arg.startsWith('-'));
+  const positional = positionalArgs(rest);
 
   switch (sub) {
     case 'list':

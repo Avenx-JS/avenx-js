@@ -18,15 +18,73 @@ import { isStorageAdapter } from './storage.js';
 const SHARED_KEYS = ['storage', 'prefix', 'version', 'restore', 'serialize', 'deserialize', 'onError'];
 
 /**
+ * Settings accepted only by `persist()`, not by `app.use(avenxPersistence)`.
+ * @type {string[]}
+ */
+const BRIDGE_ONLY_KEYS = ['key', 'include', 'exclude', 'migrate'];
+
+/**
+ * All settings accepted by `persist()`.
+ * @type {string[]}
+ */
+const PERSIST_KEYS = [...BRIDGE_ONLY_KEYS, ...SHARED_KEYS];
+
+/**
+ * Rejects unknown option keys so typos and misplaced bridge options fail loudly.
+ * @param {object} options - The raw options.
+ * @param {string[]} allowedKeys - Permitted option names for this call site.
+ * @param {string} label - How to name the caller in an error message.
+ * @param {object} [flags] - Call-site flags.
+ * @param {boolean} [flags.isPlugin] - True for `app.use(avenxPersistence)`.
+ */
+function rejectUnknownOptions(options, allowedKeys, label, { isPlugin = false } = {}) {
+  const allowed = new Set(allowedKeys);
+  const unknown = Object.keys(options).filter((entry) => !allowed.has(entry));
+  if (unknown.length === 0) {
+    return;
+  }
+
+  if (unknown.includes('keys')) {
+    if (isPlugin) {
+      throw configError(
+        `${label} received unknown option "keys". Use "include" on persist(this, { key: "...", include: [...] }) inside the bridge's setup() instead.`,
+      );
+    }
+    throw configError(
+      `${label} received unknown option "keys" — did you mean "include" to select which state keys to persist?`,
+    );
+  }
+
+  if (isPlugin) {
+    const bridgeOnly = unknown.filter((entry) => BRIDGE_ONLY_KEYS.includes(entry));
+    if (bridgeOnly.length > 0) {
+      throw configError(
+        `${label} does not accept bridge-only option(s) ${bridgeOnly.map((entry) => `"${entry}"`).join(', ')}. Pass those to persist(this, { ... }) inside the bridge's setup() instead.`,
+      );
+    }
+  }
+
+  throw configError(
+    `${label} received unknown option(s): ${unknown.map((entry) => `"${entry}"`).join(', ')}. Supported options: ${allowedKeys.join(', ')}.`,
+  );
+}
+
+/**
  * Validates the settings that `persist()` and the plugin have in common.
  * @param {object} options - The raw options.
  * @param {string} label - How to name the caller in an error message.
+ * @param {object} [flags] - Validation flags.
+ * @param {boolean} [flags.allowBridgeOptions] - Allow bridge-only keys such as `key` and `include`.
  * @returns {object} The validated settings, with absent ones omitted.
  */
-export function normalizeSharedOptions(options, label) {
+export function normalizeSharedOptions(options, label, { allowBridgeOptions = false } = {}) {
   if (options === null || typeof options !== 'object' || Array.isArray(options)) {
     throw configError(`${label} expects an options object.`);
   }
+
+  rejectUnknownOptions(options, allowBridgeOptions ? PERSIST_KEYS : SHARED_KEYS, label, {
+    isPlugin: !allowBridgeOptions,
+  });
 
   const result = {};
   for (const key of SHARED_KEYS) {

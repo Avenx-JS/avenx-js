@@ -13,7 +13,7 @@ const temporary = path.join(scratch, 'tmp');
 fs.mkdirSync(docs);
 fs.mkdirSync(temporary);
 
-function run(source) {
+function run(source, extra = []) {
   fs.writeFileSync(path.join(docs, 'example.md'), source);
   const result = spawnSync(process.execPath, [script, docs], {
     encoding: 'utf8',
@@ -53,7 +53,7 @@ try {
   const unknown = run('```js avenx-build=../../outside\nconst app = new AvenxApp();\n```\n');
   assert.equal(unknown.status, 1, unknown.output);
   assert.match(unknown.output, /Unknown documentation fixture/);
-  const wrongLanguage = run('```json avenx-build\n{}\n```\n');
+  const wrongLanguage = run('```scss avenx-build\nbox { color: red; }\n```\n');
   assert.equal(wrongLanguage.status, 1, wrongLanguage.output);
   assert.match(wrongLanguage.output, /requires a javascript or js/);
 

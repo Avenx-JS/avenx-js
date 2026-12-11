@@ -124,9 +124,9 @@ When color styling is active, styling helpers wrap strings with their correspond
 import { bold, green, red, yellow, cyan } from './bin/colors.js';
 
 console.log(bold(cyan('=== Avenx Custom Build Step ===')));
-console.log(green('âœ” Assets compiled successfully.'));
+console.log(green('✔ Assets compiled successfully.'));
 console.log(yellow('âš  Bundle budget threshold reached.'));
-console.log(red('âœ– Critical compilation failure.'));
+console.log(red('✖ Critical compilation failure.'));
 ```
 
 #### Custom Script Example
@@ -418,9 +418,9 @@ Running `avenx build` with the above configuration produces:
 
 ```text
 dist/
-â”œâ”€â”€ app.bundle.js
-â”œâ”€â”€ app.bundle.css
-â””â”€â”€ app.bundle.css.map
+├── app.bundle.js
+├── app.bundle.css
+└── app.bundle.css.map
 ```
 
 Be sure to reference the customized bundle filenames in your `index.html` entry point:
@@ -475,21 +475,27 @@ The command detects issues such as:
 
 Validation issues are reported as warnings.
 
-**Exit codes.** `avenx check` exits `1` for errors and non-accessibility warnings,
-and `0` otherwise. Accessibility warnings also fail with `--strict`. This is stricter than
-`avenx build`, where a warning still produces a bundle and exits `0`. Use
-`check` to gate a pull request and `build` to ship; a project that wants the two
-to agree can escalate the codes it cares about with `warnings` in
-`avenx.config.json`.
+**Exit codes.** `avenx check` separates errors from warnings:
 
-Pass `--json` for machine-readable output: `{ valid, errorCount, warningCount,
-diagnostics[] }`, where each diagnostic carries `file`, `code`, `severity` and
-`message`. `file` is `null` when the diagnostic names no location.
+- `0` — Clean, or warnings only (within `--max-warnings` when set).
+- `1` — One or more compiler errors, or accessibility warnings when `--strict` / `--strict-a11y` is passed.
+- `2` — Warning budget exceeded (`warningCount > n` with `--max-warnings <n>` and no errors).
+
+> **Breaking change:** Warnings no longer fail `avenx check` by default, aligning `check` with `avenx build`. If your CI pipeline previously relied on `avenx check` failing on any warning, pass `--max-warnings 0` (which exits `2` on warnings and `1` on errors) or promote the codes you want to block on to `"error"` under `warnings` in `avenx.config.json`.
+
+Pass `--max-warnings <n>` (or `--max-warnings=<n>`) to enforce a warning budget: `avenx check --max-warnings 0` fails when any warning is reported. Errors always take precedence and exit `1` even when the warning budget is also exceeded. In `--watch` mode, `--max-warnings` determines the colour of the per-run summary line (red when the budget is exceeded, yellow when warnings remain within budget, green when clean) rather than exiting.
+
+Pass `--json` for machine-readable output: `{ valid, errorCount, warningCount, blockingWarningCount, maxWarnings, warningBudgetExceeded, exitCode, diagnostics[] }`, where each diagnostic carries `file`, `code`, `severity` and `message`. `file` is `null` when the diagnostic names no location.
 
 Pass `--watch` (or `-w`) to keep checking as files under `srcDir` change.
 
-Pass `--strict` (alias `--strict-a11y`) to fail the check on accessibility
-warnings too.
+Pass one or more file or directory paths (`avenx check <paths...>`) to check only those Avenx source files (`.component.js`, `.page.js`, `.bridge.js`, `.guard.js`, `main.app.js`) instead of the whole project. Referenced components and bridges are still resolved so cross-file checks do not produce false positives, while diagnostics and exit codes are scoped to the named targets. Paths outside the project, missing paths, or directories with no Avenx source files fail with a usage error. This pairs naturally with pre-commit hooks:
+
+```bash
+npx avenx check $(git diff --cached --name-only)
+```
+
+Pass `--strict` (alias `--strict-a11y`) to fail the check (exit `1`) on accessibility warnings.
 
 #### SARIF for pull request annotations
 
@@ -501,7 +507,7 @@ Rules use the diagnostic catalogue's descriptions and help links; findings
 include line and column when the compiler has them. No position is invented
 for a diagnostic without source coordinates.
 
-The exit code follows the same rules as ordinary `check`, including `--strict`.
+The exit code follows the same rules as ordinary `check` (`0`, `1`, or `2`), including `--max-warnings` and `--strict`.
 SARIF is a single-pass format and cannot be combined with `--watch` or `--json`.
 After checkout and dependency installation, a GitHub Actions job with
 `security-events: write` permission can upload the report even when check fails:
@@ -538,9 +544,13 @@ Launches a local live-reloading development server with automatic file watching 
 - `--no-error-overlay` / `--error-overlay=false`: Keeps live reload, but stops build diagnostics from being shown as a browser overlay. See [Build error overlay](#build-error-overlay).
 - `--trace`: Records a causal trace of the running application. Off by default. See [`avenx trace`](#14-avenx-trace) and the [Avenx Trace guide](/core-concepts/trace/).
 
-- `--open`, `-o`: Opens the default browser once the development server is listening. Off by default; closing the browser does not stop the server.
+- `--open [path]`, `-o [path]`: Opens the default browser once the development server is listening. Off by default; closing the browser does not stop the server. A bare `--open` opens the root. A value opens that URL fragment instead, which is useful when the page under development sits behind several navigations: `avenx serve --open /orders/4312` and `avenx serve --open "#/orders/4312"` open the same route, and `avenx serve 8080 --open` still opens the root on port 8080. `server.open` in `avenx.config.json` accepts `true` or the same string. The value is a URL, not a route, so a router `prefix` is not added for you.
 
 Custom HTTP response headers (such as `Content-Security-Policy` or CORS headers) can be attached to every dev-server response via [`server.headers`](/getting-started/configuration#dev-server-response-headers-serverheaders) in `avenx.config.json`. These headers apply to `avenx serve` only and do not affect production builds.
+
+#### Static files
+
+Files are served from the project root, so `public/logo.png` is reached at `/public/logo.png` (not `/logo.png`). `avenx serve` watches `public/` and `assets/` in addition to `src/`, and reloads the browser when a file in either changes — it does not rebuild, because `avenx build` does not copy those directories into `distDir`. See [Project Structure](/getting-started/structure#static-assets) for where static files go and how to deploy them.
 
 #### HTTPS for device testing
 
@@ -623,13 +633,13 @@ The `avenx inspect` command analyzes application architecture, route mappings, a
 
 `avenx inspect` categorizes the project structure into three tree branches:
 
-- **ðŸ“„ Pages**: Lists page components (`src/pages/*.page.js`) alongside their mapped route paths (e.g. `/home`, `/user/:id`).
-- **ðŸ§© Components**: Lists UI components (`src/components/*`) annotated with `(âš ï¸ Unused)` warnings when unreferenced.
-- **ðŸŒ‰ Bridges**: Lists global reactive state bridges (`src/bridges/*` or `src/global/*.bridge.js`).
+- **📄 Pages**: Lists page components (`src/pages/*.page.js`) alongside their mapped route paths (e.g. `/home`, `/user/:id`).
+- **🧩 Components**: Lists UI components (`src/components/*`) annotated with `(⚠️ Unused)` warnings when unreferenced.
+- **🌉 Bridges**: Lists global reactive state bridges (`src/bridges/*` or `src/global/*.bridge.js`).
 
 #### Unused Component Detection
 
-`avenx inspect` scans application templates, scripts, and `app.mount()` calls. If a component defined in `src/components/` is not referenced in any template tags or mount declarations, `avenx inspect` automatically flags it with `(âš ï¸ Unused)` in the hierarchy view.
+`avenx inspect` scans application templates, scripts, and `app.mount()` calls. If a component defined in `src/components/` is not referenced in any template tags or mount declarations, `avenx inspect` automatically flags it with `(⚠️ Unused)` in the hierarchy view.
 
 #### Usage Example & Output Sample
 
@@ -649,15 +659,15 @@ npx avenx inspect --graph --kinds pages,components --out structure.mmd
 **Sample Output:**
 
 ```text
-ðŸ“¦ Avenx Project Hierarchy (src/)
-â”œâ”€â”€ ðŸ“„ Pages (2)
-â”‚   â”œâ”€â”€ HomePage (/home) -> src/pages/home.page.js
-â”‚   â””â”€â”€ UserPage (/user/:id) -> src/pages/user.page.js
-â”œâ”€â”€ ðŸ§© Components (2)
-â”‚   â”œâ”€â”€ Header -> src/components/header/header.component.js
-â”‚   â””â”€â”€ UnusedBtn -> src/components/unused-btn/unused-btn.component.js (âš ï¸ Unused)
-â””â”€â”€ ðŸŒ‰ Bridges (1)
-    â””â”€â”€ AuthBridge -> src/bridges/auth.bridge.js
+📦 Avenx Project Hierarchy (src/)
+├── 📄 Pages (2)
+│   ├── HomePage (/home) -> src/pages/home.page.js
+│   └── UserPage (/user/:id) -> src/pages/user.page.js
+├── 🧩 Components (2)
+│   ├── Header -> src/components/header/header.component.js
+│   └── UnusedBtn -> src/components/unused-btn/unused-btn.component.js (⚠️ Unused)
+└── 🌉 Bridges (1)
+    └── AuthBridge -> src/bridges/auth.bridge.js
 ```
 
 ---
@@ -799,6 +809,16 @@ requested `file` and `mode`, plus `reason` and `message` explaining how to
 build. The composition covers the main JavaScript artifact; use `--save` or
 `--compare` below to measure all assets, including code-split page chunks.
 
+#### Ranking and truncating the table
+
+On a large project the table is longer than the question it answers, which is usually "which ones are the big ones". Two flags shape the human table: `npx avenx stats --top 10` and `npx avenx stats --top 10 --sort css`.
+
+`--sort` picks the column that ranks the rows, largest first: `file` (source file size, the default), `template` (compiled template bytes), `css` (scoped CSS bytes) or `state` (reactive state properties). Ties fall back to the file path, so the order is stable between runs. An unknown value stops the command and names the four valid ones.
+
+`--top <n>` keeps the `n` largest units and adds one line stating how many were left out, for example `… and 190 more units`. A value at or above the number of units prints them all with no extra line. `--top` must be a positive integer. Both flags accept `--flag value` and `--flag=value`.
+
+Both flags change the table only: the summary totals still describe the whole project, and `--json` keeps reporting every unit.
+
 #### Save and compare a built bundle
 
 Build first, then measure the JavaScript and CSS under the configured `distDir`,
@@ -821,7 +841,13 @@ directories. A missing build, unreadable baseline or invalid threshold exits 1.
 The two operations cannot be combined.
 
 The comparison lists raw, minified and gzipped bytes for each asset and their
-totals, including added and removed files. Minification and gzip settings are
+totals, including added and removed files. `raw` is the emitted file's size and
+`gzipped` is that file gzipped, the same figure `avenx build` prints and a server
+transfers. `minified` is the size after Avenx's built-in minifier. It equals
+`raw` for the JavaScript of a production build but can be smaller for CSS, which
+the build leaves unminified. A baseline saved by an older version (`"version": 1`)
+measured gzip on re-minified content and is rejected: run `avenx stats --save`
+again. Minification and gzip settings are
 shared with `scripts/size-check.js`, so identical emitted assets match CI.
 Both use Avenx's built-in JavaScript minifier, keeping the installed CLI free of
 external dependencies. These measurements replace CI's former Terser-based
@@ -897,7 +923,7 @@ The terminal output includes summary metrics after the file table:
 The template reduction percentage is calculated as:
 
 ```text
-((Raw Template Payload - Compiled Template Payload) / Raw Template Payload) Ã— 100
+((Raw Template Payload - Compiled Template Payload) / Raw Template Payload) × 100
 ```
 
 ---
@@ -914,7 +940,9 @@ npx avenx env
 
 #### Options
 
-The command accepts **no flags or aliases** and does not support structured/machine-readable (`--json`) output.
+| Flag | Description |
+| :--- | :---------- |
+| `--json`, `-j` | Print the resolved environment as JSON. System values are masked exactly as in the table; public values are shown in full. |
 
 #### How It Resolves Configuration
 
@@ -932,9 +960,9 @@ The command organizes variables and file statuses into three distinct groups:
 
 Reports the path and parsing status of the project's `.env` file:
 
-- **Successful read**: Displays the absolute path of the `.env` file prefixed with a green checkmark (`âœ”`).
+- **Successful read**: Displays the absolute path of the `.env` file prefixed with a green checkmark (`✔`).
 - **Missing file**: Prints a warning prefixed with a yellow warning symbol (`âš  No .env file found (only process env AVX_PUBLIC_* shown)`).
-- **Unparseable/Invalid file**: Displays an error prefixed with a yellow cross (`âœ– Failed to read <absolute-path-to-.env>: <error-message>`) and sets a non-zero exit code (`1`).
+- **Unparseable/Invalid file**: Displays an error prefixed with a yellow cross (`✖ Failed to read <absolute-path-to-.env>: <error-message>`) and sets a non-zero exit code (`1`).
 
 ##### 2. Public Variables
 
@@ -963,19 +991,19 @@ Avenx enforces a strict build-time security boundary for environment variables:
 
 #### Secret Masking Rules
 
-For private system variables, Avenx masks the values using a deterministic `maskSecret()` rule:
+For private system variables, Avenx masks the values with `maskSecret()`. The mask reveals none of the value's characters (no prefix and no suffix) and does not vary with its length:
 
-- **Short Values (4 characters or fewer, including empty values)**: The value is completely replaced with asterisks (`*`), with a minimum of 4 asterisks (e.g., an empty value or `key` is displayed as `****`).
-- **Long Values (more than 4 characters)**: The first 4 characters are preserved in plaintext, and the remaining characters are replaced by asterisks up to a maximum of 8. The total output length will be `4 + Math.min(8, value.length - 4)`, resulting in a maximum total output length of 12 characters.
+- **Non-empty values** are displayed as exactly 8 asterisks (`********`), whatever their length.
+- **Empty values** are displayed as an empty string, so an unset variable can be told apart from a set one.
 
-| Original Value          | Masked Output  | Description                                                                                    |
-| :---------------------- | :------------- | :--------------------------------------------------------------------------------------------- |
-| `""` (empty)            | `****`         | Length 0, replaced by 4 asterisks.                                                             |
-| `key`                   | `****`         | Length 3, replaced by 4 asterisks.                                                             |
-| `pass`                  | `****`         | Length 4, replaced by 4 asterisks.                                                             |
-| `hello`                 | `hell*`        | Length 5. First 4 characters preserved (`hell`), remaining 1 masked (`*`).                     |
-| `secret`                | `secr**`       | Length 6. First 4 characters preserved (`secr`), remaining 2 masked (`**`).                    |
-| `my_very_long_password` | `my_v********` | Length 21. First 4 characters preserved (`my_v`), remaining 17 masked (capped at 8 asterisks). |
+| Original Value          | Masked Output |
+| :---------------------- | :------------ |
+| `""` (empty)            | `` (empty)    |
+| `abc`                   | `********`    |
+| `hunter2`               | `********`    |
+| `my_very_long_password` | `********`    |
+
+The `--json` output applies the same rule to each entry of `system`. `public` values are never masked.
 
 #### Exit Codes
 
@@ -989,18 +1017,18 @@ Avenx Environment
 Project: /path/to/avenx-js
 
 Source Files
-  âœ” /path/to/avenx-js/.env
+  ✔ /path/to/avenx-js/.env
 
-Public Variables (AVX_PUBLIC_* â€” inlined at build time)
+Public Variables (AVX_PUBLIC_* — inlined at build time)
   Key                          Value                    Notes
   AVX_PUBLIC_API_URL           https://api.example.com  inlined
   AVX_PUBLIC_APP_NAME                                   empty
   AVX_PUBLIC_EXTERNAL_VAR      external_val             inlined
 
-System Variables (from .env â€” values masked)
+System Variables (from .env — values masked)
   Key                          Value
-  API_KEY                      ****
-  DB_PASSWORD                  secr********
+  API_KEY                      ********
+  DB_PASSWORD                  ********
 ```
 
 ---
@@ -1042,23 +1070,27 @@ npx avenx trace view latest
 
 ```text
 â–¸ click <button.qty-inc> CartItem
-  â””â”€ action CartItem.incQty()  src/components/cart-item/cart-item.component.js:3
-     â””â”€ bridge cart Â· addQty("a", 1)
-        â”œâ”€ write cart.items.0.qty 2 â†’ 3
-        â”‚  â”œâ”€ woke CartItem#render
-        â”‚  â”‚  â””â”€ patched <span.qty> text "2" â†’ "3"
-        â”‚  â””â”€ woke CartSummary#render
-        â”‚     â”œâ”€ getter cart.total 36 â†’ 48
-        â”‚     â””â”€ patched <strong.total> text "$36.00" â†’ "$48.00"
-        â””â”€ emit cart:changed â†’ 0 listeners
+  └─ action CartItem.incQty()  src/components/cart-item/cart-item.component.js:3
+     └─ bridge cart · addQty("a", 1)
+        ├─ write cart.items.0.qty 2 → 3
+        │  ├─ woke CartItem#render
+        │  │  └─ patched <span.qty> text "2" → "3"
+        │  └─ woke CartSummary#render
+        │     ├─ getter cart.total 36 → 48
+        │     └─ patched <strong.total> text "$36.00" → "$48.00"
+        └─ emit cart:changed → 0 listeners
 
-Determinism: deterministic â€” this trace can be exported as a regression test.
+Determinism: deterministic — this trace can be exported as a regression test.
 ```
 
 Options:
 
 - `--json`: Print the raw trace instead of the tree.
 - `--roots=<n>`: Show only the first `n` causal roots, for a long session.
+- `--filter <text>`: Keep only the branches with a line that contains `text`, ignoring case. It matches what the tree prints: state paths, action and bridge member names, element selectors, and an action's source location once the project is built. Each match keeps the nodes above it, so the chain that led to it stays readable. For example, `npx avenx trace view latest --filter cart.revision`.
+- `--component <name>`: Keep only the branches with a node of that component: its events, actions, renders, computed values and DOM patches. A write records a state path rather than a component, so it shows when a matching node sits under it. Bridge actions and getters carry the bridge's name instead, which `--filter` finds. When no node belongs to the name, the output lists the components the trace has.
+
+With either filter, a line under the header says how many nodes matched, such as `3 of 214 nodes match "cart.revision"`. Given both, a node has to match both. `--roots=<n>` counts the roots left after filtering. `--json` always prints the whole trace.
 
 Source locations come from `dist/bundle.trace.json`, which the compiler writes beside the bundle. Build the project to get them.
 
@@ -1090,6 +1122,8 @@ alignment and redaction semantics.
 #### `avenx trace export <id|latest>`
 
 Writes an executable regression test for a trace, plus a copy of the trace beside it so a committed test does not depend on `.avenx/traces/`.
+
+The test is a Vitest file (`describe` / `it` / `expect`). Its header lists the setup: `npm install -D vitest happy-dom`, and `test: { environment: 'happy-dom' }` in `vitest.config.js`. Run it with `npx vitest run <file>` from the project root.
 
 ```bash
 npx avenx trace export latest --out test/cart-qty.test.js
@@ -1133,7 +1167,7 @@ Codes surfaced by `avenx build`, `avenx check`, and the runtime (e.g. `AVX_C01`,
 
 ```bash
 npx avenx explain <CODE> [options]
-npx avenx explain --list [error|warning|C|R|W] [--category <name>] [--json]
+npx avenx explain --list [--severity <level>] [--configurable] [--category <name>] [--search <text>] [--json]
 ```
 
 #### Code Normalization
@@ -1144,7 +1178,7 @@ The code argument is normalized before lookup, so you can type it however it app
 - **Shorthand prefix**: `W29`
 - **Lowercase**: `w29`
 
-All three resolve to the same diagnostic. Normalization uppercases the input and prepends `AVX_` when it is missing (`w29` â†’ `AVX_W29`, `AVXW29` â†’ `AVX_W29`).
+All three resolve to the same diagnostic. Normalization uppercases the input and prepends `AVX_` when it is missing (`w29` → `AVX_W29`, `AVXW29` → `AVX_W29`).
 
 #### Options & Flags
 
@@ -1153,6 +1187,9 @@ All three resolve to the same diagnostic. Normalization uppercases the input and
 | `--json`            | Outputs the full diagnostic metadata as structured JSON. Ideal for IDE plugins, editor tooling, and CI/CD pipelines that consume diagnostics programmatically.                                                                      |
 | `--list`            | Lists every catalogued code, grouped by category, with its default severity and whether a `warnings` entry in `avenx.config.json` can configure it. Takes an optional filter: `error`, `warning`, or a code letter (`C`, `R`, `W`). |
 | `--category <name>` | With `--list`, keeps only one category (`compiler`, `runtime`, `styling`, `routing`, `accessibility`, `environment`).                                                                                                               |
+| `--severity <level>` | With `--list`, keeps only diagnostics of that severity (`error` or `warning`). Also accepts `--severity=<level>`.                                                                                                                  |
+| `--configurable`    | With `--list`, keeps only warnings that a `warnings` entry in `avenx.config.json` can configure.                                                                                                                                   |
+| `--search <text>`   | With `--list`, matches a substring in the diagnostic code, name or summary, ignoring case. Also accepts `--search=<text>`. |
 
 #### Listing the Catalogue
 
@@ -1165,6 +1202,8 @@ COMPILER (73)
 ```
 
 With `--json`, the same entries are emitted as an array. Each entry has the fields of the single-code `--json` payload plus `configurable`, a boolean that is `true` only for `AVX_W*` warning codes. Filters combine: `avenx explain --list W --category runtime` lists the runtime warnings.
+
+Search combines with category, severity, and code-letter filters. Human-readable output shows the number of matches out of the entire catalogue. An empty search result exits successfully and prints a message or, with `--json`, an empty array (`[]`).
 
 #### Terminal Color Output
 
@@ -1187,8 +1226,8 @@ When an unknown code is provided, the command lists close matches from the catal
 
 #### Exit Codes
 
-- `0`: A valid diagnostic was found and printed.
-- `1`: No code was provided, or the code is unknown (suggestions, if any, are still shown).
+- `0`: A diagnostic or list was printed, including a search with no matches.
+- `1`: The code is missing or unknown, a list filter is invalid, or a human-readable list without search has no matches.
 
 #### Usage Examples
 
@@ -1205,7 +1244,15 @@ npx avenx explain AVX_R18 --json
 
 # List every code, or only the warnings
 npx avenx explain --list
-npx avenx explain --list warning --json
+npx avenx explain --list --severity warning --json
+
+# List only configurable warnings, or filter by severity and category
+npx avenx explain --list --severity warning --configurable
+npx avenx explain --list --severity warning --category accessibility
+
+# Search diagnostic text, optionally within a category
+npx avenx explain --list --search "style block"
+npx avenx explain --list --category runtime --search=bridge --json
 ```
 
 **Sample Output (warning):**
@@ -1218,10 +1265,10 @@ Summary:
   The compiler detected a circular dependency in the component import graph.
 
 Common Causes:
-  â€¢ Two components import each other, or a longer import chain loops back.
+  • Two components import each other, or a longer import chain loops back.
 
 How to Fix:
-  â€¢ Remove imports that close a cycle, or extract shared code into a separate module.
+  • Remove imports that close a cycle, or extract shared code into a separate module.
 
 Documentation:
   https://avenx-js.com/troubleshooting/errors#avx-w29-compiler-circular-dependency
@@ -1245,7 +1292,7 @@ Documentation:
 **Unknown Code with Suggestions:**
 
 ```text
-âŒ Unknown diagnostic code: 'C0'
+❌ Unknown diagnostic code: 'C0'
 
 Did you mean: AVX_C01, AVX_C02, AVX_C03, AVX_C04, AVX_C05, AVX_C06?
 ```
@@ -1300,7 +1347,7 @@ See the [Atlas guide](/core-concepts/atlas/) for examples.
 
 ### 17. `avenx impact`
 
-What can be affected if a symbol changes. Follows relationships _into_ it â€” every computed, action, template binding, handler, component, page and route that depends on it, transitively.
+What can be affected if a symbol changes. Follows relationships _into_ it — every computed, action, template binding, handler, component, page and route that depends on it, transitively.
 
 #### Command Syntax
 
@@ -1356,7 +1403,7 @@ Every answer ends with the number of unresolved relationships bearing on it, **i
 
 ### 18. `avenx why`
 
-Where a value comes from â€” the same traversal as [`avenx impact`](#17-avenx-impact) in the opposite direction, following relationships _out of_ a symbol to everything it is derived from.
+Where a value comes from — the same traversal as [`avenx impact`](#17-avenx-impact) in the opposite direction, following relationships _out of_ a symbol to everything it is derived from.
 
 #### Command Syntax
 

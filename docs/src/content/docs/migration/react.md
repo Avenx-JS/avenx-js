@@ -92,7 +92,7 @@ export function UserCard({ title, user, children }) {
 
 ### Passing Props with `data-props-*`
 
-React passes props as JSX attributes (`<UserCard user={currentUser} />`). Avenx-JS passes props with the **`data-props-<propName>` attribute**: the value is evaluated as an expression in the parent's scope and delivered to the child as `this.props.<propName>` — see [Slots & Transclusion](/core-concepts/templates#8-slots--transclusion) and the [Props reference](/api-reference/component).
+React passes props as JSX attributes (`<UserCard user={currentUser} />`). Avenx-JS passes props with the **`data-props-<propName>` attribute**: the value is evaluated as an expression in the parent's scope and delivered to the child as `this.props.<propName>` — see [Slots & Transclusion](/core-concepts/templates#11-slots--transclusion) and the [Props reference](/api-reference/component).
 
 ```html
 <MyProfile data-props-user="state.currentUser" data-props-isAdmin="state.isAdmin" />
@@ -211,7 +211,7 @@ The `card` block compiles to a hashed class applied only to elements bound with 
 - **Component Nesting**: Custom child components mount within `.page.js` files, not inside another standard `.component.js`.
 - **Props**: `data-props-*` attributes evaluate expressions in the parent scope; the child reads them via `this.props.*`.
 
-See the [Component Structure](/getting-started/structure) guide for the file layout, the [Slots & Transclusion](/core-concepts/templates#8-slots--transclusion) reference for transclusion details, and the [Migration Overview](/migration/overview) for where component structure fits in the overall paradigm map.
+See the [Component Structure](/getting-started/structure) guide for the file layout, the [Slots & Transclusion](/core-concepts/templates#11-slots--transclusion) reference for transclusion details, and the [Migration Overview](/migration/overview) for where component structure fits in the overall paradigm map.
 
 ---
 
@@ -546,9 +546,11 @@ function UserPosts({ userId }) {
 </resource>
 
 <ul>
-  <li data-ax-for="post in posts.value" key="post.id">
-    {{ post.title }}
-  </li>
+  <@for post in posts.value key="post.id">
+    <li>
+      {{ post.title }}
+    </li>
+  </@for>
 </ul>
 ```
 
@@ -641,3 +643,7 @@ useEffect(() => {
 - **Fallbacks nest, they don't wrap**: the loading fallback goes *inside* `<@suspense>`, the error fallback goes *inside* `<@errorBoundary>` — not the other way around.
 - **`value` vs `error` by status**: `resource.value` is `undefined` until `resolved`; `resource.error` is set only on `rejected`. Guard template reads with the status or a boundary rather than assuming `value` is populated.
 - **Polling cleans itself up**: `pollInterval` timers are cleared by `teardown()` on unmount; there is no effect cleanup to forget.
+
+### Static Assets
+
+Create React App and Vite both serve `public/` from the site root, so `public/logo.png` is referenced as `/logo.png`. Avenx-JS does not: `public/` is served from the project root (`/public/logo.png`), `avenx build` does not copy it into `dist/`, and it is deployed alongside `dist/` and `index.html`. See [Project Structure](/getting-started/structure/#static-assets) for the rule.

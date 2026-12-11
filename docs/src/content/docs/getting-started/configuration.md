@@ -5,7 +5,7 @@ description: 'Configure Avenx-JS project paths, template overrides, and the loca
 
 Avenx-JS reads optional project settings from `avenx.config.json` in the project root. When the file is missing, the CLI uses the default values below.
 
-```json
+```json avenx-build
 {
   "srcDir": "src",
   "distDir": "dist",
@@ -26,7 +26,7 @@ Avenx-JS reads optional project settings from `avenx.config.json` in the project
 `avenx init` adds a local JSON Schema reference. For an existing project with
 `avenx-core` installed, add this property to `avenx.config.json`:
 
-```json
+```json avenx-build
 {
   "$schema": "./node_modules/avenx-core/schema/avenx.config.schema.json"
 }
@@ -63,6 +63,7 @@ publication step; this local reference works without it.
 | `server.cert`             | `string`               | unset               | Non-empty certificate file path, relative to the project root or absolute. Required when serving HTTPS. Applies to `avenx serve` only; deliberately inert during `avenx build`.                                                                                                                                |
 | `server.key`              | `string`               | unset               | Non-empty private-key file path, relative to the project root or absolute. Required when serving HTTPS. Applies to `avenx serve` only; deliberately inert during `avenx build`.                                                                                                                                |
 | `server.liveReload`       | `boolean`              | `true`              | Enables file watching, automatic browser reloads, and inspection script injection. Applies to `avenx serve` only; deliberately inert during `avenx build`.                                                                                                                                                     |
+| `server.open`             | `boolean` or `string`  | `false`             | Opens a browser when `avenx serve` starts. `true` opens the root; a string opens that URL fragment, for example `"/orders/4312"` or `"#/orders/4312"`. The value is a URL, so a router `prefix` is not added. Applies to `avenx serve` only.                                                                                                                                    |
 | `server.errorOverlay`     | `boolean`              | `true`              | Shows build diagnostics as an overlay in the browser while `avenx serve` runs. Requires `server.liveReload`. Applies to `avenx serve` only; deliberately inert during `avenx build` (no overlay code is emitted into build output). See [Build error overlay](#build-error-overlay-servererroroverlay).        |
 | `server.headers`          | `object`               | `{}`                | Custom HTTP response headers added to every dev-server response. Applies to `avenx serve` only; deliberately inert during `avenx build`. See [Dev-server response headers](#dev-server-response-headers-serverheaders).                                                                                        |
 | `hooks.prebuild`          | `string`               | `undefined`         | Synchronous shell command executed before the compiler builds. See [Build lifecycle hooks](#build-lifecycle-hooks-hooks).                                                                                                                                                                                      |
@@ -78,16 +79,21 @@ publication step; this local reference works without it.
 | `warnings`                | `object`               | `{}`                | Map of warning codes, categories, or named accessibility rules to severity overrides (`"off"`, `"ignore"`, `"warn"`, or `"error"`).                                                                                                                                                                            |
 | `expressionCacheCapacity` | `number`               | `1000`              | Sets the maximum capacity of the compiled-expression cache, the cache of parsed expressions a build holds. Must be a positive integer. A larger capacity keeps more parsed expressions between builds, which can reduce recompilation at the cost of memory.                                                   |
 | `sourcesContent`          | `boolean`              | `true`              | Includes original source code in generated source maps. Set to `false` to omit the original source content.                                                                                                                                                                                                    |
+| `bundleSizeWarningKb`     | `number`               | `600`               | Size in kilobytes above which `AVX_W01` reports a JavaScript or CSS asset. Must be greater than zero. |
 | `incremental`             | `boolean`              | `false`             | Lets `avenx serve`, `avenx watch` and `avenx check --watch` reuse the compilation of a file that has not changed, so a rebuild after one edit does not recompile the project. Deliberately inert during `avenx build` (which always runs cold). See [Incremental rebuilds](#incremental-rebuilds-incremental). |
 | `csp.strict`              | `boolean`              | `false`             | Refuses to emit anything that would need `script-src 'unsafe-eval'`, in a development build as well as a production one. See [CSP-strict builds](#csp-strict-builds-cspstrict).                                                                                                                                |
 
 Source, output and template directory options must be relative paths. The TLS certificate and key also accept absolute paths.
 
+### Changing the expression cache capacity at runtime
+
+`expressionCacheCapacity` is read from the configuration when a build starts. A program that drives the compiler itself can set the same capacity at runtime with `setExpressionCacheCapacity(capacity)` from `avenx-core/runtime`. It resizes the compiled-expression cache, the cache of parsed expressions the runtime keeps, for programs that want a different capacity than the configured build value.
+
 ## Scaffold defaults (`scaffold`)
 
 Set the team's generator defaults in `avenx.config.json`:
 
-```json
+```json avenx-build
 {
   "scaffold": {
     "test": true,
@@ -137,7 +143,7 @@ This is separate from `style.preprocessor`, which selects a CSS processor such a
 
 Use `alias` to map import path prefixes to target directories. The value is an object whose keys are alias prefixes and whose values are target paths:
 
-```json
+```json avenx-build
 {
   "alias": {
     "@": "src",
@@ -174,7 +180,7 @@ Setting `incremental` to `true` lets the long-lived commands — `avenx serve`,
 `avenx watch` and `avenx check --watch` — reuse the compilation of any file whose
 inputs have not changed:
 
-```json
+```json avenx-build
 {
   "incremental": true
 }
@@ -224,7 +230,7 @@ application, so a template calling a name it never saw declared is reported as
 an undeclared reference (`AVX_W03`). `templateGlobals` is where a project says
 which names a plugin provides:
 
-```json
+```json avenx-build
 {
   "templateGlobals": ["t", "tHtml", "n", "d", "rel", "locale", "$i18n"]
 }
@@ -247,7 +253,7 @@ If a development build has to run under the same policy as production — a
 browser extension, an Electron renderer with a hardened CSP, a staging
 environment that mirrors the production headers — turn on CSP-strict mode:
 
-```json
+```json avenx-build
 {
   "csp": {
     "strict": true
@@ -294,7 +300,7 @@ each mode.
 
 Pin the mode in `avenx.config.json` when a project should always build one way:
 
-```json
+```json avenx-build
 {
   "mode": "production"
 }
@@ -319,7 +325,7 @@ Both modes compile the same application and link the same framework, while a dev
 
 If your templates use custom or web-component tags that are always self-closing by convention (e.g. `<my-video>` without a trailing slash), list them under `voidTags` so the compiler doesn't wait for a closing tag that will never arrive:
 
-```json
+```json avenx-build
 {
   "voidTags": ["my-video", "custom-icon"]
 }
@@ -335,7 +341,7 @@ If your project loads components dynamically or registers components through plu
 
 ### Configuration
 
-```json
+```json avenx-build
 {
   "treeShakeComponents": false
 }
@@ -358,7 +364,7 @@ By default `avenx build` writes one script, `<distDir>/<outputName>.js`, with ev
 
 ### Configuration
 
-```json
+```json avenx-build
 {
   "codeSplitting": true
 }
@@ -410,7 +416,7 @@ Avenx-JS supports configuring CSS preprocessors and source maps through the `sty
 
 ### Configuration
 
-```json
+```json avenx-build
 {
   "style": {
     "preprocessor": "scss",
@@ -446,7 +452,7 @@ If the configured preprocessor package is not installed, Avenx-JS falls back to 
 
 ## Example
 
-```json
+```json avenx-build
 {
   "srcDir": "app",
   "distDir": "public/build",
@@ -472,7 +478,7 @@ Set `server.liveReload` to `false` when the dev server should serve HTML without
 
 While `avenx serve` is running, a failed rebuild is pushed to the browser over the live-reload channel and rendered as an overlay on the page, so a compile error does not stay hidden in a terminal window behind the browser:
 
-```json
+```json avenx-build
 {
   "server": {
     "liveReload": true,
@@ -501,7 +507,7 @@ Notes:
 
 Use `server.headers` to attach custom HTTP response headers to every response served by the local development server (`avenx serve`). The value is an object mapping header names to header values:
 
-```json
+```json avenx-build
 {
   "server": {
     "headers": {
@@ -609,7 +615,7 @@ Avenx-JS provides a reactivity tracing mode for diagnosing state updates, tracki
 
 Enable reactivity tracing project-wide by setting `debug.debugReactivity` to `true`:
 
-```json
+```json avenx-build
 {
   "debug": {
     "debugReactivity": true
@@ -642,7 +648,7 @@ This setting only controls the **CLI's build-time output** — the messages prin
 
 ### Configuration
 
-```json
+```json avenx-build
 {
   "logging": {
     "level": "info",
@@ -681,7 +687,7 @@ By default, the Avenx compiler outputs JavaScript and CSS distribution files nam
 
 You can customize the base name of the generated bundle files using the top-level `outputName` property in `avenx.config.json`:
 
-```json
+```json avenx-build
 {
   "outputName": "app.bundle"
 }
@@ -719,7 +725,7 @@ Be sure to update your `index.html` file to reference the customized bundle file
 
 ### Example: Enable Debug Logging
 
-```json
+```json avenx-build
 {
   "logging": {
     "level": "debug"
@@ -729,7 +735,7 @@ Be sure to update your `index.html` file to reference the customized bundle file
 
 ### Example: Disable All Logging
 
-```json
+```json avenx-build
 {
   "logging": {
     "silent": true
@@ -743,7 +749,7 @@ When both `silent` and `level` are provided, setting `silent` to `true` suppress
 
 ## Compiler Warning Configurations (`warnings`)
 
-The Avenx compiler allows project maintainers to customize how template validation and build warnings are handled across the project. Using the `warnings` configuration map in `avenx.config.json`, you can override the default severity of specific warning codes (e.g. `AVX_W01`, `AVX_W03`, `AVX_W09`).
+The Avenx compiler allows project maintainers to customize how template validation and build warnings are handled across the project. Using the `warnings` configuration map in `avenx.config.json`, you can override the default severity of specific warning codes (e.g. `AVX_W01`, `AVX_W03`, `AVX_W09`). Run `npx avenx explain --list --severity warning --configurable` to see every warning code that `warnings` can configure.
 
 ### Supported Severity Levels
 
@@ -759,7 +765,7 @@ Each warning code in the `warnings` map accepts one of the following severity st
 
 ### Configuration Example
 
-```json
+```json avenx-build
 {
   "warnings": {
     "AVX_W03": "error",
@@ -782,7 +788,7 @@ In this example:
 The `warnings` map accepts diagnostic categories from `avenx explain`, as well
 as exact warning codes and the named accessibility rules:
 
-```json
+```json avenx-build
 {
   "warnings": {
     "accessibility": "error",
@@ -835,7 +841,7 @@ Project-wide defaults for [Avenx Rewind](/core-concepts/rewind), the transaction
 behaviour behind `atomic` actions. Both keys are optional; an action may
 override `onConflict` for itself.
 
-```json
+```json avenx-build
 {
   "rewind": {
     "onConflict": "safe",
@@ -858,7 +864,7 @@ at all — the defaults are already in the runtime.
 
 Use `hooks` to define synchronous shell commands that execute before and after the compiler runs:
 
-```json
+```json avenx-build
 {
   "hooks": {
     "prebuild": "npm run prepare",
@@ -884,7 +890,7 @@ For complete execution lifecycle and CI/CD integration details, see [Build Lifec
 
 Configure runtime causal trace recording when running `avenx serve --trace` or using `@avenx/testing`:
 
-```json
+```json avenx-build
 {
   "trace": {
     "redact": ["auth.token", "user.*", "*.password", "billing.**"],
@@ -923,7 +929,7 @@ Environment variable expansion is recursively applied across string and numeric 
 
 - **Server Options**: `server.port`, `server.host`
 - **Build & Path Options**: `srcDir`, `distDir`, `templatesDir`, `outputName`
-- **Compiler & Style Options**: `style.preprocessor`, `voidTags`, bundle budget limits, and logging settings
+- **Compiler & Style Options**: `style.preprocessor`, `voidTags`, the bundle size limit (`bundleSizeWarningKb`), and logging settings
 
 #### Automatic Numeric Type Conversion
 
@@ -931,7 +937,7 @@ Config options that expect numeric values (such as `server.port`) are automatica
 
 ### Sample Parameterized Configuration
 
-The following `avenx.config.json` snippet illustrates how to parameterize server, build outDir, and bundle budget settings with fallback values:
+The following `avenx.config.json` snippet illustrates how to parameterize server and build outDir settings with fallback values:
 
 ```json
 {
@@ -941,12 +947,9 @@ The following `avenx.config.json` snippet illustrates how to parameterize server
     "open": false
   },
   "build": {
-    "outDir": "${BUILD_OUT_DIR:-dist}",
-    "bundleBudget": {
-      "javascript": "${MAX_JS_SIZE:-500}",
-      "css": "${MAX_CSS_SIZE:-100}"
-    }
-  }
+    "outDir": "${BUILD_OUT_DIR:-dist}"
+  },
+  "bundleSizeWarningKb": 500
 }
 ```
 

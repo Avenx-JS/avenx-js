@@ -199,6 +199,7 @@ producing silence. Each entry carries a reason, the expression, and a location:
 | `slot-scope`            | A scoped-slot variable, whose value comes from whichever parent fills the slot.        |
 | `dynamic-component`     | A template tag naming no known component.                                              |
 | `dynamic-route`         | A route target that is not a literal page name.                                        |
+| `dynamic-emit`          | A component emits an event whose name is not a literal, or calls `dispatchEvent`.      |
 
 Every `impact` and `why` answer prints how many unresolved entries bear on it,
 **including when the count is zero**. Zero is information; silence is not.
@@ -238,7 +239,7 @@ computed, resource or guard (src/components/cart-summary/cart-summary.component.
 Both run during `avenx build` and `avenx check`, appear in `avenx check --json`,
 and honour the `warnings` setting like every other code:
 
-```json
+```json avenx-build
 { "warnings": { "AVX_W40": "off", "AVX_W41": "error" } }
 ```
 
@@ -427,7 +428,7 @@ Differences are grouped into four categories:
 
 Two builds of an unchanged project report no differences, regardless of `generatedAt` timestamps or node ordering. A baseline with a mismatched `atlasVersion`, a missing file, or unparseable JSON fails with a diagnostic rather than a stack trace.
 
-## Drawing the application graph
+## 12. Drawing the application graph
 
 Export a diagram from the same retained model used by `impact` and `why`:
 

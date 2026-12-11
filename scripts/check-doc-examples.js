@@ -1,13 +1,80 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { spawnSync } from 'node:child_process';
+import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import * as esbuild from 'esbuild';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const defaultDocsDirectory = path.join(root, 'docs/src/content/docs');
 const fixtures = path.join(root, 'test/fixtures/docs');
+const defaultDocs = path.join(root, 'docs/src/content/docs');
+const defaultThresholds = path.join(root, 'doc-examples-thresholds.json');
+
+/**
+ * What a marked block is, and therefore which file of the fixture it becomes.
+ * entry: src/main.app.js. page: src/pages/<name>.page.js.
+ * component: src/components/<name>/<name>.component.js. config: avenx.config.json.
+ * style: the stylesheet beside the page or component block of the same name
+ * on the same documentation page, built together with it.
+ */
+export const BLOCK_KINDS = ['entry', 'page', 'component', 'style', 'config'];
+const KIND_LANGUAGES = {
+  entry: ['js', 'javascript'],
+  page: ['html', 'js', 'javascript'],
+  component: ['html', 'js', 'javascript'],
+  style: ['css'],
+  config: ['json'],
+};
+const DEFAULT_KIND = { js: 'entry', javascript: 'entry', html: 'component', css: 'style', json: 'config' };
+const OPTION_KEYS = ['kind', 'name', 'expect'];
+const DIAGNOSTIC = /\[(AVX_[A-Z]\d+)\]/g;
+
+/**
+ * Reads the avenx-build marker and its options from a fence's info words.
+ * Returns undefined for an unmarked block.
+ * @param {string} language
+ * @param {string[]} info
+ * @param {string} where - file:line used in error messages.
+ */
+function parseMarker(language, info, where) {
+  const markers = info.filter((part) => part === 'avenx-build' || part.startsWith('avenx-build='));
+  if (markers.length > 1) throw new Error(`${where}: duplicate avenx-build marker`);
+  const options = {};
+  for (const part of info) {
+    const match = part.match(/^([a-z]+)=(.*)$/);
+    if (!match || !OPTION_KEYS.includes(match[1])) continue;
+    if (!markers.length) throw new Error(`${where}: "${part}" is only meaningful after an avenx-build marker`);
+    if (match[1] in options) throw new Error(`${where}: duplicate ${match[1]}= option`);
+    options[match[1]] = match[2];
+  }
+  if (!markers.length) return undefined;
+
+  const fixture = markers[0].includes('=') ? markers[0].slice('avenx-build='.length) : 'basic';
+  const kind = options.kind ?? DEFAULT_KIND[language];
+  if (!kind) throw new Error(`${where}: avenx-build cannot infer what a "${language}" block is; add kind=`);
+  if (!BLOCK_KINDS.includes(kind)) throw new Error(`${where}: unknown kind "${kind}"; expected one of ${BLOCK_KINDS.join(', ')}`);
+  if (!KIND_LANGUAGES[kind].includes(language)) {
+    throw new Error(`${where}: kind=${kind} requires a ${KIND_LANGUAGES[kind].join(' or ')} block, not "${language}"`);
+  }
+  const name = options.name ?? 'example';
+  if (!/^[a-z][a-z0-9-]*$/.test(name)) throw new Error(`${where}: name "${name}" must be lower-case kebab-case`);
+  if (options.name !== undefined && !['page', 'component', 'style'].includes(kind)) {
+    throw new Error(`${where}: name= only applies to page, component and style blocks`);
+  }
+  if (kind === 'style' && options.name === undefined) {
+    throw new Error(`${where}: a style block needs name= to say which page or component block it styles`);
+  }
+  const expect = options.expect === undefined ? [] : options.expect.split(',');
+  if (expect.some((code) => !/^AVX_[A-Z]\d+$/.test(code))) {
+    throw new Error(`${where}: expect= takes diagnostic codes such as AVX_W03, comma-separated`);
+  }
+  if (expect.length && kind === 'config') throw new Error(`${where}: expect= is not supported for config blocks`);
+  if (kind === 'style' && (expect.length || markers[0] !== 'avenx-build')) {
+    throw new Error(`${where}: a style block is built with its page or component block; put avenx-build=<fixture> and expect= there`);
+  }
+  return { fixture, kind, name, expect };
+}
 
 const COMPILE_MARKERS = new Set(['avenx-build', 'avenx-component', 'avenx-page', 'avenx-bridge', 'avenx-module']);
 const WORKSPACE_PLUGINS = [
@@ -85,6 +152,34 @@ export function codeBlocks(source, file) {
     throw new Error(`${file}:${open.line}: unclosed marked code fence`);
   }
   return blocks;
+}
+
+function checkJsConfig() {
+  const templatePath = path.join(root, 'templates/vscode/jsconfig.json.template');
+  const docsPath = path.join(root, 'docs/src/content/docs/getting-started/typescript.md');
+
+  const template = fs.readFileSync(templatePath, 'utf8').trim();
+  const markdown = fs.readFileSync(docsPath, 'utf8');
+
+  const blocks = codeBlocks(markdown, docsPath);
+
+  const jsConfigBlock = blocks.find(
+    (block) =>
+      block.language === 'json' &&
+      block.code.includes('"checkJs"')
+  );
+
+  if (!jsConfigBlock) {
+    throw new Error(`${docsPath}: jsconfig JSON code block not found`);
+  }
+
+  if (jsConfigBlock.code.trim() !== template) {
+    throw new Error(
+      `${docsPath}: jsconfig JSON example does not match templates/vscode/jsconfig.json.template`
+    );
+  }
+
+  console.log('jsconfig documentation example matches the template.');
 }
 
 function markdownFiles(directory) {
@@ -297,9 +392,7 @@ export async function checkExamples(directory, report = console.log, options = {
       report(`PASS ${location} (${kind}:${fixture})`);
     } catch (error) {
       result.failed += 1;
-      report(`FAIL ${location}\n${error.message}`);
-    } finally {
-      if (scratch) fs.rmSync(scratch, { recursive: true, force: true });
+      report(`FAIL ${location}\n${detail}`);
     }
   }
 

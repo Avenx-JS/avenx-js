@@ -37,7 +37,7 @@ Lifecycle hook signatures such as `onActivate(params)` and `onErrorCaptured(erro
 
 In a **single-file component** (`.component.js` or `.page.js`), lifecycle hooks are compiled from `<action name="...">` blocks. An `<action>` body is compiled without a parameter list, so writing `params` or `error` directly inside `<action name="onActivate">` resolves to an ambient global (`undefined`). Instead, read the arguments passed to the hook from the implicit zero-indexed `args` array:
 
-```html
+```html avenx-build
 <!-- Single-file component / page -->
 <state userId="" />
 
@@ -92,7 +92,7 @@ onBeforeMount() {
 - **Use Cases:** Fetching initial API data, querying DOM element dimensions, attaching global event listeners, or starting timers.
 - **DOM Availability:** Fully mounted and accessible via `this.el`.
 
-```html
+```html avenx-build
 <!-- src/components/user-profile.component.js -->
 <state user="null" isLoading="true" errorMessage="" />
 
@@ -167,7 +167,7 @@ onUpdate() {
 - **Trigger:** Runs right before the component instance is unmounted and detached from the DOM.
 - **Use Cases:** Cleaning up `setInterval`/`setTimeout` timers, removing global `window` event listeners, or unsubscribing from WebSocket channels.
 
-```html
+```html avenx-build
 <state count="0" />
 
 <action name="onMount">
@@ -227,7 +227,7 @@ onDeactivate() {
 
 In a single-file page (`.page.js`), read `params` from `args[0]`:
 
-```html
+```html avenx-build
 <!-- Single-file page -->
 <state userId="" feedStatus="idle" />
 
@@ -286,13 +286,13 @@ onErrorCaptured(error, instance, info) {
 
 In a single-file component, destructure `[error, instance, info]` from `args`:
 
-```html
+```html avenx-build
 <!-- Single-file component -->
 <state hasError="false" errorMessage="" />
 
 <action name="onErrorCaptured">
   const [error, instance, info] = args;
-  console.error(`Captured error from ${instance.constructor.name} during ${info}:`, error);
+  console.error(`Captured error during ${info}:`, error, instance);
   this.state.hasError = true;
   this.state.errorMessage = error.message;
   return false; // Suppress further error propagation up the tree
@@ -300,6 +300,8 @@ In a single-file component, destructure `[error, instance, info]` from `args`:
 
 <div data-ax-show="state.hasError" class="error">{{ state.errorMessage }}</div>
 ```
+
+An `<action>` body is evaluated under the expression sandbox, which refuses `constructor`, `prototype` and `__proto__`. That is why this example logs the instance itself rather than reading `instance.constructor.name` as the class-based version above does: a real class method is ordinary JavaScript, an action body is not.
 
 ---
 
@@ -403,29 +405,32 @@ When making asynchronous requests in `onMount()`, the HTTP request may resolve a
 
 Use an `AbortController` to cancel pending requests on unmount:
 
-```javascript
-// src/components/async-widget.component.js
-export default {
-  actions: {
-    async onMount() {
-      this._abortController = new AbortController();
-      try {
-        const res = await fetch('/api/data', { signal: this._abortController.signal });
-        this.state.data = await res.json();
-      } catch (err) {
-        if (err.name !== 'AbortError') {
-          this.state.error = err.message;
-        }
-      }
-    },
+```html avenx-build name=async-widget
+<!-- src/components/async-widget.component.js -->
+<state data="null" error="" />
 
-    onUnmount() {
-      if (this._abortController) {
-        this._abortController.abort();
-      }
-    },
-  },
-};
+<action name="onMount">
+  this._abortController = new AbortController();
+  try {
+    const res = await fetch('/api/data', { signal: this._abortController.signal });
+    this.state.data = await res.json();
+  } catch (err) {
+    if (err.name !== 'AbortError') {
+      this.state.error = err.message;
+    }
+  }
+</action>
+
+<action name="onUnmount">
+  if (this._abortController) {
+    this._abortController.abort();
+  }
+</action>
+
+<div class="async-widget">
+  <p data-ax-show="state.error" class="error">{{ state.error }}</p>
+  <pre data-ax-show="state.data">{{ state.data }}</pre>
+</div>
 ```
 
 ---
@@ -434,7 +439,7 @@ export default {
 
 In Avenx Single-File Components (`.component.js`), lifecycle hooks are declared using `<action>` tags with matching hook names:
 
-```html
+```html avenx-build
 <state count="0" />
 
 <action name="onMount">
