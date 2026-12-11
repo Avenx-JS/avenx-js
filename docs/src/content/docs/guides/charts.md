@@ -16,7 +16,7 @@ Only the line chart exists today. The package exports two components, `ChartLine
 repository and install the result. These commands assume the checkout sits next
 to your project, in the same parent folder:
 
-```bash
+```bash avenx-exempt=shell-commands
 # Once: get the repository and the tools its packages build with
 git clone https://github.com/avenx-js/avenx-js.git
 cd avenx-js
@@ -43,7 +43,7 @@ becomes `npm install @avenx/charts` and nothing else changes.
 
 Install the plugin on your application with `app.use`:
 
-```js
+```js avenx-exempt="app-fragment (undeclared app)"
 import { avenxCharts } from '@avenx/charts';
 
 app.use(avenxCharts);
@@ -57,7 +57,7 @@ If your application is compiled with the Avenx CLI rather than a bundler, the pl
 
 Bind the chart to reactive state with the `ChartLine` tag:
 
-```html
+```html avenx-page=guides-charts
 <state
     sales="[
         { month: 'Jan', value: 120 },
@@ -73,7 +73,7 @@ Bind the chart to reactive state with the `ChartLine` tag:
 
 To pass an array or an object, use the bound form:
 
-```html
+```html avenx-exempt="template-fragment (undeclared metrics)"
 <ChartLine :data="metrics" x="month" :y="['revenue', 'profit']" legend />
 ```
 
@@ -85,13 +85,13 @@ Assign a new array instead of pushing into the old one, for example `sales = [..
 
 The plugin also ships a shorthand that a template preprocessor expands at build time. Under a bundler this is handled by `@avenx/vite`:
 
-```html
+```html avenx-exempt="preprocessor-shorthand (undeclared sales)"
 <chart.line data={sales} x="month" y={['revenue','profit']} grid legend />
 ```
 
 The preprocessor turns each chart tag into a placeholder element that carries its props as `data-props-*` attributes:
 
-```html
+```html avenx-exempt=compiled-html-output
 <div data-avenx-comp="chart.line" data-props-data="sales" data-props-x="'month'" data-props-y="['revenue','profit']" data-props-grid="true" data-props-legend="true"></div>
 ```
 
@@ -136,7 +136,7 @@ Boolean props (`fill`, `dots`, `grid`, `legend`, `tooltip`) are switched on by `
 
 `y` accepts three forms:
 
-```js
+```js avenx-exempt=attribute-syntax-snippet
 y="value"                           // one series
 y={['revenue', 'profit']}           // several series
 y={[
@@ -163,7 +163,7 @@ The chart emits standard component events with `$emit`, so you listen with the `
 | `leave` | `{}` | The pointer leaves the chart. |
 | `series-toggle` | `{ key, hidden }` | A legend entry is clicked. |
 
-```html
+```html avenx-exempt="template-fragment (undeclared sales and handlers)"
 <ChartLine :data="sales" x="month" y="value" tooltip legend @hover="onHover()" @series-toggle="onToggle()" />
 ```
 
@@ -173,7 +173,7 @@ The chart emits standard component events with `$emit`, so you listen with the `
 
 To customise, pass an object. It is merged over the light theme, or over the dark theme when it contains `mode: 'dark'`:
 
-```js
+```js avenx-exempt=prop-syntax-snippet
 theme={{ mode: 'dark', gridColor: 'rgba(148, 163, 184, 0.2)', fontSize: '12px' }}
 ```
 
@@ -199,7 +199,7 @@ A category that is not in the domain maps to the first position of a point or ba
 **Toolchain.** With a bundler (Vite via `@avenx/vite`, Rollup, webpack) the imports above are all you need. The **Avenx CLI compiler** produces one self-contained bundle with the runtime inside, so the plugin cannot import it. Build the standalone plugin bundle with `npm run build` in `plugins/avenx-charts`, which writes `dist/avenx-charts.global.js` and a minified `dist/avenx-charts.global.min.js`. Load it from `index.html` **before** the application bundle, then call `app.use(AvenxCharts.avenxCharts)` in your app entry.
 :::
 
-```html
+```html avenx-exempt=html-script-include
 <script src="path/to/avenx-charts.global.js"></script>
 <script src="dist/bundle.js"></script>
 ```
@@ -211,7 +211,7 @@ Two more things are needed in a CLI-compiled application:
 - **Import the string renderer.** The chart components come from the plugin, not from your `src/`, so they render through Avenx's string renderer at runtime. A compiled application drops that renderer unless you ask for it. The import adds about 87 KB and is only needed because the chart comes from a plugin.
 - **Silence warning `AVX_W46`.** `ChartLine` is registered at runtime, so the compiler cannot see it and reports an unresolved component. Turn that one warning off in `avenx.config.json`.
 
-```json
+```json avenx-exempt=config-json
 {
   "warnings": {
     "AVX_W46": "off"
@@ -223,7 +223,7 @@ Two more things are needed in a CLI-compiled application:
 
 A page with a reactive `sales` array and two actions that change it.
 
-```html
+```html avenx-page=guides-charts
 <state
     sales="[
         { month: 'Jan', value: 120 },
@@ -264,7 +264,7 @@ A page with a reactive `sales` array and two actions that change it.
 
 The application entry installs the plugin. This version is for the CLI build with the global script:
 
-```js
+```js avenx-build=guides-charts
 import { AvenxApp } from 'avenx-core/runtime';
 import 'avenx-core/runtime/string-renderer';
 
@@ -282,7 +282,7 @@ app.initRouter({
 
 With a bundler, drop the script tag and the global, and import the plugin instead:
 
-```js
+```js avenx-exempt="app-fragment (undeclared app)"
 import { avenxCharts } from '@avenx/charts';
 
 app.use(avenxCharts);

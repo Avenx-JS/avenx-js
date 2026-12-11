@@ -20,7 +20,7 @@ The **bundler** owns everything module-specific: resolving specifiers, walking
 the dependency graph, eliminating what nothing reaches, and emitting the final
 script and its source map. It knows nothing about components or bridges.
 
-```text
+```text avenx-exempt=build-pipeline-diagram
 .component.js / .page.js
   → compiler        (templates, declarations, scoped CSS, Atlas)
   → ES modules
@@ -95,7 +95,7 @@ the graph.
 
 The build reports what it did:
 
-```text
+```text avenx-exempt=cli-build-output
 Bundled 66 modules · 5 shaken out
 ```
 
@@ -104,7 +104,7 @@ Bundled 66 modules · 5 shaken out
 `import('./thing.js')` works. The module joins the graph and is bundled, and the
 promise resolves with its namespace:
 
-```javascript
+```javascript avenx-exempt="async-body-fragment (top-level await)"
 const { renderChart } = await import('./charts/renderer.js');
 ```
 
@@ -125,7 +125,7 @@ script with no module loader to resolve it at run time.
 as its own ES module in `dist/pages/`, and the bundle registers a loader for it
 instead of the class:
 
-```javascript
+```javascript avenx-exempt="app-fragment (undeclared app)"
 app.registerPage("Home", () => import("./pages/home.page.js"));
 ```
 
@@ -138,7 +138,7 @@ documented under
 
 **What to deploy.** A split build adds `dist/pages/` to the artifact:
 
-```text
+```text avenx-exempt=directory-tree
 index.html
 dist/
 ├── bundle.js
@@ -171,7 +171,7 @@ Avenx builds in one of two modes.
 
 **Production is the default.** `npx avenx build` is what a deploy script runs, so it produces optimised output without a flag. `avenx serve` and `avenx watch` build in development mode, because a readable stack trace matters more than size while you are working. Either default can be overridden with `--dev` or `--prod`, or pinned in `avenx.config.json`:
 
-```json
+```json avenx-exempt=config-json
 {
   "mode": "production"
 }
@@ -179,7 +179,7 @@ Avenx builds in one of two modes.
 
 `NODE_ENV=development` also selects development mode. The active mode is printed in the build header:
 
-```text
+```text avenx-exempt=cli-build-output
 --- Avenx-JS Compiler (production) ---
 ```
 
@@ -218,7 +218,7 @@ surface rather than a mechanism. The bundle installs:
 
 Anything else the runtime exports is reached by importing it:
 
-```javascript
+```javascript avenx-build
 import { logger, LruCache } from 'avenx-core/runtime';
 ```
 
@@ -233,7 +233,7 @@ claims.
 
 `avenx build` exits `0` only when the application compiled and the output was written. Any fatal error exits non-zero, so a chained deployment step never runs after a failed build:
 
-```bash
+```bash avenx-exempt=shell-commands
 npx avenx build && ./deploy.sh
 ```
 
@@ -253,7 +253,7 @@ If compilation fails, `deploy.sh` does not execute and CI marks the job as faile
 
 Warnings that are not escalated stay warnings: they are printed and the build still exits `0`. To make one fatal, set its severity in `avenx.config.json`:
 
-```json
+```json avenx-exempt=config-json
 {
   "warnings": {
     "AVX_W03": "error"
@@ -263,7 +263,7 @@ Warnings that are not escalated stay warnings: they are printed and the build st
 
 ### What a failure looks like
 
-```text
+```text avenx-exempt=cli-error-output
 --- Avenx-JS Compiler (production) ---
 
 ✖ Build failed
@@ -303,7 +303,7 @@ By default, the compiler uses the following configuration:
 
 This produces the following generated structure:
 
-```text
+```text avenx-exempt=directory-tree
 dist/
 ├── bundle.js
 ├── bundle.css
@@ -318,7 +318,7 @@ The `index.html` file is **not** copied into `dist/` by `npx avenx build`. It re
 
 A minimal `index.html` for the default output looks like this:
 
-```html
+```html avenx-exempt=host-html-shell
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -338,7 +338,7 @@ A minimal `index.html` for the default output looks like this:
 
 Changing the `outputName` in your `avenx.config.json`:
 
-```json
+```json avenx-exempt=config-json
 {
   "outputName": "app"
 }
@@ -346,7 +346,7 @@ Changing the `outputName` in your `avenx.config.json`:
 
 Produces the following assets instead:
 
-```text
+```text avenx-exempt=directory-tree
 dist/app.js
 dist/app.css
 dist/app.css.map
@@ -362,7 +362,7 @@ Avenx-JS does not automatically update your `index.html` file when the `outputNa
 
 The `srcDir` option controls the application source directory, while `distDir` controls the build output directory. Both are configurable in `avenx.config.json`. By default, they are set to `src` and `dist`.
 
-```json
+```json avenx-exempt=config-json
 {
   "srcDir": "src",
   "distDir": "dist"
@@ -373,7 +373,7 @@ The `srcDir` option controls the application source directory, while `distDir` c
 
 Avenx-JS supports `${ENV_VAR}` interpolation within `avenx.config.json`.
 
-```json
+```json avenx-exempt=config-json
 {
   "distDir": "${BUILD_DIR}"
 }
@@ -385,7 +385,7 @@ The environment variable is resolved from the process environment before the con
 
 You can define synchronous shell commands that execute before and after the compiler runs. The `hooks.prebuild` command runs before the compiler build, and `hooks.postbuild` runs after the compiler build returns successfully. Both commands execute from the project base directory.
 
-```json
+```json avenx-exempt=config-json
 {
   "hooks": {
     "prebuild": "npm run prepare",
@@ -411,7 +411,7 @@ Avenx-JS loads the `.env` file from the project root directory. The file is pars
 - Existing `process.env` variables are **not** overwritten by values from the `.env` file.
 - Loading the `.env` file does **not** mean every variable is exposed to the browser.
 
-```text
+```text avenx-exempt=dotenv-config-example
 AVX_PUBLIC_API_URL=https://api.example.com
 API_INTERNAL_URL=https://internal.example.com
 ```
@@ -422,7 +422,7 @@ During the build process, Avenx replaces references to `process.env.AVX_PUBLIC_*
 
 Both dotted access and bracket access (with single or double quotes, with optional whitespace inside the brackets) are supported:
 
-```javascript
+```javascript avenx-build
 const apiUrl = process.env.AVX_PUBLIC_API_URL;
 const apiUrlBracket = process.env['AVX_PUBLIC_API_URL'];
 const apiUrlDoubleBracket = process.env["AVX_PUBLIC_API_URL"];
@@ -436,7 +436,7 @@ Never use this prefix for passwords, database credentials, private API keys, pri
 
 ### Verifying Environment Configuration
 
-```bash
+```bash avenx-exempt=shell-commands
 avenx env
 ```
 
@@ -456,7 +456,7 @@ When a user visits `/my-app/#/dashboard`, the server only receives a request for
 
 To deploy to GitHub Pages, build your application using:
 
-```bash
+```bash avenx-exempt=shell-commands
 npm ci
 npx avenx build
 ```
@@ -473,7 +473,7 @@ GitHub Pages can also be deployed automatically with GitHub Actions. The complet
 
 To deploy to Netlify, set your build command to `npx avenx build`. Because your `index.html` remains in the project root while the compiled assets are in `dist/`, you must configure your publish directory to a location that preserves this structure:
 
-```text
+```text avenx-exempt=directory-tree
 index.html
 dist/
 ├── bundle.js
@@ -502,7 +502,7 @@ Avenx-JS does **not** generate content-hashed filenames. The default generated f
 - `bundle.css`
 - `bundle.css.map`
 
-```text
+```text avenx-exempt=directory-tree
 dist/
 ├── bundle.js
 ├── bundle.css
@@ -532,7 +532,7 @@ unless you ask for it not to.
 Every build prints the row that applies to it, so you do not have to work it out
 from this table:
 
-```text
+```text avenx-exempt=http-header-example
 Content-Security-Policy: script-src 'self'; style-src 'self' 'unsafe-inline'
 ```
 
@@ -540,7 +540,7 @@ The `style-src` relaxation is not about expressions. A component stylesheet is
 mounted as a `<style>` element the runtime creates, which `style-src 'self'`
 alone does not permit. Replace it with a per-response nonce instead:
 
-```js
+```js avenx-exempt="app-fragment (undeclared Avenx and nonce)"
 Avenx.styleMountManager.setCspNonce(nonce);
 ```
 
@@ -594,7 +594,7 @@ If a development build has to run under the same policy as production — a
 browser extension, an Electron renderer with a hardened CSP, a staging
 environment that mirrors the production headers — turn on CSP-strict mode:
 
-```json
+```json avenx-exempt=config-json
 {
   "csp": {
     "strict": true
@@ -627,7 +627,7 @@ interpreter, so all `csp.strict` adds there is the third check.
 The Vite plugin takes the same option, and refuses a module whose expressions
 did not all compile:
 
-```js
+```js avenx-exempt="config-fragment (vite plugin call)"
 avenxVite({ csp: { strict: true } })
 ```
 
@@ -656,7 +656,7 @@ What the build tells you is which directives its output can run under; sending
 them is the hosting platform's job. The policy the test suite serves an Avenx
 application under, and drives it through, is:
 
-```text
+```text avenx-exempt=http-header-example
 Content-Security-Policy: default-src 'self'; script-src 'self';
   style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'
 ```
@@ -679,7 +679,7 @@ GitHub Actions can automate the production build and deployment of an Avenx appl
 
 The following workflow example demonstrates a deployment to GitHub Pages. Because Avenx-JS keeps `index.html` outside of the `dist/` directory, the workflow creates a temporary `_site` directory to prepare the final artifact.
 
-```yaml
+```yaml avenx-exempt=ci-workflow-yaml
 name: Deploy Avenx App
 
 on:
@@ -730,7 +730,7 @@ jobs:
 
 The resulting artifact structure uploaded to GitHub Pages will be:
 
-```text
+```text avenx-exempt=directory-tree
 index.html
 dist/
 ├── bundle.js
@@ -744,7 +744,7 @@ Note that the `bundle.css.map` file is optional and is not required for deployme
 
 The same CI process can be used solely for validation and build verification without deploying to a hosting provider.
 
-```bash
+```bash avenx-exempt=shell-commands
 npm ci
 npx avenx build
 ```
@@ -769,13 +769,13 @@ The `avenx serve` command is designed exclusively for local development and shou
 
 It provides an active Server-Sent Events (SSE) endpoint used by the development server's live-reload functionality:
 
-```text
+```text avenx-exempt=endpoint-path
 /__avenx_live_reload__
 ```
 
 It also exposes a developer-oriented inspection dashboard that is part of the development server:
 
-```text
+```text avenx-exempt=endpoint-path
 /__avenx-inspect
 ```
 
@@ -783,7 +783,7 @@ It also exposes a developer-oriented inspection dashboard that is part of the de
 
 Production deployments should use:
 
-```bash
+```bash avenx-exempt=shell-commands
 npx avenx build
 ```
 

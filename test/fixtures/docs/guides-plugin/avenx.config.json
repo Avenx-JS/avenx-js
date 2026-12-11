@@ -1,0 +1,7 @@
+{
+  "srcDir": "src",
+  "distDir": "dist",
+  "alias": {
+    "avenx-toast": "./vendor/avenx-toast.js"
+  }
+}

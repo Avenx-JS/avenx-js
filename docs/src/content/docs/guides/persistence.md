@@ -24,7 +24,7 @@ fails with a 404. Until a release publishes it, build it from a checkout of the
 Avenx repository and install the result. These commands assume the checkout
 sits next to your project, in the same parent folder:
 
-```bash
+```bash avenx-exempt=shell-commands
 # Once: get the repository and the tools its packages build with
 git clone https://github.com/avenx-js/avenx-js.git
 cd avenx-js
@@ -51,7 +51,7 @@ becomes `npm install @avenx/persistence` and nothing else changes.
 A bridge already has a hook that runs once, the first time anything reads it:
 `setup()`. Call `persist()` there and return its result.
 
-```javascript
+```javascript avenx-bridge=guides-persistence
 // src/global/cart.bridge.js
 import { bridge } from 'avenx-core/runtime';
 import { persist } from '@avenx/persistence';
@@ -75,7 +75,7 @@ export default bridge({
 
 That is the whole integration. Nothing in any component changes:
 
-```html
+```html avenx-component=guides-persistence
 <!-- src/components/cart-badge.component.js -->
 import cart from '../global/cart.bridge.js';
 
@@ -101,7 +101,7 @@ lifetime persistence needs.
 application-wide defaults for every persisted bridge and adds
 `app.$persistence`:
 
-```javascript
+```javascript avenx-build=guides-persistence
 // src/main.app.js
 import { AvenxApp } from 'avenx-core/runtime';
 import { avenxPersistence } from '@avenx/persistence';
@@ -135,7 +135,7 @@ are derived, and recompute from the restored state on their own.
 
 Use `exclude` for anything that should not outlive the page:
 
-```javascript
+```javascript avenx-exempt="bridge-method-fragment (setup method)"
 setup() {
   return persist(this, { key: 'cart', exclude: ['isLoading', 'draftNote'] });
 }
@@ -151,7 +151,7 @@ The `storage` option takes any object with the three methods Web Storage
 already defines — `getItem`, `setItem`, `removeItem` — so `window.localStorage`
 qualifies as it stands, and so does a custom backend:
 
-```javascript
+```javascript avenx-exempt="bridge-method-fragment (setup method)"
 import { browserSessionStorage } from '@avenx/persistence';
 
 setup() {
@@ -180,7 +180,7 @@ starts from its declared defaults — an old shape never reaches code that no
 longer understands it. Bump `version` whenever you change the shape of
 persisted state, and add `migrate` when the old data is worth keeping:
 
-```javascript
+```javascript avenx-exempt="bridge-method-fragment (setup method)"
 setup() {
   return persist(this, {
     key: 'cart',
@@ -202,7 +202,7 @@ Persistence never throws into your application. A store that is blocked, full
 or holding unreadable data leaves the bridge on its declared defaults, and the
 failure is reported through the Avenx logger and to an `onError` callback:
 
-```javascript
+```javascript avenx-exempt="app-fragment (undeclared app and reportToMonitoring)"
 app.use(avenxPersistence, {
   onError: ({ key, phase, message }) => {
     reportToMonitoring(`persistence ${phase} failed for ${key}: ${message}`);
@@ -220,7 +220,7 @@ a state key that does not exist — and those throw where they are written.
 
 ## Reaching persistence directly
 
-```javascript
+```javascript avenx-exempt="app-fragment (undeclared app)"
 app.$persistence.flush();       // write pending changes now
 app.$persistence.clear('cart'); // discard stored data; live state is untouched
 app.$persistence.clear();       // discard everything this application persists
@@ -229,7 +229,7 @@ app.$persistence.clear();       // discard everything this application persists
 `flush()` belongs in a `pagehide` handler, because the queued write runs at the
 end of the tick and a page that is going away may not get one:
 
-```javascript
+```javascript avenx-exempt="app-fragment (undeclared app)"
 window.addEventListener('pagehide', () => app.$persistence.flush());
 ```
 

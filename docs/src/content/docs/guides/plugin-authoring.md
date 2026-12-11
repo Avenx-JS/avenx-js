@@ -23,7 +23,7 @@ Avenx-JS plugins follow an installer contract. A plugin can be authored as an **
 
 ### Object Plugin
 
-```javascript
+```javascript avenx-module
 export const myPlugin = {
   name: "MyPlugin",
   install(app, options = {}) {
@@ -37,7 +37,7 @@ export const myPlugin = {
 
 ### Functional Plugin
 
-```javascript
+```javascript avenx-module
 export function myPlugin(app, options = {}) {
   // Same installer logic
 }
@@ -55,7 +55,7 @@ export function myPlugin(app, options = {}) {
 
 Plugins register reusable components globally with `app.register(name, componentClass)`. The name is the PascalCase tag used by templates:
 
-```javascript
+```javascript avenx-module=guides-plugin
 import IconComponent from "./IconComponent.js";
 
 export const IconPlugin = {
@@ -84,7 +84,7 @@ Always document the required globals in your plugin's README so consumers know w
 
 The author's other half is publishing the values at runtime. A plugin does that from `install(app)`, by passing a mixin to `app.mixin()` whose **top-level members** are the globals:
 
-```javascript
+```javascript avenx-module
 export const MyPlugin = {
   install(app) {
     app.mixin({
@@ -100,7 +100,7 @@ With `"templateGlobals": ["t", "sharedValue"]` in `avenx.config.json`, a templat
 #### Top-level members, not `methods`
 Put each global at the top level of the mixin, not in a `templateGlobals` key and not in `methods`:
 
-```javascript
+```javascript avenx-exempt="anti-pattern-fragment (undeclared app)"
 // Builds cleanly, but the values are missing at runtime
 app.mixin({ templateGlobals: { t: (key) => `T:${key}`, sharedValue: 'from-mixin' } });
 ```
@@ -118,7 +118,7 @@ Declaring a name in `avenx.config.json` only tells the compiler to treat it as a
 ### The Consumer's Contract
 Consumers must declare these names in their project's `avenx.config.json` under `templateGlobals`:
 
-```json
+```json avenx-exempt=config-json
 {
   "templateGlobals": ["t", "thtml", "n", "d", "rel", "locale", "$i18n"]
 }
@@ -132,7 +132,7 @@ Declaring them informs the compiler to treat those identifiers as valid globals 
 
 Stateful or persistence plugins (like `@avenx/persistence`) can integrate directly with bridge lifecycles via the bridge's `setup()` extension hook. This enables capturing snapshots, hydration, or synchronizing reactive state with browser storage or WebSockets:
 
-```javascript
+```javascript avenx-module
 export const persistencePlugin = {
   install(app, options = {}) {
     const storageKey = options.key || "avenx_state";
@@ -163,7 +163,7 @@ Plugins that transform component syntax or perform compile-time code generation 
 
 A preprocessor runs before component templates are parsed into AST nodes:
 
-```javascript
+```javascript avenx-module
 // preprocessor.js
 export function preprocess(source, context) {
   return source.replace(/<ax-chart\s+([^>]+)>/g, "<canvas data-ax-chart $1>");
@@ -172,12 +172,12 @@ export function preprocess(source, context) {
 
 Consumers import the function into a JavaScript build script and pass it as the top-level `preprocessors` option:
 
-```javascript
+```javascript avenx-module
 import AvenxCompiler from 'avenx-core';
-import { preprocess } from '@avenx/charts/preprocessor';
+import { chartsPreprocessor } from '@avenx/charts/preprocessor';
 
 const compiler = new AvenxCompiler({
-  preprocessors: { template: preprocess },
+  preprocessors: { template: chartsPreprocessor },
 });
 compiler.build();
 ```
@@ -192,7 +192,7 @@ The hook receives `(source, { filePath, lang })` and must return the transformed
 
 Structure your plugin package so it can be consumed in both ESM and CommonJS environments, while providing TypeScript typings:
 
-```
+```text avenx-exempt=directory-tree
 my-plugin/
 ├── src/
 │   └── index.js
@@ -209,7 +209,7 @@ my-plugin/
 ### `package.json` Configuration
 Always declare `avenx-core` as a `peerDependency`:
 
-```json
+```json avenx-exempt=package-manifest-json
 {
   "name": "avenx-toast",
   "version": "1.0.0",
@@ -236,18 +236,17 @@ Always declare `avenx-core` as a `peerDependency`:
 
 Test your plugin against real compiled components and test harnesses using `mountTestComponent` from `avenx-core/testing` or `AvenxMock`:
 
-```javascript
+```javascript avenx-module=guides-plugin
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { AvenxApp } from "avenx-core";
-import { mountTestComponent } from "avenx-core/testing";
+import { AvenxApp } from "avenx-core/runtime";
 import { toastPlugin } from "../src/index.js";
 
-test("registers plugin and exposes global helper", () => {
-  const app = new AvenxApp();
+test("registers plugin and exposes component", () => {
+  const app = new AvenxApp({ target: "#app" });
   app.use(toastPlugin, { duration: 2000 });
 
-  assert.equal(typeof app.config.globalProperties.$notify, "function");
+  assert.ok(app.components.has("ToastComponent"));
 });
 ```
 
@@ -257,7 +256,7 @@ test("registers plugin and exposes global helper", () => {
 
 Here is a complete, minimal plugin providing a notification banner:
 
-```javascript
+```javascript avenx-module=guides-plugin
 // src/index.js
 import ToastComponent from "./components/ToastComponent.component.js";
 
@@ -269,10 +268,12 @@ export const toastPlugin = {
     // 1. Register component
     app.register("ToastComponent", ToastComponent);
 
-    // 2. Attach global property
-    app.config.globalProperties.$notify = (text) => {
-      console.log(`[Toast ${timeout}ms]: ${text}`);
-    };
+    // 2. Attach global helper via mixin
+    app.mixin({
+      $notify: (text) => {
+        console.log(`[Toast ${timeout}ms]: ${text}`);
+      },
+    });
   }
 };
 
@@ -281,7 +282,7 @@ export default toastPlugin;
 
 ### Consuming the Plugin
 
-```javascript
+```javascript avenx-build=guides-plugin
 import { AvenxApp } from "avenx-core/runtime";
 import toastPlugin from "avenx-toast";
 import App from "./components/App.component.js";

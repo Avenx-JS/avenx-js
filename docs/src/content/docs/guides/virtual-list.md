@@ -5,7 +5,7 @@ description: 'Comprehensive guide for using <VirtualList /> in Avenx-JS template
 
 The `<VirtualList>` component is a built-in, globally available component designed for rendering massive datasets (thousands to millions of items) with minimal memory footprint and 60 FPS scrolling performance.
 
-```mermaid
+```mermaid avenx-exempt=mermaid-diagram
 flowchart TB
     Data["Array Dataset (10,000+ items)"]
     Viewport["VirtualList Viewport (height: 100%)"]
@@ -52,7 +52,7 @@ flowchart TB
 
 To define the markup for each row, place a `<template data-ax-as="...">` slot tag inside the `<VirtualList>` component:
 
-```html
+```html avenx-exempt="template-fragment (undeclared users)"
 <VirtualList :item-height="45" :items="users">
   <template data-ax-as="user">
     <div class="user-row">
@@ -87,7 +87,7 @@ To define the markup for each row, place a `<template data-ax-as="...">` slot ta
 
 Pass `:page-size="20"` to slice a large local dataset into pages:
 
-```html
+```html avenx-exempt="illustrative-placeholder (non-JS array ellipsis)"
 <state products="[ ... 500 products ... ]" />
 
 <VirtualList :items="state.products" :page-size="20" :item-height="40" style="height: 450px;">
@@ -103,7 +103,7 @@ Pass `:page-size="20"` to slice a large local dataset into pages:
 
 Combine `<resource>`, `<@suspense>`, and `<VirtualList>` for high-volume API data rendering:
 
-```html
+```html avenx-component=guides-component
 <resource name="users">
   return fetch('/api/users').then(res => res.json());
 </resource>

@@ -45,6 +45,8 @@ jobs:
       - name: Run plugin tests
         run: npm run test:plugins
 
+      # Compiles marked doc examples and enforces SECTION_THRESHOLDS in
+      # scripts/check-doc-examples.js (including guides >= 23.39%).
       - name: Build documentation examples
         if: matrix.node-version == 22
         run: npm run test:docs

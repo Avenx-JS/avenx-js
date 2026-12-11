@@ -11,7 +11,7 @@ description: 'Configure Prettier and editor format-on-save with avenx-core/tooli
 
 Avenx Single-File Components (`.component.js` and `.page.js`) use HTML-like template syntax and metadata tags (`<state>`, `<computed>`, `<action>`, `<resource>`, `<@if>`, `<@for>`) inside `.js` files. Without the Avenx plugin, Prettier parses those files as standard JavaScript and fails with a syntax error:
 
-```text
+```text avenx-exempt=cli-error-output
 $ prettier src/pages/home.page.js
 [error] src/pages/home.page.js: SyntaxError: Adjacent JSX elements must be wrapped in an enclosing tag.
 ```
@@ -22,7 +22,7 @@ $ prettier src/pages/home.page.js
 
 Add `"avenx-core/tooling/prettierPlugin"` to the `"plugins"` array in your project's `.prettierrc`:
 
-```json
+```json avenx-exempt=config-json
 {
   "tabWidth": 2,
   "useTabs": false,
@@ -35,13 +35,13 @@ Add `"avenx-core/tooling/prettierPlugin"` to the `"plugins"` array in your proje
 
 With this configuration in place, running `prettier` directly from your project root produces the exact same output as `avenx format`:
 
-```bash
+```bash avenx-exempt=shell-commands
 npx prettier src/pages/home.page.js
 ```
 
 You can also pass the plugin explicitly on the command line without modifying `.prettierrc`:
 
-```bash
+```bash avenx-exempt=shell-commands
 npx prettier --plugin avenx-core/tooling/prettierPlugin src/pages/home.page.js
 ```
 

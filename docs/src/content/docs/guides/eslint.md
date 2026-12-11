@@ -30,7 +30,7 @@ Validation relies on tooling utilities exported from `avenx-core/tooling`:
 
 ESLint 9+ uses Flat Config (`eslint.config.mjs`). Import `avenxParser`, `componentTagNamingRule`, and `templateAccessibilityRule` from `avenx-core/tooling/` and configure them as shown below:
 
-```javascript
+```javascript avenx-module
 import avenxParser from 'avenx-core/tooling/avenxTemplateParser';
 import { componentTagNamingRule } from 'avenx-core/tooling/eslintComponentTagNaming';
 import { templateAccessibilityRule } from 'avenx-core/tooling/eslintAccessibility';
@@ -74,7 +74,7 @@ The `avenx/component-tag-naming` rule accepts a single options object with the f
 
 #### Auto-Detection with `componentsDir` (Recommended)
 
-```javascript
+```javascript avenx-exempt="config-fragment (rules property)"
 rules: {
   'avenx/component-tag-naming': ['error', {
     componentsDir: 'src/components',
@@ -84,7 +84,7 @@ rules: {
 
 #### Explicit Component Array with `componentNames`
 
-```javascript
+```javascript avenx-exempt="config-fragment (rules property)"
 rules: {
   'avenx/component-tag-naming': ['error', {
     componentNames: ['UserProfileCard', 'Header', 'Footer', 'NavigationMenu'],
@@ -100,7 +100,7 @@ When non-PascalCase component tags are detected in templates, `componentTagNamin
 
 ### Message Template
 
-```text
+```text avenx-exempt=diagnostic-message-template
 Avenx component <{{tagName}}> must use PascalCase: <{{expectedName}}>.
 ```
 
@@ -137,7 +137,7 @@ The `avenx/template-accessibility` rule verifies that templates adhere to fundam
 
 ### Diagnostic Examples
 
-```html
+```html avenx-exempt="anti-pattern-comparison (intentional AVX_W65/W66/W69)"
 <!-- ❌ AVX_W65: Missing alt attribute -->
 <img src="/avatar.png">
 
@@ -165,13 +165,13 @@ The `avenx/template-accessibility` rule verifies that templates adhere to fundam
 
 Validate your templates by running ESLint directly:
 
-```bash
+```bash avenx-exempt=shell-commands
 npx eslint .
 ```
 
 You can add a script to `package.json`:
 
-```json
+```json avenx-exempt=config-json
 {
   "scripts": {
     "lint": "eslint ."
@@ -181,7 +181,7 @@ You can add a script to `package.json`:
 
 Then run:
 
-```bash
+```bash avenx-exempt=shell-commands
 npm run lint
 ```
 
@@ -189,7 +189,7 @@ npm run lint
 
 Integrate ESLint in your GitHub Actions workflow alongside `avenx check` to validate template tag naming in automated checks:
 
-```yaml
+```yaml avenx-exempt=ci-workflow-yaml
 # .github/workflows/ci.yml
 name: CI
 
@@ -217,7 +217,7 @@ To see real-time ESLint error highlights in VS Code when editing `.component.js`
 1. Install the official [VS Code ESLint Extension](https://marketplace.visualstudio.com/items?itemName=dbaeumer.vscode-eslint).
 2. Add the following to `.vscode/settings.json`:
 
-```json
+```json avenx-exempt=config-json
 {
   "eslint.validate": [
     "javascript"
