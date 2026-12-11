@@ -75,9 +75,11 @@ async function testExampleAppGlobalIntegration() {
   assert.ok(initialPath, 'initial line path has geometry');
   assert.strictEqual(svg.querySelectorAll('.ax-chart-dots circle').length, 4, 'initial chart renders four dots');
 
+  assert.ok(window.AvenxCharts.ChartBar, 'ChartBar is exported from the global build');
+  assert.strictEqual(appRoot.querySelectorAll('.ax-chart-bars rect').length, 4);
   const hint = appRoot.querySelector('p');
   assert.ok(hint, 'point-count hint rendered');
-  assert.strictEqual(hint.textContent.trim(), '4 points. Add one and watch the line redraw.');
+  assert.strictEqual(hint.textContent.trim(), '4 points. Add one and watch both charts redraw.');
 
   const addPointButton = Array.from(appRoot.querySelectorAll('button')).find(
     (button) => button.textContent.trim() === 'Add a point',
@@ -90,8 +92,9 @@ async function testExampleAppGlobalIntegration() {
   const updatedSvg = appRoot.querySelector('svg');
   assert.ok(updatedSvg, 'chart SVG remains mounted after the state update');
   assert.strictEqual(updatedSvg.querySelectorAll('.ax-chart-dots circle').length, 5, 'reactive chart renders five dots');
-  assert.strictEqual(hint.textContent.trim(), '5 points. Add one and watch the line redraw.');
+  assert.strictEqual(hint.textContent.trim(), '5 points. Add one and watch both charts redraw.');
 
+  assert.strictEqual(appRoot.querySelectorAll('.ax-chart-bars rect').length, 5);
   const updatedLine = updatedSvg.querySelector('.ax-chart-line-path');
   assert.ok(updatedLine, 'updated line path rendered');
   assert.notStrictEqual(updatedLine.getAttribute('d'), initialPath, 'line geometry changes after adding a point');

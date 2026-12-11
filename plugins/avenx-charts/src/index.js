@@ -4,7 +4,7 @@
  */
 
 export { avenxCharts, createAvenxCharts, CHART_TYPES, default } from './plugin.js';
-export { BaseChart, ChartLine } from './components/index.js';
+export { BaseChart, ChartBar, ChartLine } from './components/index.js';
 export { chartsPreprocessor, parseChartAttributes } from './preprocessor.js';
 export {
   createLinearScale,

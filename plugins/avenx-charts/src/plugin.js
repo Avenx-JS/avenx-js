@@ -3,6 +3,7 @@
  * @module plugins/avenx-charts/src/plugin
  */
 
+import { ChartBar } from './components/ChartBar.js';
 import { ChartLine } from './components/ChartLine.js';
 import { BaseChart } from './components/BaseChart.js';
 import { ensureRuntime } from './runtime.js';
@@ -13,6 +14,7 @@ import { ensureRuntime } from './runtime.js';
  */
 export const CHART_TYPES = {
   line: ChartLine,
+  bar: ChartBar,
 };
 
 /**

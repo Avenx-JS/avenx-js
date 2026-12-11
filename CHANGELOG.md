@@ -16,6 +16,12 @@ rest of that directory, and nothing replaced it, so the reference was dead.)
 Production-readiness cycle. No public API was removed and no documented feature
 was dropped. Behaviour changes are listed with their migration.
 
+### Added — reactive bar charts
+
+- `@avenx/charts` adds `ChartBar` for vertical or horizontal bars, with grouped
+  or signed stacked series and a zero baseline. The new chart supports reactive
+  updates, legends, tooltips, and keyboard category navigation.
+
 ### Changed — Component event warning details
 
 - `AVX_W82` now lists up to five of a component's own emitted events with a
