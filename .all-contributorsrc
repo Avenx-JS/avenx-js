@@ -1931,6 +1931,15 @@
       "contributions": [
         "code"
       ]
+    },
+    {
+      "login": "Aaditya1305",
+      "name": "Aaditya1305",
+      "avatar_url": "https://avatars.githubusercontent.com/u/165294799?v=4",
+      "profile": "https://github.com/Aaditya1305",
+      "contributions": [
+        "doc"
+      ]
     }
   ],
   "commitType": "docs",
