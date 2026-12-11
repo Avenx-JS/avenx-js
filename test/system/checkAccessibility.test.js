@@ -163,6 +163,7 @@ try {
       '  <p aria-labeledby="x">unknown attr</p>',
       '  <p aria-expanded="maybe">bad value</p>',
       '  <button aria-hidden="true">hidden</button>',
+      '  <iframe src="about:blank"></iframe>',
       '</div>',
     ].join('\n'));
     const { output } = avenx(['check']);
@@ -183,6 +184,31 @@ try {
     assert.ok(output.includes('Did you mean "aria-labelledby"?'), `human output must keep the attribute suggestion:\n${output}`);
     assert.ok(output.includes('Expected one of "true", "false"'), `human output must keep the expected value:\n${output}`);
     console.log('  ✅ Every accessibility rule prints its code, silencing hint and suggestions; avenx explain resolves each');
+  }
+
+  // Iframe diagnostics carry authored locations and honor warning overrides.
+  {
+    writeConfig({});
+    page('<h1>Home</h1>\n<iframe src="about:blank"></iframe>');
+    const result = avenx(['check', '--json']);
+    assert.strictEqual(result.status, 0, result.output);
+    const parsed = JSON.parse(result.output.slice(result.output.indexOf('{')));
+    const diagnostic = parsed.diagnostics.find((item) => item.code === 'AVX_W83');
+    assert.ok(diagnostic, result.output);
+    assert.match(diagnostic.message, /Home/);
+    assert.match(diagnostic.file, /home\.page\.js/);
+    assert.strictEqual(diagnostic.line, 2);
+
+    writeConfig({ warnings: { 'iframe-name': 'off' } });
+    assert.ok(!avenx(['check']).output.includes('AVX_W83'));
+    writeConfig({ warnings: { AVX_W83: 'error' } });
+    assert.strictEqual(avenx(['check']).status, 1);
+    writeConfig({});
+    assert.strictEqual(avenx(['check', '--strict-a11y']).status, 1);
+
+    const explained = avenx(['explain', 'AVX_W83']);
+    assert.strictEqual(explained.status, 0, explained.output);
+    assert.match(explained.output, /iframe/i);
   }
 
   // 9. Single angle brackets across CLI, --json, and ESLint parity (#2157)

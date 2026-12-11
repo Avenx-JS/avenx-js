@@ -16,6 +16,12 @@ rest of that directory, and nothing replaced it, so the reference was dead.)
 Production-readiness cycle. No public API was removed and no documented feature
 was dropped. Behaviour changes are listed with their migration.
 
+### Added — iframe accessible name warning
+
+- Accessibility warning `AVX_W83` (`iframe-name`) reports iframes without a
+  non-empty `title`, `aria-label` or `aria-labelledby`. Dynamic names are
+  accepted; frames with `aria-hidden="true"` remain covered by `AVX_W75`.
+
 ### Added — `avenx atlas diff` and architecture graphs
 
 - `avenx atlas diff <baseline.atlas.json>` compares the current application

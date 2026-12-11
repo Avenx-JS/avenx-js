@@ -3476,6 +3476,34 @@ Invalid value "{0}" for ARIA attribute "{1}" on element <{2}> (in component <{3}
 <div aria-live="assertive">Urgent notice</div>
 ```
 
+### AVX_W83 — COMPILER_A11Y_IFRAME_NAME
+
+**Cause:** An `<iframe>` has no non-empty `title`, `aria-label` or
+`aria-labelledby`, so screen reader users cannot identify its contents.
+Empty or whitespace-only static names do not satisfy the check. Interpolated
+and bound names are accepted without evaluating their runtime values.
+
+**Resolution:** Prefer `title="Map of the venue"`, describing the frame's
+contents. An `aria-label` or `aria-labelledby` is also accepted. Configure
+`"warnings": { "AVX_W83": "off" }` to silence this warning, or `"error"` to
+reject it. The named rule is `iframe-name`, in the `accessibility` category.
+
+Frames with static `aria-hidden="true"` are exempt from this name check;
+`AVX_W75` still reports them when keyboard-focusable. The rule covers only
+`<iframe>`; `<object>` and `<embed>` are outside its scope.
+
+**Incorrect**
+
+```html
+<iframe src="/map" title=""></iframe>
+```
+
+**Correct**
+
+```html
+<iframe src="/map" title="Map of the venue"></iframe>
+```
+
 ### AVX_W75 — COMPILER_A11Y_ARIA_HIDDEN_FOCUSABLE
 
 **Warning Message**
