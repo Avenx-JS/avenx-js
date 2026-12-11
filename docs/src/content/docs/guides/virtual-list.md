@@ -5,6 +5,8 @@ description: 'Comprehensive guide for using <VirtualList /> in Avenx-JS template
 
 The `<VirtualList>` component is a built-in, globally available component designed for rendering massive datasets (thousands to millions of items) with minimal memory footprint and 60 FPS scrolling performance.
 
+<!-- avenx-build-skip: Architecture diagram. -->
+
 ```mermaid
 flowchart TB
     Data["Array Dataset (10,000+ items)"]
@@ -52,7 +54,9 @@ flowchart TB
 
 To define the markup for each row, place a `<template data-ax-as="...">` slot tag inside the `<VirtualList>` component:
 
-```html
+```html avenx-build
+<state users="[{ name: 'Ada', email: 'ada@example.com' }]" />
+
 <VirtualList :item-height="45" :items="users">
   <template data-ax-as="user">
     <div class="user-row">
@@ -85,12 +89,12 @@ To define the markup for each row, place a `<template data-ax-as="...">` slot ta
 
 ### Client-side Pagination
 
-Pass `:page-size="20"` to slice a large local dataset into pages:
+Pass `:page-size` to set the number of items per page:
 
-```html
-<state products="[ ... 500 products ... ]" />
+```html avenx-build
+<state products="[{ title: 'Notebook', price: 12 }, { title: 'Pen', price: 3 }, { title: 'Folder', price: 5 }]" />
 
-<VirtualList :items="state.products" :page-size="20" :item-height="40" style="height: 450px;">
+<VirtualList :items="state.products" :page-size="2" :item-height="40" style="height: 450px;">
   <template data-ax-as="product">
     <div class="product-row"><strong>{{ product.title }}</strong> — ${{ product.price }}</div>
   </template>
@@ -101,7 +105,7 @@ Pass `:page-size="20"` to slice a large local dataset into pages:
 
 Combine `<resource>`, `<@suspense>`, and `<VirtualList>` for high-volume API data rendering:
 
-```html
+```html avenx-build
 <resource name="users">
   return fetch('/api/users').then(res => res.json());
 </resource>

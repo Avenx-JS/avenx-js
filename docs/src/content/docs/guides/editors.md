@@ -13,6 +13,8 @@ Install the [Avenx extension](https://github.com/Avenx-JS/vscode-extension). It 
 
 Install the server globally (Node.js 20.19 or later):
 
+<!-- avenx-build-skip: Shell commands for the language server. -->
+
 ```bash
 npm i -g avenx-language-server
 avenx-language-server --stdio
