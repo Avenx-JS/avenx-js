@@ -869,6 +869,8 @@ count of fixture applications. The 22 fixture directories can be counted with
 covers `avenx-i18n`, `avenx-persistence`, `avenx-charts` and `avenx-vite`.
 `npm run test:readme-figures` recomputes every figure in this table and the
 build figures above; CI fails when one is out of date (sizes within 2 %).
+`npm run test:readme-figures -- --fix` rewrites the stale figures and their
+"verified" dates in place.
 
 The E2E suite compiles 22 real fixture applications from `test/e2e/apps` with
 the actual CLI and drives the compiled bundles in a browser, so a test cannot
