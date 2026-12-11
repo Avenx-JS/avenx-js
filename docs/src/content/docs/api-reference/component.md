@@ -597,7 +597,7 @@ Returns a diagnostic snapshot of a component.Props and state are sanitized clone
 
 **Logging component state in a lifecycle hook**
 
-```Javascript
+```javascript
 onMount() {
   const snapshot = this.$inspect();
   console.log('[Diagnostics]', snapshot);
@@ -606,7 +606,7 @@ onMount() {
 
 **Snapshot assertions in unit tests**
 
-``` Javascript
+```javascript
 
 const wrapper = await mountTestComponent(UserProfile, {
   props: { name: 'Alice' },
@@ -621,10 +621,11 @@ assert.ok(Array.isArray(snapshot.slots));
 
 **Debugging in the browser console**
 
-``` Javascript
+```javascript
 
 const snapshot = component.$inspect();
 console.log(snapshot);
+```
 
 
 ---
