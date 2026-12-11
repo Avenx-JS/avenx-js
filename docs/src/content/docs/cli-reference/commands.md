@@ -1347,12 +1347,12 @@ See the [Atlas guide](/core-concepts/atlas/) for examples.
 
 ### 17. `avenx impact`
 
-What can be affected if a symbol changes. Follows relationships _into_ it — every computed, action, template binding, handler, component, page and route that depends on it, transitively.
+What can be affected if a symbol changes, or any symbol in a file or directory. Follows relationships _into_ it — every computed, action, template binding, handler, component, page and route that depends on it, transitively.
 
 #### Command Syntax
 
 ```bash
-npx avenx impact <symbol> [options]
+npx avenx impact <symbol|path> [options]
 ```
 
 ```bash
@@ -1361,6 +1361,8 @@ npx avenx impact cart.items --json
 npx avenx impact cart.items --depth=4
 npx avenx impact cart.items --graph
 npx avenx impact cart.items --graph --format dot --out impact.dot
+npx avenx impact src/components/cart-item/cart-item.component.js
+npx avenx impact src/components/ --json
 ```
 
 #### Options & Flags
@@ -1388,6 +1390,17 @@ The symbol argument accepts, in order of precision:
 
 An ambiguous name lists its candidates rather than picking one.
 
+#### Naming a File or Directory
+
+`impact` also takes a path, and answers for every symbol Atlas records there: the component, page, bridge or guard a file declares, its state, computed values, getters, actions, resources, events and provide and inject entries, and the routes `main.app.js` declares. Each symbol gets its own answer, so every line of the result stays attributable to the declaration it is about. A directory covers every file beneath it.
+
+- **Symbol or path.** The argument is looked up as a symbol first, exactly as above. Only an argument that names no symbol is read as a path, and only a file or directory that exists inside the project counts. So `/checkout` stays the route, and every argument that named a symbol before still does. To ask about a folder that shares its name with a symbol, write it as a path: `./cart` or `cart/`.
+- **Where a path is read from.** A relative path is read from the project root, as `avenx check <paths>` reads it. Absolute, relative and `./`-prefixed paths to the same file give the same answer, and so does a path that reaches the file through a symlink.
+- **What is listed.** Template bindings and `@event` handlers are not listed one by one: no symbol names them, and the answer for the component that declares them covers them. Nothing in the model depends on a route, so `impact src/main.app.js` says so for each one; `why src/main.app.js` follows each route to the page it shows.
+- **No symbols.** A path Atlas records nothing in, such as a stylesheet or a plain module, is reported as `No symbols recorded in "<path>"`, a different answer from an unknown symbol. It exits `1`.
+
+`--depth` applies to each symbol. `--graph` draws one symbol, so it refuses a path. With `--json`, a path answer is grouped by file: `{ query, direction, path, pathKind, files: [{ file, symbols: [{ target, reached, unresolved, truncated }] }], unresolved, truncated }`. `path` is the path as Atlas records it (`.` for the project root) and `pathKind` is `file` or `directory`. Each entry under `symbols` has the same fields as a symbol answer, and the top-level `unresolved` and `truncated` cover the whole answer. A path with no symbols prints `{ query, error: "no-symbols", path, pathKind }`.
+
 #### Reading the Answer
 
 Each line names the relationship (`reads`, `writes`, `invokes`, `renders`, `routes-to`, `guarded-by`), what it reached, the member path where one applies, and the file and line. An edge the analyser could not prove is marked `[possible]`.
@@ -1397,7 +1410,7 @@ Every answer ends with the number of unresolved relationships bearing on it, **i
 #### Exit Codes
 
 - **`0`**: The query was answered.
-- **`1`**: The symbol was not found, or was ambiguous, or none was given.
+- **`1`**: The symbol was not found, or was ambiguous, or none was given; or the path holds no symbols Atlas records.
 
 ---
 
@@ -1408,15 +1421,16 @@ Where a value comes from — the same traversal as [`avenx impact`](#17-avenx-im
 #### Command Syntax
 
 ```bash
-npx avenx why <symbol> [options]
+npx avenx why <symbol|path> [options]
 ```
 
 ```bash
 npx avenx why cart.total
 npx avenx why CartSummary.total --json
+npx avenx why src/pages/checkout.page.js
 ```
 
-It takes the same `--json`, `--depth` and graph options, resolves symbols the same way, and uses the same exit codes as `avenx impact`.
+It takes the same `--json`, `--depth` and graph options, resolves symbols and paths the same way, and uses the same exit codes as `avenx impact`. Given a file or directory, it answers what each symbol there depends on.
 
 ```bash
 npx avenx why cart.total --graph --format dot --out why.dot

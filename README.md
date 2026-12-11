@@ -706,8 +706,8 @@ compresses best, so the gap on the wire is much narrower than on disk.
 | Command | Description |
 | :--- | :--- |
 | `avenx atlas` | The compiler's semantic map of the application. |
-| `avenx impact <symbol>` | What can be affected if this changes. |
-| `avenx why <symbol>` | Where this value comes from. |
+| `avenx impact <symbol\|path>` | What can be affected if this changes. |
+| `avenx why <symbol\|path>` | Where this value comes from. |
 | `avenx inspect` | Route and component hierarchy (alias `i`). |
 | `avenx stats` | Component and bundle footprint metrics (alias `s`). |
 | `avenx doctor` | Diagnose environment, config and project health. |
@@ -854,9 +854,9 @@ The repository's own verification, as it stands on the default branch
 
 | Suite | Count | How to run |
 | :--- | ---: | --- |
-| Unit | 373 files | `npm run test:unit` |
+| Unit | 374 files | `npm run test:unit` |
 | Integration | 25 files | `npm run test:integration` |
-| System / CLI | 97 files | `npm run test:system` |
+| System / CLI | 98 files | `npm run test:system` |
 | Browser (E2E, Chromium) | ~210 test declarations | `npm run test:e2e` |
 | Plugins | 4 suites | `npm run test:plugins` |
 

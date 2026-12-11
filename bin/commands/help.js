@@ -29,8 +29,8 @@ ${bold(cyan('Commands:'))}
   ${green('stats (s)')}                 ${gray('Display component & bundle footprint metrics')}
   ${green('atlas')}                     ${gray("Show the compiler's semantic map of the application")}
   ${green('atlas diff <baseline>')}     ${gray('Compare the application model against a baseline artifact')}
-  ${green('impact <symbol>')}           ${gray('What can be affected if this changes')}
-  ${green('why <symbol>')}              ${gray('Where this value comes from')}
+  ${green('impact <symbol|path>')}      ${gray('What can be affected if this changes')}
+  ${green('why <symbol|path>')}         ${gray('Where this value comes from')}
   ${green('trace list (ls)')}           ${gray('List recorded causal traces (default for bare "avenx trace")')}
   ${green('trace view (show) <id|latest>')} ${gray('Print a trace as a causal tree: event to DOM patch')}
   ${green('trace export <id|latest>')}  ${gray('Turn a recorded trace into a regression test')}
