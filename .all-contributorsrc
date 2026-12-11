@@ -1922,6 +1922,15 @@
       "contributions": [
         "doc"
       ]
+    },
+    {
+      "login": "amirplop",
+      "name": "Amir",
+      "avatar_url": "https://avatars.githubusercontent.com/u/96925769?v=4",
+      "profile": "https://github.com/amirplop",
+      "contributions": [
+        "code"
+      ]
     }
   ],
   "commitType": "docs",
