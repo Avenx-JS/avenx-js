@@ -21,7 +21,7 @@ If you have questions or want to contribute, feel free to reach out.
 ## 🌟 Contributors
 
 <!-- ALL-CONTRIBUTORS-BADGE:START - Do not remove or modify this section -->
-[![All Contributors](https://img.shields.io/badge/all_contributors-209-orange.svg?style=flat-square)](#contributors-)
+[![All Contributors](https://img.shields.io/badge/all_contributors-212-orange.svg?style=flat-square)](#contributors-)
 <!-- ALL-CONTRIBUTORS-BADGE:END -->
 
 <!-- ALL-CONTRIBUTORS-LIST:START - Do not remove or modify this section -->
@@ -297,6 +297,11 @@ If you have questions or want to contribute, feel free to reach out.
       <td align="center" valign="top" width="14.28%"><a href="https://github.com/itsjobangrewal"><img src="https://avatars.githubusercontent.com/u/78139917?v=4&size=100" width="100px" height="100px" alt="Joban Grewal"/><br /><sub><b>Joban Grewal</b></sub></a><br /><a href="https://github.com/Avenx-JS/avenx-js/commits?author=itsjobangrewal" title="Code">💻</a></td>
       <td align="center" valign="top" width="14.28%"><a href="https://github.com/friedman-max"><img src="https://avatars.githubusercontent.com/u/54125338?v=4&size=100" width="100px" height="100px" alt="Max Friedman"/><br /><sub><b>Max Friedman</b></sub></a><br /><a href="https://github.com/Avenx-JS/avenx-js/commits?author=friedman-max" title="Code">💻</a></td>
       <td align="center" valign="top" width="14.28%"><a href="https://monushah.vercel.app/"><img src="https://avatars.githubusercontent.com/u/148376091?v=4&size=100" width="100px" height="100px" alt="monu shah"/><br /><sub><b>monu shah</b></sub></a><br /><a href="https://github.com/Avenx-JS/avenx-js/commits?author=monushah108" title="Code">💻</a></td>
+      <td align="center" valign="top" width="14.28%"><a href="https://andypandy.org"><img src="https://avatars.githubusercontent.com/u/94189480?v=4&size=100" width="100px" height="100px" alt="Andy Zhang"/><br /><sub><b>Andy Zhang</b></sub></a><br /><a href="https://github.com/Avenx-JS/avenx-js/commits?author=ChinesePrince07" title="Documentation">📖</a></td>
+    </tr>
+    <tr>
+      <td align="center" valign="top" width="14.28%"><a href="https://github.com/amirplop"><img src="https://avatars.githubusercontent.com/u/96925769?v=4&size=100" width="100px" height="100px" alt="Amir"/><br /><sub><b>Amir</b></sub></a><br /><a href="https://github.com/Avenx-JS/avenx-js/commits?author=amirplop" title="Code">💻</a></td>
+      <td align="center" valign="top" width="14.28%"><a href="https://github.com/Aaditya1305"><img src="https://avatars.githubusercontent.com/u/165294799?v=4&size=100" width="100px" height="100px" alt="Aaditya1305"/><br /><sub><b>Aaditya1305</b></sub></a><br /><a href="https://github.com/Avenx-JS/avenx-js/commits?author=Aaditya1305" title="Documentation">📖</a></td>
     </tr>
   </tbody>
 </table>

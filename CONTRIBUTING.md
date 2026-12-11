@@ -170,11 +170,11 @@ Put the marker after the language, then any options:
 
 Options:
 
-- `kind=entry|page|component|style|config` overrides the kind inferred from the
+- `kind=entry|page|component|bridge|style|config` overrides the kind inferred from the
   language (`js`/`javascript` → entry, `html` → component, `css` → style,
   `json` → config). A component written as a `javascript` fence needs
   `kind=component`.
-- `name=<kebab-case>` names the page or component file. The default is
+- `name=<kebab-case>` names the page, component or bridge file. The default is
   `example`. A `style` block always needs `name=` to say which block it styles.
   The nearest page or component block with that name before it is used, or else
   the first one after it.
@@ -204,9 +204,19 @@ stands, for example:
 - an "incorrect" example the compiler does not diagnose. Marking it would only
   check that it builds, which says nothing about why it is wrong.
 
+To record why a block is exempt, put a comment such as
+`<!-- avenx-build-skip: Partial template fragment. -->` above the opening fence.
+The checker counts these blocks as explicitly exempt within the unmarked total.
+
 Bridge and guard modules (`*.bridge.js`, `*.guard.js`) are only compiled when
-something imports them. To check one, put the importing code in the block, or
-add the module to a fixture.
+something imports them. For a `kind=bridge` block, add an importer to the
+selected fixture. For a guard module, add it to a fixture and put the importing
+code in the block.
+
+For examples that import an official plugin, list its workspace name without
+the `@avenx/` prefix in a fixture's `plugins.json` array, for example `["i18n"]`.
+The harness links the plugin from the checkout so the example builds against
+the same source as the core.
 
 ### Coverage floor
 

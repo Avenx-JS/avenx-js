@@ -36,6 +36,14 @@ try {
   assert.match(valid.output, /example.md:4/);
   assert.match(valid.output, /1 covered, 1 unmarked, 0 failed/);
 
+  const exempt = '<!-- avenx-build-skip: Shell setup command. -->\n\n```bash\nnpm ci\n```\n';
+  const exemptResult = run(`${exempt}\n\`\`\`json avenx-build\n{}\n\`\`\`\n`);
+  assert.equal(exemptResult.status, 0, exemptResult.output);
+  assert.match(exemptResult.output, /1 covered, 1 unmarked, 0 failed/);
+  assert.match(exemptResult.output, /Explicitly exempt examples: 1/);
+  assert.throws(() => codeBlocks('<!-- avenx-build-skip: -->\n```bash\nnpm ci\n```', 'exempt.md'), /requires a reason/);
+  assert.throws(() => codeBlocks('<!-- avenx-build-skip: Reason. -->\n```json avenx-build\n{}\n```', 'exempt.md'), /use either avenx-build or avenx-build-skip/);
+
   const broken = run('# Broken\n\n```javascript avenx-build\nimport Missing from "./missing.component.js";\nconst app = new AvenxApp({ target: "#app" });\napp.registerComponent("missing", Missing);\n```\n');
   assert.equal(broken.status, 1, broken.output);
   assert.match(broken.output, /FAIL .*example.md:4/);

@@ -22,6 +22,12 @@ was dropped. Behaviour changes are listed with their migration.
   count of the rest, or says when the component emits none of its own.
   Close-match suggestions still consider every emitted name. (#2370)
 
+### Added — iframe accessible name warning
+
+- Accessibility warning `AVX_W83` (`iframe-name`) reports iframes without a
+  non-empty `title`, `aria-label` or `aria-labelledby`. Dynamic names are
+  accepted; frames with `aria-hidden="true"` remain covered by `AVX_W75`.
+
 ### Added — `avenx atlas diff` and architecture graphs
 
 - `avenx atlas diff <baseline.atlas.json>` compares the current application
