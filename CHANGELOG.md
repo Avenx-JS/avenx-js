@@ -16,6 +16,14 @@ rest of that directory, and nothing replaced it, so the reference was dead.)
 Production-readiness cycle. No public API was removed and no documented feature
 was dropped. Behaviour changes are listed with their migration.
 
+### Added — `--staged` and `--changed` for `avenx check` and `avenx format`
+
+- `avenx check` and `avenx format` take `--staged`, for the files staged in
+  Git, and `--changed[=<ref>]`, for the files the branch changed against its
+  upstream, a named ref or the default branch. A set with no matching file
+  exits `0`, outside a Git repository both flags fail naming the flag, and the
+  CLI reference has a pre-commit hook to copy. (#2291)
+
 ### Added — `avenx impact` and `avenx why` take a file or directory
 
 - `avenx impact <path>` and `avenx why <path>` answer for every symbol Atlas
