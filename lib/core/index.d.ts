@@ -932,9 +932,19 @@ export class AvenxApp {
   getRegisteredPages(): string[];
 
   /**
+   * How the transition runtime responds to `prefers-reduced-motion: reduce`.
+   */
+  readonly reducedMotion: 'respect' | 'ignore';
+
+  /**
    * @param config Main app configurations.
    */
-  constructor(config: { target: string; logging?: any; enableProfiling?: boolean });
+  constructor(config: {
+    target: string;
+    logging?: any;
+    enableProfiling?: boolean;
+    reducedMotion?: 'respect' | 'ignore';
+  });
 
   /**
    * Registers a reusable component class.
