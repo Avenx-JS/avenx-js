@@ -1,7 +1,9 @@
 import assert from 'assert';
 import '../helpers/register-happy-dom.js';
 
-import { enter, leave } from '../../lib/core/renderer/transitions.js';
+import { enter, leave, setReducedMotion, getReducedMotion } from '../../lib/core/renderer/transitions.js';
+import { AvenxApp } from '../../lib/core/runtime/AvenxApp.js';
+import { AvenxPage } from '../../lib/core/runtime/AvenxPage.js';
 
 /**
  * A transition ends with the property that finishes last (#2236). A `transitionend` for a
@@ -194,6 +196,132 @@ try {
     leave(el, 'fade', () => removed++);
     await waitForRaf();
     assert.strictEqual(removed, 1);
+  }
+
+  // prefers-reduced-motion (#2339)
+  {
+    const origMatchMedia = window.matchMedia;
+    const makeMatchMedia = (initialMatches) => {
+      let matches = initialMatches;
+      const listeners = new Set();
+      const mql = {
+        get matches() {
+          return matches;
+        },
+        media: '(prefers-reduced-motion: reduce)',
+        addEventListener(type, fn) {
+          if (type === 'change') listeners.add(fn);
+        },
+        removeEventListener(type, fn) {
+          if (type === 'change') listeners.delete(fn);
+        },
+        setMatches(next) {
+          matches = next;
+          for (const fn of listeners) fn({ matches: next });
+        },
+      };
+      return { fn: () => mql, mql };
+    };
+
+    try {
+      // 1. Preference set: enter and leave apply final state immediately without animating
+      const reduced = makeMatchMedia(true);
+      window.matchMedia = reduced.fn;
+      setReducedMotion('respect');
+      {
+        const { el } = element(FADE_AND_SLIDE);
+        enter(el, 'fade');
+        assert.strictEqual(classes(el), '', 'reduced motion enter leaves no transition classes');
+        assert.strictEqual(el._cleanupTransition, undefined, 'no pending cleanup or timeout');
+
+        let removed = 0;
+        leave(el, 'fade', () => removed++);
+        assert.strictEqual(removed, 1, 'reduced motion leave invokes callback immediately');
+        assert.strictEqual(classes(el), '', 'reduced motion leave leaves no transition classes');
+        assert.strictEqual(el._isLeaving, undefined);
+      }
+
+      // 2. Runtime preference change: toggling reduce off -> on -> off takes effect without reload
+      reduced.mql.setMatches(false);
+      {
+        const { el } = element(FADE_AND_SLIDE);
+        let removed = 0;
+        leave(el, 'fade', () => removed++);
+        await waitForRaf();
+        assert.strictEqual(classes(el), 'fade-leave-active fade-leave-to', 'animates when preference turns off');
+        assert.strictEqual(removed, 0);
+        transitionEnd(el, 'transform');
+        assert.strictEqual(removed, 1);
+      }
+
+      reduced.mql.setMatches(true);
+      {
+        const { el } = element(FADE_AND_SLIDE);
+        let removed = 0;
+        leave(el, 'fade', () => removed++);
+        assert.strictEqual(removed, 1, 'skips animation immediately when preference turns back on');
+      }
+
+      // 3. AvenxApp reducedMotion: 'ignore' reproduces always-animate behaviour; default is 'respect'
+      const mount = document.createElement('div');
+      mount.id = 'reduced-motion-app';
+      document.body.appendChild(mount);
+
+      assert.throws(
+        () => new AvenxApp({ target: '#reduced-motion-app', reducedMotion: 'never' }),
+        TypeError,
+        'invalid reducedMotion throws TypeError',
+      );
+
+      const appIgnore = new AvenxApp({ target: '#reduced-motion-app', reducedMotion: 'ignore' });
+      assert.strictEqual(appIgnore.reducedMotion, 'ignore');
+      assert.strictEqual(getReducedMotion(), 'ignore');
+      {
+        const { el } = element(FADE_AND_SLIDE);
+        enter(el, 'fade');
+        await waitForRaf();
+        assert.strictEqual(classes(el), 'fade-enter-active fade-enter-to', 'ignore mode animates even with reduce set');
+        transitionEnd(el, 'transform');
+        assert.strictEqual(classes(el), '');
+      }
+
+      // 4. Page transition with default reducedMotion: 'respect' completes and removes outgoing page
+      class PageA extends AvenxPage {
+        render() {
+          return '<section class="page-a">Page A</section>';
+        }
+      }
+      class PageB extends AvenxPage {
+        render() {
+          return '<section class="page-b">Page B</section>';
+        }
+      }
+      const appRespect = new AvenxApp({ target: '#reduced-motion-app' });
+      assert.strictEqual(appRespect.reducedMotion, 'respect');
+      appRespect.registerPage('PageA', PageA);
+      appRespect.registerPage('PageB', PageB);
+      await appRespect.mountPage('PageA');
+      assert.ok(mount.querySelector('.page-a'));
+      await appRespect.mountPage('PageB', {}, { transition: 'fade' });
+      assert.ok(mount.querySelector('.page-b'), 'incoming page mounted');
+      assert.strictEqual(mount.querySelector('.page-a'), null, 'outgoing page removed immediately under reduced motion');
+      assert.strictEqual(mount.querySelector('.ax-page-exit-wrapper'), null, 'exit wrapper removed');
+      mount.remove();
+
+      // 5. Missing matchMedia behaves as "no preference"
+      window.matchMedia = undefined;
+      {
+        const { el } = element(FADE_AND_SLIDE);
+        enter(el, 'fade');
+        await waitForRaf();
+        assert.strictEqual(classes(el), 'fade-enter-active fade-enter-to', 'missing matchMedia animates normally');
+        transitionEnd(el, 'transform');
+        assert.strictEqual(classes(el), '');
+      }
+    } finally {
+      window.matchMedia = origMatchMedia;
+      setReducedMotion('respect');
+    }
   }
 
   console.log('✅ Transitions end with the property that finishes last.');
