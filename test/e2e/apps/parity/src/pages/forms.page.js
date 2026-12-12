@@ -29,4 +29,9 @@
     <input type="radio" name="plan" value="pro" data-ax-bind="plan" data-testid="plan-pro" aria-label="plan-pro" />
     <pre data-testid="bound">{{ JSON.stringify({ text: text, bio: bio, age: age, volume: volume, when: when, city: city, cities: cities, agreed: agreed, fruits: fruits, plan: plan }) }}</pre>
   </section>
+
+  <section data-construct="editable">
+    <h2 contenteditable="true" data-ax-bind="text">{{ text }}</h2>
+    <input aria-label="External edit" data-ax-bind="text" />
+  </section>
 </main>

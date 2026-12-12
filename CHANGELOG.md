@@ -16,6 +16,15 @@ rest of that directory, and nothing replaced it, so the reference was dead.)
 Production-readiness cycle. No public API was removed and no documented feature
 was dropped. Behaviour changes are listed with their migration.
 
+### Added — two-way binding for editable text
+
+- `data-ax-bind` on a `contenteditable` element reads plain text on `input`
+  and preserves the caret when the text already matches state. Changes from
+  elsewhere update the element even while it has focus. (#2311)
+- A binding on a non-editable element previously had no effect and now stops
+  the build with `AVX_C36`. Use a supported form control, enable editing on
+  the bound element or use interpolation for read-only text.
+
 ### Added — `avenx impact` and `avenx why` take a file or directory
 
 - `avenx impact <path>` and `avenx why <path>` answer for every symbol Atlas

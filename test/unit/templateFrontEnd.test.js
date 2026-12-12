@@ -154,6 +154,27 @@ try {
     'the bound value must write back on input',
   );
 
+  for (const editable of [
+    'contenteditable',
+    'contenteditable=""',
+    'CONTENTEDITABLE="True"',
+    'contenteditable="plaintext-only"',
+  ]) {
+    const result = compile(`<state title="Ada" /><h1 ${editable} data-ax-bind="title">{{ title }}</h1>`);
+    assertCompiled(result, editable);
+    assert.ok(result.stmts.includes('title = event.target.textContent'), editable);
+    assert.ok(result.program.ops.some((op) => op.k === 'event' && op.n === 'input'), editable);
+    const binding = result.program.ops.find((op) => op.k === 'editable');
+    assert.strictEqual(result.exprs[binding.x], 'title');
+    assert.strictEqual(binding.loc.type, 'editable');
+    assert.ok(!result.program.ops.some((op) => op.k === 'text'), 'the binding owns the editable children');
+  }
+  for (const attr of ['', 'contenteditable="false"', 'contenteditable="invalid"']) {
+    assertRejected(`<state title="Ada" /><p ${attr} data-ax-bind="title"></p>`, 'AVX_C36', 'non-editable binding');
+  }
+
+  assertRejected('<state title="Ada" /><img contenteditable data-ax-bind="title" />', 'AVX_C36', 'void element');
+
   // 8. data-ax-bind whose expression contains a double quote.
   const bindQuoted = compile('<state user="{}" />\n<div><input data-ax-bind=\'user["name"]\' /></div>');
   assertCompiled(bindQuoted, 'data-ax-bind with a quoted member access');
