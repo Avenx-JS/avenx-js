@@ -20,6 +20,39 @@ import { warnOnce } from './diagnostics.js';
 const PROBE_KEY = '__avenx_persistence_probe__';
 
 /**
+ * WeakSet tracking adapters created by `memoryStorage()`, which are per-page
+ * and never shared across browser tabs.
+ * @type {WeakSet<object>}
+ */
+const MEMORY_STORAGES = new WeakSet();
+
+/**
+ * Returns a human-readable name when `storage` is known not to be shared across
+ * tabs (`sessionStorage` or `memoryStorage()`), or null when cross-tab `storage`
+ * events are supported (or unknown, such as a custom adapter).
+ * @param {any} storage - The resolved storage adapter.
+ * @returns {string|null} The storage label if unsupported for cross-tab sync, else null.
+ */
+export function describeUnsupportedSyncStorage(storage) {
+  if (!storage || typeof storage !== 'object') {
+    return null;
+  }
+  if (typeof globalThis !== 'undefined') {
+    try {
+      if (globalThis.sessionStorage && storage === globalThis.sessionStorage) {
+        return 'sessionStorage';
+      }
+    } catch {
+      // Ignore locked-down environments where reading sessionStorage throws.
+    }
+  }
+  if (MEMORY_STORAGES.has(storage)) {
+    return 'memoryStorage()';
+  }
+  return null;
+}
+
+/**
  * Reports whether a value implements the storage adapter interface.
  * @param {any} value - The candidate adapter.
  * @returns {boolean} True when the value can be used as a storage adapter.
@@ -45,7 +78,7 @@ export function isStorageAdapter(value) {
  */
 export function memoryStorage() {
   const entries = new Map();
-  return {
+  const adapter = {
     /**
      * @param {string} key - The entry to read.
      * @returns {string|null} The stored value, or null when absent.
@@ -67,6 +100,8 @@ export function memoryStorage() {
       entries.delete(key);
     },
   };
+  MEMORY_STORAGES.add(adapter);
+  return adapter;
 }
 
 /**

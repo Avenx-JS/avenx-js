@@ -65,6 +65,8 @@ export interface PersistenceOptions<S = Record<string, any>> {
     restore?: boolean;
     /** Milliseconds to wait after the last change before writing. Defaults to `0` (per-flush). */
     debounce?: number;
+    /** Listen for cross-tab `storage` events (localStorage only) and apply incoming updates. Defaults to `false`. */
+    sync?: boolean;
     /** Turns the envelope into a string. Defaults to `JSON.stringify`. */
     serialize?: (envelope: PersistenceEnvelope<S>) => string;
     /** Turns a stored string back into an envelope. Defaults to `JSON.parse`. */

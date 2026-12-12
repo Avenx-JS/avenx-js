@@ -18,9 +18,9 @@
  */
 
 import { queueJob, watchEffect } from './runtime.js';
-import { report } from './diagnostics.js';
+import { report, warnOnce } from './diagnostics.js';
 import { getPluginDefaults } from './registry.js';
-import { browserLocalStorage } from './storage.js';
+import { browserLocalStorage, describeUnsupportedSyncStorage } from './storage.js';
 import { clone, isPlainObject, packEnvelope, readEnvelope, snapshot } from './serialize.js';
 
 /**
@@ -32,6 +32,7 @@ const BUILT_IN_DEFAULTS = {
   version: 1,
   restore: true,
   debounce: 0,
+  sync: false,
   serialize: JSON.stringify,
   deserialize: JSON.parse,
 };
@@ -75,6 +76,8 @@ export class PersistenceController {
   #debounceTimer = null;
   /** @type {Function|null} */
   #removeLifecycleListeners = null;
+  /** @type {Function|null} */
+  #removeSyncListener = null;
 
   /**
    * @param {string} key - The persistence key, unique within the application.
@@ -255,6 +258,63 @@ export class PersistenceController {
   }
 
   /**
+   * Attaches a `window` `storage` event listener when `sync: true` is enabled
+   * on a cross-tab storage adapter so updates from other tabs are applied live.
+   */
+  #attachSyncListener() {
+    const config = this.#resolve();
+    if (this.#removeSyncListener || !config.sync) {
+      return;
+    }
+    const unsupported = describeUnsupportedSyncStorage(config.storage);
+    if (unsupported) {
+      warnOnce(
+        `sync: true has no effect with ${unsupported} because it is not shared across tabs; use browserLocalStorage() for cross-tab sync`,
+      );
+      return;
+    }
+    if (typeof window === 'undefined' || typeof window.addEventListener !== 'function') {
+      return;
+    }
+    const onStorage = (event) => {
+      if (!this.#stopWatcher) {
+        return;
+      }
+      if (event.storageArea != null && event.storageArea !== config.storage) {
+        return;
+      }
+      if (event.key !== config.storageKey) {
+        return;
+      }
+      if (event.newValue === null || event.newValue === undefined) {
+        this.#lastWritten = null;
+        return;
+      }
+      this.#clearDebounceTimer();
+      this.#priming = true;
+      try {
+        this.#applyRaw(event.newValue, config);
+      } finally {
+        this.#priming = false;
+      }
+    };
+    window.addEventListener('storage', onStorage);
+    this.#removeSyncListener = () => {
+      window.removeEventListener('storage', onStorage);
+    };
+  }
+
+  /**
+   * Removes the cross-tab `storage` listener if one is attached.
+   */
+  #detachSyncListener() {
+    if (this.#removeSyncListener) {
+      this.#removeSyncListener();
+      this.#removeSyncListener = null;
+    }
+  }
+
+  /**
    * Begins persisting: restores once, then watches for changes.
    *
    * Restoration deliberately runs before the effect is created. Writing the
@@ -291,6 +351,7 @@ export class PersistenceController {
       this.#priming = false;
     }
     this.#attachLifecycleListeners();
+    this.#attachSyncListener();
   }
 
   /**
@@ -301,6 +362,7 @@ export class PersistenceController {
     if (!this.#stopWatcher) {
       return;
     }
+    this.#detachSyncListener();
     this.#detachLifecycleListeners();
     this.save();
     this.#stopWatcher();
@@ -359,6 +421,17 @@ export class PersistenceController {
       return false;
     }
 
+    return this.#applyRaw(raw, config);
+  }
+
+  /**
+   * Deserializes, validates, version-checks, and applies a raw envelope string.
+   * Shared by initial `restore()` and incoming cross-tab `storage` events.
+   * @param {string} raw - The raw serialized envelope text.
+   * @param {object} config - The resolved configuration.
+   * @returns {boolean} True when state was applied.
+   */
+  #applyRaw(raw, config) {
     let parsed;
     try {
       parsed = config.deserialize(raw);
