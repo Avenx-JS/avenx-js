@@ -164,6 +164,8 @@ try {
       '  <p aria-expanded="maybe">bad value</p>',
       '  <button aria-hidden="true">hidden</button>',
       '  <iframe src="about:blank"></iframe>',
+      '  <input type="text" aria-label="search" autofocus />',
+      '  <button accesskey="s">save</button>',
       '</div>',
     ].join('\n'));
     const { output } = avenx(['check']);
