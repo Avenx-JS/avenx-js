@@ -16,6 +16,21 @@ rest of that directory, and nothing replaced it, so the reference was dead.)
 Production-readiness cycle. No public API was removed and no documented feature
 was dropped. Behaviour changes are listed with their migration.
 
+### Added — `avenx generate --dir` for projects organised by feature
+
+- `avenx generate component|bridge|guard <name> --dir <path>` writes the
+  scaffold into a folder inside `srcDir` instead of its default one, and a
+  component's import in `main.app.js` points there. `avenx destroy` and
+  `avenx generate test` take the same flag to find it, and
+  `scaffold.componentsDir` in `avenx.config.json` sets the folder for
+  components. Pages do not take `--dir`, since the compiler finds pages in
+  `src/pages/` only, and a bridge stays under `src/global/` or `src/bridges/`,
+  the folders bridges are found in. A component whose class name
+  `main.app.js` already imports from another folder is refused instead of
+  being imported twice, and `avenx destroy` leaves `main.app.js` alone when
+  the component or guard it was asked for is imported from another folder.
+  (#2313)
+
 ### Added — `avenx impact` and `avenx why` take a file or directory
 
 - `avenx impact <path>` and `avenx why <path>` answer for every symbol Atlas

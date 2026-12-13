@@ -243,7 +243,7 @@ Generates boilerplate code for components, pages, global state bridges, and navi
 
 #### Tests for Existing Files
 
-With one name, `avenx generate test <name>` checks the four scaffold source paths and selects the kind whose file exists. Names use the same normalization as generation: `UserProfile`, `userProfile`, and `user_profile` resolve to `user-profile`. Paths below use the default `srcDir` of `src`; a configured `srcDir` is respected.
+With one name, `avenx generate test <name>` checks the four scaffold source paths and selects the kind whose file exists. Names use the same normalization as generation: `UserProfile`, `userProfile`, and `user_profile` resolve to `user-profile`. Paths below use the default `srcDir` of `src`; a configured `srcDir` is respected. A component is looked up in `scaffold.componentsDir` when that is set, and `--dir <path>` makes the lookup read `<path>` instead of the default folders (pages excluded).
 
 | Kind        | Existing source                             | Generated test                                   |
 | :---------- | :------------------------------------------ | :----------------------------------------------- |
@@ -265,8 +265,9 @@ Follow each generated file's setup comment to run it with Vitest. Pages require 
 - `--with-test`: Also writes a colocated unit test next to a generated component or page, for example `avenx generate page dashboard --with-test`. `--no-test` skips it and takes precedence if both flags are present. Tests are disabled by default.
   The built-in `--with-test` tests exercise the default scaffolds; adapt their assertions as the component or page changes. To add a test later, use `avenx generate test [<kind>] <name>`; it also accepts `--dry-run` and `--template`. Page templates are validated before any source, stylesheet, or test file is written.
 - `--no-style`: Writes a component or page without its stylesheet (`.component.css` or `.page.css`), for projects that style components another way. The generated template then has no `@css` references, so it builds without `AVX_W49`.
+- `--dir <path>`: Writes a component, bridge, or guard into `<path>` instead of its default folder, for projects organised by feature. The path is read from the project root and has to be inside `srcDir`; a path outside it is refused. A component keeps its own folder (`--dir src/features/checkout` writes `src/features/checkout/card/`), and the import added to `main.app.js` points there. Bridges are only found in `src/global/` and `src/bridges/`, so a bridge's `--dir` has to be a folder inside one of them, such as `src/global/auth`. Pages do not take `--dir`, because the compiler finds pages in `src/pages/` only. A guard outside `src/guards/` and `src/global/` has to be attached to a route by its class (`guards: [AuthGuard]` with the import the generator prints), because a guard named by string only resolves from those two folders (`AVX_W76`). `generate test` and `avenx destroy` take the same `--dir` to find what was written there. The inline `--dir=<path>` form is also accepted.
 
-Project defaults can be set with `scaffold.test`, `scaffold.style`, and `scaffold.template` in `avenx.config.json`. Explicit flags override configuration; see [Scaffold defaults](/getting-started/configuration/#scaffold-defaults-scaffold).
+Project defaults can be set with `scaffold.test`, `scaffold.style`, `scaffold.template`, and `scaffold.componentsDir` (the folder components are generated in when `--dir` is not given) in `avenx.config.json`. Explicit flags override configuration; see [Scaffold defaults](/getting-started/configuration/#scaffold-defaults-scaffold).
 
 - `--template <name>` / `-t <name>`: Generates from the override named `<name>` under `templatesDir` (for example `.avenxtemplates/component/<name>/component.js.template`) instead of the default template. For tests, use `<kind>.test.js.template`, such as `.avenxtemplates/page/house/page.test.js.template`. Inline `--template=house` and `-t=house` forms are also accepted. Unknown template names fail without writing files; `generate test` validates templates during `--dry-run` too. See [Custom Templates](/cli-reference/custom-templates/).
 
@@ -287,6 +288,9 @@ pnpm exec avenx g bridge shopping-cart
 
 # Generate route guard
 pnpm exec avenx g guard auth
+
+# Generate a component in a feature folder, imported from there in main.app.js
+pnpm exec avenx g component card --dir src/features/checkout
 
 # Add a test to an existing component
 pnpm exec avenx generate test counter
@@ -325,6 +329,7 @@ Before deleting, `destroy` asks Atlas what still references the symbol (the same
 
 - `--dry-run` / `-d`: Previews files that would be removed, and any remaining references that would break, without deleting anything.
 - `--force` / `-f`: Bypasses Git working tree status checks, and deletes even when remaining references would break.
+- `--dir <path>`: Finds a component, bridge, or guard generated with `--dir <path>`. Components also follow `scaffold.componentsDir`. Pages do not take it. When a component or guard is not in the folder `destroy` looks in but `main.app.js` imports it from another one, nothing is changed and the error names the `--dir` to use.
 
 #### Usage Examples
 
@@ -334,6 +339,9 @@ npx avenx d counter
 
 # Preview page deletion
 npx avenx d p dashboard --dry-run
+
+# Delete a component generated with --dir
+npx avenx d component card --dir src/features/checkout
 ```
 
 ---
