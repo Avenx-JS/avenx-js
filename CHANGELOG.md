@@ -16,6 +16,15 @@ rest of that directory, and nothing replaced it, so the reference was dead.)
 Production-readiness cycle. No public API was removed and no documented feature
 was dropped. Behaviour changes are listed with their migration.
 
+### Added — `<transition appear>` for initial-render animations
+
+- `<transition>` accepts an `appear` boolean attribute (and the corresponding
+  `data-ax-transition-appear` attribute) to run the standard enter sequence
+  (`-enter`, `-enter-active`, `-enter-to`) on first render across both the
+  compiled render program and string renderer paths. Elements starting hidden
+  under `data-ax-show` do not animate on mount, and later toggles continue to
+  run ordinary enter and leave transitions. (#2286)
+
 ### Added — `avenx impact` and `avenx why` take a file or directory
 
 - `avenx impact <path>` and `avenx why <path>` answer for every symbol Atlas

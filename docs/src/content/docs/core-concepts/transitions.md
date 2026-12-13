@@ -37,6 +37,19 @@ The `name` attribute also accepts a template expression so the transition identi
 </transition>
 ```
 
+### Initial Render (`appear`)
+
+By default, an element that is already present on first render mounts without running the enter sequence. Add the `appear` attribute to run the enter transition on initial mount as well:
+
+```html avenx-build
+<transition name="fade" appear>
+  <p>Fades in on first render</p>
+</transition>
+```
+
+- **Class prefix**: `appear` reuses the standard enter classes (`<name>-enter`, `<name>-enter-active`, `<name>-enter-to`) and the same duration handling; a separate `appear-class` prefix is not supported.
+- **With `data-ax-show`**: An element that starts hidden under `data-ax-show` does not animate on first render. Later visibility toggles run the ordinary enter and leave sequences.
+
 ---
 
 ## Enter / Leave Class Lifecycle
@@ -270,6 +283,7 @@ const router = new AvenxRouter(app, {
 | ---------------- | ---------------------------------------------------------------------------------------------------------------------- |
 | Default name     | `ax` when `name` is omitted                                                                                            |
 | Dynamic name     | `name="{{ expr }}"` for runtime resolution                                                                             |
+| Initial render   | `appear` runs the standard enter sequence on first mount (skipped when hidden by `data-ax-show`)                       |
 | Runtime fallback | Any `<transition>` elements surviving compile time are flattened by `DomPatcher`                                       |
 | Cleanup trigger  | `transitionend` / `animationend` events or computed duration + 50 ms timeout                                           |
 | Class sequence   | `-enter` → `-enter-active` → `-enter-to` (enter); `-leave` → `-leave-active` → `-leave-to` (leave)                     |
