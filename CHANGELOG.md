@@ -124,6 +124,12 @@ was dropped. Behaviour changes are listed with their migration.
   a subdirectory. `--yes` accepts wizard defaults only and does not authorize
   overwriting; a `--dry-run` preview is still available without `--force`.
 
+### Fixed — `data-ax-validate` compares number and range inputs by value
+
+- `min`, `max`, and `same` on an `<input type="number">` or `type="range"` now
+  compare the numeric value instead of the length of the value's string, so
+  `min:18` accepts 25 and `same:pin` matches a numeric `pin` in state.
+
 ### Fixed — Repeated configuration warnings
 
 - `avenx check`, `avenx stats`, and `avenx atlas` now print each configuration
