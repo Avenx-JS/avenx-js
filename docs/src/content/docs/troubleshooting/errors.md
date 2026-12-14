@@ -4842,3 +4842,14 @@ const token = process.env.SECRET_TOKEN; // ❌ not inlined; emits AVX_W80 and th
 const apiUrl = process.env.AVX_PUBLIC_API_URL; // ✅ inlined at build time
 const nodeEnv = typeof process !== 'undefined' ? process.env.NODE_ENV : 'production'; // ✅ guarded
 ```
+
+### AVX_W81 — COMPILER_SUSPENSE_INVALID_ATTRIBUTE
+
+A `<@suspense>` boundary declared a `delay` or `min-duration` attribute whose value is negative, empty, or non-numeric.
+
+**Cause:** `delay` and `min-duration` accept non-negative numbers of milliseconds (for example `delay="100"` or `min-duration="400"`). The compiler ignores the invalid attribute (defaulting to `0`) and emits this warning with the source file and line.
+
+**Resolution:**
+
+1. Pass a non-negative number in milliseconds such as `delay="100"` or `min-duration="400"`.
+2. To silence this warning, set `"warnings": { "AVX_W81": "off" }` in `avenx.config.json`.

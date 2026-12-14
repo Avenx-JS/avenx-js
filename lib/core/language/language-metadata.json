@@ -225,8 +225,18 @@
     },
     {
       "name": "@suspense",
-      "syntax": "<@suspense>…<@fallback>…</@fallback></@suspense>",
+      "syntax": "<@suspense delay=\"100\" min-duration=\"400\">…<@fallback>…</@fallback></@suspense>",
       "description": "Shows its <@fallback> while a <resource> inside it is pending.",
+      "attributes": [
+        {
+          "name": "delay",
+          "description": "Milliseconds to wait before showing <@fallback>. Defaults to 0."
+        },
+        {
+          "name": "min-duration",
+          "description": "Minimum milliseconds to keep <@fallback> visible once shown. Defaults to 0."
+        }
+      ],
       "children": [
         "@fallback"
       ],
@@ -2854,6 +2864,21 @@
         "Silence with \"warnings\": { \"AVX_W80\": \"off\" } if the reference is intentional."
       ],
       "docsUrl": "https://avenx-js.com/troubleshooting/errors#avx-w80-compiler-non-public-env"
+    },
+    {
+      "code": "AVX_W81",
+      "name": "CompilerSuspenseInvalidAttribute",
+      "severity": "warning",
+      "category": "compiler",
+      "summary": "A <@suspense> boundary uses a non-numeric or negative timing attribute.",
+      "causes": [
+        "The delay or min-duration attribute on <@suspense> is negative, empty, or non-numeric."
+      ],
+      "remedies": [
+        "Provide a non-negative number in milliseconds, such as delay=\"100\" min-duration=\"400\".",
+        "Silence this warning with \"warnings\": { \"AVX_W81\": \"off\" } in avenx.config.json."
+      ],
+      "docsUrl": "https://avenx-js.com/troubleshooting/errors#avx_w81--compiler_suspense_invalid_attribute"
     }
   ]
 }

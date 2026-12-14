@@ -181,8 +181,22 @@ The `<@suspense>` tag wraps async component templates and displays a placeholder
 </@suspense>
 ```
 
-- **`<@fallback>` Slot**: Mandatory child tag inside `<@suspense>`. Its contents are rendered immediately whenever a resource inside `<@suspense>` throws a pending Promise or has `status === 'pending'`.
-- **Automatic Swap**: Once the resource resolves, Avenx-JS automatically swaps out the fallback markup and renders the resolved template content.
+- **`<@fallback>` Slot**: Mandatory child tag inside `<@suspense>`. Its contents are rendered whenever a resource inside `<@suspense>` throws a pending Promise or has `status === 'pending'`.
+- **Automatic Swap**: Once the resource resolves, Avenx-JS automatically swaps out the fallback markup and renders the resolved template content (subject to any `min-duration`).
+- **`delay`** *(optional, milliseconds, default `0`)*: Wait this long after the boundary goes pending before showing `<@fallback>`. If the resource settles before `delay` elapses, the fallback never flashes.
+- **`min-duration`** *(optional, milliseconds, default `0`)*: Once `<@fallback>` has been shown, keep it visible for at least this long before swapping in resolved content. If the resource rejects with an error, `min-duration` does **not** hold the spinner — the error propagates to `<@errorBoundary>` immediately.
+
+```html
+<@suspense delay="100" min-duration="400">
+  <@fallback>
+    <div class="loading-spinner">Loading users...</div>
+  </@fallback>
+
+  <UserList />
+</@suspense>
+```
+
+Both `delay` and `min-duration` accept static non-negative millisecond numbers (`AVX_W81` is emitted for invalid values), avoid restarting timers if another resource goes pending while the boundary is already showing its fallback, and clear any active timers if the component unmounts early.
 
 ### 2. The `<@errorBoundary>` Container Tag
 
