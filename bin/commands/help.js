@@ -57,6 +57,7 @@ ${bold(cyan('Options:'))}
   ${green('--no-test')}                 ${gray('Skip generating unit test files')}
   ${green('--no-style')}                ${gray('Skip the stylesheet of a generated component or page')}
   ${green('--template, -t <name>')}     ${gray('Use a custom scaffold template for code generation')}
+  ${green('--dir <path>')}              ${gray('generate/destroy: put a component, bridge or guard in <path>, inside srcDir')}
   ${green('--json, -j')}                ${gray('Machine-readable output for check, doctor, stats, atlas, atlas diff, impact, why, explain, inspect, env, trace list, trace view and trace diff (explain: --json only, with --list too; trace: list, view and diff only)')}
   ${green('--list')}                    ${gray('explain: list every code with severity, category and whether warnings can configure it')}
   ${green('--category <name>')}         ${gray('explain --list: keep only one category (compiler, runtime, styling, routing, accessibility, environment)')}

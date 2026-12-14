@@ -3,7 +3,13 @@ import path from 'path';
 import { parseName, readTemplate, abortIfGeneratedPathExists, fail } from '../utils.js';
 import { yellow, cyan, green, gray } from '../colors.js';
 import { getClosestKey } from '../../lib/config.js';
-import { getScaffoldPaths, SCAFFOLD_KINDS } from '../scaffoldPaths.js';
+import {
+  getScaffoldPaths,
+  mainAppImport,
+  resolveScaffoldDir,
+  sourceRelative,
+  SCAFFOLD_KINDS,
+} from '../scaffoldPaths.js';
 import {
   generateExistingBridgeTest,
   generateExistingPageTest,
@@ -95,13 +101,19 @@ export function stripStyleReferences(content) {
  * @param {object} cli
  * @param {string} className
  * @param {string} folderName
+ * @param {string} [importPath] - Where to import it from; defaults to its folder under `components/`.
  */
-export function registerInMainApp(cli, className, folderName) {
+export function registerInMainApp(
+  cli,
+  className,
+  folderName,
+  importPath = `./components/${folderName}/${folderName}.component.js`,
+) {
   const mainPath = path.join(cli.baseDir, cli.config.srcDir, 'main.app.js');
   if (!fs.existsSync(mainPath)) return;
 
   const content = fs.readFileSync(mainPath, 'utf-8').replace(/\r\n/g, '\n');
-  const importStatement = `import ${className} from './components/${folderName}/${folderName}.component.js';`;
+  const importStatement = `import ${className} from '${importPath}';`;
   const registerStatement = `app.register('${className}', ${className});`;
 
   const lines = content.split('\n');
@@ -160,11 +172,13 @@ export function registerInMainApp(cli, className, folderName) {
  * @param {boolean|object} [dryRun]
  * @param {boolean} [force]
  * @param {string|null} [templateName]
+ * @param {string|null} [dir] - Folder to write the bridge to (`--dir`), inside a folder bridges are found in.
  */
-export function generateBridge(cli, name, dryRun = false, force = false, templateName = null) {
+export function generateBridge(cli, name, dryRun = false, force = false, templateName = null, dir = null) {
   if (typeof dryRun === 'object' && dryRun !== null) {
     force = dryRun.force || false;
     templateName = dryRun.templateName || null;
+    dir = dryRun.dir ?? null;
     dryRun = dryRun.dryRun || false;
   }
 
@@ -182,8 +196,9 @@ export function generateBridge(cli, name, dryRun = false, force = false, templat
     .map((part, index) => (index === 0 ? part : part.charAt(0).toUpperCase() + part.slice(1)))
     .join('');
 
-  const globalDir = path.join(cli.baseDir, cli.config.srcDir, 'global');
+  const { directory: globalDir, display } = resolveScaffoldDir(cli, 'bridge', dir);
   const bridgePath = path.join(globalDir, `${lowerName}.bridge.js`);
+  const bridgeFile = `${display}/${lowerName}.bridge.js`;
 
   if (!force && abortIfGeneratedPathExists(cli.baseDir, 'Bridge', lowerName, [bridgePath])) {
     return;
@@ -194,11 +209,7 @@ export function generateBridge(cli, name, dryRun = false, force = false, templat
   }
 
   if (dryRun) {
-    console.log(
-      cyan(
-        `🧪 [Dry Run] Bridge '${bridgeName}' would be created at ${cli.config.srcDir}/global/${lowerName}.bridge.js`,
-      ),
-    );
+    console.log(cyan(`🧪 [Dry Run] Bridge '${bridgeName}' would be created at ${bridgeFile}`));
     console.log(cyan('🧪 [Dry Run] No files were written.'));
     return;
   }
@@ -221,8 +232,9 @@ export function generateBridge(cli, name, dryRun = false, force = false, templat
   fs.mkdirSync(globalDir, { recursive: true });
   fs.writeFileSync(bridgePath, content);
 
-  console.log(green(`✅ Bridge '${bridgeName}' generated at ${cli.config.srcDir}/global/${lowerName}.bridge.js`));
-  console.log(gray(`ℹ️ Import it where you need it: import ${bridgeName} from '<path>/global/${lowerName}.bridge.js';`),
+  console.log(green(`✅ Bridge '${bridgeName}' generated at ${bridgeFile}`));
+  console.log(
+    gray(`ℹ️ Import it where you need it: import ${bridgeName} from '<path>/${sourceRelative(cli, bridgePath)}';`),
   );
 }
 
@@ -233,11 +245,13 @@ export function generateBridge(cli, name, dryRun = false, force = false, templat
  * @param {boolean|object} [dryRun]
  * @param {boolean} [force]
  * @param {string|null} [templateName]
+ * @param {string|null} [dir] - Folder to write the guard to (`--dir`), inside srcDir.
  */
-export function generateGuard(cli, name, dryRun = false, force = false, templateName = null) {
+export function generateGuard(cli, name, dryRun = false, force = false, templateName = null, dir = null) {
   if (typeof dryRun === 'object' && dryRun !== null) {
     force = dryRun.force || false;
     templateName = dryRun.templateName || null;
+    dir = dryRun.dir ?? null;
     dryRun = dryRun.dryRun || false;
   }
 
@@ -249,8 +263,9 @@ export function generateGuard(cli, name, dryRun = false, force = false, template
   const { capitalizedName: baseName, folderFileName: lowerName } = parseName(name);
   const capitalizedName = baseName + 'Guard';
 
-  const guardDir = path.join(cli.baseDir, cli.config.srcDir, 'guards');
+  const { directory: guardDir, display } = resolveScaffoldDir(cli, 'guard', dir);
   const guardPath = path.join(guardDir, `${lowerName}.guard.js`);
+  const guardFile = `${display}/${lowerName}.guard.js`;
 
   if (!force && abortIfGeneratedPathExists(cli.baseDir, 'Guard', lowerName, [guardPath])) {
     return;
@@ -261,11 +276,7 @@ export function generateGuard(cli, name, dryRun = false, force = false, template
   }
 
   if (dryRun) {
-    console.log(
-      cyan(
-        `🧪 [Dry Run] Guard '${capitalizedName}' would be created at ${cli.config.srcDir}/guards/${lowerName}.guard.js`,
-      ),
-    );
+    console.log(cyan(`🧪 [Dry Run] Guard '${capitalizedName}' would be created at ${guardFile}`));
     console.log(cyan('🧪 [Dry Run] No files were written.'));
     return;
   }
@@ -281,9 +292,9 @@ export function generateGuard(cli, name, dryRun = false, force = false, template
   fs.mkdirSync(guardDir, { recursive: true });
   fs.writeFileSync(guardPath, content);
 
-  console.log(green(`✅ Guard '${capitalizedName}' generated at ${cli.config.srcDir}/guards/${lowerName}.guard.js`));
+  console.log(green(`✅ Guard '${capitalizedName}' generated at ${guardFile}`));
   console.log(gray(`ℹ️ Import and attach it to a route in ${cli.config.srcDir}/main.app.js:`));
-  console.log(gray(`     import ${capitalizedName} from './guards/${lowerName}.guard.js';`));
+  console.log(gray(`     import ${capitalizedName} from './${sourceRelative(cli, guardPath)}';`));
   console.log(gray(`     '/protected': { page: 'Protected', guards: [${capitalizedName}] },`));
 }
 
@@ -297,6 +308,7 @@ export function generateGuard(cli, name, dryRun = false, force = false, template
  * @param {boolean} [noStyle] - Skip the stylesheet and the template's `@css` references.
  * @param {boolean} [withTest] - Generate a colocated test.
  * @param {boolean} [noTest] - Skip test generation, overriding defaults.
+ * @param {string|null} [dir] - Refused when given: pages are found in `<srcDir>/pages` only.
  */
 export function generatePage(
   cli,
@@ -307,6 +319,7 @@ export function generatePage(
   noStyle = false,
   withTest = false,
   noTest = false,
+  dir = null,
 ) {
   if (typeof dryRun === 'object' && dryRun !== null) {
     force = dryRun.force || false;
@@ -314,6 +327,7 @@ export function generatePage(
     noStyle = dryRun.noStyle || false;
     withTest = dryRun.withTest || false;
     noTest = dryRun.noTest || false;
+    dir = dryRun.dir ?? null;
     dryRun = dryRun.dryRun || false;
   }
 
@@ -328,7 +342,7 @@ export function generatePage(
     directory: pageDir,
     sourcePath: jsPath,
     testPath,
-  } = getScaffoldPaths(cli, 'page', name);
+  } = getScaffoldPaths(cli, 'page', name, dir);
   const cssPath = path.join(pageDir, `${lowerName}.page.css`);
   const willGenerateStyle = !noStyle;
   const willGenerateTest = shouldGenerateTest(cli, withTest, noTest);
@@ -443,6 +457,7 @@ function reportPageWiring(cli, className, lowerName) {
  * @param {boolean} [withTest]
  * @param {boolean} [noTest]
  * @param {boolean} [noStyle] - Skip the stylesheet and the template's `@css` references.
+ * @param {string|null} [dir] - Folder to create the component's folder in (`--dir`), inside srcDir.
  */
 export function generateComponent(
   cli,
@@ -453,6 +468,7 @@ export function generateComponent(
   withTest = false,
   noTest = false,
   noStyle = false,
+  dir = null,
 ) {
   if (typeof dryRun === 'object' && dryRun !== null) {
     force = dryRun.force || false;
@@ -460,6 +476,7 @@ export function generateComponent(
     withTest = dryRun.withTest || false;
     noTest = dryRun.noTest || false;
     noStyle = dryRun.noStyle || false;
+    dir = dryRun.dir ?? null;
     dryRun = dryRun.dryRun || false;
   } else if (typeof force === 'boolean' && typeof templateName === 'boolean') {
     // Backward compatibility if called as (cli, name, dryRun, withTest, noTest)
@@ -474,8 +491,7 @@ export function generateComponent(
     return;
   }
 
-  const { capitalizedName, folderFileName: lowerName } = parseName(name);
-  const compDir = path.join(cli.baseDir, cli.config.srcDir, 'components', lowerName);
+  const { capitalizedName, lowerName, directory: compDir, display } = getScaffoldPaths(cli, 'component', name, dir);
   const willGenerateTest = shouldGenerateTest(cli, withTest, noTest);
   const willGenerateStyle = !noStyle;
 
@@ -488,21 +504,33 @@ export function generateComponent(
     return;
   }
 
+  // Components register by class name, so a second `Card` in another folder
+  // would add a second `import Card` to main.app.js, which does not parse.
+  const importPath = `./${sourceRelative(cli, jsPath)}`;
+  const existingImport = mainAppImport(cli, capitalizedName);
+  if (existingImport !== null && existingImport !== importPath) {
+    fail(
+      `${cli.config.srcDir}/main.app.js already imports ${capitalizedName} from '${existingImport}'. ` +
+        'Component names are global, so choose another name or remove that component first.',
+    );
+    return;
+  }
+
   if (force && fs.existsSync(compDir)) {
     console.warn(yellow(`⚠️ Force enabled: overwriting existing Component '${lowerName}'.`));
   }
 
   if (dryRun) {
     console.log(cyan(`🧪 [Dry Run] Component '${lowerName}' would be created at:`));
-    console.log(`  ${cli.config.srcDir}/components/${lowerName}/${lowerName}.component.js`);
+    console.log(`  ${display}/${lowerName}.component.js`);
     if (willGenerateStyle) {
-      console.log(`  ${cli.config.srcDir}/components/${lowerName}/${lowerName}.component.css`);
+      console.log(`  ${display}/${lowerName}.component.css`);
     }
     if (willGenerateTest) {
-      console.log(`  ${cli.config.srcDir}/components/${lowerName}/${lowerName}.component.test.js`);
+      console.log(`  ${display}/${lowerName}.component.test.js`);
     }
     console.log(cyan(`🧪 [Dry Run] ${cli.config.srcDir}/main.app.js would be updated with:`));
-    console.log(`  import ${capitalizedName} from './components/${lowerName}/${lowerName}.component.js';`);
+    console.log(`  import ${capitalizedName} from '${importPath}';`);
     console.log(`  app.register('${capitalizedName}', ${capitalizedName});`);
     console.log(cyan('🧪 [Dry Run] No files were written.'));
     return;
@@ -554,8 +582,8 @@ export function generateComponent(
     fs.writeFileSync(testPath, testContent);
   }
 
-  console.log(green(`✅ Component '${lowerName}' generated at ${cli.config.srcDir}/components/${lowerName}/`));
-  registerInMainApp(cli, capitalizedName, lowerName);
+  console.log(green(`✅ Component '${lowerName}' generated at ${display}/`));
+  registerInMainApp(cli, capitalizedName, lowerName, importPath);
 }
 
 /**
@@ -566,9 +594,10 @@ export function generateComponent(
  * @param {boolean} [force] - Replace an existing test.
  * @param {string|null} [templateName] - A named test template override.
  * @param {import('../scaffoldPaths.js').ScaffoldKind|null} [kind] - Explicit kind, or automatic resolution.
+ * @param {string|null} [dir] - Folder the scaffold was generated in (`--dir`).
  * @returns {void}
  */
-export function generateTest(cli, name, dryRun = false, force = false, templateName = null, kind = null) {
+export function generateTest(cli, name, dryRun = false, force = false, templateName = null, kind = null, dir = null) {
   if (!name) {
     fail('Please provide a name (e.g., avenx generate test Card or avenx generate test page Dashboard).');
     return;
@@ -578,15 +607,21 @@ export function generateTest(cli, name, dryRun = false, force = false, templateN
     return;
   }
 
-  const candidates = (kind === null ? SCAFFOLD_KINDS : [kind]).map((candidateKind) =>
-    getScaffoldPaths(cli, candidateKind, name),
-  );
+  const candidates = [];
+  for (const candidateKind of kind === null ? SCAFFOLD_KINDS : [kind]) {
+    try {
+      candidates.push(getScaffoldPaths(cli, candidateKind, name, dir));
+    } catch (error) {
+      // With --dir and no kind, a kind that cannot live in that folder is simply not a candidate.
+      if (kind !== null || !error?.refusedKind) throw error;
+    }
+  }
   const matches = candidates.filter(({ sourcePath }) => fs.existsSync(sourcePath) && fs.statSync(sourcePath).isFile());
   if (matches.length === 0) {
     const locations = candidates.map(({ sourcePath }) => path.relative(cli.baseDir, sourcePath).replace(/\\/g, '/'));
-    fail(
-      `No ${kind || 'component, page, bridge, or guard'} named '${name}' was found. Checked: ${locations.join(', ')}.`,
-    );
+    const kinds = candidates.map((candidate) => candidate.kind);
+    const searched = kinds.length > 2 ? `${kinds.slice(0, -1).join(', ')}, or ${kinds.at(-1)}` : kinds.join(' or ');
+    fail(`No ${searched} named '${name}' was found. Checked: ${locations.join(', ')}.`);
     return;
   }
   if (matches.length > 1) {
