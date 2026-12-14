@@ -22,7 +22,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import ts from 'typescript';
+import { importDevDependency } from './import-dev-dependency.js';
+
+const { default: ts } = await importDevDependency('typescript', 'check-export-docs');
 
 const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const docsDir = path.join(rootDir, 'docs', 'src', 'content', 'docs');

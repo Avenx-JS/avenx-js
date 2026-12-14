@@ -3,9 +3,11 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import Ajv from 'ajv';
 import loadConfig from '../lib/config.js';
 import { logger } from '../lib/core/runtime/AvenxLogger.js';
+import { importDevDependency } from './import-dev-dependency.js';
+
+const { default: Ajv } = await importDevDependency('ajv', 'check-doc-examples');
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const fixtures = path.join(root, 'test/fixtures/docs');
