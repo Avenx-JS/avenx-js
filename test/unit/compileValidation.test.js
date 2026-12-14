@@ -257,6 +257,28 @@ function runTests() {
   assert.ok(!warningsValidationRules.some((warning) => warning.includes('"Mindestens"')));
   assert.ok(!warningsValidationRules.some((warning) => warning.includes('"Zeichen"')));
 
+  // A route is a literal string, not an expression: the router reads the
+  // attribute with getAttribute and hands it to router.navigate(). Scanning it
+  // reported the first path segment as an undeclared variable, so a project
+  // that escalates AVX_W03 to an error could not use the directive (#2283).
+  const warningsLink = captureWarnings(() => {
+    cp.extractTemplate(
+      '<div><button type="button" data-ax-link="#/about">About</button>' +
+        '<button type="button" data-ax-link="/user/42">User</button>' +
+        '<a href="#/" data-ax-link="#/">Home</a></div>',
+      {},
+      'MyComp',
+      'my-component.js',
+      {},
+      {},
+      {},
+    );
+  });
+  assert.strictEqual(warningsLink.length, 0);
+  assert.ok(!warningsLink.some((warning) => warning.includes('AVX_W03')));
+  assert.ok(!warningsLink.some((warning) => warning.includes('"about"')));
+  assert.ok(!warningsLink.some((warning) => warning.includes('"user"')));
+
   // 8. Expression-valued directives should still trigger warnings
   console.log('  Testing expression-valued directive validation...');
 

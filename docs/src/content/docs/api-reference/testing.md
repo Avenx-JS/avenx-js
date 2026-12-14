@@ -348,15 +348,17 @@ function mountTestComponent<C extends AvenxComponent>(
 | `element` | `Element` | The root DOM element rendered by the component. |
 | `container` | `Element` | The parent container hosting the mounted component. |
 | `html` | `string` | Getter returning the current serialized inner HTML markup of the container. |
-| `update()` | `() => void` | Manually triggers a synchronous component update cycle. |
-| `unmount()` | `() => void` | Invokes component unmounting, cleanup watchers, and lifecycle hooks (`onBeforeUnmount`, `onUnmounted`). |
+| `update()` | `() => void` | Calls the component's `update()` method directly. |
+| `unmount()` | `() => void` | Starts the component's leave and teardown sequence. |
 | `find(selector)` | `(selector: string) => Element \| null` | Returns the first matching element. The component root itself is checked before descendants. |
 | `findAll(selector)` | `(selector: string) => Element[]` | Returns all matching elements, with duplicate matches removed. |
-| `findComponent(ComponentClassOrName)` | `(ComponentClassOrName: Function \| string) => AvenxComponent \| null` | Returns the first mounted component instance matching a class or component name. |
+| `findComponent(ComponentClassOrName)` | `(ComponentClassOrName: Function \| string) => AvenxComponent \| null` | Finds a mounted component by class or name, preferring a matching child over the wrapper's own instance. |
 | `trigger(selectorOrEl, eventName, detail?)` | `(selectorOrEl: string \| Element, eventName: string, detail?: object) => Promise<void>` | Finds or accepts an element and dispatches an event through `fireEvent()`. |
 | `toMatchSnapshot(name?, options?)` | `(name?: string, options?: SnapshotOptions) => void` | Asserts the mounted output against a stored snapshot. |
 
 `find` accepts only a selector. It checks the component's root element before searching its descendants; `findAll` returns every unique match.
+
+Unmounting calls `onBeforeLeave()` and `onLeave()` when defined, then runs `onUnmount()` and cleans up watchers during teardown. If `onBeforeLeave()` returns a promise, the component waits for it to resolve before continuing. To wait for teardown in a test, call `await wrapper.instance.unmount()`. The wrapper's `unmount()` returns `void`.
 
 ```javascript
 import assert from 'node:assert/strict';
@@ -445,19 +447,23 @@ import { MemoryNavigationDelegate } from 'avenx-core/runtime';
 import AuthGuard from '../src/guards/auth.guard.js';
 
 describe('Router Headless Tests', () => {
+  let app;
   let delegate;
   let router;
 
   beforeEach(() => {
+    document.body.innerHTML = '<div id="app"></div>';
+    app = new AvenxApp({ target: '#app' });
+
     // 1. Create an in-memory navigation delegate starting at '#/'
     delegate = new MemoryNavigationDelegate('#/');
 
     // 2. Initialize router with memory delegate
-    router = AvenxApp.initRouter(
+    router = app.initRouter(
       {
-        '#/': { page: 'Home', title: 'Home Page' },
-        '#/dashboard': { page: 'Dashboard', title: 'Dashboard', guards: [AuthGuard] },
-        '#/login': { page: 'Login', title: 'Login Page' },
+        '/': { page: 'Home', title: 'Home Page' },
+        '/dashboard': { page: 'Dashboard', title: 'Dashboard', guards: [AuthGuard] },
+        '/login': { page: 'Login', title: 'Login Page' },
       },
       {
         navigationDelegate: delegate,
@@ -704,6 +710,43 @@ assertSnapshot(myElement, 'custom element state', {
   ]
 });
 ```
+
+### Finding Obsolete Snapshots
+
+Snapshots outlive the tests that wrote them: rename or delete a test and its
+entries stay in `__snapshots__/<testfile>.snap`, silently passing forever.
+`getObsoleteSnapshots` returns the names stored for a test file that no
+`assertSnapshot` or `toMatchSnapshot` call used during the run, so a suite
+can fail on stale baselines instead of accumulating them:
+
+```javascript
+import { getObsoleteSnapshots } from 'avenx-core/testing';
+
+// Last test in the file, or a teardown step:
+const obsolete = getObsoleteSnapshots(new URL(import.meta.url).pathname);
+if (obsolete.length > 0) {
+  throw new Error(`Obsolete snapshots: ${obsolete.join(', ')}`);
+}
+```
+
+It returns an empty array when the test file has no snapshot file yet.
+
+### Serializing Markup Yourself
+
+`serializeSnapshot` is the formatter `assertSnapshot` compares with, exposed
+for projects that keep their own assertion or storage:
+
+```javascript
+import { serializeSnapshot } from 'avenx-core/testing';
+
+const markup = serializeSnapshot(myElement, {
+  masks: [{ match: /id-[0-9]+/g, replace: 'id-[mask]' }]
+});
+```
+
+It normalizes a DOM node or HTML string into stable, deterministic markup:
+attributes are sorted alphabetically, whitespace is trimmed, and generated
+`ax-` identifiers are masked by default before any custom `masks` apply.
 
 ### Dynamic Content & Masking
 

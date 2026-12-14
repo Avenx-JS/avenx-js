@@ -176,7 +176,7 @@ resetAll: atomic(function () { ... }, { onConflict: 'force' }),
 
 Or project-wide in `avenx.config.json`:
 
-```json
+```json avenx-build
 {
   "rewind": {
     "onConflict": "safe",
@@ -184,6 +184,8 @@ Or project-wide in `avenx.config.json`:
   }
 }
 ```
+
+The policies are also exported as values: `ConflictPolicy.SAFE`, `ConflictPolicy.FORCE`, and `ConflictPolicy.ABORT` from `avenx-core/runtime`, for code that passes `onConflict` programmatically instead of repeating the string literals. The `maxSnapshotItems` default is exported as the constant `DEFAULT_MAX_SNAPSHOT_ITEMS` (10000).
 
 ---
 
@@ -261,7 +263,7 @@ The warning is gated twice, and both gates matter:
 
 Any of the three can be silenced or escalated per project:
 
-```json
+```json avenx-build
 { "warnings": { "AVX_W44": "off" } }
 ```
 

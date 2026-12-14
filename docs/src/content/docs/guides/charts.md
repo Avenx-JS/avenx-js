@@ -1,11 +1,11 @@
 ---
 title: 'Charts (@avenx/charts)'
-description: 'Declarative, reactive SVG line charts for Avenx applications.'
+description: 'Declarative, reactive SVG line and bar charts for Avenx applications.'
 ---
 
-`@avenx/charts` is the official charts plugin for Avenx. It adds a line chart component that renders an SVG chart from a reactive array and redraws whenever that array changes.
+`@avenx/charts` is the official charts plugin for Avenx. Its line and bar charts render SVG from a reactive array and redraw whenever that array changes.
 
-Only the line chart exists today. The package exports two components, `ChartLine` and `BaseChart`. `BaseChart` is the shared base class (layout, axes, grid, legend, tooltip) for anyone writing a custom chart type. Other chart types such as bar, area and pie are not implemented yet.
+The package exports `ChartLine` and `ChartBar`. `BaseChart` is their shared base class and the extension point for custom charts. Other chart types such as area and pie are not implemented yet.
 
 ---
 
@@ -15,6 +15,8 @@ Only the line chart exists today. The package exports two components, `ChartLine
 404. Until a release publishes it, build it from a checkout of the Avenx
 repository and install the result. These commands assume the checkout sits next
 to your project, in the same parent folder:
+
+<!-- avenx-build-skip: Shell setup and package installation. -->
 
 ```bash
 # Once: get the repository and the tools its packages build with
@@ -43,13 +45,27 @@ becomes `npm install @avenx/charts` and nothing else changes.
 
 Install the plugin on your application with `app.use`:
 
+<!-- avenx-build-skip: Bundler fragment using an existing app. -->
+
 ```js
 import { avenxCharts } from '@avenx/charts';
 
 app.use(avenxCharts);
 ```
 
-This registers the line chart under three tag names: `chart.line`, `ChartLine` and `chart-line`. `BaseChart` is also registered, for components that extend it.
+The plugin registers line charts as `chart.line`, `ChartLine` and `chart-line`, and bar charts as `chart.bar`, `ChartBar` and `chart-bar`. It also registers `BaseChart` for custom chart types.
+
+You can also install the plugin with `createAvenxCharts`. `avenxCharts` is the plugin object itself. `createAvenxCharts(options)` is a function that returns a plugin, which is the form to use when you want to pass options:
+
+<!-- avenx-build-skip: Bundler fragment using an existing app. -->
+
+```js
+import { createAvenxCharts } from '@avenx/charts';
+
+app.use(createAvenxCharts());
+```
+
+The current version keeps these options but does not read them, so they have no effect on charts. You can call it without arguments.
 
 If your application is compiled with the Avenx CLI rather than a bundler, the plugin is loaded from a script tag instead. See [Using the global script build](#using-the-global-script-build).
 
@@ -57,7 +73,7 @@ If your application is compiled with the Avenx CLI rather than a bundler, the pl
 
 Bind the chart to reactive state with the `ChartLine` tag:
 
-```html
+```html avenx-build=charts kind=page name=dashboard
 <state
     sales="[
         { month: 'Jan', value: 120 },
@@ -73,6 +89,8 @@ Bind the chart to reactive state with the `ChartLine` tag:
 
 To pass an array or an object, use the bound form:
 
+<!-- avenx-build-skip: Template fragment using the surrounding metrics state. -->
+
 ```html
 <ChartLine :data="metrics" x="month" :y="['revenue', 'profit']" legend />
 ```
@@ -81,15 +99,47 @@ To pass an array or an object, use the bound form:
 Assign a new array instead of pushing into the old one, for example `sales = [...sales, point]`. The new value is what triggers the redraw.
 :::
 
+### Bar charts
+
+Use `ChartBar` to compare categories. Give it the same reactive `data`, category key
+`x`, and value key or series `y` as a line chart. Its value axis always includes
+zero. Negative values extend in the opposite direction to positive values.
+
+- `orientation` is `vertical` by default. Set it to `horizontal` to place categories
+  on the vertical axis, for example when labels are long.
+- Multiple series are grouped by default. Set `stacked` to stack positives and
+  negatives separately from zero.
+- `bar-padding` controls the gap between categories; the default is `0.2`.
+- `aria-label` names the chart for assistive technology. With `tooltip` set,
+  focus the chart and use arrow keys, Home, or End to inspect categories.
+
+`grid`, `legend` and `tooltip` work like their line chart equivalents. The
+preprocessor accepts the `chart.bar` shorthand wherever it accepts
+`chart.line`.
+
+This page uses the runtime-registered `ChartBar` component. The compiler emits
+`AVX_W46` because it cannot see runtime registration; the charts example app
+shows the matching configuration.
+
+```html avenx-build kind=page name=bar-chart expect=AVX_W46
+<state revenue="[{ region: 'East', total: 120 }, { region: 'West', total: 80 }]" />
+<ChartBar :data="revenue" x="region" y="total" orientation="horizontal"
+    aria-label="Revenue by region" grid tooltip />
+```
+
 ### The `<chart.line />` shorthand
 
 The plugin also ships a shorthand that a template preprocessor expands at build time. Under a bundler this is handled by `@avenx/vite`:
+
+<!-- avenx-build-skip: Bundler-specific chart shorthand using surrounding state. -->
 
 ```html
 <chart.line data={sales} x="month" y={['revenue','profit']} grid legend />
 ```
 
 The preprocessor turns each chart tag into a placeholder element that carries its props as `data-props-*` attributes:
+
+<!-- avenx-build-skip: Generated placeholder shown for reference. -->
 
 ```html
 <div data-avenx-comp="chart.line" data-props-data="sales" data-props-x="'month'" data-props-y="['revenue','profit']" data-props-grid="true" data-props-legend="true"></div>
@@ -136,6 +186,8 @@ Boolean props (`fill`, `dots`, `grid`, `legend`, `tooltip`) are switched on by `
 
 `y` accepts three forms:
 
+<!-- avenx-build-skip: Individual attribute alternatives. -->
+
 ```js
 y="value"                           // one series
 y={['revenue', 'profit']}           // several series
@@ -153,6 +205,21 @@ If a row has no value for a series key, that point is plotted as 0.
 
 Series colors cycle through six defaults: `#6366f1`, `#10b981`, `#f59e0b`, `#ec4899`, `#06b6d4` and `#8b5cf6`. To choose a color yourself, give that series a `color` in the object form of `y`.
 
+The package also exports `PALETTES`, a set of named color lists (`default`, `modern`, `neon` and `monochrome`), and `getColor(palette, index)`, which returns the color at a position in a list. `palette` is a name from `PALETTES` or an array of colors. The index wraps around, so index 5 of a five-color list returns the first color. An unknown name falls back to `default`.
+
+The chart's automatic colors do not read `PALETTES`, so changing it does not recolor a chart. Use these exports to pick colors yourself, then give each series its `color`. To extend a palette, copy it and add to the copy:
+
+```js avenx-build=charts
+import { PALETTES, getColor } from '@avenx/charts';
+
+const brand = [...PALETTES.default, '#0f766e'];
+
+const keys = ['revenue', 'profit', 'refunds'];
+const y = keys.map((key, i) => ({ key, color: getColor(brand, i) }));
+```
+
+Pass `y` to the chart in the object form shown above.
+
 ### Events
 
 The chart emits standard component events with `$emit`, so you listen with the `@` syntax described in [Events](/core-concepts/events).
@@ -162,6 +229,8 @@ The chart emits standard component events with `$emit`, so you listen with the `
 | `hover` | `{ index, data, x }` | The pointer moves to a new data point. Only fires when `tooltip` is on. |
 | `leave` | `{}` | The pointer leaves the chart. |
 | `series-toggle` | `{ key, hidden }` | A legend entry is clicked. |
+
+<!-- avenx-build-skip: Template fragment requiring surrounding state and action handlers. -->
 
 ```html
 <ChartLine :data="sales" x="month" y="value" tooltip legend @hover="onHover()" @series-toggle="onToggle()" />
@@ -173,11 +242,23 @@ The chart emits standard component events with `$emit`, so you listen with the `
 
 To customise, pass an object. It is merged over the light theme, or over the dark theme when it contains `mode: 'dark'`:
 
+<!-- avenx-build-skip: Single template attribute. -->
+
 ```js
 theme={{ mode: 'dark', gridColor: 'rgba(148, 163, 184, 0.2)', fontSize: '12px' }}
 ```
 
 Keys you can override: `background`, `textColor`, `textMuted`, `gridColor`, `axisColor`, `tooltipBg`, `tooltipText`, `tooltipBorder`, `tooltipShadow`, `crosshairColor`, `fontFamily` and `fontSize`.
+
+The two built-in themes are exported as `THEMES`, an object with a `light` entry and a `dark` entry. Start from one of them and change only the values you want:
+
+```js avenx-build=charts
+import { THEMES } from '@avenx/charts';
+
+const myTheme = { ...THEMES.dark, gridColor: 'rgba(148, 163, 184, 0.2)' };
+```
+
+`resolveTheme(theme)` returns the full set of theme values for a name or an object, using the rules above. An unknown name returns the light theme.
 
 ## Scale helpers
 
@@ -193,11 +274,23 @@ The scale and extent helpers that the charts are built on are exported from `@av
 
 A category that is not in the domain maps to the first position of a point or band scale.
 
+## Chart helpers
+
+These helpers are exported from `@avenx/charts`. Use them with your own SVG or with a chart built on `BaseChart`.
+
+| Helper | Description |
+|---|---|
+| `CHART_TYPES` | Maps `line` to `ChartLine` and `bar` to `ChartBar`. The plugin registers three tag names for each type. |
+| `normalizeSeries(rawSeries, palette)` | Turns the value you give `y` into a list of series objects, each with `key`, `name`, `color` and `hidden`. It accepts one key, an array of keys, or an array of objects. A string key gets a readable name, so `netProfit` becomes "Net Profit". A `color` you set is kept. A series without one gets one of the six default colors. |
+| `formatValue(value, options)` | Formats a number for labels and tooltips. Without `precision`, thousands end in `k` and millions in `M`, so `2500` gives `2.5k`, and other numbers show at most one decimal. Options: `prefix` and `suffix` (both default to empty) and `precision` (a fixed number of decimals). A missing or non-numeric value returns `–`. |
+
 ## Using the global script build
 
 :::caution
 **Toolchain.** With a bundler (Vite via `@avenx/vite`, Rollup, webpack) the imports above are all you need. The **Avenx CLI compiler** produces one self-contained bundle with the runtime inside, so the plugin cannot import it. Build the standalone plugin bundle with `npm run build` in `plugins/avenx-charts`, which writes `dist/avenx-charts.global.js` and a minified `dist/avenx-charts.global.min.js`. Load it from `index.html` **before** the application bundle, then call `app.use(AvenxCharts.avenxCharts)` in your app entry.
 :::
+
+<!-- avenx-build-skip: Script tags for index.html. -->
 
 ```html
 <script src="path/to/avenx-charts.global.js"></script>
@@ -211,7 +304,7 @@ Two more things are needed in a CLI-compiled application:
 - **Import the string renderer.** The chart components come from the plugin, not from your `src/`, so they render through Avenx's string renderer at runtime. A compiled application drops that renderer unless you ask for it. The import adds about 87 KB and is only needed because the chart comes from a plugin.
 - **Silence warning `AVX_W46`.** `ChartLine` is registered at runtime, so the compiler cannot see it and reports an unresolved component. Turn that one warning off in `avenx.config.json`.
 
-```json
+```json avenx-build kind=config
 {
   "warnings": {
     "AVX_W46": "off"
@@ -223,7 +316,7 @@ Two more things are needed in a CLI-compiled application:
 
 A page with a reactive `sales` array and two actions that change it.
 
-```html
+```html avenx-build=charts kind=page name=dashboard
 <state
     sales="[
         { month: 'Jan', value: 120 },
@@ -264,7 +357,7 @@ A page with a reactive `sales` array and two actions that change it.
 
 The application entry installs the plugin. This version is for the CLI build with the global script:
 
-```js
+```js avenx-build=charts
 import { AvenxApp } from 'avenx-core/runtime';
 import 'avenx-core/runtime/string-renderer';
 
@@ -274,13 +367,12 @@ const app = new AvenxApp({ target: '#app' });
 
 app.use(AvenxCharts.avenxCharts);
 
-app.initRouter({
-  '/': 'Dashboard',
-  '#/': 'Dashboard',
-});
+app.initRouter({ '/': 'Dashboard' });
 ```
 
 With a bundler, drop the script tag and the global, and import the plugin instead:
+
+<!-- avenx-build-skip: Bundler fragment using an existing app. -->
 
 ```js
 import { avenxCharts } from '@avenx/charts';

@@ -171,7 +171,7 @@ The parent handler receives the selected ID in `event.detail.id`. Unlike Angular
 - **`*ngIf` versus hidden elements:** `<@if>` mounts only the chosen branch. Use `data-ax-show` when an element should stay mounted and merely toggle its display; invert an Angular `[hidden]` condition.
 - **List identity:** Add a stable `key` to `<@for>` for predictable DOM reuse. Do not copy Angular's `trackBy` function syntax into the tag.
 - **Component props and events:** Use `data-props-*` attributes for inputs and `$emit` for output events. Avenx does not use Angular's dependency injection or component decorators.
-- **Two-way form binding:** Use `data-ax-bind="state.field"`, not `data-ax-model`; the state property must exist. See [Two-Way Bindings](/core-concepts/templates/#2-two-way-bindings-data-ax-bind).
+- **Two-way form binding:** Use `data-ax-bind="state.field"`, not `data-ax-model`; the state property must exist. See [Two-Way Bindings](/core-concepts/templates/#3-two-way-bindings-data-ax-bind).
 - **Styles:** Avenx scoped `<@css>` blocks are named without a leading dot and bound with `@css`; copying a selector from Angular CSS without adjusting it will not bind that block.
 
 Routing and guard migration is covered separately in [issue #1402](https://github.com/Avenx-JS/avenx-js/issues/1402).
@@ -504,3 +504,7 @@ Use `router.navigate('#/profile/42')` for programmatic navigation. The `#` is pa
 ### 5.4 Route Data Resolvers to `<resource>`
 
 Angular route resolvers can load data before an activated view. In Avenx-JS, use a page's `<resource>` to fetch data reactively from route parameters and render loading or error states with `<@suspense>` and `<@errorBoundary>`. This is a **page-level data-loading pattern**, not a one-to-one resolver hook; see [Resources](/core-concepts/resources/) for the API and examples.
+
+### Static Assets
+
+Angular copies `src/assets/` (and `public/` in newer versions) into the build output and serves it from the site root. Avenx-JS serves static files from the project root (`public/logo.png` → `/public/logo.png`), does not copy them into `dist/` at build time, and expects them deployed alongside `dist/` and `index.html`. See [Project Structure](/getting-started/structure/#static-assets) for the rule.

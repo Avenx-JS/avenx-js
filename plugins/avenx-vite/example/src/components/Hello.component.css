@@ -1,22 +1,21 @@
-h1 {
-    color: red;
-}
+<@css>
+  container {
+    padding: 20px;
+  }
 
-button {
+  title {
+    color: red;
+    font-size: 28px;
+    margin-bottom: 12px;
+  }
+
+  text {
+    margin-bottom: 12px;
+  }
+
+  button {
     background: black;
     color: white;
     padding: 8px 16px;
-}
-
-.container {
-    padding: 20px;
-}
-
-.title {
-    font-size: 28px;
-    margin-bottom: 12px;
-}
-
-.text {
-    margin-bottom: 12px;
-}
+  }
+</@css>

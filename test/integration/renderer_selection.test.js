@@ -58,14 +58,19 @@ const COMPILED = {
   'a conditional': '<state n="1" />\n<div><@if (n > 0)><p>yes</p><@else><p>no</p></@if></div>',
   'a keyed list': '<state items="[1,2]" />\n<div><@for i in items><span>{{ i }}</span></@for></div>',
   'a slot outlet': '<state n="1" />\n<div><slot /></div>',
-  'an event binding': '<state n="1" />\n<action name="go">n = n + 1;</action>\n<div><button @click="go()">{{ n }}</button></div>',
+  'an event binding':
+    '<state n="1" />\n<action name="go">n = n + 1;</action>\n<div><button @click="go()">{{ n }}</button></div>',
+  '<@suspense>':
+    '<state n="1" />\n<div><@suspense><@fallback><em>p</em></@fallback><span>{{ n }}</span></@suspense></div>',
+  '<@errorBoundary>':
+    '<state n="1" />\n<div><@errorBoundary><@fallback as="e"><b>{{ e.message }}</b></@fallback><span>{{ n }}</span></@errorBoundary></div>',
+  '<@deadlock>':
+    '<state n="1" />\n<div><@deadlock name="b"><span>{{ n }}</span><@fallback as="e"><i>{{ e.message }}</i></@fallback></@deadlock></div>',
 };
 
 /** Templates the IR refuses, which must keep the string renderer. */
 const REFUSED = {
-  '<@suspense>': '<state n="1" />\n<div><@suspense><@fallback><em>p</em></@fallback><span>{{ n }}</span></@suspense></div>',
-  '<@errorBoundary>': '<state n="1" />\n<div><@errorBoundary><@fallback as="e"><b>{{ e.message }}</b></@fallback><span>{{ n }}</span></@errorBoundary></div>',
-  '<@deadlock>': '<state n="1" />\n<div><@deadlock name="b"><span>{{ n }}</span><@fallback as="e"><i>{{ e.message }}</i></@fallback></@deadlock></div>',
+  'form validation': '<state v="" />\n<div><input data-ax-validate="required" /></div>',
 };
 
 test('renderer selection', async (t) => {
@@ -90,10 +95,7 @@ test('renderer selection', async (t) => {
         1,
         `${label} should be recorded once as a fallback; got ${JSON.stringify(result.fallbacks)}`,
       );
-      assert.ok(
-        result.fallbacks[0].reason,
-        `${label} should record why it was refused, not merely that it was`,
-      );
+      assert.ok(result.fallbacks[0].reason, `${label} should record why it was refused, not merely that it was`);
     }
   });
 

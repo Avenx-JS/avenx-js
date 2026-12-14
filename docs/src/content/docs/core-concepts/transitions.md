@@ -11,7 +11,7 @@ Avenx-JS features a built-in animation framework powered by the template compile
 
 The `<transition>` component does not render an element itself; instead, it injects dynamic CSS classes into its immediate child element during entry and exit hooks.
 
-```html
+```html avenx-build
 <transition name="fade">
   <div class="box">Animate Me!</div>
 </transition>
@@ -21,7 +21,7 @@ At compile time the `<transition>` wrapper is stripped out and replaced with a `
 
 If no `name` attribute is given, the transition defaults to `ax`, producing classes like `.ax-enter` and `.ax-leave`.
 
-```html
+```html avenx-build
 <transition>
   <p>Default name is "ax"</p>
 </transition>
@@ -31,7 +31,7 @@ If no `name` attribute is given, the transition defaults to `ax`, producing clas
 
 The `name` attribute also accepts a template expression so the transition identity can be driven by state:
 
-```html
+```html avenx-build
 <transition name="{{ state.transitionType }}">
   <div>Dynamic transition</div>
 </transition>
@@ -104,6 +104,8 @@ The framework reads the element's computed style to determine how long to wait b
 - `animation-duration` + `animation-delay`
 
 If multiple comma-separated values exist (e.g. separate durations for `opacity` and `transform`), the **maximum** value is used. Units can be `s` (seconds) or `ms` (milliseconds).
+
+The sequence ends with the property that finishes last, by its delay plus duration. With `transition: opacity 100ms, transform 800ms`, the `-active` and `-to` classes stay on until the `transform` has finished; the `transitionend` for `opacity` does not take them off. An end event from a child element does not end its parent's sequence.
 
 If the computed duration is `0` (no CSS transition or animation is defined), cleanup runs synchronously and no animation occurs.
 
@@ -179,7 +181,7 @@ When an element with `data-ax-show` is animated using a named transition:
 
 Here is a complete component example coupling a reactive visibility toggle with a CSS fade-and-scale transition:
 
-```css
+```css avenx-build name=pop-notification
 /* Define transition animations */
 .pop-enter-active,
 .pop-leave-active {
@@ -213,7 +215,7 @@ Here is a complete component example coupling a reactive visibility toggle with 
 }
 ```
 
-```html
+```html avenx-build name=pop-notification
 <div class="app-container">
   <button @click="state.showNotification = !state.showNotification">Toggle Notification</button>
 

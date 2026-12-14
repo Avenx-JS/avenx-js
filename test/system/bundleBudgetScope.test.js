@@ -67,8 +67,9 @@ try {
 
   // --- source maps are not weighed ---------------------------------------
   {
-    const { output } = build(['--dev']);
-    assert.ok(/bundle\.js\.map/.test(output), 'a development build should emit a source map');
+    writeConfig({ bundleSizeWarningKb: 1, sourceMap: true });
+    const { output } = build();
+    assert.ok(/bundle\.js\.map/.test(output), 'the build should emit a source map');
     const warned = output
       .split('\n')
       .filter((line) => line.includes('AVX_W01'))
@@ -81,17 +82,14 @@ try {
     console.log('  ✅ source maps are not weighed against the budget');
   }
 
-  // --- a development build survives AVX_W01 escalated to an error --------
+  // --- a development build is not weighed, even when escalated (#2130) ----
   {
-    writeConfig({ bundleSizeWarningKb: 4096, warnings: { AVX_W01: 'error' } });
+    writeConfig({ bundleSizeWarningKb: 1, warnings: { AVX_W01: 'error' } });
     const { status, output } = build(['--dev']);
-    assert.strictEqual(
-      status,
-      0,
-      'a development build must not fail on the size of a source map it does not ' +
-        `ship. Output:\n${output}`,
-    );
-    console.log('  ✅ an escalated budget does not fail a build over a source map');
+    assert.strictEqual(status, 0, `a development build must not fail on its size. Output:\n${output}`);
+    assert.ok(!/AVX_W01/.test(output), `a development build must not be weighed. Output:\n${output}`);
+    assert.ok(/bundle\.js: [\d.]+ KB/.test(output), 'the asset sizes are still printed');
+    console.log('  ✅ a development build is not weighed against the budget');
   }
 
   // --- the bundle itself is still weighed --------------------------------

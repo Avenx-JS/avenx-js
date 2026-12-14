@@ -66,22 +66,23 @@ export default defineConfig({
   plugins: [
     avenxVite({
       debug: false,
-      sourcemap: true,
       csp: { strict: true },
-      style: {
-        scoped: true,
-      },
     }),
   ],
 });
 ```
 
-| Option      | Type      | Default       | Description                                                                                                                      |
-| :---------- | :-------- | :------------ | :------------------------------------------------------------------------------------------------------------------------------- |
-| `debug`     | `boolean` | `false`       | When `true`, outputs `[avenx-vite]` logs to the terminal for file resolution, style loading, compilation phases, and HMR events. |
-| `sourcemap` | `boolean` | `true in dev` | Generates Source Map v3 mappings for component and page templates to assist DevTools breakpoint debugging.                       |
-| `style`     | `object`  | `{}`          | Configuration object forwarded directly to Avenx's internal `StyleProcessor` for style scoping and transformation rules.         |
-| `csp`       | `object`  | `{}`          | `{ strict: true }` fails the transform (AVX_C31) for a module whose expressions did not all compile to functions, instead of leaving them to the runtime interpreter — which is what would need `script-src 'unsafe-eval'`. The same option as `csp.strict` in `avenx.config.json`, and read from a config object passed as `config` too. |
+| Option | Type | Default | Description |
+| :----- | :--- | :------ | :---------- |
+| `debug` | `boolean` | `false` | Logs resolution, loading, compilation, and HMR events. Also prints each compiled component or page module. |
+| `csp` | `{ strict?: boolean }` | Not set | `strict: true` fails a transform with `AVX_C31` when expressions cannot all be compiled, instead of relying on the runtime interpreter, which needs `'unsafe-eval'`. Either this option or `config.csp.strict` can enable strict mode. |
+| `config` | `Record<string, unknown>` | Not set | Parsed `avenx.config.json` object passed to the compiler and style processor. |
+| `style` | `Record<string, unknown>` | `{}` | Options passed to the style processor. |
+| `voidTags` | `string[]` | `[]` | Extra tag names to treat as void elements. |
+
+The supported options are declared in [`src/index.d.ts`](./src/index.d.ts).
+The plugin returns template source maps to Vite during compilation. To emit
+bundle maps for a production build, set Vite's `build.sourcemap` option.
 
 ---
 

@@ -263,6 +263,7 @@ export function destroyPage(cli, name, dryRun = false, force = false) {
   const pageDir = path.join(cli.baseDir, cli.config.srcDir, 'pages');
   const jsPath = path.join(pageDir, `${lowerName}.page.js`);
   const cssPath = path.join(pageDir, `${lowerName}.page.css`);
+  const testPath = path.join(pageDir, `${lowerName}.page.test.js`);
   const refs = findRemainingReferences(
     cli,
     [capitalizedName, lowerName],
@@ -276,6 +277,7 @@ export function destroyPage(cli, name, dryRun = false, force = false) {
     console.log(cyan(`🧪 [Dry Run] Page '${lowerName}' files would be deleted:`));
     console.log(gray(`[DRY-RUN] Would delete: ${cli.config.srcDir}/pages/${lowerName}.page.js`));
     console.log(gray(`[DRY-RUN] Would delete: ${cli.config.srcDir}/pages/${lowerName}.page.css`));
+    console.log(gray(`[DRY-RUN] Would delete: ${cli.config.srcDir}/pages/${lowerName}.page.test.js`));
     console.log(
       cyan(
         `🧪 [Dry Run] ${cli.config.srcDir}/main.app.js would be updated to remove imports/registrations/routes for '${capitalizedName}'.`,
@@ -294,6 +296,11 @@ export function destroyPage(cli, name, dryRun = false, force = false) {
   if (fs.existsSync(cssPath)) {
     fs.rmSync(cssPath, { force: true });
     console.log(`  Deleted: ${cli.config.srcDir}/pages/${lowerName}.page.css`);
+    deletedAny = true;
+  }
+  if (fs.existsSync(testPath)) {
+    fs.rmSync(testPath, { force: true });
+    console.log(`  Deleted: ${cli.config.srcDir}/pages/${lowerName}.page.test.js`);
     deletedAny = true;
   }
 

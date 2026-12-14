@@ -224,7 +224,7 @@ const err = new AvenxError(code, ...args);
 | `message` | `string` | The formatted message including the `[code]` prefix. |
 | `name` | `string` | Always `'AvenxError'` (or `'CompilerError'` for build errors). |
 | `details` | `object` | Contextual diagnostic details object (e.g., expression text or failed props). |
-| `componentName` | `string \| null` | Name of the component where the exception occurred. |
+| `componentName` | `string \| null` | Name of the component where the exception occurred, when the diagnostic knows it. `null` otherwise. |
 | `sourceLine` | `number \| null` | Line number in the component template or script where the error originated. |
 
 ### Method Specification
@@ -412,11 +412,36 @@ try {
 
 ---
 
+## 4e. URL Policy: `isSafeUrl` and `isUrlAttribute`
+
+The renderer refuses dangerous URL schemes in attributes that navigate or load. Both halves of that policy are exported from `avenx-core/runtime` for code that builds URLs itself.
+
+### `isSafeUrl(value, options?)`
+
+Returns `true` when a URL may be placed in a navigating attribute.
+
+- Values with no scheme (relative paths, fragments, queries, and protocol-relative URLs) are allowed.
+- Any scheme other than the dangerous three is allowed, including `https:`, `http:`, and `mailto:`.
+- `javascript:`, `vbscript:`, and `data:` are rejected. The comparison is case-insensitive, so `JaVaScRiPt:` is rejected too, and leading whitespace and control characters are ignored, the way browsers ignore them.
+- `data:` is allowed for inert media only: images (`image/png`, `image/jpeg`, `image/gif`, `image/webp`, `image/avif`, `image/bmp`, `image/x-icon`) and fonts. A `data:text/html` URL is rejected. Pass `{ allowInertData: false }` to reject `data:` entirely.
+
+### `isUrlAttribute(name)`
+
+Returns `true` when an attribute's value is navigated to or loaded, so the URL policy applies to it: `href`, `src`, `xlink:href`, `action`, `formaction`, `ping`, `data`, `poster`, and `background`. The comparison is case-insensitive. It returns `false` for `srcdoc`, whose content is an HTML document rather than a URL, and for non-URL attributes such as `title`.
+
 ## 5. Reactivity API Reference
 
 Avenx-JS exposes APIs for programmatically creating reactive state objects and observing reactive values.
 
 The core reactivity APIs include `StateFactory`, `AvenxWatcher`, and the `AvenxComponent.watch()` instance method.
+
+## 5b. Predicates: `isReactive`, `isBridge`, and `isAtomic`
+
+Three small predicates report how a value was created. Tests, plugins, and tooling reach for them:
+
+- `isReactive(value)`: whether a value is a reactive proxy created by the reactivity system.
+- `isBridge(value)`: whether a value is a bridge instance created by `bridge()`.
+- `isAtomic(fn)`: whether a function was declared with `atomic()`.
 
 ## 6. `StateFactory`
 
@@ -575,12 +600,12 @@ When `true`, the initial getter evaluation is postponed until the watcher is eva
 
 ### Properties
 
-- `getter` â€” The reactive evaluation function supplied to the constructor.
-- `callback` â€” The callback function invoked when the watched value changes.
-- `options` â€” The watcher configuration object.
-- `deps` â€” A `Set` containing the reactive dependencies tracked by the watcher.
-- `dirty` â€” A boolean indicating whether a lazy watcher needs to be re-evaluated.
-- `value` â€” The currently stored value returned by the getter.
+- `getter` — The reactive evaluation function supplied to the constructor.
+- `callback` — The callback function invoked when the watched value changes.
+- `options` — The watcher configuration object.
+- `deps` — A `Set` containing the reactive dependencies tracked by the watcher.
+- `dirty` — A boolean indicating whether a lazy watcher needs to be re-evaluated.
+- `value` — The currently stored value returned by the getter.
 
 ### Methods
 
@@ -773,23 +798,31 @@ import {
 
 Inside component actions or methods, use `await nextTick()` (or `this.nextTick()`) to inspect the DOM after new elements or classes have rendered:
 
-```javascript
-// src/components/chat-box.component.js
-export default {
-  actions: {
-    async sendMessage(text) {
-      // 1. Mutate reactive state
-      this.state.messages.push({ id: Date.now(), text });
+```html avenx-build name=chat-box
+<!-- src/components/chat-box.component.js -->
+<state messages="[]" />
 
-      // 2. Wait for DOM patch to complete
-      await nextTick();
+<action name="sendMessage">
+  const [text] = args;
 
-      // 3. Scroll to the newly rendered message
-      const chatContainer = this.$element.querySelector('.messages-list');
-      chatContainer.scrollTop = chatContainer.scrollHeight;
-    }
-  }
-};
+  // 1. Mutate reactive state
+  this.state.messages.push({ id: Date.now(), text });
+
+  // 2. Wait for DOM patch to complete
+  await this.nextTick();
+
+  // 3. Scroll to the newly rendered message
+  const chatContainer = this.$element.querySelector('.messages-list');
+  chatContainer.scrollTop = chatContainer.scrollHeight;
+</action>
+
+<div class="chat-box">
+  <ul class="messages-list">
+    <@for message in state.messages key="message.id">
+      <li>{{ message.text }}</li>
+    </@for>
+  </ul>
+</div>
 ```
 
 #### 2. Post-Flush Callbacks with `queueFlushCallback()`
@@ -1028,7 +1061,7 @@ const logger = new AvenxLogger({
 
 ## Custom Transport
 
-By default, `AvenxLogger` uses `consoleTransport`, which dispatches each level to a `console` method: `fatal` logs via `console.error`, `trace` logs via `console.debug`, and every other level logs via the matching `console` method (e.g. `info` â†’ `console.info`), falling back to `console.log` if no matching method exists.
+By default, `AvenxLogger` uses `consoleTransport`, which dispatches each level to a `console` method: `fatal` logs via `console.error`, `trace` logs via `console.debug`, and every other level logs via the matching `console` method (e.g. `info` → `console.info`), falling back to `console.log` if no matching method exists.
 
 Custom transports allow log messages to be forwarded to destinations other than the browser console.
 
@@ -1118,15 +1151,15 @@ const cache = new LruCache(limit, onEvict);
 Retrieves an item from the cache and updates its recency to make it the most recently used item.
 
 - **Parameters:** `key: string`
-- **Returns:** `any` â€” The cached item, or `undefined` if the key does not exist.
+- **Returns:** `any` — The cached item, or `undefined` if the key does not exist.
 
 #### `set(key, value)`
 
 Inserts or updates a key-value pair in the cache. If the cache size reaches the specified `limit`, the least recently used (LRU) item is evicted and the optional `onEvict` callback is triggered.
 
 - **Parameters:**
-  - `key: string` â€” Item identifier.
-  - `value: any` â€” Data payload to cache.
+  - `key: string` — Item identifier.
+  - `value: any` — Data payload to cache.
 - **Returns:** `void`
 
 #### `has(key)`
@@ -1134,14 +1167,14 @@ Inserts or updates a key-value pair in the cache. If the cache size reaches the 
 Checks whether a key exists in the cache **without** altering its recency ordering.
 
 - **Parameters:** `key: string`
-- **Returns:** `boolean` â€” `true` if the key exists, otherwise `false`.
+- **Returns:** `boolean` — `true` if the key exists, otherwise `false`.
 
 #### `delete(key)`
 
 Removes a specific item from the cache.
 
 - **Parameters:** `key: string`
-- **Returns:** `boolean` â€” `true` if the item existed and was removed, otherwise `false`.
+- **Returns:** `boolean` — `true` if the item existed and was removed, otherwise `false`.
 
 #### `clear()`
 

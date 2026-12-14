@@ -3,17 +3,18 @@ import path from 'path';
 import { loadEnv, parseEnv } from '../../lib/env.js';
 import { bold, cyan, green, yellow, gray } from '../colors.js';
 
+const SECRET_MASK = '********';
+
 /**
- * Masks a secret value for display (e.g. secr****).
+ * Masks a secret value for display. A non-empty value becomes a fixed-width
+ * mask that reveals none of its characters and not its length; an empty value
+ * stays empty so an unset variable is still distinguishable.
  * @param {string} value
  * @returns {string}
  */
-function maskSecret(value) {
+export function maskSecret(value) {
   const str = String(value ?? '');
-  if (str.length <= 4) {
-    return '*'.repeat(Math.max(str.length, 4));
-  }
-  return `${str.slice(0, 4)}${'*'.repeat(Math.min(8, str.length - 4))}`;
+  return str === '' ? '' : SECRET_MASK;
 }
 
 /**

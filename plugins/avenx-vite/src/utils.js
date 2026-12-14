@@ -11,15 +11,10 @@ import {
  * @returns {boolean}
  */
 export function isComponentFile(file) {
-  if (file.endsWith('index.html') || file.includes('index.html?')) {
-    return false;
-  }
   return (
     file.endsWith(COMPONENT_EXT) ||
     file.endsWith('.component.html') ||
-    file.endsWith('.component.avx') ||
-    (file.endsWith('.html') && !file.endsWith('.page.html')) ||
-    (file.endsWith('.avx') && !file.endsWith('.page.avx'))
+    file.endsWith('.component.avx')
   );
 }
 

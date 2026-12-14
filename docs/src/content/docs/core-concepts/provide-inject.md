@@ -26,7 +26,7 @@ Declare provided and injected identifiers separated by newlines, spaces, or comm
 </div>
 ```
 
-```html
+```html avenx-build
 <!-- Descendant Consumer (.component.js) -->
 <inject> theme setTheme </inject>
 
@@ -42,7 +42,7 @@ Self-closing valueless attributes are also supported: `<provide theme setTheme /
 
 To avoid name collisions or use a different local identifier, map local property names to provided ancestor keys using tag attributes:
 
-```html
+```html avenx-build
 <!-- Descendant Consumer with Aliased Names -->
 <inject currentTheme="theme" updateTheme="setTheme" />
 

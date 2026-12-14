@@ -199,6 +199,7 @@ producing silence. Each entry carries a reason, the expression, and a location:
 | `slot-scope`            | A scoped-slot variable, whose value comes from whichever parent fills the slot.        |
 | `dynamic-component`     | A template tag naming no known component.                                              |
 | `dynamic-route`         | A route target that is not a literal page name.                                        |
+| `dynamic-emit`          | A component emits an event whose name is not a literal, or calls `dispatchEvent`.      |
 
 Every `impact` and `why` answer prints how many unresolved entries bear on it,
 **including when the count is zero**. Zero is information; silence is not.
@@ -238,7 +239,7 @@ computed, resource or guard (src/components/cart-summary/cart-summary.component.
 Both run during `avenx build` and `avenx check`, appear in `avenx check --json`,
 and honour the `warnings` setting like every other code:
 
-```json
+```json avenx-build
 { "warnings": { "AVX_W40": "off", "AVX_W41": "error" } }
 ```
 
@@ -380,10 +381,10 @@ Known and deliberate:
 | `avenx atlas`                 | Print an overview of the application model.                        |
 | `avenx atlas --json`          | Print the whole model.                                             |
 | `avenx atlas diff <baseline>` | Compare the current application model against a baseline artifact. |
-| `avenx impact <symbol>`       | What can be affected if this changes.                              |
-| `avenx why <symbol>`          | Where this value comes from.                                       |
+| `avenx impact <symbol\|path>` | What can be affected if this changes.                              |
+| `avenx why <symbol\|path>`    | Where this value comes from.                                       |
 
-`impact` and `why` take `--json` and `--depth=<n>`. `atlas diff` takes `--json` and `--fail-on-change`.
+`impact` and `why` take `--json` and `--depth=<n>`, and a file or directory in place of a symbol. `atlas diff` takes `--json` and `--fail-on-change`.
 
 `avenx inspect` and `avenx stats` read the same model, so the hierarchy they
 print and the answers a query gives always agree.
@@ -427,7 +428,7 @@ Differences are grouped into four categories:
 
 Two builds of an unchanged project report no differences, regardless of `generatedAt` timestamps or node ordering. A baseline with a mismatched `atlasVersion`, a missing file, or unparseable JSON fails with a diagnostic rather than a stack trace.
 
-## Drawing the application graph
+## 12. Drawing the application graph
 
 Export a diagram from the same retained model used by `impact` and `why`:
 

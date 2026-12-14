@@ -214,6 +214,25 @@ try {
     console.log('  ✅ Source maps name real files and keep module line offsets intact');
   }
 
+  // ------------------------------------------- collision carries its parts ---
+  {
+    const first = write('collide/a.js', 'export let activeWatcher = 1;\n');
+    const second = write('collide/b.js', 'export let activeWatcher = 2;\n');
+    const entry = write('collide/entry.js', "import './a.js';\nimport './b.js';\n");
+    let caught = null;
+    try {
+      emit(entry);
+    } catch (error) {
+      caught = error;
+    }
+    assert.ok(caught instanceof EmitError, 'two mutable exports of one name raise an EmitError');
+    assert.equal(caught.kind, 'live-binding-collision');
+    assert.equal(caught.binding, 'activeWatcher', 'the error names the colliding binding');
+    assert.deepEqual([caught.firstFile, caught.file].sort(), [first, second].sort(), 'the error names both modules');
+    assert.equal(caught.message.includes('\n'), false, 'the message is a single line');
+    console.log('  ✅ A bundle-scope collision carries its binding name and both modules');
+  }
+
   // ------------------------------------------------------- the real runtime ---
   {
     const resolver = new Resolver();

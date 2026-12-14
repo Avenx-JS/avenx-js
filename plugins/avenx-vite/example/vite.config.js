@@ -1,25 +1,24 @@
-import { defineConfig } from "vite";
-import path from "node:path";
-import avenxPlugin from "../src/index.js";
+import { defineConfig } from 'vite';
+import { fileURLToPath } from 'node:url';
+import avenxPlugin from '../src/index.js';
 
 export default defineConfig({
-  plugins: [
-    avenxPlugin({
-      debug: true,
-    }),
-  ],
+  plugins: [avenxPlugin()],
 
   resolve: {
-    alias: {
-      "avenx-core/core": path.resolve(
-        __dirname,
-        "../../../lib/core/index.js"
-      ),
-
-      "avenx-core/runtime": path.resolve(
-        __dirname,
-        "../../../lib/core/index.js"
-      ),
-    },
+    alias: [
+      {
+        find: /^avenx-core\/core$/,
+        replacement: fileURLToPath(new URL('../../../lib/core/index.js', import.meta.url)),
+      },
+      {
+        find: /^avenx-core\/runtime$/,
+        replacement: fileURLToPath(new URL('../../../lib/core/index.js', import.meta.url)),
+      },
+      {
+        find: /^avenx-core\/runtime\/router$/,
+        replacement: fileURLToPath(new URL('../../../lib/core/runtime/installRouter.js', import.meta.url)),
+      },
+    ],
   },
 });

@@ -2,7 +2,7 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import assert from 'assert';
-import { runEnv } from '../../bin/commands/env.js';
+import { runEnv, maskSecret } from '../../bin/commands/env.js';
 
 const TEST_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'avenx-env-unit-'));
 
@@ -54,7 +54,19 @@ try {
   assert.ok(output.includes('https://api.example.com'), 'should show public value unmasked');
   assert.ok(output.includes('SECRET_TOKEN'), 'should list private key');
   assert.ok(!output.includes('supersecretvalue'), 'should mask private value');
-  assert.ok(output.includes('supe'), 'masked secret should keep a short prefix');
+  assert.ok(!output.includes('supe'), 'masked secret should not keep a prefix');
+  assert.ok(!output.includes('dbpa'), 'masked short secret should not keep a prefix');
+  assert.ok(output.includes('********'), 'masked secret should show a fixed-width mask');
+
+  assert.strictEqual(maskSecret(''), '', 'empty value stays empty');
+  assert.strictEqual(maskSecret(undefined), '', 'missing value stays empty');
+  assert.strictEqual(maskSecret('abc'), '********', 'short value is fixed width');
+  for (const v of ['abcde', 'secret', 'hunter2']) {
+    assert.strictEqual(maskSecret(v), '********', `${v} reveals nothing`);
+  }
+  const long = 'sk-live-1234567890abcdef';
+  assert.strictEqual(maskSecret(long), '********', 'long value is fixed width');
+  assert.strictEqual(maskSecret(long), maskSecret('abcde'), 'width does not reveal length');
 
   cleanup();
   console.log('✅ cliEnvCommand tests passed!');

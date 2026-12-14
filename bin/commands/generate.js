@@ -222,8 +222,7 @@ export function generateBridge(cli, name, dryRun = false, force = false, templat
   fs.writeFileSync(bridgePath, content);
 
   console.log(green(`✅ Bridge '${bridgeName}' generated at ${cli.config.srcDir}/global/${lowerName}.bridge.js`));
-  console.log(
-    gray(`ℹ️ Import it where you need it: import ${bridgeName} from '<path>/global/${lowerName}.bridge.js';`),
+  console.log(gray(`ℹ️ Import it where you need it: import ${bridgeName} from '<path>/global/${lowerName}.bridge.js';`),
   );
 }
 
@@ -283,7 +282,9 @@ export function generateGuard(cli, name, dryRun = false, force = false, template
   fs.writeFileSync(guardPath, content);
 
   console.log(green(`✅ Guard '${capitalizedName}' generated at ${cli.config.srcDir}/guards/${lowerName}.guard.js`));
-  console.log(gray(`ℹ️ It can be used in your route configurations.`));
+  console.log(gray(`ℹ️ Import and attach it to a route in ${cli.config.srcDir}/main.app.js:`));
+  console.log(gray(`     import ${capitalizedName} from './guards/${lowerName}.guard.js';`));
+  console.log(gray(`     '/protected': { page: 'Protected', guards: [${capitalizedName}] },`));
 }
 
 /**

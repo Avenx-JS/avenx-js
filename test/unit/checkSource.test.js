@@ -130,14 +130,20 @@ function fixtures(dir, out = []) {
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
     const full = path.join(dir, entry.name);
     if (entry.isDirectory()) {
-      if (entry.name !== 'node_modules' && entry.name !== 'dist') fixtures(full, out);
+      if (entry.name !== 'node_modules' && entry.name !== 'dist' && !entry.name.startsWith('temp_') && !entry.name.startsWith('.')) {
+        fixtures(full, out);
+      }
     } else if (/\.(component|page)\.js$/.test(entry.name)) {
       out.push(full);
     }
   }
   return out;
 }
-const files = [...fixtures(path.join(root, 'test')), ...fixtures(path.join(root, 'templates'))];
+const files = [
+  ...fixtures(path.join(root, 'test', 'e2e')),
+  ...fixtures(path.join(root, 'test', 'fixtures')),
+  ...fixtures(path.join(root, 'templates')),
+];
 assert.ok(files.length > 50, `fixtures found (${files.length})`);
 
 let seed = 7;

@@ -118,6 +118,11 @@ bundle, so an application that records no traces downloads nothing extra.
 Build the project to get them.
 
 Useful flags: `--json` for the raw trace, `--roots=N` to cap a long session.
+To answer a question about one value, action or element, narrow the tree with
+`--filter <text>` (`avenx trace view latest --filter cart.revision`) or to one
+component with `--component <name>`. Each match is shown under the chain that
+led to it, and the header says how many nodes matched. `--json` stays the whole
+trace either way.
 
 ### Comparing two recordings
 
@@ -165,41 +170,55 @@ This writes two files: the test, and the trace beside it, so a committed test
 does not depend on `.avenx/traces/` surviving a `prune`.
 
 ```javascript
-import assert from 'assert';
+import { describe, it, expect } from 'vitest';
 import { mountTestComponent, replay } from 'avenx-core/testing';
+import { resolve } from 'path';
 import { loadComponent } from 'avenx-core/tooling';
 import cart from './../src/bridges/cart.bridge.js';
 import trace from './cart-qty.trace.json' with { type: 'json' };
 
 const CartItem = loadComponent(
-  new URL('./../src/components/cart-item/cart-item.component.js', import.meta.url).pathname,
+  resolve(import.meta.dirname, './../src/components/cart-item/cart-item.component.js'),
   { bridges: { cart } },
 );
 
-let app;
+describe('CartItem: cart-item-click', () => {
+  it('replays the recording without divergence', async () => {
+    let app;
 
-const result = await replay(trace, {
-  async mount() {
-    app = await mountTestComponent(CartItem, {});
-    return app;
-  },
-  async at(step) {
-    switch (step.index) {
-      // Step 1: click on <button.qty-inc>
-      case 0: {
-        assert.strictEqual(app.find('span.qty').textContent.trim(), '2');
-        break;
-      }
-      default:
-        break;
+    try {
+      const result = await replay(trace, {
+        async mount() {
+          app = await mountTestComponent(CartItem, {});
+          return app;
+        },
+        async at(step) {
+          switch (step.index) {
+            // Step 1: click on <button.qty-inc>
+            case 0: {
+              // Replay verifies the recorded text operation for span.qty; its value may not be the element's full text.
+              break;
+            }
+            default:
+              break;
+          }
+        },
+      });
+
+      expect(result.ok).toBe(true);
+      expect(result.verified, 'a deterministic trace reproduced exactly').toBe(true);
+    } finally {
+      app?.unmount();
     }
-  },
+  });
 });
-
-assert.strictEqual(result.ok, true);
-assert.strictEqual(result.verified, true);
-app.unmount();
 ```
+
+The file is a Vitest test. Install `vitest` and `happy-dom` and set
+`test: { environment: 'happy-dom' }` in `vitest.config.js`, as the header of the
+generated file says, then run `npx vitest run test/cart-qty.test.js` from the
+project root. The file declares its own `describe` and `it`, so the runner
+reports it like any other test.
 
 An Avenx component file is not a JavaScript module — it is template syntax that
 only becomes a class after compilation — so a test cannot `import` one.
@@ -271,7 +290,7 @@ without reading it first.
 
 Configure redaction in `avenx.config.json`:
 
-```json
+```json avenx-build
 {
   "trace": {
     "redact": ["auth.token", "user.*", "*.password", "billing.**"],
@@ -395,6 +414,23 @@ await replay(trace, { mount: () => mountTestComponent(MyComponent, {}) });
 | `router` | A router to drive recorded navigations through. |
 | `allowBestEffort` | Accept a trace the recorder marked best-effort. |
 | `strict` | Throw on divergence. Defaults to `true`. |
+
+Three more helpers serve tests that handle traces as data:
+
+`validateTrace(trace)` checks that a value, for example one parsed back from
+disk, is a trace this build can read, before you hand it to `replay`. It
+returns `{ ok, error }`, with `error` naming why the value was rejected when
+it was.
+
+`findContractViolations(trace)` is the programmatic form of the contract
+check in [7. Contracts](#7-contracts): it re-checks the trace's recorded
+`deterministic` and `pure` contracts and returns one entry per violation, in
+recorded order, carrying the compiler's own diagnostic `code`, the
+`contract`, the `unit` that broke its promise, a `detail` and the `nodeId`.
+
+`formatProblems(result)` renders a replay result's problems as a
+developer-readable report string, for printing a failed replay into a test
+log instead of inspecting the result object by hand.
 
 ---
 
