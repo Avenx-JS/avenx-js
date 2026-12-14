@@ -2,6 +2,20 @@ if ('EventSource' in window) {
     const source = new EventSource('/__avenx_live_reload__');
     let pendingStylesheet = null;
     let stylesheetSwapToken = 0;
+    const announceStylesheetUpdate = () => {
+        let notice = document.getElementById('__avenx-css-update');
+        if (!notice) {
+            notice = document.createElement('div');
+            notice.id = '__avenx-css-update';
+            notice.setAttribute('role', 'status');
+            notice.setAttribute('aria-live', 'polite');
+            notice.textContent = 'Styles updated';
+            notice.style.cssText = 'position:fixed;right:16px;bottom:16px;z-index:2147483646;padding:8px 12px;border-radius:6px;background:#18181b;color:#f4f4f5;font:13px system-ui,sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.3);pointer-events:none';
+            document.body.appendChild(notice);
+        }
+        clearTimeout(notice.__avenxTimer);
+        notice.__avenxTimer = setTimeout(() => notice.remove(), 1800);
+    };
     const swapStylesheet = () => {
         const current = Array.from(document.querySelectorAll('link[rel="stylesheet"]'))
             .find((link) => new URL(link.href, document.baseURI).pathname.endsWith('/bundle.css'));
@@ -22,6 +36,7 @@ if ('EventSource' in window) {
             if (token !== stylesheetSwapToken) return;
             if (current.parentNode) current.parentNode.removeChild(current);
             pendingStylesheet = null;
+            announceStylesheetUpdate();
         };
         replacement.onerror = () => {
             if (replacement.parentNode) replacement.parentNode.removeChild(replacement);
