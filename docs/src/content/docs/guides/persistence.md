@@ -263,6 +263,34 @@ abrupt termination prevents those flush hooks from running. (`debounce` was
 chosen over a fixed-interval `throttle` so bursts of typing settle into a single
 write after the user pauses.)
 
+## Cross-tab synchronization
+
+By default (`sync: false`), restoration happens once at startup: if two tabs of
+the same application are open on `localStorage`, changes made in one tab are not
+propagated to the other, so **the last tab to write wins** and silently
+overwrites changes from other tabs.
+
+Set `sync: true` (globally or per bridge) to listen for `window` `storage`
+events and apply updates from other tabs live:
+
+<!-- avenx-build-skip: App fragment requiring an installed persistence plugin. -->
+
+```javascript
+app.use(avenxPersistence, {
+  storage: browserLocalStorage(),
+  sync: true,
+});
+```
+
+Incoming cross-tab updates pass through the same `deserialize`, envelope, and
+`version`/`migrate` checks as `restore()`, report failures via `onError` without
+throwing, and do not write back to storage. The listener is removed when the
+bridge is disposed.
+
+`sync: true` only applies to `browserLocalStorage()` (shared across tabs on the
+same origin). Passing `sync: true` with `browserSessionStorage()` or
+`memoryStorage()` logs a warning and has no effect.
+
 ## Reaching persistence directly
 
 <!-- avenx-build-skip: App fragment requiring an installed persistence plugin. -->
@@ -296,5 +324,6 @@ actions, as usual.
   `serialize`/`deserialize` pair.
 - **Persist what a reload needs, not a cache.** Web Storage quotas are a few
   megabytes per origin.
-- **Restoration happens once, at startup.** The plugin does not watch storage
-  for changes made in other tabs.
+- **By default, restoration happens once at startup.** Without `sync: true`,
+  changes in another tab are not observed and the last tab to write wins. Enable
+  `sync: true` with `browserLocalStorage()` to keep open tabs in sync.
