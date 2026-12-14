@@ -264,6 +264,27 @@ const router = new AvenxRouter(app, {
 
 ---
 
+## Accessibility & Reduced Motion
+
+By default (`reducedMotion: 'respect'`), `AvenxApp` observes the user's `prefers-reduced-motion: reduce` setting via `window.matchMedia` and updates live if the preference changes while the application is open.
+
+When `prefers-reduced-motion: reduce` is active:
+
+- **What Avenx honours:** `<transition>` blocks, `ax-show` transitions, and page-level transitions apply their final state immediately instead of animating. Enter and leave completion callbacks still run (so elements still arrive at the right visibility and outgoing pages are still removed), and no transition classes or timeouts are left pending.
+- **Environments without `matchMedia`:** Treated as "no preference" so server-side or minimal test environments continue to behave predictably.
+- **What Avenx cannot honour:** The framework cannot control custom CSS animations or transitions declared directly in your application stylesheets outside `<transition>`. Use `@media (prefers-reduced-motion: reduce)` in your own CSS for those.
+
+To opt out and keep framework animations running even when `prefers-reduced-motion: reduce` is set, pass `reducedMotion: 'ignore'` when constructing `AvenxApp`:
+
+```javascript
+const app = new AvenxApp({
+  target: '#app',
+  reducedMotion: 'ignore', // 'respect' (default) | 'ignore'
+});
+```
+
+---
+
 ## Summary
 
 | Concept          | Behaviour                                                                                                              |

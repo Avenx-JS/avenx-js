@@ -16,6 +16,15 @@ rest of that directory, and nothing replaced it, so the reference was dead.)
 Production-readiness cycle. No public API was removed and no documented feature
 was dropped. Behaviour changes are listed with their migration.
 
+### Changed — `prefers-reduced-motion: reduce` honoured by default in transitions
+
+- `AvenxApp` now defaults to `reducedMotion: 'respect'`. When the user has
+  `prefers-reduced-motion: reduce` enabled, `<transition>` and page-level
+  transitions apply their final state immediately and run completion callbacks
+  without animating, and live OS preference changes take effect without a
+  reload. Pass `new AvenxApp({ target: '#app', reducedMotion: 'ignore' })` to
+  restore the previous always-animate behaviour. (#2339)
+
 ### Added — `avenx impact` and `avenx why` take a file or directory
 
 - `avenx impact <path>` and `avenx why <path>` answer for every symbol Atlas
