@@ -227,6 +227,29 @@ console.log('\nKeyed lists:');
   unmount(component, host);
 }
 
+{
+  const { source, rows } = S.boundaryWrappedList(200, 'suspense');
+  const Klass = compileComponent(source, 'BoundaryList200');
+  if (!Klass.__axProgram) {
+    throw new Error('boundaryWrappedList did not compile to a render program');
+  }
+  const { component, host } = await mount(Klass);
+  component.state.rows = rows;
+  await component.$nextTick();
+
+  record(
+    '  200 rows in <@suspense>, change 1 row label',
+    await measure({
+      iterations: 10,
+      body: async (i) => {
+        component.state.rows[0].label = `row ${i}`;
+        await component.$nextTick();
+      },
+    }),
+  );
+  unmount(component, host);
+}
+
 // ── 8. Conditional rendering ─────────────────────────────────────────────────
 console.log('\nConditional rendering:');
 {

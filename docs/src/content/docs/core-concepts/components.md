@@ -13,7 +13,7 @@ The component file contains configuration tags at the top and the HTML template 
 
 - `<state key="val" />` - Declares the component's reactive local properties. Attributes are coerced to their corresponding JS types (numbers, booleans, arrays, or objects).
 - `<computed name="computedName" value="expression" />` - Defines computed getters. The value attribute accepts stringified JS expressions.
-- `<action name="methodName"> ... </action>` - Defines actions (methods) that have access to the component's state, computed attributes, and bridges in their execution scope.
+- `<action name="methodName"> ... </action>` - Defines actions (methods) that have access to the component's state, computed attributes, and bridges in their execution scope. An action body may use browser APIs, but it runs through the same sandbox as a template expression, so it cannot read `constructor`, `prototype` or `__proto__` (see [Action and resource bodies](/core-concepts/template-expressions/#action-and-resource-bodies)).
 
 ```html
 <!-- src/components/greet/greet.component.js -->
@@ -38,7 +38,7 @@ The `this.$element` getter returns `Element` when mounted and `null` when unatta
 - **Post-mount (`onMount`, `onUpdate`)**: Guaranteed to return the mounted `Element` instance in the document DOM.
 - **Post-unmount (`onUnmount`)**: Returns the element during `onUnmount()` cleanup execution, and resets to `null` after unmounting completes.
 
-```html
+```html avenx-build
 <!-- src/components/chart-card/chart-card.component.js -->
 <action name="onMount">
   // Access root element safely inside onMount
@@ -46,7 +46,7 @@ The `this.$element` getter returns `Element` when mounted and `null` when unatta
   console.log('Component root tag:', rootNode.tagName);
   
   // Attach third-party library (e.g. Chart.js, Tippy.js, D3)
-  this.chartInstance = new Chart(rootNode.querySelector('.canvas'), { ... });
+  this.chartInstance = new Chart(rootNode.querySelector('.canvas'), {}); // your Chart.js options here
 </action>
 
 <action name="onUnmount">
@@ -60,9 +60,11 @@ The `this.$element` getter returns `Element` when mounted and `null` when unatta
 </div>
 ```
 
+This example assumes a third-party charting library is already loaded and exposes `Chart` as a global; Avenx-JS does not bundle one.
+
 ## Single `<state />` Tag Per Component
 
-> **Important:** Only the **first** `<state />` tag in a `.component.js` file is parsed. If a component contains more than one `<state />` tag, every tag after the first is silently ignored, and the properties declared in those extra tags will **not** become reactive.
+> **Important:** Only the **first** `<state />` tag in a `.component.js` file is parsed. If a component contains more than one `<state />` tag, every tag after the first is ignored, the build reports AVX_W28, and the properties declared in those extra tags will **not** become reactive.
 
 It can be tempting to split state declarations into multiple `<state />` tags to keep them organized, for example by feature or by section:
 
@@ -72,7 +74,7 @@ It can be tempting to split state declarations into multiple `<state />` tags to
 <state theme="light" notifications="true" />
 ```
 
-In the example above, only `username` and `isLoggedIn` become reactive state. `theme` and `notifications` are dropped during compilation with no warning or error, which can cause confusing bugs where a property behaves as if it were never declared.
+In the example above, only `username` and `isLoggedIn` become reactive state. `theme` and `notifications` are dropped during compilation, and the build reports this as **[AVX_W28](/troubleshooting/errors#avx_w28--compiler_multiple_state_tags)**. Without that warning the property behaves as if it were never declared, which is a confusing bug to chase from the symptom alone. Set the `AVX_W28` warning to `error` in `avenx.config.json` to make the build refuse the shape outright.
 
 All reactive properties for a component must be combined into a **single, unified** `<state />` tag:
 
@@ -209,7 +211,7 @@ selects Settings:
 
 The two component templates can be as small as:
 
-```html
+```html avenx-build
 <!-- src/components/profile-card/profile-card.component.js -->
 <section><h2>Profile</h2></section>
 
@@ -250,7 +252,7 @@ This allows component authors to define sensible defaults while still allowing c
 
 Child component:
 
-```html
+```html avenx-build
 <div class="card">
   <slot>
     <p>No content provided.</p>
@@ -266,7 +268,7 @@ Parent without slot content:
 
 Output:
 
-```html
+```html avenx-build
 <div class="card">
   <p>No content provided.</p>
 </div>
@@ -280,7 +282,7 @@ When the parent provides slot content, the fallback is ignored.
 
 Child component:
 
-```html
+```html avenx-build
 <div class="card">
   <slot>
     <p>No content provided.</p>
@@ -298,7 +300,7 @@ Parent:
 
 Output:
 
-```html
+```html avenx-build
 <div class="card">
   <p>Welcome back!</p>
 </div>
@@ -310,7 +312,7 @@ The provided slot content replaces the fallback defined inside the child compone
 
 Each slot can define its own fallback content independently.
 
-```html
+```html avenx-build
 <header>
   <slot name="title">
     <h2>Untitled</h2>
@@ -325,6 +327,29 @@ Each slot can define its own fallback content independently.
 ```
 
 If the parent omits either slot, only that slot's fallback content is rendered.
+
+To fill a named slot, the parent sets `slot` to the outlet's `name` on the content it passes. Content without a `slot` attribute goes to the default slot:
+
+```html
+<Card>
+  <h2 slot="title">Quarterly report</h2>
+  <p>Revenue grew in every region.</p>
+</Card>
+```
+
+To pass several nodes to the same slot without a wrapper element, put them in a `<template slot="...">`. Its children fill the slot, and the `<template>` itself is not rendered:
+
+```html
+<Card>
+  <template slot="title">
+    <h2>Quarterly report</h2>
+    <small>Draft</small>
+  </template>
+  <p>Revenue grew in every region.</p>
+</Card>
+```
+
+An empty `<template slot="title"></template>` fills nothing, so the slot keeps its fallback. A `<template>` with `data-slot-props` is a scoped slot; see [Named Scoped Slots](#3-named-scoped-slots).
 
 :::tip
 Fallback content should provide meaningful defaults so components remain usable even when slot content is omitted.
@@ -517,7 +542,7 @@ Error Boundaries are reusable container components that wrap dynamic UI sections
 
 #### Single-File Component Example (`ErrorBoundary.component.js`)
 
-```html
+```html avenx-build
 <state hasError="false" errorMessage="''" />
 
 <action name="onErrorCaptured">
@@ -618,7 +643,7 @@ This allows components to display sensible default content while still supportin
 
 Define fallback content by placing it between the opening and closing `<slot>` tags.
 
-```html
+```html avenx-build
 <div class="card">
   <slot>
     No content provided.
@@ -632,7 +657,7 @@ If a parent component does not supply any child content, the text inside the `<s
 
 Child component:
 
-```html
+```html avenx-build
 <div class="card">
   <slot>
     No content provided.
@@ -650,7 +675,7 @@ Parent component:
 
 Rendered output:
 
-```html
+```html avenx-build
 <div class="card">
   <p>Welcome to Avenx-JS!</p>
 </div>
@@ -662,7 +687,7 @@ The fallback content is ignored because the parent supplied slot content.
 
 Child component:
 
-```html
+```html avenx-build
 <div class="card">
   <slot>
     No content provided.
@@ -678,7 +703,7 @@ Parent component:
 
 Rendered output:
 
-```html
+```html avenx-build
 <div class="card">
   No content provided.
 </div>
@@ -692,7 +717,7 @@ Since no slot content was passed from the parent, the fallback content is render
 
 Each `<slot>` element manages its own fallback content independently.
 
-```html
+```html avenx-build
 <header>
   <slot>
     Default Header
@@ -757,7 +782,7 @@ This makes it easy to pass dynamic values from the template without defining add
 
 Any number of arguments can be supplied.
 
-```html
+```html avenx-build
 <button
   @click="updateUser(state.id, state.name, state.role)">
   Update User

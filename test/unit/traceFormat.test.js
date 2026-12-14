@@ -196,4 +196,180 @@ cyclic.nodes = [
 const cyclicOut = formatTrace(cyclic);
 assert.ok(typeof cyclicOut === 'string' && cyclicOut.length > 0, 'a cyclic trace renders instead of hanging');
 
+// --- Filtering by text and by component (issue #2316) ---------------------
+
+const filterable = createTrace();
+filterable.id = 'trace-filter';
+filterable.createdAt = '2026-12-09T00:00:00.000Z';
+filterable.nodes = [
+  {
+    id: 1,
+    parent: null,
+    type: TraceNodeType.EVENT,
+    eventType: 'click',
+    target: { selector: 'button.inc', nth: 0 },
+    component: 'Counter',
+  },
+  { id: 2, parent: 1, type: TraceNodeType.ACTION, name: 'increment', component: 'Counter' },
+  { id: 3, parent: 2, type: TraceNodeType.WRITE, path: 'count', from: 0, to: 1 },
+  { id: 4, parent: 3, type: TraceNodeType.WATCHER, name: 'Counter#render', kind: 'render', component: 'Counter' },
+  {
+    id: 5,
+    parent: 4,
+    type: TraceNodeType.DOM,
+    op: 'text',
+    target: { selector: 'span.value', nth: 0 },
+    component: 'Counter',
+    from: '0',
+    to: '1',
+  },
+  { id: 6, parent: 2, type: TraceNodeType.WRITE, path: 'cart.revision', from: 1, to: 2 },
+  {
+    id: 7,
+    parent: 6,
+    type: TraceNodeType.WATCHER,
+    name: 'CartSummary#render',
+    kind: 'render',
+    component: 'CartSummary',
+  },
+  {
+    id: 8,
+    parent: 7,
+    type: TraceNodeType.DOM,
+    op: 'text',
+    target: { selector: 'strong.total', nth: 0 },
+    component: 'CartSummary',
+    from: '$1',
+    to: '$2',
+  },
+  {
+    id: 9,
+    parent: null,
+    type: TraceNodeType.EVENT,
+    eventType: 'click',
+    target: { selector: 'button.add', nth: 0 },
+    component: 'Shop',
+  },
+  { id: 10, parent: 9, type: TraceNodeType.BRIDGE_ACTION, bridge: 'cart', name: 'addQty', args: [1, 2] },
+  { id: 11, parent: 10, type: TraceNodeType.WRITE, path: 'cart.revision', from: 2, to: 3 },
+  { id: 12, parent: null, type: TraceNodeType.NAVIGATION, from: null, to: '#/cart', page: 'Cart' },
+];
+
+/**
+ * The lines between the header and the determinism verdict.
+ * @param {string} rendered - A rendered trace.
+ * @returns {string[]} The match count, the tree and any truncation note.
+ */
+function body(rendered) {
+  const lines = rendered.split('\n');
+  return lines
+    .slice(
+      1,
+      lines.findIndex((line) => line.startsWith('Determinism:')),
+    )
+    .filter((line) => line !== '');
+}
+
+const unfiltered = formatTrace(filterable);
+assert.ok(!/ of 12 nodes /.test(unfiltered), 'without a filter there is no match count');
+assert.strictEqual(formatTrace(filterable, {}), unfiltered, 'and empty options change nothing');
+
+assert.deepStrictEqual(
+  body(formatTrace(filterable, { filter: 'CART.REVISION' })),
+  [
+    '2 of 12 nodes match "CART.REVISION"',
+    '▸ click <button.inc> Counter',
+    '  └─ action Counter.increment()',
+    '     └─ write cart.revision 1 → 2',
+    '▸ click <button.add> Shop',
+    '  └─ bridge cart · addQty(1, 2)',
+    '     └─ write cart.revision 2 → 3',
+  ],
+  'a text filter ignores case, keeps each match under its ancestors and drops the other branches',
+);
+
+assert.deepStrictEqual(
+  body(formatTrace(filterable, { component: 'counter' })),
+  [
+    '4 of 12 nodes belong to counter',
+    '▸ click <button.inc> Counter',
+    '  └─ action Counter.increment()',
+    '     └─ write count 0 → 1',
+    '        └─ woke Counter#render',
+    '           └─ patched <span.value> text "0" → "1"',
+  ],
+  'a component filter keeps the nodes of that component, and the write above them as an ancestor',
+);
+
+assert.deepStrictEqual(
+  body(formatTrace(filterable, { filter: 'patched', component: 'CartSummary' })),
+  [
+    '1 of 12 nodes matches "patched" in CartSummary',
+    '▸ click <button.inc> Counter',
+    '  └─ action Counter.increment()',
+    '     └─ write cart.revision 1 → 2',
+    '        └─ woke CartSummary#render',
+    '           └─ patched <strong.total> text "$1" → "$2"',
+  ],
+  'given both, a node has to match both',
+);
+
+const nothing = formatTrace(filterable, { filter: 'zzz' });
+assert.deepStrictEqual(
+  body(nothing),
+  ['0 of 12 nodes match "zzz", so there is nothing to show.'],
+  'an empty result says so',
+);
+assert.ok(!nothing.includes('▸'), 'and prints no branch');
+assert.ok(nothing.includes('Determinism: deterministic'), 'the verdict is still about the whole trace');
+
+assert.deepStrictEqual(
+  body(formatTrace(filterable, { filter: 'addQty', maxRoots: 1 })),
+  ['1 of 12 nodes matches "addQty"', '▸ click <button.add> Shop', '  └─ bridge cart · addQty(1, 2)'],
+  '--roots counts the roots left after filtering, so a match in the second root is still shown',
+);
+assert.ok(
+  formatTrace(filterable, { filter: 'cart', maxRoots: 1 }).includes('… 2 more roots not shown'),
+  'and the remainder counts filtered roots only',
+);
+
+assert.deepStrictEqual(
+  body(formatTrace(cyclic, { filter: 'action a()' })),
+  ['0 of 2 nodes match "action a()", so there is nothing to show.'],
+  'a node in a parent cycle cannot be drawn, so it is not counted, and the walk does not hang',
+);
+
+assert.deepStrictEqual(
+  body(formatTrace(filterable, { component: 'Countr' })),
+  [
+    '0 of 12 nodes belong to Countr, so there is nothing to show.',
+    'Components in this trace: CartSummary, Counter, Shop',
+  ],
+  'a component that matches nothing is answered with the components the trace has',
+);
+assert.deepStrictEqual(
+  body(formatTrace(componentless(), { component: 'Cart' })),
+  ['0 of 1 node belong to Cart, so there is nothing to show.', 'No node in this trace belongs to a component.'],
+  'and says so when it has none',
+);
+
+function componentless() {
+  const only = createTrace();
+  only.id = 'trace-no-components';
+  only.nodes = [{ id: 1, parent: null, type: TraceNodeType.WRITE, path: 'count', from: 0, to: 1 }];
+  return only;
+}
+
+const orphaned = createTrace();
+orphaned.id = 'trace-orphan';
+orphaned.nodes = [
+  { id: 5, parent: 99, type: TraceNodeType.WRITE, path: 'cart.revision', from: 1, to: 2 },
+  { id: 6, parent: 5, type: TraceNodeType.WATCHER, name: 'Cart#render', kind: 'render', component: 'Cart' },
+];
+assert.deepStrictEqual(
+  body(formatTrace(orphaned, { component: 'Cart' })),
+  ['1 of 2 nodes belongs to Cart', '▸ write cart.revision 1 → 2', '  └─ woke Cart#render'],
+  'a match under a node whose parent was truncated away is shown from that node',
+);
+
 console.log('✅ All trace formatting tests passed.');

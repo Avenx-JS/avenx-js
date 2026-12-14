@@ -56,18 +56,21 @@ import { getController, registerController } from './registry.js';
  */
 function declaredStateKeys(self) {
   const keys = [];
-  for (const key of Object.keys(self)) {
-    const value = self[key];
-    if (typeof value === 'number' && Number.isNaN(value)) {
-      keys.push(key);
+  for (const key of Reflect.ownKeys(self)) {
+    if (typeof key !== 'string') {
       continue;
     }
     try {
+      const value = self[key];
+      if (typeof value === 'number' && Number.isNaN(value)) {
+        keys.push(key);
+        continue;
+      }
       self[key] = value;
       keys.push(key);
     } catch {
-      // A getter. Derived values are recomputed from restored state, so there
-      // is nothing to persist.
+      // A getter (reading or assigning threw). Derived values are recomputed
+      // from restored state, so there is nothing to persist.
     }
   }
   return keys;
@@ -103,6 +106,11 @@ export function persist(self, options = {}) {
 
   const key = options.key;
   if (typeof key !== 'string' || key.trim().length === 0) {
+    if (Object.prototype.hasOwnProperty.call(options, 'keys')) {
+      throw configError(
+        'persist() requires a non-empty "key" option naming where this bridge is stored. Unknown option "keys" — use "key" for the storage key and "include" to select which state keys to persist.',
+      );
+    }
     throw configError('persist() requires a non-empty "key" option naming where this bridge is stored.');
   }
 
@@ -118,7 +126,7 @@ export function persist(self, options = {}) {
   }
 
   const label = `persist({ key: "${key}" })`;
-  const settings = normalizeSharedOptions(options, label);
+  const settings = normalizeSharedOptions(options, label, { allowBridgeOptions: true });
   if (options.migrate !== undefined) {
     if (typeof options.migrate !== 'function') {
       throw configError(`${label} received a "migrate" that is not a function.`);
@@ -127,7 +135,11 @@ export function persist(self, options = {}) {
   }
 
   // `include` names the keys outright, so there is nothing to work out.
-  const declared = options.include === undefined ? declaredStateKeys(self) : Object.keys(self);
+  // Reflect.ownKeys avoids invoking bridge getters via getOwnPropertyDescriptor.
+  const declared =
+    options.include === undefined
+      ? declaredStateKeys(self)
+      : Reflect.ownKeys(self).filter((entry) => typeof entry === 'string');
   const keys = resolvePersistedKeys(declared, options, label);
 
   if (controller) {

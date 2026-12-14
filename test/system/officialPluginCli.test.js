@@ -74,12 +74,14 @@ function mount(bundle, storage = {}) {
   const window = new Window({ url: 'http://localhost/' });
   windows.push(window);
   const errors = [];
+  const warns = [];
   window.addEventListener('error', (event) => errors.push(event.message));
   window.console.error = (...args) => errors.push(args.map(String).join(' '));
+  window.console.warn = (...args) => warns.push(args.map(String).join(' '));
   for (const [key, value] of Object.entries(storage)) window.localStorage.setItem(key, value);
   window.document.body.innerHTML = '<div id="app"></div>';
   window.eval(bundle);
-  return { window, errors };
+  return { window, errors, warns };
 }
 
 /**
@@ -177,6 +179,99 @@ export default bridge({
   );
   assert.deepStrictEqual(persisted.errors.concat(restored.errors), []);
   console.log('✅ CLI persistence: bridge rendering, storage write and fresh-mount hydration.');
+
+  // Issue #1798 scenario 1: app.use prefix/version + include + non-included key + auto-persist + rehydrate
+  const persistenceScoped = fixture('persistence-1798-include', {
+    'src/main.app.js': `${app}
+import { avenxPersistence } from '@avenx/persistence';
+const app = new AvenxApp({ target: '#app' });
+app.use(avenxPersistence, { prefix: 'shop:', version: 2 });
+${mountScreen}`,
+    'src/global/cart.bridge.js': `import { bridge } from 'avenx-core/runtime';
+import { persist } from '@avenx/persistence';
+export default bridge({
+  state: { items: [], ephemeral: 'tmp' },
+  add(item) { this.items.push(item); },
+  setup() { return persist(this, { key: 'cart', include: ['items'] }); },
+});`,
+    'src/screen.component.js': `import cart from './global/cart.bridge.js';
+<div><span id="items">items={{ cart.items.length }}</span><button id="add" @click="cart.add(1)">Add</button></div>`,
+  });
+  const scopedBundle = build(persistenceScoped);
+  const scopedMounted = mount(scopedBundle);
+  await until(
+    () => scopedMounted.window.document.querySelector('#items')?.textContent === 'items=0',
+    'scoped persisted bridge renders initially',
+  );
+  assert.deepStrictEqual(
+    scopedMounted.errors.concat(scopedMounted.warns).filter((msg) => /AVX_R08|AVX_R24/.test(msg)),
+    [],
+    'zero AVX_R08 or AVX_R24 diagnostics on initial render',
+  );
+  scopedMounted.window.document.querySelector('#add').click();
+  await until(
+    () =>
+      scopedMounted.window.document.querySelector('#items').textContent === 'items=1' &&
+      scopedMounted.window.localStorage.getItem('shop:cart') !== null,
+    'mutated included state persists to shop:cart',
+  );
+  const scopedSaved = scopedMounted.window.localStorage.getItem('shop:cart');
+  const scopedParsed = JSON.parse(scopedSaved);
+  assert.strictEqual(scopedParsed.version, 2, 'plugin version reaches persisted envelope');
+  assert.deepStrictEqual(scopedParsed.state, { items: [1] }, 'only included key is persisted, not ephemeral');
+
+  const scopedReloaded = mount(scopedBundle, { 'shop:cart': scopedSaved });
+  await until(
+    () => scopedReloaded.window.document.querySelector('#items')?.textContent === 'items=1',
+    'fresh reload rehydrates persisted items',
+  );
+  assert.deepStrictEqual(
+    scopedReloaded.errors.concat(scopedReloaded.warns).filter((msg) => /AVX_R08|AVX_R24/.test(msg)),
+    [],
+    'zero AVX_R08 or AVX_R24 diagnostics on rehydrated reload',
+  );
+  console.log('✅ CLI persistence (#1798): prefix, version, include, storage write and fresh-load rehydration.');
+
+  // Issue #1798 scenario 2: misconfigured persist(this, { keys: ['items'] }) surfaces AVX_R24 and stays tracked
+  const persistenceMisconfigured = fixture('persistence-1798-misconfigured', {
+    'src/main.app.js': `${app}
+import { avenxPersistence } from '@avenx/persistence';
+const app = new AvenxApp({ target: '#app' });
+app.use(avenxPersistence);
+${mountScreen}`,
+    'src/global/cart.bridge.js': `import { bridge } from 'avenx-core/runtime';
+import { persist } from '@avenx/persistence';
+export default bridge({
+  state: { items: [] },
+  add(item) { this.items.push(item); },
+  setup() { return persist(this, { keys: ['items'] }); },
+});`,
+    'src/screen.component.js': `import cart from './global/cart.bridge.js';
+<div><span id="items">items={{ cart.items.length }}</span><button id="add" @click="cart.add(1)">Add</button></div>`,
+  });
+  const misconfiguredBundle = build(persistenceMisconfigured);
+  const misconfiguredMounted = mount(misconfiguredBundle);
+  await until(
+    () => misconfiguredMounted.errors.some((msg) => msg.includes('AVX_R24')),
+    'misconfigured setup() logs AVX_R24 error',
+  );
+  const setupError = misconfiguredMounted.errors.find((msg) => msg.includes('AVX_R24'));
+  assert.ok(setupError.includes('cart'), 'AVX_R24 names the failing bridge');
+  assert.ok(
+    setupError.includes('keys') && setupError.includes('key') && setupError.includes('include'),
+    'AVX_R24 preserves actionable persist() cause',
+  );
+  assert.deepStrictEqual(
+    misconfiguredMounted.errors.concat(misconfiguredMounted.warns).filter((msg) => msg.includes('AVX_R08')),
+    [],
+    'AVX_R24 is not disguised as AVX_R08',
+  );
+  misconfiguredMounted.window.document.querySelector('#add').click();
+  await until(
+    () => misconfiguredMounted.window.document.querySelector('#items')?.textContent === 'items=1',
+    'binding stayed tracked and updates after failed setup()',
+  );
+  console.log('✅ CLI persistence (#1798): misconfigured setup() logs AVX_R24 directly and keeps binding tracked.');
 
   const charts = fixture('charts', {
     'src/main.app.js': `import { AvenxApp } from 'avenx-core/runtime';

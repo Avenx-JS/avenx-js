@@ -224,13 +224,22 @@ export interface TraceContractViolation {
 /** Checks a trace's declared contracts against what it recorded. */
 export function findContractViolations(trace: Trace): TraceContractViolation[];
 
-/** Substitutes globals that log every non-deterministic value handed out. */
+/**
+ * Substitutes globals that log every non-deterministic value handed out.
+ * @internal
+ */
 export function installRecordingGlobals(recorder: TraceRecorder): void;
 
-/** Removes every substitution, restoring the real globals. */
+/**
+ * Removes every substitution, restoring the real globals.
+ * @internal
+ */
 export function clearGlobalOverrides(): void;
 
-/** The trace format version this build writes. */
+/**
+ * The trace format version this build writes.
+ * @internal
+ */
 export const TRACE_VERSION: number;
 
 export const Determinism: {

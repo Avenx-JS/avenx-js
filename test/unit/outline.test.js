@@ -100,6 +100,16 @@ const component = `import { x } from './x.bridge.js';
   ]);
 }
 
+// --- Directives whose value is not an expression ----------------------------
+
+{
+  const src =
+    '<div><button data-ax-link="#/about">About</button><span data-ax-ref="label">x</span>' +
+    '<input data-ax-validate="required|email" data-ax-show="count > 1" /></div>';
+  const result = outline(src, { filePath: 'x.component.js' });
+  assert.deepEqual(result.template.expressions.map((e) => [e.kind, e.text]), [['directive', 'count > 1']]);
+}
+
 // --- Stylesheets ------------------------------------------------------------
 
 {

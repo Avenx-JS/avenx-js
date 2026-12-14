@@ -50,6 +50,7 @@ export default defineConfig({
 						{ label: 'Pages & Routing', slug: 'core-concepts/routing' },
 						{ label: 'Deferred Loading', slug: 'core-concepts/defer' },
 						{ label: 'Compiler Contracts', slug: 'core-concepts/compiler-contracts' },
+						{ label: 'How Rendering Works', slug: 'core-concepts/rendering' },
 						{ label: 'Reactive Deadlock Boundaries', slug: 'core-concepts/deadlock' },
 						{ label: 'Avenx Atlas (impact & why)', slug: 'core-concepts/atlas' },
 						{ label: 'Avenx Trace (record & replay)', slug: 'core-concepts/trace' },
@@ -87,6 +88,7 @@ export default defineConfig({
 				{
 					label: 'Guides',
 					items: [
+						{ label: 'Editor Setup (Language Server)', slug: 'guides/editors' },
 						{ label: 'VirtualList Performance Guide', slug: 'guides/virtual-list' },
 						{ label: 'ESLint Template Validation', slug: 'guides/eslint' },
 						{ label: 'Prettier Formatting', slug: 'guides/prettier' },

@@ -63,6 +63,8 @@ export interface PersistenceOptions<S = Record<string, any>> {
     version?: number;
     /** Set false to keep saving but never restore. Defaults to `true`. */
     restore?: boolean;
+    /** Milliseconds to wait after the last change before writing. Defaults to `0` (per-flush). */
+    debounce?: number;
     /** Turns the envelope into a string. Defaults to `JSON.stringify`. */
     serialize?: (envelope: PersistenceEnvelope<S>) => string;
     /** Turns a stored string back into an envelope. Defaults to `JSON.parse`. */

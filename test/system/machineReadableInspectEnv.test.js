@@ -81,7 +81,7 @@ try {
       'a value set in the shell is sourced from the process',
     );
     const secret = doc.system.find((entry) => entry.key === 'DB_PASSWORD');
-    assert.ok(secret && secret.value !== 'supersecret', 'env JSON masks system values');
+    assert.ok(secret && secret.value === '********', 'env JSON masks system values with a fixed-width mask');
     console.log('  ✅ env --json parses and reports the source of each value');
   }
 

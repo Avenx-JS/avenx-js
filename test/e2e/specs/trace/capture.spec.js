@@ -145,10 +145,20 @@ test('browser clicks export a passing regression that detects a changed action',
   expect(source).not.toContain('allowBestEffort');
 
   // Resolve the published imports to this checkout, leaving the exported test
-  // itself unchanged. The link is owned by this scratch project's fixture.
+  // itself unchanged. The link and shim are owned by this scratch project's fixture.
   await fs.mkdir(path.join(projectDir, 'node_modules'), { recursive: true });
   const link = path.join(projectDir, 'node_modules/avenx-core');
   await fs.symlink(repoRoot, link, process.platform === 'win32' ? 'junction' : 'dir');
+  const vitestShimDir = path.join(projectDir, 'node_modules/vitest');
+  await fs.mkdir(vitestShimDir, { recursive: true });
+  await fs.writeFile(
+    path.join(vitestShimDir, 'package.json'),
+    JSON.stringify({ name: 'vitest', type: 'module', exports: './index.js' }),
+  );
+  await fs.writeFile(
+    path.join(vitestShimDir, 'index.js'),
+    `export * from ${JSON.stringify(pathToFileURL(path.join(repoRoot, 'test/helpers/vitest-shim.js')).href)};\n`,
+  );
   try {
     const hook = pathToFileURL(path.join(repoRoot, 'test/helpers/register-happy-dom.js')).href;
     const args = ['--import', hook, path.join(projectDir, exported)];
@@ -169,6 +179,7 @@ test('browser clicks export a passing regression that detects a changed action',
     expect(failed.stdout + failed.stderr).toMatch(/count|increment/);
   } finally {
     await fs.unlink(link);
+    await fs.rm(vitestShimDir, { recursive: true, force: true });
   }
 });
 

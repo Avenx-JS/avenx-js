@@ -213,6 +213,52 @@ async function runTests() {
       'unmounted binding should expose modifiers'
     );
 
+    // Documented aliases: bind / update / unbind (#2207)
+    console.log('  Testing bind / update / unbind hook aliases...');
+    const aliasCalls = [];
+    class AliasDirective {
+      label = 'alias';
+      bind(el, binding) {
+        aliasCalls.push(['bind', binding.value, this.label]);
+      }
+      update(el, binding) {
+        aliasCalls.push(['update', binding.value, this.label]);
+      }
+      unbind() {
+        aliasCalls.push(['unbind', this.label]);
+      }
+    }
+    app.directive('alias-test', new AliasDirective());
+
+    class AliasComponent extends AvenxComponent {
+      constructor() {
+        super({ stateVal: 'initial' });
+      }
+      render() {
+        return `<div data-ax-alias-test="stateVal">Text</div>`;
+      }
+    }
+
+    const aliasComp = new AliasComponent({});
+    aliasComp.$app = app;
+    aliasComp.mount(new MockDOMElement('div'));
+    aliasComp.state.stateVal = 'next';
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    aliasComp.unmount();
+
+    assert.deepStrictEqual(aliasCalls, [
+      ['bind', 'initial', 'alias'],
+      ['update', 'next', 'alias'],
+      ['unbind', 'alias'],
+    ]);
+
+    const both = { mounted() {}, bind() {} };
+    app.directive('both-test', both);
+    assert.strictEqual(app.directives.get('both-test'), both, 'a standard hook wins over its alias');
+    const shorthand = () => {};
+    app.directive('shorthand-test', shorthand);
+    assert.strictEqual(app.directives.get('shorthand-test'), shorthand);
+
     // 5. Verify compiler template checks reject undeclared identifiers in custom directives
     console.log('  Testing compiler validation for custom directives...');
     const cp = new ComponentParser(new StyleProcessor());

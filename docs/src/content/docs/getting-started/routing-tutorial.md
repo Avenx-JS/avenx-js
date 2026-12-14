@@ -38,7 +38,7 @@ npx avenx g page not-found
 
 Open `src/main.app.js` to register your page components and initialize the router mapping:
 
-```javascript
+```javascript avenx-build=routing
 // src/main.app.js
 import { AvenxApp } from 'avenx-core/runtime';
 import Home from './pages/home.page.js';
@@ -91,7 +91,7 @@ copied there would stay at whatever the first URL said.
 
 Update `src/pages/profile.page.js`:
 
-```html
+```html avenx-build=routing kind=page name=profile
 <!-- src/pages/profile.page.js -->
 <computed name="activeTab" value="query && query.tab ? query.tab : 'overview'" />
 
@@ -117,7 +117,7 @@ Update `src/pages/profile.page.js`:
 
 In addition to standard HTML hash links (`<a href="#/profile/42">`), you can trigger navigation programmatically inside component actions using `this.$router.navigate(hash)`:
 
-```html
+```html avenx-build=routing kind=page name=login
 <!-- src/pages/login.page.js -->
 <state username="''" password="''" />
 
@@ -134,7 +134,7 @@ In addition to standard HTML hash links (`<a href="#/profile/42">`), you can tri
 
 <div class="login-page">
   <h2>Sign In</h2>
-  <input data-ax-bind="username" placeholder="Username" />
+  <input data-ax-bind="username" placeholder="Username" aria-label="Username" />
   <button @click="handleLogin()">Log In</button>
 </div>
 ```

@@ -91,9 +91,7 @@ function testEvents() {
 
 function testConditional() {
   console.log('🧪 <@if> / <@elseif> / <@else>');
-  const root = ir(
-    '<div><@if a><b>A</b><@elseif b><i>B</i><@else><u>C</u></@if><p>after</p></div>',
-  );
+  const root = ir('<div><@if a><b>A</b><@elseif b><i>B</i><@else><u>C</u></@if><p>after</p></div>');
   const div = root.children[0];
   const branchNode = div.children.find((c) => c.kind === IRKind.IF);
   assert.ok(branchNode, 'the chain is one node');
@@ -155,10 +153,7 @@ function testIterationHeaderWithComparison() {
   // The defect this whole layer was introduced to remove: the old rewrite
   // truncated the list expression at the first `>` and reported the remainder
   // as a malformed template expression.
-  const loop = find(
-    ir('<@for r in rows.filter(x => x.score > 90) key="r.id"><li>{{ r.n }}</li></@for>'),
-    IRKind.FOR,
-  );
+  const loop = find(ir('<@for r in rows.filter(x => x.score > 90) key="r.id"><li>{{ r.n }}</li></@for>'), IRKind.FOR);
   assert.strictEqual(loop.list, 'rows.filter(x => x.score > 90)', 'the whole expression survives');
   assert.strictEqual(loop.key, 'r.id');
   console.log('  ✅ a comparison inside the list expression no longer ends the tag');
@@ -208,17 +203,82 @@ function testComponentsAndSlots() {
 function testRefusals() {
   console.log('🧪 unmodelled constructs are refused by name');
   const cases = [
-    ['<@suspense><p>x</p></@suspense>', RefusalReason.SUSPENSE],
-    ['<@deadlock name="d"><p>x</p></@deadlock>', RefusalReason.DEADLOCK],
     ['<div data-ax-validate="x">y</div>', RefusalReason.VALIDATION],
     ['<@else><p>x</p></@else>', RefusalReason.MALFORMED],
     ['<@empty><p>x</p></@empty>', RefusalReason.MALFORMED],
     ['<@placeholder><p>x</p></@placeholder>', RefusalReason.MALFORMED],
+    ['<@fallback><p>x</p></@fallback>', RefusalReason.MALFORMED],
+    ['<@suspense><@fallback>a</@fallback><@fallback>b</@fallback><p>x</p></@suspense>', RefusalReason.MALFORMED],
+    ['<@errorBoundary><@fallback as="1bad">a</@fallback><p>x</p></@errorBoundary>', RefusalReason.MALFORMED],
+    ['<@deadlock><@fallback as="1bad">a</@fallback><p>x</p></@deadlock>', RefusalReason.MALFORMED],
   ];
   for (const [template, reason] of cases) {
     assert.strictEqual(refusal(template).reason, reason, `for ${template}`);
   }
   console.log(`  ✅ ${cases.length} constructs refused with a specific reason`);
+}
+
+function testBoundaryBlocks() {
+  console.log('🧪 <@suspense> and <@errorBoundary> model body and fallback fragments');
+  const susp = find(
+    ir('<@suspense><@fallback><em>loading</em></@fallback><p>{{ x }}</p></@suspense>'),
+    IRKind.SUSPENSE,
+  );
+  assert.strictEqual(susp.body.kind, IRKind.FRAGMENT);
+  assert.strictEqual(susp.body.children[0].tag, 'p');
+  assert.strictEqual(susp.fallback.kind, IRKind.FRAGMENT);
+  assert.strictEqual(susp.fallback.children[0].tag, 'em');
+
+  const eb = find(
+    ir('<@errorBoundary><@fallback as="err"><b>{{ err.message }}</b></@fallback><p>{{ y }}</p></@errorBoundary>'),
+    IRKind.ERROR_BOUNDARY,
+  );
+  assert.strictEqual(eb.errorAs, 'err');
+  assert.strictEqual(eb.body.kind, IRKind.FRAGMENT);
+  assert.strictEqual(eb.fallback.kind, IRKind.FRAGMENT);
+
+  const ebDefault = find(
+    ir('<@errorBoundary><@fallback><b>{{ error.message }}</b></@fallback><p>ok</p></@errorBoundary>'),
+    IRKind.ERROR_BOUNDARY,
+  );
+  assert.strictEqual(ebDefault.errorAs, 'error');
+
+  const dl = find(
+    ir(
+      '<@deadlock name="metrics" maxDepth="12" action="fallback" isolated="true">' +
+        '<p>{{ x }}</p>' +
+        '<@fallback as="err"><i>{{ name }}: {{ err.message }}</i></@fallback>' +
+        '</@deadlock>',
+    ),
+    IRKind.DEADLOCK,
+  );
+  assert.strictEqual(dl.name, 'metrics');
+  assert.strictEqual(dl.maxDepth, 12);
+  assert.strictEqual(dl.action, 'fallback');
+  assert.strictEqual(dl.isolated, 'true');
+  assert.strictEqual(dl.errorAs, 'err');
+  assert.strictEqual(dl.body.kind, IRKind.FRAGMENT);
+  assert.strictEqual(dl.body.children[0].tag, 'p');
+  assert.strictEqual(dl.fallback.kind, IRKind.FRAGMENT);
+  assert.strictEqual(dl.fallback.children[0].tag, 'div');
+  assert.strictEqual(dl.fallback.children[0].attrs.class, 'ax-deadlock-fallback');
+  assert.strictEqual(dl.fallback.children[0].children[0].tag, 'i');
+
+  const dlInvalid = find(
+    ir('<@deadlock maxDepth="-3" action="explode" isolated="maybe"><p>ok</p></@deadlock>'),
+    IRKind.DEADLOCK,
+  );
+  assert.strictEqual(dlInvalid.name, 'anonymous');
+  assert.strictEqual(dlInvalid.maxDepth, null);
+  assert.strictEqual(dlInvalid.action, null);
+  assert.strictEqual(dlInvalid.isolated, null);
+  assert.strictEqual(dlInvalid.fallback, null);
+
+  const dlWalked = [];
+  walkIR(dl, (n) => dlWalked.push(n.kind));
+  assert.ok(dlWalked.includes(IRKind.INTERPOLATION), 'walkIR traverses deadlock body and fallback');
+
+  console.log('  ✅ boundaries record their body, fallback and alias');
 }
 
 function testDeferredBlocks() {
@@ -245,6 +305,67 @@ function testStaticAndComments() {
   console.log('  ✅ static subtrees keep their mark as a property, not markup');
 }
 
+function testVirtualList() {
+  console.log('🧪 <VirtualList> models host attributes, props, events, itemVar and row body');
+  const root = ir(
+    '<VirtualList :item-height="40" :items="rows" class="list-box" style="width: 100%;" data-testid="vl" @page-change="onPage($event)">' +
+      '<template data-ax-as="row">\n  <div class="r">#{{ index }} {{ row.label }}</div>\n</template>' +
+      '</VirtualList>',
+  );
+  const vl = root.children[0];
+  assert.strictEqual(vl.kind, IRKind.VIRTUAL_LIST);
+  assert.strictEqual(vl.itemVar, 'row');
+  assert.strictEqual(vl.attrs.class, 'list-box');
+  assert.strictEqual(vl.attrs.style, 'width: 100%; height: 100%;');
+  assert.strictEqual(vl.attrs['data-testid'], 'vl');
+  assert.strictEqual(vl.events.length, 1);
+  assert.strictEqual(vl.events[0].event, 'page-change');
+
+  const props = Object.fromEntries(vl.props.map((p) => [p.name, p]));
+  assert.strictEqual(props['item-height'].expr, '40');
+  assert.strictEqual(props.items.expr, 'rows');
+
+  assert.strictEqual(vl.body.kind, IRKind.FRAGMENT);
+  assert.strictEqual(vl.body.children.length, 1);
+  assert.strictEqual(vl.body.children[0].kind, IRKind.ELEMENT);
+  assert.strictEqual(vl.body.children[0].tag, 'div');
+
+  const walkedKinds = [];
+  walkIR(vl, (n) => walkedKinds.push(n.kind));
+  assert.ok(walkedKinds.includes(IRKind.INTERPOLATION), 'walkIR traverses VirtualList body');
+
+  const defaultVar = find(
+    ir('<VirtualList :items="rows"><template><p>{{ item }}</p></template></VirtualList>'),
+    IRKind.VIRTUAL_LIST,
+  );
+  assert.strictEqual(defaultVar.itemVar, 'item', 'omitted data-ax-as defaults to item');
+
+  const multiRoot = find(
+    ir(
+      '<VirtualList :items="rows"><template data-ax-as="row"><span>{{ row.a }}</span><span>{{ row.b }}</span></template></VirtualList>',
+    ),
+    IRKind.VIRTUAL_LIST,
+  );
+  assert.strictEqual(multiRoot.body.children.length, 1);
+  assert.strictEqual(multiRoot.body.children[0].tag, 'div', 'multi-root row wraps in a synthetic div');
+  assert.strictEqual(multiRoot.body.children[0].children.length, 2);
+
+  const empty = find(ir('<VirtualList :items="rows" />'), IRKind.VIRTUAL_LIST);
+  assert.strictEqual(empty.body, null);
+  assert.strictEqual(empty.attrs.style, 'height: 100%;');
+
+  const nestedValidation = refusal(
+    '<VirtualList :items="rows"><template data-ax-as="row"><input data-ax-validate="required" /></template></VirtualList>',
+  );
+  assert.strictEqual(nestedValidation.reason, RefusalReason.VALIDATION);
+
+  const badAlias = refusal(
+    '<VirtualList :items="rows"><template data-ax-as="1bad"><b>{{ row }}</b></template></VirtualList>',
+  );
+  assert.strictEqual(badAlias.reason, RefusalReason.MALFORMED);
+  console.log('  ✅ VirtualList IR node, row body normalization and refusal propagation verified');
+}
+
 testTextAndInterpolation();
 testAttributeBindings();
 testEvents();
@@ -257,7 +378,9 @@ testForHeaderParsing();
 testAmbiguousConditionalHeader();
 testComponentsAndSlots();
 testRefusals();
+testBoundaryBlocks();
 testDeferredBlocks();
 testStaticAndComments();
+testVirtualList();
 
 console.log('\n✅ template IR tests passed');

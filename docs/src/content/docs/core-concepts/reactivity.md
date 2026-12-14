@@ -433,29 +433,37 @@ Calling `this.$watch()` returns an `AvenxWatcher` instance that provides program
 
 Debounce autocomplete API requests to avoid excess network traffic as the user types:
 
-```javascript
-// src/components/search-box.component.js
-export default {
-  actions: {
-    onMount() {
-      // Debounce input changes by 300ms
-      this._searchWatcher = this.$watch(
-        'searchQuery',
-        async (query) => {
-          if (!query || query.trim() === '') {
-            this.state.results = [];
-            return;
-          }
-          this.state.isSearching = true;
-          const res = await fetch(`/api/search?q=${encodeURIComponent(query)}`);
-          this.state.results = await res.json();
-          this.state.isSearching = false;
-        },
-        { debounce: 300 }
-      );
+```html avenx-build name=search-box
+<!-- src/components/search-box.component.js -->
+<state searchQuery="" results="[]" isSearching="false" />
+
+<action name="onMount">
+  // Debounce input changes by 300ms
+  this._searchWatcher = this.$watch(
+    'searchQuery',
+    async (query) => {
+      if (!query || query.trim() === '') {
+        this.state.results = [];
+        return;
+      }
+      this.state.isSearching = true;
+      const res = await fetch(`/api/search?q=${encodeURIComponent(query)}`);
+      this.state.results = await res.json();
+      this.state.isSearching = false;
     },
-  },
-};
+    { debounce: 300 }
+  );
+</action>
+
+<div class="search-box">
+  <input data-ax-bind="searchQuery" type="text" placeholder="Search..." aria-label="Search" />
+  <span data-ax-show="state.isSearching">Searching…</span>
+  <ul>
+    <@for result in state.results key="result">
+      <li>{{ result }}</li>
+    </@for>
+  </ul>
+</div>
 ```
 
 #### 2. Multi-Source Array Watcher
@@ -745,7 +753,7 @@ Reactivity debugging can be enabled through three different mechanisms:
 
 Enable reactivity logging project-wide by setting `debug.debugReactivity` to `true`:
 
-```json
+```json avenx-build
 {
   "debug": {
     "debugReactivity": true

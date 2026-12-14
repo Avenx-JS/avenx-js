@@ -46,7 +46,10 @@ test('Suspense and Error Boundaries Integration', async (t) => {
 `;
     const tempSrcPath = path.join(tempDir, 'SuspenseTestComponent.component.js');
     fs.writeFileSync(tempSrcPath, rawComponent);
+    compiler.componentParser.renderFallbacks = [];
     const parsedBody = compiler.compileComponent(tempSrcPath);
+    assert.strictEqual(compiler.componentParser.renderFallbacks.length, 0, 'Suspense component must compile without fallback');
+    assert.match(parsedBody, /__axProgram\s*=/, 'Suspense component must emit a render program');
     const fullModuleCode = `${runtimeImportStatement('AvenxComponent', avenxComponentUrl, avenxRuntimeUrl)}\n${parsedBody}\nexport default SuspenseTestComponent;`;
     
     const tmpPath = path.join(tempDir, 'SuspenseTestComponentModule.js');
@@ -92,7 +95,10 @@ test('Suspense and Error Boundaries Integration', async (t) => {
 `;
     const tempSrcPath = path.join(tempDir, 'ErrorBoundaryTestComponent.component.js');
     fs.writeFileSync(tempSrcPath, rawComponent);
+    compiler.componentParser.renderFallbacks = [];
     const parsedBody = compiler.compileComponent(tempSrcPath);
+    assert.strictEqual(compiler.componentParser.renderFallbacks.length, 0, 'ErrorBoundary component must compile without fallback');
+    assert.match(parsedBody, /__axProgram\s*=/, 'ErrorBoundary component must emit a render program');
     
     const fullModuleCode = `${runtimeImportStatement('AvenxComponent', avenxComponentUrl, avenxRuntimeUrl)}\n${parsedBody}\nexport default ErrorBoundaryTestComponent;`;
     

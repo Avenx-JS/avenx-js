@@ -98,7 +98,8 @@ fragment. Nothing downstream has to re-read markup to find out what it was.
 
 This matters because of what it replaced. The compiler used to record a
 construct by rewriting it into *different markup* — `<@for>` became
-`<template data-ax-for="rows" data-ax-as="row">` — and the runtime rediscovered
+`<template data-ax-for="rows" data-ax-as="row">` (an internal compiler lowering
+target, not a supported public template API) — and the runtime rediscovered
 the meaning by reading those attributes back off the live DOM with
 `querySelectorAll`. Every expensive consequence followed from that: a list could
 not be compiled at all, because by the time the backend ran the list was an

@@ -168,3 +168,24 @@ export function mixedComponent(n) {
     state,
   };
 }
+
+/**
+ * A component rendering a keyed list wrapped in `<@suspense>` (or `<@errorBoundary>`).
+ * @param {number} n - How many rows.
+ * @param {'suspense'|'errorBoundary'} [boundary] - Boundary wrapper kind.
+ * @returns {{source: string, rows: Array<object>}} Source and the row data.
+ */
+export function boundaryWrappedList(n, boundary = 'suspense') {
+  const rows = Array.from({ length: n }, (_, i) => ({ id: i, label: `row ${i}` }));
+  const tag = boundary === 'errorBoundary' ? '@errorBoundary' : '@suspense';
+  const fallback =
+    boundary === 'errorBoundary'
+      ? '<@fallback as="err"><span>{{ err.message }}</span></@fallback>'
+      : '<@fallback><span>loading</span></@fallback>';
+  return {
+    source:
+      '<state rows="[]" spare="0" />\n' +
+      `<${tag}>${fallback}<ul><@for row in rows key="row.id"><li class="row">{{ row.label }}</li></@for></ul></${tag}>`,
+    rows,
+  };
+}

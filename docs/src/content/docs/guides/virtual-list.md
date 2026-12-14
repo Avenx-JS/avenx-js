@@ -5,6 +5,8 @@ description: 'Comprehensive guide for using <VirtualList /> in Avenx-JS template
 
 The `<VirtualList>` component is a built-in, globally available component designed for rendering massive datasets (thousands to millions of items) with minimal memory footprint and 60 FPS scrolling performance.
 
+<!-- avenx-build-skip: Architecture diagram. -->
+
 ```mermaid
 flowchart TB
     Data["Array Dataset (10,000+ items)"]
@@ -32,14 +34,14 @@ flowchart TB
 
 ## Component Props Reference
 
-| Prop | Type | Default | Description |
-| :--- | :--- | :--- | :--- |
-| `items` | `Array` | `[]` | The array of dataset items to render in the virtual list. |
-| `itemHeight` / `item-height` | `Number` | `40` | Initial estimated row height in pixels before dynamic measurement. |
-| `pageSize` / `page-size` | `Number` | `0` | Items per page. When set (> 0), enables built-in paginated mode. |
-| `page` / `current-page` | `Number` | `1` | The active 1-based page index. |
-| `totalItems` / `total-items` | `Number` | `items.length` | Total item count. Useful for server-side paginated endpoints. |
-| `showControls` / `show-controls` | `Boolean` | `true` | Show/hide bottom pagination navigation buttons. |
+| Prop                             | Type      | Default        | Description                                                        |
+| :------------------------------- | :-------- | :------------- | :----------------------------------------------------------------- |
+| `items`                          | `Array`   | `[]`           | The array of dataset items to render in the virtual list.          |
+| `itemHeight` / `item-height`     | `Number`  | `40`           | Initial estimated row height in pixels before dynamic measurement. |
+| `pageSize` / `page-size`         | `Number`  | `0`            | Items per page. When set (> 0), enables built-in paginated mode.   |
+| `page` / `current-page`          | `Number`  | `1`            | The active 1-based page index.                                     |
+| `totalItems` / `total-items`     | `Number`  | `items.length` | Total item count. Useful for server-side paginated endpoints.      |
+| `showControls` / `show-controls` | `Boolean` | `true`         | Show/hide bottom pagination navigation buttons.                    |
 
 ### Container Height & Render Buffer Specifications
 
@@ -52,7 +54,9 @@ flowchart TB
 
 To define the markup for each row, place a `<template data-ax-as="...">` slot tag inside the `<VirtualList>` component:
 
-```html
+```html avenx-build
+<state users="[{ name: 'Ada', email: 'ada@example.com' }]" />
+
 <VirtualList :item-height="45" :items="users">
   <template data-ax-as="user">
     <div class="user-row">
@@ -66,7 +70,7 @@ To define the markup for each row, place a `<template data-ax-as="...">` slot ta
 
 ### Slot Scope Variables
 
-- `item` *(or custom alias set via `data-ax-as="alias"`)*: The data item for the current row.
+- `item` _(or custom alias set via `data-ax-as="alias"`)_: The data item for the current row.
 - `index`: Zero-based index of the item in the dataset.
 
 ---
@@ -85,16 +89,14 @@ To define the markup for each row, place a `<template data-ax-as="...">` slot ta
 
 ### Client-side Pagination
 
-Pass `:page-size="20"` to slice a large local dataset into pages:
+Pass `:page-size` to set the number of items per page:
 
-```html
-<state products="[ ... 500 products ... ]" />
+```html avenx-build
+<state products="[{ title: 'Notebook', price: 12 }, { title: 'Pen', price: 3 }, { title: 'Folder', price: 5 }]" />
 
-<VirtualList :items="state.products" :page-size="20" :item-height="40" style="height: 450px;">
+<VirtualList :items="state.products" :page-size="2" :item-height="40" style="height: 450px;">
   <template data-ax-as="product">
-    <div class="product-row">
-      <strong>{{ product.title }}</strong> — ${{ product.price }}
-    </div>
+    <div class="product-row"><strong>{{ product.title }}</strong> — ${{ product.price }}</div>
   </template>
 </VirtualList>
 ```
@@ -103,7 +105,7 @@ Pass `:page-size="20"` to slice a large local dataset into pages:
 
 Combine `<resource>`, `<@suspense>`, and `<VirtualList>` for high-volume API data rendering:
 
-```html
+```html avenx-build
 <resource name="users">
   return fetch('/api/users').then(res => res.json());
 </resource>
@@ -135,6 +137,6 @@ Combine `<resource>`, `<@suspense>`, and `<VirtualList>` for high-volume API dat
 
 ## Performance Best Practices
 
-1. **Lightweight Row Markup**: Keep row templates simple. Node recycling minimizes DOM node creation, but complex DOM structures still incur patching costs per scroll frame.
+1. **Lightweight Row Markup**: Keep row templates simple. Node recycling minimizes DOM node creation, and compiled row blocks update changed bindings in place without reparsing markup.
 2. **Predictable Row Styling**: Use `box-sizing: border-box` and inner padding rather than vertical margins on row items to ensure predictable `ResizeObserver` measurements.
 3. **Parent Container Sizing**: Always ensure the parent element of `<VirtualList>` has a fixed or flex-calculated height so `height: 100%` resolves properly.

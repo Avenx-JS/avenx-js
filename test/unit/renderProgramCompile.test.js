@@ -289,9 +289,6 @@ function testRefusals() {
     ['a scoped slot outlet', '<slot :label="label">Fallback</slot>'],
     ['a rewritten scoped slot outlet', '<slot data-props-label="label">Fallback</slot>'],
     ['a dynamic component', '<div data-avenx-comp-dynamic="which"></div>'],
-    ['a suspense boundary', '<@suspense><p>x</p></@suspense>'],
-    ['an error boundary', '<@errorBoundary><p>x</p></@errorBoundary>'],
-    ['a deadlock boundary', '<@deadlock name="d"><p>x</p></@deadlock>'],
     ['form validation', '<input data-ax-validate="required" />'],
     ['a router view', '<div data-ax-router-view="true"></div>'],
     ['a dynamic attribute name', '<div :[name]="value"></div>'],
@@ -301,14 +298,8 @@ function testRefusals() {
 
   for (const [label, template] of cases) {
     const fallback = refused(template);
-    assert.ok(
-      typeof fallback.reason === 'string' && fallback.reason.length > 0,
-      `${label} must report a reason`,
-    );
-    assert.ok(
-      typeof fallback.detail === 'string' && fallback.detail.length > 0,
-      `${label} must report what caused it`,
-    );
+    assert.ok(typeof fallback.reason === 'string' && fallback.reason.length > 0, `${label} must report a reason`);
+    assert.ok(typeof fallback.detail === 'string' && fallback.detail.length > 0, `${label} must report what caused it`);
   }
 }
 
@@ -367,11 +358,11 @@ function testChildComponentProps() {
 function testRefusalDiscardsPartialWork() {
   console.log('🧪 Testing a refusal discards partial work...');
 
-  const result = compileProgram('<div><p>{{ a }}</p><@suspense><p>{{ b }}</p></@suspense></div>');
+  const result = compileProgram('<div><p>{{ a }}</p><input data-ax-validate="required" /></div>');
   assert.strictEqual(result.program, null, 'no program may escape a refusal');
   assert.ok(
-    result.fallback.reason.includes('suspense'),
-    `expected the suspense reason, got: ${result.fallback.reason}`,
+    result.fallback.reason.includes('validation'),
+    `expected the validation reason, got: ${result.fallback.reason}`,
   );
 }
 
@@ -382,9 +373,7 @@ function testRefusalDiscardsPartialWork() {
 function testMarkerNumbering() {
   console.log('🧪 Testing marker numbering is dense and zero-based...');
 
-  const program = compiled(
-    '<div title="{{ a }}"><span>{{ b }}</span><i class="x {{ c }}">{{ d }}</i></div>',
-  );
+  const program = compiled('<div title="{{ a }}"><span>{{ b }}</span><i class="x {{ c }}">{{ d }}</i></div>');
 
   const textIds = program.ops.filter((op) => op.t !== undefined).map((op) => op.t);
   const elementIds = [...new Set(program.ops.filter((op) => op.e !== undefined).map((op) => op.e))];
@@ -440,19 +429,11 @@ function testTemplateSlotWrapper() {
     documented,
     'the <template slot> wrapper must compile to exactly the program of the documented form',
   );
-  assert.ok(
-    wrapper.html.includes('<h2 slot="header">'),
-    'the unwrapped children must carry the slot attribute',
-  );
-  assert.ok(
-    !wrapper.html.includes('<template'),
-    'the wrapper element must not survive into the skeleton',
-  );
+  assert.ok(wrapper.html.includes('<h2 slot="header">'), 'the unwrapped children must carry the slot attribute');
+  assert.ok(!wrapper.html.includes('<template'), 'the wrapper element must not survive into the skeleton');
 
   // A child with its own slot attribute keeps it -- the inner assignment wins.
-  const own = compiled(
-    '<Card><template slot="header"><p slot="footer">F</p></template></Card>',
-  );
+  const own = compiled('<Card><template slot="header"><p slot="footer">F</p></template></Card>');
   assert.ok(own.html.includes('<p slot="footer">'), 'an inner slot attribute must win');
 
   // An empty wrapper contributes nothing and compiles.
@@ -464,6 +445,89 @@ function testTemplateSlotWrapper() {
 }
 testEmptyTemplate();
 testTransitions();
+testBoundaries();
+testVirtualListProgram();
+
+/**
+ * `<VirtualList>` compiles its props, host attributes and row block into a render program.
+ */
+function testVirtualListProgram() {
+  console.log('🧪 Testing <VirtualList> compiles to render programs...');
+
+  const program = compiled(
+    '<VirtualList :item-height="40" :items="rows">' +
+      '<template data-ax-as="row"><div class="r">#{{ index }} {{ row.label }}</div></template>' +
+      '</VirtualList>',
+  );
+  assert.ok(program.html.includes('data-avenx-comp="VirtualList"'));
+  assert.ok(program.html.includes('style="height: 100%;"'));
+  assert.deepStrictEqual(ops(program), [
+    { k: OpKind.PROP, e: 0, n: 'item-height', x: '40' },
+    { k: OpKind.PROP, e: 0, n: 'items', x: 'rows' },
+    { k: OpKind.VIRTUAL_LIST, e: 0, b: 0, as: 'row' },
+  ]);
+  assert.strictEqual(program.blocks[0].html, '<div class="r">#<!--axt:0--> <!--axt:1--></div>');
+
+  const multiRoot = compiled(
+    '<VirtualList :items="rows"><template><span>{{ item.a }}</span><b>{{ item.b }}</b></template></VirtualList>',
+  );
+  assert.strictEqual(multiRoot.blocks[0].html, '<div><span><!--axt:0--></span><b><!--axt:1--></b></div>');
+  assert.strictEqual(ops(multiRoot).find((o) => o.k === OpKind.VIRTUAL_LIST).as, 'item');
+
+  const validationRow = refused(
+    '<VirtualList :items="rows"><template data-ax-as="row"><input data-ax-validate="required" /></template></VirtualList>',
+  );
+  assert.ok(validationRow.reason.includes('validation'), `expected validation refusal, got ${validationRow.reason}`);
+
+  const dynAttrRow = refused(
+    '<VirtualList :items="rows"><template data-ax-as="row"><div :[attrName]="row.v"></div></template></VirtualList>',
+  );
+  assert.ok(
+    dynAttrRow.reason.includes('dynamic attribute'),
+    `expected dynamic attribute refusal, got ${dynAttrRow.reason}`,
+  );
+}
+
+/**
+ * `<@suspense>` and `<@errorBoundary>` compile to `OpKind.SUSPENSE` and `OpKind.ERROR_BOUNDARY`.
+ */
+function testBoundaries() {
+  console.log('🧪 Testing boundaries compile to render programs...');
+
+  const susp = compiled('<div><@suspense><@fallback><em>loading</em></@fallback><p>{{ val }}</p></@suspense></div>');
+  assert.deepStrictEqual(ops(susp), [{ k: OpKind.SUSPENSE, t: 0, b: 0, fb: 1 }]);
+
+  const eb = compiled(
+    '<div><@errorBoundary><@fallback as="err"><b>{{ err.message }}</b></@fallback><p>{{ val }}</p></@errorBoundary></div>',
+  );
+  assert.deepStrictEqual(ops(eb), [{ k: OpKind.ERROR_BOUNDARY, t: 0, b: 0, fb: 1, as: 'err' }]);
+
+  const ebDefault = compiled(
+    '<div><@errorBoundary><@fallback><b>{{ error.message }}</b></@fallback><p>{{ val }}</p></@errorBoundary></div>',
+  );
+  assert.deepStrictEqual(ops(ebDefault), [{ k: OpKind.ERROR_BOUNDARY, t: 0, b: 0, fb: 1 }]);
+
+  const dl = compiled(
+    '<div><@deadlock name="metrics" maxDepth="12" action="fallback" isolated="true">' +
+      '<p>{{ val }}</p>' +
+      '<@fallback as="err"><i>{{ name }}: {{ err.message }}</i></@fallback>' +
+      '</@deadlock></div>',
+  );
+  assert.ok(dl.html.includes('data-ax-deadlock="true"'));
+  assert.ok(dl.html.includes('data-ax-deadlock-name="metrics"'));
+  assert.ok(dl.html.includes('data-ax-deadlock-depth="12"'));
+  assert.ok(dl.html.includes('data-ax-deadlock-action="fallback"'));
+  assert.ok(dl.html.includes('data-ax-deadlock-isolated="true"'));
+  assert.ok(!dl.html.includes('data-ax-deadlock-loc'));
+  assert.deepStrictEqual(ops(dl), [{ k: OpKind.DEADLOCK, e: 0, t: 0, name: 'metrics', b: 0, fb: 1, as: 'err' }]);
+  assert.strictEqual(dl.blocks[1].html, '<div class="ax-deadlock-fallback"><i><!--axt:0-->: <!--axt:1--></i></div>');
+
+  const dlInnerRefusal = refused('<div><@deadlock name="d"><input data-ax-validate="required" /></@deadlock></div>');
+  assert.ok(
+    dlInnerRefusal.reason.includes('validation'),
+    `inner unmodelled construct should report its own refusal reason, got: ${dlInnerRefusal.reason}`,
+  );
+}
 
 /**
  * `<transition>` and `data-ax-transition` compile to `OpKind.TRANSITION` ops.

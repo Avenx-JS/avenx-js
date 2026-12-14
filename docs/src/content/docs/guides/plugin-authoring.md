@@ -23,7 +23,7 @@ Avenx-JS plugins follow an installer contract. A plugin can be authored as an **
 
 ### Object Plugin
 
-```javascript
+```javascript avenx-build
 export const myPlugin = {
   name: "MyPlugin",
   install(app, options = {}) {
@@ -37,7 +37,7 @@ export const myPlugin = {
 
 ### Functional Plugin
 
-```javascript
+```javascript avenx-build
 export function myPlugin(app, options = {}) {
   // Same installer logic
 }
@@ -54,6 +54,8 @@ export function myPlugin(app, options = {}) {
 ## 3. Registering Components from a Plugin
 
 Plugins register reusable components globally with `app.register(name, componentClass)`. The name is the PascalCase tag used by templates:
+
+<!-- avenx-build-skip: Plugin module requiring its own icon component. -->
 
 ```javascript
 import IconComponent from "./IconComponent.js";
@@ -84,7 +86,7 @@ Always document the required globals in your plugin's README so consumers know w
 
 The author's other half is publishing the values at runtime. A plugin does that from `install(app)`, by passing a mixin to `app.mixin()` whose **top-level members** are the globals:
 
-```javascript
+```javascript avenx-build
 export const MyPlugin = {
   install(app) {
     app.mixin({
@@ -99,6 +101,8 @@ With `"templateGlobals": ["t", "sharedValue"]` in `avenx.config.json`, a templat
 
 #### Top-level members, not `methods`
 Put each global at the top level of the mixin, not in a `templateGlobals` key and not in `methods`:
+
+<!-- avenx-build-skip: Runtime-only incorrect example that builds cleanly. -->
 
 ```javascript
 // Builds cleanly, but the values are missing at runtime
@@ -118,9 +122,9 @@ Declaring a name in `avenx.config.json` only tells the compiler to treat it as a
 ### The Consumer's Contract
 Consumers must declare these names in their project's `avenx.config.json` under `templateGlobals`:
 
-```json
+```json avenx-build kind=config
 {
-  "templateGlobals": ["t", "thtml", "n", "d", "rel", "locale", "$i18n"]
+  "templateGlobals": ["t", "tHtml", "n", "d", "rel", "locale", "$i18n"]
 }
 ```
 
@@ -132,7 +136,7 @@ Declaring them informs the compiler to treat those identifiers as valid globals 
 
 Stateful or persistence plugins (like `@avenx/persistence`) can integrate directly with bridge lifecycles via the bridge's `setup()` extension hook. This enables capturing snapshots, hydration, or synchronizing reactive state with browser storage or WebSockets:
 
-```javascript
+```javascript avenx-build
 export const persistencePlugin = {
   install(app, options = {}) {
     const storageKey = options.key || "avenx_state";
@@ -163,7 +167,7 @@ Plugins that transform component syntax or perform compile-time code generation 
 
 A preprocessor runs before component templates are parsed into AST nodes:
 
-```javascript
+```javascript avenx-build
 // preprocessor.js
 export function preprocess(source, context) {
   return source.replace(/<ax-chart\s+([^>]+)>/g, "<canvas data-ax-chart $1>");
@@ -171,6 +175,8 @@ export function preprocess(source, context) {
 ```
 
 Consumers import the function into a JavaScript build script and pass it as the top-level `preprocessors` option:
+
+<!-- avenx-build-skip: Custom build script requiring the charts preprocessor package. -->
 
 ```javascript
 import AvenxCompiler from 'avenx-core';
@@ -192,6 +198,8 @@ The hook receives `(source, { filePath, lang })` and must return the transformed
 
 Structure your plugin package so it can be consumed in both ESM and CommonJS environments, while providing TypeScript typings:
 
+<!-- avenx-build-skip: Example plugin file tree. -->
+
 ```
 my-plugin/
 ├── src/
@@ -208,6 +216,8 @@ my-plugin/
 
 ### `package.json` Configuration
 Always declare `avenx-core` as a `peerDependency`:
+
+<!-- avenx-build-skip: Plugin package manifest. -->
 
 ```json
 {
@@ -236,6 +246,8 @@ Always declare `avenx-core` as a `peerDependency`:
 
 Test your plugin against real compiled components and test harnesses using `mountTestComponent` from `avenx-core/testing` or `AvenxMock`:
 
+<!-- avenx-build-skip: Node test requiring the separate plugin package source. -->
+
 ```javascript
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -256,6 +268,8 @@ test("registers plugin and exposes global helper", () => {
 ## 9. Minimal End-to-End Example
 
 Here is a complete, minimal plugin providing a notification banner:
+
+<!-- avenx-build-skip: Plugin module requiring its toast component. -->
 
 ```javascript
 // src/index.js
@@ -280,6 +294,8 @@ export default toastPlugin;
 ```
 
 ### Consuming the Plugin
+
+<!-- avenx-build-skip: App entry requiring an installed plugin package and its app component. -->
 
 ```javascript
 import { AvenxApp } from "avenx-core/runtime";

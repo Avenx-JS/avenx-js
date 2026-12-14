@@ -66,7 +66,7 @@ const reactiveState = factory.create({ count: 0, user: { name: 'Alice' } });
 
 To update state, mutate properties on `this.state` inside component `<action>` methods or lifecycle hooks:
 
-```html
+```html avenx-build
 <!-- src/components/Counter.component.js -->
 <state count="0" />
 

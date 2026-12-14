@@ -12,6 +12,9 @@ import { spawnSync } from 'child_process';
 import { fileURLToPath } from 'url';
 import { A11Y_WARNING_CODES } from '../../lib/core/diagnostics/accessibilityRules.js';
 import { getDiagnostic } from '../../lib/core/diagnostics/catalogue.js';
+import { ESLint } from 'eslint';
+import avenxTemplateParser from '../../lib/core/tooling/avenxTemplateParser.js';
+import { templateAccessibilityRule } from '../../lib/core/tooling/eslintAccessibility.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const BIN_PATH = path.join(__dirname, '../../bin/avenx.js');
@@ -133,13 +136,16 @@ try {
     console.log('  ✅ avenx check --strict exits 1 on accessibility warnings');
   }
 
-  // 7. Standard compiler warnings still exit 1 as before
+  // 7. Standard compiler warnings exit 0 by default and exit 2 with --max-warnings 0
   {
     writeConfig({});
     page('<state title="Home" />\n<h1>{{ undeclaredState }}</h1>');
     const { status, output } = avenx(['check']);
-    assert.strictEqual(status, 1, `standard warning must still fail check:\n${output}`);
-    console.log('  ✅ Standard compiler warnings still exit 1');
+    assert.strictEqual(status, 0, `standard warning must exit 0 by default:\n${output}`);
+    assert.ok(output.includes('AVX_W03'), 'standard warning must still be reported');
+    const strictBudget = avenx(['check', '--max-warnings', '0']);
+    assert.strictEqual(strictBudget.status, 2, `standard warning must exit 2 with --max-warnings 0:\n${strictBudget.output}`);
+    console.log('  ✅ Standard compiler warnings exit 0 by default and exit 2 with --max-warnings 0');
   }
 
   // 8. Every accessibility rule prints its code, silencing hint and a resolvable `avenx explain` entry
@@ -157,6 +163,7 @@ try {
       '  <p aria-labeledby="x">unknown attr</p>',
       '  <p aria-expanded="maybe">bad value</p>',
       '  <button aria-hidden="true">hidden</button>',
+      '  <iframe src="about:blank"></iframe>',
       '</div>',
     ].join('\n'));
     const { output } = avenx(['check']);
@@ -177,6 +184,115 @@ try {
     assert.ok(output.includes('Did you mean "aria-labelledby"?'), `human output must keep the attribute suggestion:\n${output}`);
     assert.ok(output.includes('Expected one of "true", "false"'), `human output must keep the expected value:\n${output}`);
     console.log('  ✅ Every accessibility rule prints its code, silencing hint and suggestions; avenx explain resolves each');
+  }
+
+  // Iframe diagnostics carry authored locations and honor warning overrides.
+  {
+    writeConfig({});
+    page('<h1>Home</h1>\n<iframe src="about:blank"></iframe>');
+    const result = avenx(['check', '--json']);
+    assert.strictEqual(result.status, 0, result.output);
+    const parsed = JSON.parse(result.output.slice(result.output.indexOf('{')));
+    const diagnostic = parsed.diagnostics.find((item) => item.code === 'AVX_W83');
+    assert.ok(diagnostic, result.output);
+    assert.match(diagnostic.message, /Home/);
+    assert.match(diagnostic.file, /home\.page\.js/);
+    assert.strictEqual(diagnostic.line, 2);
+
+    writeConfig({ warnings: { 'iframe-name': 'off' } });
+    assert.ok(!avenx(['check']).output.includes('AVX_W83'));
+    writeConfig({ warnings: { AVX_W83: 'error' } });
+    assert.strictEqual(avenx(['check']).status, 1);
+    writeConfig({});
+    assert.strictEqual(avenx(['check', '--strict-a11y']).status, 1);
+
+    const explained = avenx(['explain', 'AVX_W83']);
+    assert.strictEqual(explained.status, 0, explained.output);
+    assert.match(explained.output, /iframe/i);
+  }
+
+  // 9. Single angle brackets across CLI, --json, and ESLint parity (#2157)
+  {
+    writeConfig({});
+    const fixture = [
+      '<state n="0" />',
+      '<action name="go">',
+      '  n = n + 1;',
+      '</action>',
+      '<div>',
+      '  <span @click="go()">W66 clickable span</span>',
+      '  <input data-ax-bind="n" />',
+      '  <p role="nonsense">W72</p>',
+      '  <p aria-nonsense="x">W73</p>',
+      '  <p role="checkbox" aria-checked="maybe">W74</p>',
+      '  <a href="#/x" aria-hidden="true">W75</a>',
+      '  <img src="x.png" />',
+      '  <a>W67</a>',
+      '  <button></button>',
+      '  <div tabindex="5">W70</div>',
+      '</div>',
+    ].join('\n');
+
+    page(fixture);
+
+    const jsonRes = avenx(['check', '--json']);
+    assert.strictEqual(jsonRes.status, 0);
+    const parsed = JSON.parse(jsonRes.output.slice(jsonRes.output.indexOf('{')));
+
+    const eslint = new ESLint({
+      overrideConfigFile: true,
+      overrideConfig: [
+        {
+          files: ['**/*.page.js'],
+          languageOptions: { parser: avenxTemplateParser },
+          plugins: { avenx: { rules: { 'template-accessibility': templateAccessibilityRule } } },
+          rules: { 'avenx/template-accessibility': 'warn' },
+        },
+      ],
+    });
+    const [lintResult] = await eslint.lintText(fixture, {
+      filePath: 'src/pages/home.page.js',
+    });
+
+    const expectedTags = {
+      AVX_W66: '<span>',
+      AVX_W68: '<input>',
+      AVX_W72: '<p>',
+      AVX_W73: '<p>',
+      AVX_W74: '<p>',
+      AVX_W75: '<a>',
+    };
+
+    for (const [code, tag] of Object.entries(expectedTags)) {
+      const cliDiag = parsed.diagnostics.find((d) => d.code === code);
+      const eslintMsg = lintResult.messages.find((m) => m.message.startsWith(`[${code}]`));
+
+      assert.ok(cliDiag, `CLI --json must report ${code}`);
+      assert.ok(eslintMsg, `ESLint must report ${code}`);
+      assert.ok(cliDiag.message.includes(tag), `${code} CLI message must contain ${tag}: ${cliDiag.message}`);
+      assert.ok(!cliDiag.message.includes(`<${tag}>`), `${code} CLI message must not double-wrap ${tag}: ${cliDiag.message}`);
+      assert.ok(eslintMsg.message.includes(tag), `${code} ESLint message must contain ${tag}: ${eslintMsg.message}`);
+      if (cliDiag.element !== undefined) {
+        assert.strictEqual(cliDiag.element, tag, `${code} JSON element field must keep single brackets`);
+      }
+    }
+
+    // Exact message parity between CLI --json (excluding trailing silencing hint) and ESLint
+    for (const code of ['AVX_W66', 'AVX_W68', 'AVX_W72', 'AVX_W73', 'AVX_W74']) {
+      const cliDiag = parsed.diagnostics.find((d) => d.code === code);
+      const eslintMsg = lintResult.messages.find((m) => m.message.startsWith(`[${code}]`));
+      const stripped = cliDiag.message.replace(/\s+Silence with "warnings":.*$/, '');
+      const normalizedCli = stripped.startsWith(`[${code}] `) ? stripped : `[${code}] ${stripped}`;
+      assert.strictEqual(normalizedCli, eslintMsg.message, `${code} CLI and ESLint messages must match`);
+    }
+
+    // Unaffected rules keep single-bracket tags
+    for (const [code, tag] of Object.entries({ AVX_W65: '<img>', AVX_W67: '<a>', AVX_W69: '<button>' })) {
+      const cliDiag = parsed.diagnostics.find((d) => d.code === code);
+      assert.ok(cliDiag && cliDiag.message.includes(tag) && !cliDiag.message.includes(`<${tag}>`), `${code} must keep single-bracket ${tag}`);
+    }
+
+    console.log('  ✅ Single angle brackets and CLI/ESLint parity verified for all affected rules');
   }
 
   console.log('🎉 All avenx check accessibility system tests passed!');

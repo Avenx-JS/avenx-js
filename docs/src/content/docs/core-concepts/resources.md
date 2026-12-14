@@ -86,6 +86,18 @@ const resource = new Resource(name, handlerFn, componentContext, options);
 
 ## Instance Properties & States
 
+In a template, a resource's bare name (such as `userData`) resolves to its **resolved value** by calling `read()` — which throws a pending `Promise` for `<@suspense>` or an `Error` for `<@errorBoundary>`.
+
+The `Resource` instance itself — exposing `status`, `value`, `error`, `loading`, `promise`, `read()`, `refetch()`, `mutate()`, and `teardown()` — lives at `$resources.<name>` in templates, and at `this.$resources.<name>` inside `<action>` bodies:
+
+```html
+<!-- Bare name reads the resolved value (Suspense / ErrorBoundary) -->
+<p>{{ userData.name }}</p>
+
+<!-- $resources.<name> accesses the Resource instance without throwing -->
+<p>Status: {{ $resources.userData.status }}</p>
+```
+
 Every `Resource` instance maintains the following public reactive properties:
 
 ```typescript
@@ -95,6 +107,9 @@ interface ResourceInstance<T = any> {
 
   /** Current lifecycle status */
   status: 'idle' | 'pending' | 'resolved' | 'rejected';
+
+  /** True when status === 'pending' */
+  readonly loading: boolean;
 
   /** Resolved data payload (undefined while pending/rejected) */
   value: T | undefined;
@@ -149,6 +164,27 @@ const data = resource.read();
 - **Rejected:** If `status === 'rejected'`, `read()` **throws `this.error`**. Error Boundaries catch this thrown error to display fallback error UI.
 - **Resolved:** If `status === 'resolved'`, `read()` returns `this.value`.
 
+### `refetch()`
+
+Imperatively triggers a re-fetch by re-executing the resource handler, bypassing watcher dependency updates. Returns the `Promise` for the new request:
+
+```javascript
+// Inside an <action>
+this.$resources.userData.refetch();
+```
+
+### `mutate(nextValue)`
+
+Imperatively sets the local value without making a network call (useful for optimistic UI updates). Calling `mutate(nextValue)` invalidates and aborts any in-flight request, sets `status` to `'resolved'`, `value` to `nextValue`, `error` to `undefined`, and `promise` to `Promise.resolve(nextValue)`, then schedules a component re-render:
+
+```javascript
+// Inside an <action>
+this.$resources.profile.mutate({ name: 'Ada', role: 'Architect' });
+```
+
+> [!NOTE]
+> `Resource.mutate()` is not journaled by [Rewind](/core-concepts/rewind). An optimistic resource value set through `mutate()` lives outside the transaction log and is not rolled back automatically.
+
 ### `teardown()`
 
 Cleans up the internal `AvenxWatcher` dependency tracker and clears any active background polling timer (`pollTimer`). This is invoked automatically when a component unmounts to prevent memory leaks and unnecessary background re-fetches:
@@ -183,6 +219,7 @@ The `<@suspense>` tag wraps async component templates and displays a placeholder
 
 - **`<@fallback>` Slot**: Mandatory child tag inside `<@suspense>`. Its contents are rendered immediately whenever a resource inside `<@suspense>` throws a pending Promise or has `status === 'pending'`.
 - **Automatic Swap**: Once the resource resolves, Avenx-JS automatically swaps out the fallback markup and renders the resolved template content.
+- **Compiled wrapper**: `<@suspense>` compiles to `<div data-ax-suspense="true">`. The fallback is stored in a `<template data-ax-fallback>` inside that div, and the resolved content remains a child of the same div. The wrapper is a layout box, so inside a flex or grid container it counts as one child.
 
 ### 2. The `<@errorBoundary>` Container Tag
 
@@ -204,12 +241,13 @@ The `<@errorBoundary>` tag catches unhandled rejections or errors thrown during 
 
 - **`<@fallback as="alias">` Slot**: Accepts the `as` attribute (e.g. `as="err"` or `as="error"`), which binds the caught `Error` instance to a local template variable.
 - **Error Isolation**: Prevents rendering errors in child components or API rejections from crashing the rest of the application interface.
+- **Compiled wrapper**: `<@errorBoundary>` compiles to `<div data-ax-error-boundary="true">`, with `data-ax-error-as` set from the fallback's `as` attribute (default `error`). The fallback is stored in a `<template data-ax-error-fallback>` and wrapped in `<div class="ax-error-boundary">`. Style that class to control the fallback's appearance. The outer wrapper is a layout box in the same way as `<@suspense>`.
 
 ### 3. Combining `<resource>`, `<@errorBoundary>`, and `<@suspense>`
 
 Combining all three primitives provides a complete, robust async data fetching architecture:
 
-```html
+```html avenx-build
 <!-- src/components/dashboard-feed.component.js -->
 <resource name="feedData">
   return fetch(`/api/feed?user=${state.userId}`).then(res => {
@@ -265,91 +303,82 @@ Combining all three primitives provides a complete, robust async data fetching a
 
 The following Single File Component demonstrates background polling to periodically check real-time server health every 10 seconds:
 
-```javascript
-// src/components/server-status.component.js
-export default {
-  template: `
-    <!-- Poll server status endpoint every 10 seconds -->
-    <resource name="serverStatus" pollInterval="10000">
-      return fetch('/api/health').then(r => r.json());
-    </resource>
+```html avenx-build
+<!-- src/components/server-status.component.js -->
+<!-- Poll server status endpoint every 10 seconds -->
+<resource name="serverStatus" pollInterval="10000">
+  return fetch('/api/health').then(r => r.json());
+</resource>
 
-    <div class="status-widget">
-      <div data-ax-show="serverStatus.status === 'pending'" class="loading">
-        Checking server health...
-      </div>
+<div class="status-widget">
+  <div data-ax-show="$resources.serverStatus.status === 'pending'" class="loading">
+    Checking server health...
+  </div>
 
-      <div data-ax-show="serverStatus.status === 'resolved'" class="status-badge">
-        Server Status: <strong>{{ serverStatus.value?.status }}</strong>
-        (Uptime: {{ serverStatus.value?.uptime }}s)
-      </div>
-    </div>
-  `,
-};
+  <div data-ax-show="$resources.serverStatus.status === 'resolved'" class="status-badge">
+    Server Status: <strong>{{ $resources.serverStatus.value?.status }}</strong>
+    (Uptime: {{ $resources.serverStatus.value?.uptime }}s)
+  </div>
+</div>
 ```
 
 ---
 
 ## Complete SFC Example
 
-The following Single File Component demonstrates a user directory search card using a `<resource>` tag, state dependency tracking (`state.searchQuery`), status checks, and error rendering:
+The following Single File Component demonstrates a user directory search card using a `<resource>` tag, state dependency tracking (`state.searchQuery`), status checks via `$resources.searchResults`, and error rendering:
 
-```javascript
-// src/components/user-search.component.js
-export default {
-  state: {
-    searchQuery: 'alex',
-  },
+```html avenx-build
+<!-- src/components/user-search.component.js -->
+<state searchQuery="'alex'" />
 
-  actions: {
-    updateQuery(event) {
-      this.state.searchQuery = event.target.value;
-    },
-  },
+<resource name="searchResults">
+  return fetch(`/api/users/search?q=${state.searchQuery}`)
+    .then(res => {
+      if (!res.ok) throw new Error('Search request failed');
+      return res.json();
+    });
+</resource>
 
-  template: `
-    <resource name="searchResults">
-      return fetch(\`/api/users/search?q=\${state.searchQuery}\`)
-        .then(res => {
-          if (!res.ok) throw new Error('Search request failed');
-          return res.json();
-        });
-    </resource>
+<action name="updateQuery">
+  this.state.searchQuery = event.target.value;
+</action>
 
-    <div class="user-search-card">
-      <input
-        type="text"
-        data-ax-bind="searchQuery"
-        @input="updateQuery"
-        placeholder="Search users..."
-      />
+<div class="user-search-card">
+  <input
+    type="text"
+    data-ax-bind="searchQuery"
+    @input="updateQuery"
+    aria-label="Search users"
+    placeholder="Search users..."
+  />
 
-      <!-- Pending Loading State -->
-      <div data-ax-show="searchResults.status === 'pending'" class="spinner">
-        Loading user search results for "{{ state.searchQuery }}"...
-      </div>
+  <!-- Pending Loading State -->
+  <div data-ax-show="$resources.searchResults.status === 'pending'" class="spinner">
+    Loading user search results for "{{ state.searchQuery }}"...
+  </div>
 
-      <!-- Rejected Error State -->
-      <div data-ax-show="searchResults.status === 'rejected'" class="error-banner">
-        Error: {{ searchResults.error?.message }}
-      </div>
+  <!-- Rejected Error State -->
+  <div data-ax-show="$resources.searchResults.status === 'rejected'" class="error-banner">
+    Error: {{ $resources.searchResults.error?.message }}
+  </div>
 
-      <!-- Resolved Data State -->
-      <ul data-ax-show="searchResults.status === 'resolved'" class="user-list">
-        <li data-ax-for="user in searchResults.value">
-          <strong>{{ user.name }}</strong> ({{ user.email }})
-        </li>
-      </ul>
-    </div>
-  `,
-};
+  <!-- Resolved Data State -->
+  <ul data-ax-show="$resources.searchResults.status === 'resolved'" class="user-list">
+    <@for user in $resources.searchResults.value>
+      <li>
+        <strong>{{ user.name }}</strong> ({{ user.email }})
+      </li>
+    </@for>
+  </ul>
+</div>
 ```
 
 ---
 
 ## Rendering Large Datasets with `<VirtualList>`
 
-When fetching large arrays from an API (such as 1,000+ to 100,000+ items), rendering standard DOM elements for every array item with `data-ax-for` or `<@for>` can degrade browser rendering performance and increase memory usage. 
+When fetching large arrays from an API (such as 1,000+ to 100,000+ items), rendering standard DOM elements for every array item with `<@for>` can degrade browser rendering performance and increase memory usage. 
 
 To maintain 60 FPS scrolling and low memory footprint, pass the fetched resource array directly into the built-in `<VirtualList>` component inside `<@suspense>`:
 

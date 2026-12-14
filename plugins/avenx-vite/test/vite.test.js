@@ -8,8 +8,14 @@ import assert from 'assert';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
+import { fileURLToPath } from 'url';
+import { Window } from 'happy-dom';
 import AvenxCompiler from '../../../lib/compiler.js';
 import { avenxPlugin } from '../src/index.js';
+import { isComponentFile, isPageFile } from '../src/utils.js';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const exampleDir = path.resolve(__dirname, '../example');
 
 const workDir = fs.mkdtempSync(path.join(os.tmpdir(), 'avenx-vite-test-'));
 let dirCounter = 0;
@@ -141,9 +147,25 @@ async function testPassThrough() {
   console.log('  4. Testing pass-through for files the plugin does not own...');
   const plugin = avenxPlugin();
 
-  for (const id of ['/src/main.js', '/src/style.css', '/index.html', '/src/util.ts']) {
+  for (const id of [
+    '/src/main.js',
+    '/src/style.css',
+    '/index.html',
+    '/src/util.ts',
+    '/about.html',
+    '/partials/footer.html',
+    '/about.html?html-proxy&index=0.js',
+    '/legacy.avx',
+  ]) {
     assert.equal(plugin.transform('export const x = 1;\n', id), null, `${id} is left alone`);
   }
+  for (const id of ['/about.html', '/partials/footer.html', '/about.html?html-proxy&index=0.js', '/legacy.avx']) {
+    assert.equal(isComponentFile(id), false, `${id} is not a component`);
+  }
+  for (const id of ['Hello.component.js', 'Hello.component.html', 'Hello.component.avx']) {
+    assert.equal(isComponentFile(id), true, `${id} is a component`);
+  }
+  assert.equal(isPageFile('Home.page.html'), true, 'page detection is unchanged');
   assert.equal(plugin.load('/src/main.js'), null, 'plain modules are not loaded by the plugin');
   console.log('  ✅ Pass-through passed!');
 }
@@ -160,7 +182,8 @@ async function testCompileErrorNamesTheFile() {
 
   assert.throws(
     () => avenxPlugin().transform(source, id),
-    (err) => err instanceof Error &&
+    (err) =>
+      err instanceof Error &&
       err.code === 'AVX_R32' &&
       err.filename.endsWith('Broken.component.js') &&
       err.line === 4 &&
@@ -229,6 +252,156 @@ async function testSilentWhenDebugOff() {
 }
 
 /**
+ * Builds and runs plugins/avenx-vite/example end-to-end with Vite and happy-dom.
+ * @returns {Promise<void>}
+ */
+async function testExampleBuildAndRuntime() {
+  console.log('  8. Testing example build, scoped CSS, and runtime interactivity...');
+
+  // Vite 8 requires Node ^20.19.0 || >=22.12.0 (Rolldown imports node:util styleText).
+  const [nodeMajor, nodeMinor] = process.versions.node.split('.').map(Number);
+  const supportsVite8 =
+    (nodeMajor === 20 && nodeMinor >= 19) || (nodeMajor === 22 && nodeMinor >= 12) || nodeMajor >= 23;
+  if (!supportsVite8) {
+    console.log(`  ⏭️  Skipping Vite build test: Vite 8 does not support Node ${process.versions.node}`);
+    return;
+  }
+  const { build } = await import('vite');
+
+  // AC #5: Source hygiene (no stray src/Hello.component.css, no manual CSS import in main.js)
+  assert.equal(
+    fs.existsSync(path.join(exampleDir, 'src', 'Hello.component.css')),
+    false,
+    'broken src/Hello.component.css should not exist',
+  );
+  const mainSource = fs.readFileSync(path.join(exampleDir, 'src', 'main.js'), 'utf8');
+  assert.doesNotMatch(mainSource, /\.css['"]/, 'src/main.js should not import CSS files manually');
+
+  // AC #6: Example README exists and documents the app and commands
+  const readmePath = path.join(exampleDir, 'README.md');
+  assert.equal(fs.existsSync(readmePath), true, 'example/README.md should exist');
+  const readme = fs.readFileSync(readmePath, 'utf8');
+  assert.match(readme, /AvenxApp/, 'README should describe the AvenxApp setup');
+  assert.match(readme, /\b(dev|build)\b/, 'README should document how to run the example');
+
+  // AC #1: Real vite build with zero AVX_* diagnostics into a temporary outDir
+  const outDir = path.join(workDir, 'example-dist');
+  const capturedLogs = [];
+  const origWarn = console.warn;
+  const origError = console.error;
+  console.warn = (...args) => capturedLogs.push(args.join(' '));
+  console.error = (...args) => capturedLogs.push(args.join(' '));
+  try {
+    await build({
+      configFile: path.join(exampleDir, 'vite.config.js'),
+      root: exampleDir,
+      logLevel: 'warn',
+      customLogger: {
+        info: (msg) => capturedLogs.push(msg),
+        warn: (msg) => capturedLogs.push(msg),
+        warnOnce: (msg) => capturedLogs.push(msg),
+        error: (msg) => capturedLogs.push(msg),
+        clearScreen: () => {},
+        hasErrorLogged: () => false,
+        hasWarned: false,
+      },
+      build: {
+        outDir,
+        emptyOutDir: true,
+      },
+    });
+  } finally {
+    console.warn = origWarn;
+    console.error = origError;
+  }
+
+  const diagnostics = capturedLogs.join('\n').match(/AVX_[WCER]\d+/g) || [];
+  assert.deepStrictEqual(diagnostics, [], `expected zero AVX_* diagnostics, got: ${diagnostics.join(', ')}`);
+
+  // AC #2 & #4: Inspect emitted JS and CSS bundles
+  const assetsDir = path.join(outDir, 'assets');
+  const assets = fs.readdirSync(assetsDir);
+  const jsFile = assets.find((file) => file.endsWith('.js'));
+  const cssFile = assets.find((file) => file.endsWith('.css'));
+  assert.ok(jsFile, 'Vite build should emit a JS asset');
+  assert.ok(cssFile, 'Vite build should emit a CSS asset');
+
+  const jsCode = fs.readFileSync(path.join(assetsDir, jsFile), 'utf8');
+  const cssCode = fs.readFileSync(path.join(assetsDir, cssFile), 'utf8');
+  assert.ok(
+    jsCode.includes('initRouter') && jsCode.includes('registerPage'),
+    'built JS bundle should retain AvenxApp router and page registration',
+  );
+
+  // AC #2 & #3: Execute built JS bundle in happy-dom and verify routing + Increment/Reset reactivity
+  const win = new Window({ url: 'http://localhost/' });
+  try {
+    win.document.body.innerHTML = '<div id="app"></div>';
+    win.eval(jsCode);
+    await new Promise((resolve) => setTimeout(resolve, 50));
+
+    const appRoot = win.document.querySelector('#app');
+    assert.ok(appRoot, '#app mount target should exist');
+
+    const pageHeading = appRoot.querySelector('h1');
+    assert.ok(pageHeading, 'Home page heading should render');
+    assert.strictEqual(pageHeading.textContent.trim(), 'Home');
+
+    const helloHost = appRoot.querySelector('[data-avenx-comp="Hello"]');
+    assert.ok(helloHost, 'Home page should mount Hello component');
+
+    const helloHeading = helloHost.querySelector('h1');
+    const countText = helloHost.querySelector('p');
+    assert.ok(helloHeading, 'Hello component heading should render');
+    assert.strictEqual(helloHeading.textContent.trim(), 'Hello Component');
+    assert.ok(countText, 'Hello component count paragraph should render');
+    assert.strictEqual(countText.textContent.trim(), 'Current count: 0');
+
+    const buttons = Array.from(helloHost.querySelectorAll('button'));
+    const incrementBtn = buttons.find((btn) => btn.textContent.trim() === 'Increment');
+    const resetBtn = buttons.find((btn) => btn.textContent.trim() === 'Reset');
+    assert.ok(incrementBtn, 'Increment button should render');
+    assert.ok(resetBtn, 'Reset button should render');
+
+    incrementBtn.click();
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    assert.strictEqual(countText.textContent.trim(), 'Current count: 1');
+
+    incrementBtn.click();
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    assert.strictEqual(countText.textContent.trim(), 'Current count: 2');
+
+    resetBtn.click();
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    assert.strictEqual(countText.textContent.trim(), 'Current count: 0');
+
+    // AC #4: Verify rendered elements carry scoped .avenx-* classes matching emitted CSS
+    const scopedElements = [helloHost.firstElementChild, helloHeading, countText, incrementBtn];
+    const domScopeClasses = new Set();
+    for (const el of scopedElements) {
+      assert.ok(el, 'scoped element should exist');
+      const match = Array.from(el.classList).find((cls) => /^avenx-[0-9a-f]+$/.test(cls));
+      assert.ok(match, `element <${el.tagName.toLowerCase()}> should carry a scoped .avenx-* class`);
+      domScopeClasses.add(match);
+    }
+    assert.strictEqual(domScopeClasses.size, 4, 'container, title, text, and button should each have a scope class');
+
+    for (const cls of domScopeClasses) {
+      assert.ok(cssCode.includes(`.${cls}`), `emitted CSS should contain selector .${cls}`);
+    }
+    assert.match(cssCode, /padding:\s*20px/, 'emitted CSS should contain container padding');
+    assert.match(cssCode, /color:\s*red/, 'emitted CSS should contain title color');
+    assert.match(cssCode, /font-size:\s*28px/, 'emitted CSS should contain title font-size');
+    assert.match(cssCode, /margin-bottom:\s*12px/, 'emitted CSS should contain text/title margin-bottom');
+    assert.match(cssCode, /background:\s*(#000|black)/, 'emitted CSS should contain button background');
+  } finally {
+    await win.close();
+  }
+
+  console.log('  ✅ Example build, scoped CSS, and runtime interactivity passed!');
+}
+
+/**
  * Runs every case in order and cleans up the fixture directory.
  * @returns {Promise<void>}
  */
@@ -242,6 +415,7 @@ async function runTests() {
     await testCompileErrorNamesTheFile();
     await testParityWithCliCompiler();
     await testSilentWhenDebugOff();
+    await testExampleBuildAndRuntime();
     console.log('All @avenx/vite tests passed!');
   } finally {
     fs.rmSync(workDir, { recursive: true, force: true });

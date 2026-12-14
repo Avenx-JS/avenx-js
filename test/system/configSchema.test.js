@@ -21,7 +21,8 @@ for (const config of [{}, { mode: 'development', style: { preprocessor: 'scss' }
   { logging: { level: 'warn' }, warnings: { AVX_W03: 'error' }, rewind: { onConflict: 'force' } },
   { server: { port: '${PORT}' }, mode: '$MODE' },
   { server: { headers: { 'X-Count': 2, 'Set-Cookie': ['a=1', 'b=2'] } } },
-  { server: { https: true, cert: 'certs/dev.pem', key: '/etc/dev-key.pem' } }]) {
+  { server: { https: true, cert: 'certs/dev.pem', key: '/etc/dev-key.pem' } },
+  { server: { open: true } }, { server: { open: '/orders/4312' } }]) {
   assert.ok(validate(config), JSON.stringify(validate.errors));
 }
 for (const config of [{ modes: 'development' }, { server: { ports: 3000 } },
@@ -29,7 +30,8 @@ for (const config of [{ modes: 'development' }, { server: { ports: 3000 } },
   { warnings: { AVX_W03: 'disabled' } }, { rewind: { onConflict: 'overwrite' } },
   { incremental: 'true' }, { expressionCacheCapacity: 0 },
   { mode: 'development$SUFFIX' }, { server: { port: 'port ${PORT}' } },
-  { server: { https: 'yes' } }, { server: { cert: '' } }, { server: { key: '   ' } }]) {
+  { server: { https: 'yes' } }, { server: { cert: '' } }, { server: { key: '   ' } },
+  { server: { open: 5 } }]) {
   assert.equal(validate(config), false, JSON.stringify(config));
 }
 

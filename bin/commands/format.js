@@ -1,6 +1,88 @@
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
+import { createRequire } from 'node:module';
+import os from 'node:os';
 import path from 'node:path';
+
+const PRETTIER_PLUGIN_SPECIFIER = 'avenx-core/tooling/prettierPlugin';
+
+/**
+ * Checks whether a package specifier can be resolved from `baseDir`.
+ * @param {string} baseDir - Directory to resolve from.
+ * @param {string} specifier - Package or subpath specifier.
+ * @returns {boolean} True when Node module resolution finds it from `baseDir`.
+ */
+function canResolveFrom(baseDir, specifier) {
+  try {
+    createRequire(path.join(baseDir, 'package.json')).resolve(specifier);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Strips `avenx-core/tooling/prettierPlugin` from a `.prettierrc` plugin array
+ * when `avenx-core` is not installed in `baseDir`, writing a temporary config
+ * so Prettier does not fail while `--plugin` already supplies the framework copy.
+ * @param {string} baseDir - Project directory Prettier runs against.
+ * @returns {{ configPath: string|null, cleanup: () => void }} Temp config path and cleanup callback.
+ */
+function resolvePrettierConfigOverride(baseDir) {
+  const noop = { configPath: null, cleanup: () => {} };
+  if (canResolveFrom(baseDir, PRETTIER_PLUGIN_SPECIFIER)) {
+    return noop;
+  }
+
+  for (const name of ['.prettierrc', '.prettierrc.json']) {
+    const candidate = path.join(baseDir, name);
+    if (!fs.existsSync(candidate)) continue;
+    let parsed;
+    try {
+      parsed = JSON.parse(fs.readFileSync(candidate, 'utf8'));
+    } catch {
+      return noop;
+    }
+    if (!parsed || typeof parsed !== 'object') return noop;
+
+    let changed = false;
+    const strip = (list) => {
+      if (!Array.isArray(list)) return list;
+      const filtered = list.filter((entry) => entry !== PRETTIER_PLUGIN_SPECIFIER);
+      if (filtered.length !== list.length) changed = true;
+      return filtered;
+    };
+
+    const next = { ...parsed };
+    if (Array.isArray(next.plugins)) {
+      const remaining = strip(next.plugins);
+      if (remaining.length > 0) next.plugins = remaining;
+      else delete next.plugins;
+    }
+    if (Array.isArray(next.overrides)) {
+      next.overrides = next.overrides.map((entry) => {
+        if (!entry || !Array.isArray(entry.plugins)) return entry;
+        const remaining = strip(entry.plugins);
+        const copy = { ...entry };
+        if (remaining.length > 0) copy.plugins = remaining;
+        else delete copy.plugins;
+        return copy;
+      });
+    }
+
+    if (!changed) return noop;
+
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'avenx-prettierrc-'));
+    const configPath = path.join(tmpDir, '.prettierrc.json');
+    fs.writeFileSync(configPath, `${JSON.stringify(next, null, 2)}\n`);
+    return {
+      configPath,
+      cleanup: () => fs.rmSync(tmpDir, { recursive: true, force: true }),
+    };
+  }
+
+  return noop;
+}
 
 /**
  * Resolves the Prettier entry point to run with the current Node binary.
@@ -75,30 +157,29 @@ export function runFormat(cli, args = []) {
     console.log(dryRun ? 'Checking project files (dry run)...' : 'Formatting project files...');
   }
 
+  const configOverride = resolvePrettierConfigOverride(cli.baseDir);
   try {
     const pluginPath = path.join(cli.frameworkDir, 'lib', 'core', 'tooling', 'prettierPlugin.js');
+    const prettierArgs = [
+      resolvePrettierBin(cli.baseDir, cli.frameworkDir),
+      ...(configOverride.configPath ? ['--config', configOverride.configPath] : []),
+      '--plugin',
+      pluginPath,
+      '--no-error-on-unmatched-pattern',
+      check ? '--check' : dryRun ? '--list-different' : '--write',
+      'src/**/*.component.js',
+      'src/**/*.page.js',
+      'src/**/*.css',
+      '**/*.js',
+      '**/*.md',
+      '**/*.json',
+    ];
 
-    execFileSync(
-      process.execPath,
-      [
-        resolvePrettierBin(cli.baseDir, cli.frameworkDir),
-        '--plugin',
-        pluginPath,
-        '--no-error-on-unmatched-pattern',
-        check ? '--check' : dryRun ? '--list-different' : '--write',
-        'src/**/*.component.js',
-        'src/**/*.page.js',
-        'src/**/*.css',
-        '**/*.js',
-        '**/*.md',
-        '**/*.json',
-      ],
-      {
-        cwd: cli.baseDir,
-        stdio: 'inherit',
-        shell: false,
-      },
-    );
+    execFileSync(process.execPath, prettierArgs, {
+      cwd: cli.baseDir,
+      stdio: 'inherit',
+      shell: false,
+    });
 
     if (check) {
       console.log('All matched files are formatted; no files were written.');
@@ -124,5 +205,7 @@ export function runFormat(cli, args = []) {
     } else {
       process.exitCode = 1;
     }
+  } finally {
+    configOverride.cleanup();
   }
 }

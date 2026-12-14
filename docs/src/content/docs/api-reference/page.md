@@ -115,7 +115,7 @@ onUpdate() {
 }
 ```
 
-See [In-Place Parameter Updates](/core-concepts/routing/#4-in-place-parameter-updates) in the Pages & Routing guide for the full pattern.
+See [In-Place Parameter Updates](/core-concepts/routing/#7-in-place-parameter-updates) in the Pages & Routing guide for the full pattern.
 :::
 
 ## Lifecycle

@@ -147,6 +147,54 @@ try {
   assert.strictEqual(run.status, 0);
   assert.ok(run.stdout.includes('trace-a91c'), 'latest resolves to the newest recording');
 
+  // --- view --filter / --component (issue #2316) ----------------------------
+
+  run = avenx(['trace', 'view', 'trace-4f2a', '--filter', 'SPAN.VALUE']);
+  assert.strictEqual(run.status, 0, run.stderr);
+  assert.ok(run.stdout.includes('1 of 4 nodes matches "SPAN.VALUE"'), 'the match count is printed');
+  assert.ok(run.stdout.includes('patched <span.value>'), 'the matching node is shown');
+  assert.ok(
+    run.stdout.includes('click <button.inc>') && run.stdout.includes('write count 0 → 1'),
+    'with the chain that led to it',
+  );
+
+  run = avenx(['trace', 'view', 'trace-4f2a', '--component=counter']);
+  assert.strictEqual(run.status, 0, run.stderr);
+  assert.ok(run.stdout.includes('2 of 4 nodes belong to counter'), '--component= keeps the nodes of one component');
+  assert.ok(run.stdout.includes('action Counter.increment()'));
+  assert.ok(!run.stdout.includes('write count'), 'a write with no matching node under it is dropped');
+
+  run = avenx(['trace', 'view', 'trace-4f2a', '--filter=nothing-like-this']);
+  assert.strictEqual(run.status, 0, 'no match is not an error');
+  assert.ok(run.stdout.includes('0 of 4 nodes match "nothing-like-this", so there is nothing to show.'), run.stdout);
+  assert.ok(!run.stdout.includes('▸'), 'and no branch is printed');
+
+  // Without an id, the flag's value is not taken for one: `latest` is viewed.
+  run = avenx(['trace', 'view', '--filter', 'span.value']);
+  assert.strictEqual(run.status, 0, run.stderr);
+  assert.ok(run.stdout.includes('trace-a91c'), 'the newest recording is viewed');
+  assert.ok(run.stdout.includes('1 of 4 nodes matches "span.value"'), 'and filtered');
+
+  run = avenx(['trace', 'view', 'trace-4f2a', '--filter=span.value', '--filter=nothing-like-this']);
+  assert.strictEqual(run.status, 0, run.stderr);
+  assert.ok(run.stdout.includes('1 of 4 nodes matches "span.value"'), 'the first --filter counts, as with --roots=');
+
+  run = avenx(['trace', 'view', 'latest', '--filter']);
+  assert.strictEqual(run.status, 1, 'a --filter without text is a usage error');
+  assert.ok(run.stderr.includes('--filter needs text'), run.stderr);
+
+  run = avenx(['trace', 'view', 'latest', '--filter=   ']);
+  assert.strictEqual(run.status, 1, 'blank text is refused too');
+  assert.ok(run.stderr.includes('--filter needs text'), run.stderr);
+
+  run = avenx(['trace', 'view', 'latest', '--component', '--json']);
+  assert.strictEqual(run.status, 1, 'the next flag is not taken for a component name');
+  assert.ok(run.stderr.includes('--component needs a component name'), run.stderr);
+
+  run = avenx(['trace', 'view', 'trace-4f2a', '--json', '--filter', 'span.value']);
+  assert.strictEqual(run.status, 0, run.stderr);
+  assert.strictEqual(JSON.parse(run.stdout).nodes.length, 4, '--json stays the whole trace');
+
   // --- export ---------------------------------------------------------------
 
   run = avenx(['trace', 'export', 'trace-4f2a', '--out', 'test/counter.test.js']);

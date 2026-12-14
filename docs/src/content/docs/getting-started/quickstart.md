@@ -32,7 +32,7 @@ This creates `src/components/counter/counter.component.js` and `counter.componen
 
 Open `src/components/counter/counter.component.js` and update it as follows:
 
-```html
+```html avenx-build name=counter
 <state count="0" title="Avenx Counter" />
 
 <computed name="doubleCount" value="count * 2" />
@@ -64,7 +64,7 @@ declares a block called `card`, which the template attaches with `@css card`.
 Writing `.card { ... }` would declare a block whose name is `.card` -- a name no
 `@css` directive can spell -- and the build reports it as `AVX_W55`.
 
-```css
+```css avenx-build name=counter
 <@global>
     @def brand-color #4f46e5;
     @def text-dark #1f2937;
