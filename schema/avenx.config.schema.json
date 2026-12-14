@@ -48,6 +48,14 @@
           ],
           "default": null,
           "description": "Default custom scaffold template; --template takes precedence."
+        },
+        "componentsDir": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "\\S",
+          "description": "Folder for generated components, relative to the project root and inside srcDir; --dir takes precedence."
         }
       }
     },

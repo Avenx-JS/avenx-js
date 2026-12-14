@@ -78,4 +78,9 @@
       <template slot="footer"><b data-testid="wrapped-first">first wrapped</b></template>
     </FrameCard>
   </section>
+
+  <section data-construct="editable-on-string-path">
+    <h2 contenteditable="true" data-ax-bind="owner"></h2>
+    <input aria-label="External edit" data-ax-bind="owner" />
+  </section>
 </main>

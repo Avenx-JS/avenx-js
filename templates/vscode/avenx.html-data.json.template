@@ -505,7 +505,7 @@
     },
     {
       "name": "data-ax-bind",
-      "description": "Two-way binding between a form control and a state key.",
+      "description": "Two-way binding between state and a form control or the plain text of a contenteditable element.",
       "references": [
         {
           "name": "Avenx documentation",

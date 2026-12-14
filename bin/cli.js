@@ -250,8 +250,33 @@ export class AvenxCLI {
       }
     }
 
+    // `--dir <path>` / `--dir=<path>`: the folder generate and destroy use. Read
+    // for those commands only, so no other command starts ignoring a `--dir`.
+    const scaffoldCommand = ['generate', 'g', 'destroy', 'd'].includes(command);
+    const dirFlags = scaffoldCommand
+      ? args.flatMap((arg, idx) => (arg === '--dir' || arg.startsWith('--dir=') ? [idx] : []))
+      : [];
+    const dirArgs = new Set(dirFlags);
+    let scaffoldDir = null;
+    let scaffoldDirProblem = null;
+    for (const idx of dirFlags) {
+      const inline = args[idx] !== '--dir';
+      const value = inline ? args[idx].slice('--dir='.length) : args[idx + 1];
+      if (!inline && value !== undefined && !value.startsWith('-')) dirArgs.add(idx + 1);
+      if (!value || (!inline && value.startsWith('-'))) {
+        scaffoldDirProblem =
+          '--dir needs a folder, relative to the project root (for example --dir src/features/checkout).';
+      } else {
+        scaffoldDir = value;
+      }
+    }
+    if (dirFlags.length > 1) {
+      scaffoldDirProblem = '--dir can only be given once.';
+    }
+
     const filteredArgs = args.filter(
       (arg, idx) =>
+        !dirArgs.has(idx) &&
         arg !== '--dry-run' &&
         arg !== '-d' &&
         arg !== '--force' &&
@@ -316,24 +341,29 @@ export class AvenxCLI {
         if (refuseInvalidScaffoldName('g', targetName)) {
           break;
         }
+        if (scaffoldDirProblem) {
+          fail(scaffoldDirProblem);
+          break;
+        }
 
         try {
           if (type === 'test') {
-            generateTest(this, targetName, dryRun, force, templateName, testKind);
+            generateTest(this, targetName, dryRun, force, templateName, testKind, scaffoldDir);
           } else if (type === 'bridge') {
-            generateBridge(this, name, dryRun, force, templateName);
+            generateBridge(this, name, dryRun, force, templateName, scaffoldDir);
           } else if (type === 'guard') {
-            generateGuard(this, name, dryRun, force, templateName);
+            generateGuard(this, name, dryRun, force, templateName, scaffoldDir);
           } else if (type === 'page' || type === 'p') {
-            generatePage(this, name, dryRun, force, templateName, noStyle, withTest, noTest);
+            generatePage(this, name, dryRun, force, templateName, noStyle, withTest, noTest, scaffoldDir);
           } else if (type === 'component' || type === 'c') {
-            generateComponent(this, name, dryRun, force, templateName, withTest, noTest, noStyle);
+            generateComponent(this, name, dryRun, force, templateName, withTest, noTest, noStyle, scaffoldDir);
           } else {
-            generateComponent(this, type, dryRun, force, templateName, withTest, noTest, noStyle);
+            generateComponent(this, type, dryRun, force, templateName, withTest, noTest, noStyle, scaffoldDir);
           }
         } catch (err) {
-          // A named template that does not exist is a user error: report it and exit 1, nothing was written.
-          if (err?.code !== 'AVENX_TEMPLATE_NOT_FOUND') throw err;
+          // A named template that does not exist, or a --dir the generator refuses, is a user error:
+          // report it and exit 1, nothing was written.
+          if (err?.code !== 'AVENX_TEMPLATE_NOT_FOUND' && err?.code !== 'AVENX_SCAFFOLD_DIR') throw err;
           fail(err.message);
         }
         break;
@@ -354,17 +384,27 @@ export class AvenxCLI {
         if (refuseInvalidScaffoldName('d', targetDestroyName)) {
           break;
         }
+        if (scaffoldDirProblem) {
+          fail(scaffoldDirProblem);
+          break;
+        }
 
-        if (type === 'bridge') {
-          destroyBridge(this, name, dryRun, force);
-        } else if (type === 'guard') {
-          destroyGuard(this, name, dryRun, force);
-        } else if (type === 'page' || type === 'p') {
-          destroyPage(this, name, dryRun, force);
-        } else if (type === 'component' || type === 'c') {
-          destroyComponent(this, name, dryRun, force);
-        } else {
-          destroyComponent(this, name || type, dryRun, force);
+        try {
+          if (type === 'bridge') {
+            destroyBridge(this, name, dryRun, force, scaffoldDir);
+          } else if (type === 'guard') {
+            destroyGuard(this, name, dryRun, force, scaffoldDir);
+          } else if (type === 'page' || type === 'p') {
+            destroyPage(this, name, dryRun, force, scaffoldDir);
+          } else if (type === 'component' || type === 'c') {
+            destroyComponent(this, name, dryRun, force, scaffoldDir);
+          } else {
+            destroyComponent(this, name || type, dryRun, force, scaffoldDir);
+          }
+        } catch (err) {
+          // A --dir that destroy refuses is a user error: report it and exit 1, nothing was deleted.
+          if (err?.code !== 'AVENX_SCAFFOLD_DIR') throw err;
+          fail(err.message);
         }
         break;
       }

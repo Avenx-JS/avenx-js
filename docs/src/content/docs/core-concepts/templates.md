@@ -130,7 +130,7 @@ state.page = html`<h1>Report</h1>`;            // rendered as markup
 
 ## 3. Two-Way Bindings (`data-ax-bind`)
 
-Form inputs (input, textarea, select) support two-way bindings via `data-ax-bind`. This is translated at compile-time to an attribute binding and an event listener:
+Use `data-ax-bind` to keep state in sync with an `<input>`, `<textarea>`, `<select>` or the text of a `contenteditable` element.
 
 ```html
 <input type="text" data-ax-bind="state.username" />
@@ -209,6 +209,21 @@ Selecting the second input sets `state.selectedColor` to `'blue'`, which uncheck
 
 A `checked` attribute written by hand on a bound checkbox or radio is dropped: the binding owns that state. Set the initial value in `<state>` instead.
 
+### Editable text
+
+Bind a heading directly to a string. The binding supplies its contents, so you can leave the heading empty.
+
+```html avenx-build name=editable-heading
+<state title="Draft" />
+<h1 contenteditable="true" data-ax-bind="title"></h1>
+```
+
+On `input`, Avenx reads the element's `textContent`. The binding handles plain text only. HTML tags in state appear as literal text, and formatting in the editor does not become part of the string.
+
+Avenx leaves the DOM alone when the text already matches state. This keeps the caret in place as you type, including in the middle of a word. A different value from elsewhere updates the text even while the element has focus.
+
+Use `contenteditable`, `contenteditable=""`, `contenteditable="true"` or `contenteditable="plaintext-only"` on the bound element itself. Outside the supported form controls, a missing, false or invalid setting fails the build with `AVX_C36`.
+
 ### What each control writes
 
 | Control | Reads | Listens for | Writes to state |
@@ -221,6 +236,7 @@ A `checked` attribute written by hand on a bound checkbox or radio is dropped: t
 | `<input type="checkbox">` bound to a boolean | `checked` | `change` | `event.target.checked` |
 | `<input type="checkbox">` bound to an array | `checked`, by membership | `change` | adds or removes the input's `value` |
 | `<input type="radio">` | `checked`, by equality | `change` | the input's `value` |
+| A `contenteditable` element | `textContent` | `input` | the plain text as a string |
 
 ## 4. Boolean Attributes Coercion
 

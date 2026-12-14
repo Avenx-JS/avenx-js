@@ -678,6 +678,25 @@ registerConfigTest(
   { step: 2 },
 );
 
+// 7. scaffold.componentsDir
+registerConfigTest(
+  'scaffold.componentsDir',
+  (fixture) => {
+    fixture.writeFile('avenx.config.json', { scaffold: { componentsDir: 'src/features/shop' } });
+    const res = fixture.runAvenx(['generate', 'component', 'DirConfigured']);
+    assert.equal(res.status, 0, res.output);
+    assert.ok(
+      fixture.existsFile('src/features/shop/dir-configured/dir-configured.component.js'),
+      'scaffold.componentsDir must choose the folder generated components are written to',
+    );
+    assert.ok(
+      !fixture.existsFile('src/components/dir-configured/dir-configured.component.js'),
+      'scaffold.componentsDir must replace the default src/components/ folder',
+    );
+  },
+  { step: 2 },
+);
+
 // 8. mode
 registerConfigTest(
   'mode',

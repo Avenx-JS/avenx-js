@@ -243,7 +243,7 @@ Generates boilerplate code for components, pages, global state bridges, and navi
 
 #### Tests for Existing Files
 
-With one name, `avenx generate test <name>` checks the four scaffold source paths and selects the kind whose file exists. Names use the same normalization as generation: `UserProfile`, `userProfile`, and `user_profile` resolve to `user-profile`. Paths below use the default `srcDir` of `src`; a configured `srcDir` is respected.
+With one name, `avenx generate test <name>` checks the four scaffold source paths and selects the kind whose file exists. Names use the same normalization as generation: `UserProfile`, `userProfile`, and `user_profile` resolve to `user-profile`. Paths below use the default `srcDir` of `src`; a configured `srcDir` is respected. A component is looked up in `scaffold.componentsDir` when that is set, and `--dir <path>` makes the lookup read `<path>` instead of the default folders (pages excluded).
 
 | Kind        | Existing source                             | Generated test                                   |
 | :---------- | :------------------------------------------ | :----------------------------------------------- |
@@ -265,8 +265,9 @@ Follow each generated file's setup comment to run it with Vitest. Pages require 
 - `--with-test`: Also writes a colocated unit test next to a generated component or page, for example `avenx generate page dashboard --with-test`. `--no-test` skips it and takes precedence if both flags are present. Tests are disabled by default.
   The built-in `--with-test` tests exercise the default scaffolds; adapt their assertions as the component or page changes. To add a test later, use `avenx generate test [<kind>] <name>`; it also accepts `--dry-run` and `--template`. Page templates are validated before any source, stylesheet, or test file is written.
 - `--no-style`: Writes a component or page without its stylesheet (`.component.css` or `.page.css`), for projects that style components another way. The generated template then has no `@css` references, so it builds without `AVX_W49`.
+- `--dir <path>`: Writes a component, bridge, or guard into `<path>` instead of its default folder, for projects organised by feature. The path is read from the project root and has to be inside `srcDir`; a path outside it is refused. A component keeps its own folder (`--dir src/features/checkout` writes `src/features/checkout/card/`), and the import added to `main.app.js` points there. Bridges are only found in `src/global/` and `src/bridges/`, so a bridge's `--dir` has to be a folder inside one of them, such as `src/global/auth`. Pages do not take `--dir`, because the compiler finds pages in `src/pages/` only. A guard outside `src/guards/` and `src/global/` has to be attached to a route by its class (`guards: [AuthGuard]` with the import the generator prints), because a guard named by string only resolves from those two folders (`AVX_W76`). `generate test` and `avenx destroy` take the same `--dir` to find what was written there. The inline `--dir=<path>` form is also accepted.
 
-Project defaults can be set with `scaffold.test`, `scaffold.style`, and `scaffold.template` in `avenx.config.json`. Explicit flags override configuration; see [Scaffold defaults](/getting-started/configuration/#scaffold-defaults-scaffold).
+Project defaults can be set with `scaffold.test`, `scaffold.style`, `scaffold.template`, and `scaffold.componentsDir` (the folder components are generated in when `--dir` is not given) in `avenx.config.json`. Explicit flags override configuration; see [Scaffold defaults](/getting-started/configuration/#scaffold-defaults-scaffold).
 
 - `--template <name>` / `-t <name>`: Generates from the override named `<name>` under `templatesDir` (for example `.avenxtemplates/component/<name>/component.js.template`) instead of the default template. For tests, use `<kind>.test.js.template`, such as `.avenxtemplates/page/house/page.test.js.template`. Inline `--template=house` and `-t=house` forms are also accepted. Unknown template names fail without writing files; `generate test` validates templates during `--dry-run` too. See [Custom Templates](/cli-reference/custom-templates/).
 
@@ -287,6 +288,9 @@ pnpm exec avenx g bridge shopping-cart
 
 # Generate route guard
 pnpm exec avenx g guard auth
+
+# Generate a component in a feature folder, imported from there in main.app.js
+pnpm exec avenx g component card --dir src/features/checkout
 
 # Add a test to an existing component
 pnpm exec avenx generate test counter
@@ -325,6 +329,7 @@ Before deleting, `destroy` asks Atlas what still references the symbol (the same
 
 - `--dry-run` / `-d`: Previews files that would be removed, and any remaining references that would break, without deleting anything.
 - `--force` / `-f`: Bypasses Git working tree status checks, and deletes even when remaining references would break.
+- `--dir <path>`: Finds a component, bridge, or guard generated with `--dir <path>`. Components also follow `scaffold.componentsDir`. Pages do not take it. When a component or guard is not in the folder `destroy` looks in but `main.app.js` imports it from another one, nothing is changed and the error names the `--dir` to use.
 
 #### Usage Examples
 
@@ -334,6 +339,9 @@ npx avenx d counter
 
 # Preview page deletion
 npx avenx d p dashboard --dry-run
+
+# Delete a component generated with --dir
+npx avenx d component card --dir src/features/checkout
 ```
 
 ---
@@ -489,11 +497,20 @@ Pass `--json` for machine-readable output: `{ valid, errorCount, warningCount, b
 
 Pass `--watch` (or `-w`) to keep checking as files under `srcDir` change.
 
-Pass one or more file or directory paths (`avenx check <paths...>`) to check only those Avenx source files (`.component.js`, `.page.js`, `.bridge.js`, `.guard.js`, `main.app.js`) instead of the whole project. Referenced components and bridges are still resolved so cross-file checks do not produce false positives, while diagnostics and exit codes are scoped to the named targets. Paths outside the project, missing paths, or directories with no Avenx source files fail with a usage error. This pairs naturally with pre-commit hooks:
+Pass one or more file or directory paths (`avenx check <paths...>`) to check only those Avenx source files (`.component.js`, `.page.js`, `.bridge.js`, `.guard.js`, `main.app.js`) instead of the whole project. Referenced components and bridges are still resolved so cross-file checks do not produce false positives, while diagnostics and exit codes are scoped to the named targets. Paths outside the project, missing paths, or directories with no Avenx source files fail with a usage error.
+
+Pass `--staged` to check only the Avenx source files under `srcDir` that are staged in Git, or `--changed` for the ones the current branch's commits changed (uncommitted edits are not included). Only added, copied, modified and renamed files count, so a commit that only deletes files selects none. `--changed` compares with the branch's upstream (`@{upstream}`, the remote branch it tracks); without one, with the first of `origin/HEAD`, `origin/main`, `origin/master`, `main` and `master` that exists. `--changed=<ref>` compares with a branch, tag or commit you name instead. Both flags work with `--json`, `--sarif`, `--quiet`, `--strict` and `--max-warnings`, but not with paths or `--watch`. When no Avenx source file is selected, `check` compiles nothing and exits `0`. Outside a Git repository both flags fail with a usage error that names the flag.
+
+A pre-commit hook that checks the formatting and the templates of the files being committed:
 
 ```bash
-npx avenx check $(git diff --cached --name-only)
+#!/bin/sh
+# .git/hooks/pre-commit
+npx avenx format --staged --check || exit 1
+npx avenx check --staged
 ```
+
+Both commands read each file as it is on disk, not as it is staged. For a file with staged and unstaged edits, the working copy they read is not what will be committed, so stage the whole file (or stash the rest with `git stash --keep-index`) before relying on the hook.
 
 Pass `--strict` (alias `--strict-a11y`) to fail the check (exit `1`) on accessibility warnings.
 
@@ -521,6 +538,8 @@ After checkout and dependency installation, a GitHub Actions job with
   with:
     sarif_file: avenx.sarif
 ```
+
+To annotate only the files a pull request changed, run `npx avenx check --changed=origin/main --sarif --out avenx.sarif` with the pull request's base branch in place of `main`. The checkout needs the history of both branches (`fetch-depth: 0` with `actions/checkout`). Name the base rather than relying on the upstream default: a branch pushed with `git push -u` tracks its own remote copy, so there `--changed` alone reports only the commits that are not pushed yet.
 
 This command is useful for checking templates in development and Continuous Integration (CI/CD) pipelines without generating build output.
 Watch modes also react to source and project-template changes while they run.
@@ -1447,6 +1466,7 @@ Formats project components, pages, stylesheets, JavaScript, Markdown and JSON fi
 - `avenx format` formats the files in place.
 - `avenx format --dry-run` (or `-d`) lists the files that would change and writes nothing. It exits 0 when files would change.
 - `avenx format --check` writes nothing, lists the files that are not formatted, and exits non-zero if any are found. It exits 0 on a formatted project. Use it in CI or a pre-commit hook.
+- `avenx format --staged` formats only the staged files the globs below match, leaving every other file untouched, and `avenx format --changed[=<ref>]` the files the branch changed, chosen as for [`avenx check --changed`](#6-avenx-check-alias-lint). Both combine with `--dry-run` and `--check`, and exit 0 without running Prettier when no file matches. Formatting rewrites the files on disk and stages nothing, so a pre-commit hook uses `--staged --check` (see the hook under `avenx check`) or runs `git add` after formatting.
 
 Any other flag is rejected with an error and the command exits non-zero, so a typo such as `--wirte` never formats files in place.
 
@@ -1460,6 +1480,8 @@ The command passes these globs to Prettier:
 - `**/*.js`
 - `**/*.md`
 - `**/*.json`
+
+With `--staged` or `--changed`, Prettier gets the files Git reports that these globs match instead.
 
 Prettier uses the project's `.prettierrc` when present. New projects created with `avenx init` include one.
 

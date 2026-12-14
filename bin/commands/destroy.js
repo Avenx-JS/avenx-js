@@ -3,6 +3,7 @@ import path from 'path';
 import { displayName, flatten, resolveSymbol, walk } from '../../lib/compiler/atlas/query.js';
 import { cyan, gray, green, yellow } from '../colors.js';
 import { fail, parseName } from '../utils.js';
+import { getScaffoldPaths, mainAppImport, resolveScaffoldDir, sourceRelative } from '../scaffoldPaths.js';
 import { buildModel } from './atlas.js';
 
 /**
@@ -131,6 +132,37 @@ function reportAndMaybeRefuse(kind, name, refs, { dryRun = false, force = false 
 }
 
 /**
+ * Refuses to destroy a component or guard that is not in the folder destroy
+ * looked in while src/main.app.js imports it from another one. Carrying on would
+ * remove that import and registration and leave the files, so the app loses the
+ * scaffold with nothing on disk to say why. That only became likely once
+ * `--dir` let the folder differ from the name.
+ * @param {object} cli
+ * @param {'component'|'guard'} kind
+ * @param {string} label - The name destroy's messages use for it.
+ * @param {string} className - The class main.app.js would import.
+ * @param {string} target - The folder or file destroy would delete.
+ * @param {string} sourcePath - Where its source file would be.
+ * @param {string} display - The project-relative folder destroy looked in.
+ * @returns {boolean} True when destruction should stop.
+ */
+function refuseImportedElsewhere(cli, kind, label, className, target, sourcePath, display) {
+  if (fs.existsSync(target)) return false;
+  const imported = mainAppImport(cli, className);
+  if (imported === null || imported === `./${sourceRelative(cli, sourcePath)}`) return false;
+
+  const folder = path.posix.join(cli.config.srcDir, path.posix.dirname(imported), kind === 'component' ? '..' : '.');
+  const fallback = path.posix.normalize(resolveScaffoldDir(cli, kind).display);
+  const next = folder === fallback ? 'Run it without --dir.' : `Pass the folder it was generated in: --dir ${folder}.`;
+  const noun = kind === 'component' ? 'Component' : 'Guard';
+  fail(
+    `${noun} '${label}' is not in ${display}/, but ${cli.config.srcDir}/main.app.js imports ${className} from ` +
+      `'${imported}'. Nothing was changed. ${next}`,
+  );
+  return true;
+}
+
+/**
  * Automatically removes imports, registrations, and mount statements for a class from src/main.app.js.
  * @param {object} cli
  * @param {string} className
@@ -198,33 +230,40 @@ export function unregisterFromMainApp(cli, className, folderName) {
  * @param {string} name
  * @param {boolean} [dryRun]
  * @param {boolean} [force]
+ * @param {string|null} [dir] - Folder the component was generated in (`--dir`).
  */
-export function destroyComponent(cli, name, dryRun = false, force = false) {
+export function destroyComponent(cli, name, dryRun = false, force = false, dir = null) {
   if (!name) {
     fail('Please provide a component name (e.g., avenx d my-component)');
     return;
   }
 
-  const { capitalizedName, folderFileName: lowerName } = parseName(name);
-  const compDir = path.join(cli.baseDir, cli.config.srcDir, 'components', lowerName);
-  const testPath = path.join(compDir, `${lowerName}.component.test.js`);
-  const refs = findRemainingReferences(cli, [capitalizedName, lowerName], [`/components/${lowerName}/`]);
+  const {
+    capitalizedName,
+    lowerName,
+    directory: compDir,
+    display,
+    custom,
+    sourcePath,
+    testPath,
+  } = getScaffoldPaths(cli, 'component', name, dir);
+  if (refuseImportedElsewhere(cli, 'component', lowerName, capitalizedName, compDir, sourcePath, display)) {
+    return;
+  }
+  const ownPath = custom ? `${display}/` : `/components/${lowerName}/`;
+  const refs = findRemainingReferences(cli, [capitalizedName, lowerName], [ownPath]);
   if (reportAndMaybeRefuse('component', lowerName, refs, { dryRun, force })) {
     return;
   }
 
   if (dryRun) {
     console.log(cyan(`🧪 [Dry Run] Component '${lowerName}' files would be deleted:`));
-    console.log(gray(`[DRY-RUN] Would delete: ${cli.config.srcDir}/components/${lowerName}/${lowerName}.component.js`));
-    console.log(
-      gray(`[DRY-RUN] Would delete: ${cli.config.srcDir}/components/${lowerName}/${lowerName}.component.css`),
-    );
+    console.log(gray(`[DRY-RUN] Would delete: ${display}/${lowerName}.component.js`));
+    console.log(gray(`[DRY-RUN] Would delete: ${display}/${lowerName}.component.css`));
     if (fs.existsSync(testPath)) {
-      console.log(
-        gray(`[DRY-RUN] Would delete: ${cli.config.srcDir}/components/${lowerName}/${lowerName}.component.test.js`),
-      );
+      console.log(gray(`[DRY-RUN] Would delete: ${display}/${lowerName}.component.test.js`));
     }
-    console.log(gray(`[DRY-RUN] Would delete: ${cli.config.srcDir}/components/${lowerName}/`));
+    console.log(gray(`[DRY-RUN] Would delete: ${display}/`));
     console.log(
       cyan(
         `🧪 [Dry Run] ${cli.config.srcDir}/main.app.js would be updated to remove registrations/imports for '${capitalizedName}'.`,
@@ -236,9 +275,7 @@ export function destroyComponent(cli, name, dryRun = false, force = false) {
 
   if (fs.existsSync(compDir)) {
     fs.rmSync(compDir, { recursive: true, force: true });
-    console.log(
-      green(`✅ Component '${lowerName}' directory deleted at ${cli.config.srcDir}/components/${lowerName}/`),
-    );
+    console.log(green(`✅ Component '${lowerName}' directory deleted at ${display}/`));
   } else {
     console.log(gray(`ℹ️ Component '${lowerName}' directory was not found.`));
   }
@@ -252,11 +289,15 @@ export function destroyComponent(cli, name, dryRun = false, force = false) {
  * @param {string} name
  * @param {boolean} [dryRun]
  * @param {boolean} [force]
+ * @param {string|null} [dir] - Refused when given: pages are found in `<srcDir>/pages` only.
  */
-export function destroyPage(cli, name, dryRun = false, force = false) {
+export function destroyPage(cli, name, dryRun = false, force = false, dir = null) {
   if (!name) {
     fail('Please provide a page name (e.g., avenx d page home)');
     return;
+  }
+  if (dir !== null && dir !== undefined) {
+    resolveScaffoldDir(cli, 'page', dir);
   }
 
   const { capitalizedName, folderFileName: lowerName } = parseName(name);
@@ -319,8 +360,9 @@ export function destroyPage(cli, name, dryRun = false, force = false) {
  * @param {string} name
  * @param {boolean} [dryRun]
  * @param {boolean} [force]
+ * @param {string|null} [dir] - Folder the bridge was generated in (`--dir`).
  */
-export function destroyBridge(cli, name, dryRun = false, force = false) {
+export function destroyBridge(cli, name, dryRun = false, force = false, dir = null) {
   if (!name) {
     fail('Please provide a bridge name (e.g., avenx d bridge auth)');
     return;
@@ -328,16 +370,18 @@ export function destroyBridge(cli, name, dryRun = false, force = false) {
 
   const { capitalizedName: baseName, folderFileName: lowerName } = parseName(name);
   const capitalizedName = baseName + 'Bridge';
-  const globalDir = path.join(cli.baseDir, cli.config.srcDir, 'global');
+  const { directory: globalDir, display, custom } = resolveScaffoldDir(cli, 'bridge', dir);
   const bridgePath = path.join(globalDir, `${lowerName}.bridge.js`);
-  const refs = findRemainingReferences(cli, [capitalizedName, lowerName], [`/global/${lowerName}.bridge.js`]);
+  const bridgeFile = `${display}/${lowerName}.bridge.js`;
+  const ownPath = custom ? bridgeFile : `/global/${lowerName}.bridge.js`;
+  const refs = findRemainingReferences(cli, [capitalizedName, lowerName], [ownPath]);
   if (reportAndMaybeRefuse('bridge', capitalizedName, refs, { dryRun, force })) {
     return;
   }
 
   if (dryRun) {
     console.log(cyan(`🧪 [Dry Run] Bridge '${capitalizedName}' file would be deleted:`));
-    console.log(gray(`[DRY-RUN] Would delete: ${cli.config.srcDir}/global/${lowerName}.bridge.js`));
+    console.log(gray(`[DRY-RUN] Would delete: ${bridgeFile}`));
     console.log(
       cyan(
         `🧪 [Dry Run] ${cli.config.srcDir}/main.app.js would be updated to remove imports/registrations for '${capitalizedName}'.`,
@@ -349,9 +393,7 @@ export function destroyBridge(cli, name, dryRun = false, force = false) {
 
   if (fs.existsSync(bridgePath)) {
     fs.rmSync(bridgePath, { force: true });
-    console.log(
-      green(`✅ Bridge '${capitalizedName}' file deleted at ${cli.config.srcDir}/global/${lowerName}.bridge.js`),
-    );
+    console.log(green(`✅ Bridge '${capitalizedName}' file deleted at ${bridgeFile}`));
   } else {
     console.log(gray(`ℹ️ Bridge '${capitalizedName}' file was not found.`));
   }
@@ -365,8 +407,9 @@ export function destroyBridge(cli, name, dryRun = false, force = false) {
  * @param {string} name
  * @param {boolean} [dryRun]
  * @param {boolean} [force]
+ * @param {string|null} [dir] - Folder the guard was generated in (`--dir`).
  */
-export function destroyGuard(cli, name, dryRun = false, force = false) {
+export function destroyGuard(cli, name, dryRun = false, force = false, dir = null) {
   if (!name) {
     fail('Please provide a guard name (e.g., avenx d guard auth)');
     return;
@@ -374,16 +417,21 @@ export function destroyGuard(cli, name, dryRun = false, force = false) {
 
   const { capitalizedName: baseName, folderFileName: lowerName } = parseName(name);
   const capitalizedName = baseName + 'Guard';
-  const guardDir = path.join(cli.baseDir, cli.config.srcDir, 'guards');
+  const { directory: guardDir, display, custom } = resolveScaffoldDir(cli, 'guard', dir);
   const guardPath = path.join(guardDir, `${lowerName}.guard.js`);
-  const refs = findRemainingReferences(cli, [capitalizedName, lowerName], [`/guards/${lowerName}.guard.js`]);
+  const guardFile = `${display}/${lowerName}.guard.js`;
+  if (refuseImportedElsewhere(cli, 'guard', capitalizedName, capitalizedName, guardPath, guardPath, display)) {
+    return;
+  }
+  const ownPath = custom ? guardFile : `/guards/${lowerName}.guard.js`;
+  const refs = findRemainingReferences(cli, [capitalizedName, lowerName], [ownPath]);
   if (reportAndMaybeRefuse('guard', capitalizedName, refs, { dryRun, force })) {
     return;
   }
 
   if (dryRun) {
     console.log(cyan(`🧪 [Dry Run] Guard '${capitalizedName}' file would be deleted:`));
-    console.log(gray(`[DRY-RUN] Would delete: ${cli.config.srcDir}/guards/${lowerName}.guard.js`));
+    console.log(gray(`[DRY-RUN] Would delete: ${guardFile}`));
     console.log(
       cyan(
         `🧪 [Dry Run] ${cli.config.srcDir}/main.app.js would be updated to remove imports/registrations for '${capitalizedName}'.`,
@@ -395,9 +443,7 @@ export function destroyGuard(cli, name, dryRun = false, force = false) {
 
   if (fs.existsSync(guardPath)) {
     fs.rmSync(guardPath, { force: true });
-    console.log(
-      green(`✅ Guard '${capitalizedName}' file deleted at ${cli.config.srcDir}/guards/${lowerName}.guard.js`),
-    );
+    console.log(green(`✅ Guard '${capitalizedName}' file deleted at ${guardFile}`));
   } else {
     console.log(gray(`ℹ️ Guard '${capitalizedName}' file was not found.`));
   }
