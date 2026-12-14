@@ -328,7 +328,7 @@
     },
     {
       "name": "data-ax-bind",
-      "description": "Two-way binding between a form control and a state key.",
+      "description": "Two-way binding between state and a form control or the plain text of a contenteditable element.",
       "valueKind": "identifier",
       "docsUrl": "https://avenx-js.com/core-concepts/directives"
     },
@@ -1045,6 +1045,23 @@
         "Name the resource the template reads, for example <resource name=\"users\">return fetch('/api/users').then((r) => r.json());</resource>."
       ],
       "docsUrl": "https://avenx-js.com/troubleshooting/errors#avx-c35-compiler-declaration-missing-attribute"
+    },
+    {
+      "code": "AVX_C36",
+      "name": "CompilerInvalidBindTarget",
+      "severity": "error",
+      "category": "compiler",
+      "summary": "data-ax-bind targets a non-editable element.",
+      "causes": [
+        "The element is neither a form control nor explicitly editable.",
+        "The contenteditable attribute is false or has an invalid value."
+      ],
+      "remedies": [
+        "Use an input, textarea or select for a form value.",
+        "For editable text, add contenteditable=\"true\" or contenteditable=\"plaintext-only\" to the bound element.",
+        "For read-only text, use an interpolation instead."
+      ],
+      "docsUrl": "https://avenx-js.com/troubleshooting/errors#avx-c36-compiler-invalid-bind-target"
     },
     {
       "code": "AVX_R01",
