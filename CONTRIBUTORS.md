@@ -21,7 +21,7 @@ If you have questions or want to contribute, feel free to reach out.
 ## 🌟 Contributors
 
 <!-- ALL-CONTRIBUTORS-BADGE:START - Do not remove or modify this section -->
-[![All Contributors](https://img.shields.io/badge/all_contributors-214-orange.svg?style=flat-square)](#contributors-)
+[![All Contributors](https://img.shields.io/badge/all_contributors-215-orange.svg?style=flat-square)](#contributors-)
 <!-- ALL-CONTRIBUTORS-BADGE:END -->
 
 <!-- ALL-CONTRIBUTORS-LIST:START - Do not remove or modify this section -->
@@ -304,6 +304,7 @@ If you have questions or want to contribute, feel free to reach out.
       <td align="center" valign="top" width="14.28%"><a href="https://github.com/Aaditya1305"><img src="https://avatars.githubusercontent.com/u/165294799?v=4&size=100" width="100px" height="100px" alt="Aaditya1305"/><br /><sub><b>Aaditya1305</b></sub></a><br /><a href="https://github.com/Avenx-JS/avenx-js/commits?author=Aaditya1305" title="Documentation">📖</a></td>
       <td align="center" valign="top" width="14.28%"><a href="https://github.com/ProstoAndriuha"><img src="https://avatars.githubusercontent.com/u/209294428?v=4&size=100" width="100px" height="100px" alt="Andrei Toma"/><br /><sub><b>Andrei Toma</b></sub></a><br /><a href="https://github.com/Avenx-JS/avenx-js/commits?author=ProstoAndriuha" title="Code">💻</a></td>
       <td align="center" valign="top" width="14.28%"><a href="https://github.com/ktwu1997"><img src="https://avatars.githubusercontent.com/u/136313490?v=4&size=100" width="100px" height="100px" alt="ktwu1997"/><br /><sub><b>ktwu1997</b></sub></a><br /><a href="https://github.com/Avenx-JS/avenx-js/commits?author=ktwu1997" title="Code">💻</a></td>
+      <td align="center" valign="top" width="14.28%"><a href="https://basil-k-aji-dev.github.io/"><img src="https://avatars.githubusercontent.com/u/70605804?v=4&size=100" width="100px" height="100px" alt="BASIL K AJI"/><br /><sub><b>BASIL K AJI</b></sub></a><br /><a href="https://github.com/Avenx-JS/avenx-js/commits?author=basil-k-aji-dev" title="Code">💻</a></td>
     </tr>
   </tbody>
 </table>
