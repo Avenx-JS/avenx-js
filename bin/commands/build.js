@@ -19,6 +19,7 @@ import {
   stripAnsi,
 } from '../../lib/compiler/diagnostics/DiagnosticChannel.js';
 import { isAvenxSourceFile } from '../../lib/compiler/build/discovery.js';
+import { listGitScopeFiles, parseGitScope } from '../gitScope.js';
 
 export { splitCodeFrame, stripAnsi, createDiagnosticRecord, DiagnosticChannel };
 
@@ -236,7 +237,7 @@ function logCheckSummary(reporter, report, timestamp = null) {
 /**
  * Parses `avenx check` arguments into flags and positional target paths.
  * @param {string[]} [args] - CLI arguments.
- * @returns {{ isJson: boolean, isWatch: boolean, isSarif: boolean, isStrict: boolean, maxWarnings: number|null, output: string|undefined, rawPaths: string[] }}
+ * @returns {{ isJson: boolean, isWatch: boolean, isSarif: boolean, isStrict: boolean, maxWarnings: number|null, output: string|undefined, rawPaths: string[], gitScope: import('../gitScope.js').GitScope|null }}
  */
 function parseCheckArgs(args = []) {
   const BOOLEAN_FLAGS = new Set([
@@ -251,6 +252,8 @@ function parseCheckArgs(args = []) {
     '-q',
     '--no-color',
     '--no-colors',
+    '--staged',
+    '--changed',
   ]);
   const rawPaths = [];
   let output;
@@ -283,10 +286,13 @@ function parseCheckArgs(args = []) {
       }
       continue;
     }
+    if (arg.startsWith('--changed=')) {
+      continue;
+    }
     if (arg.startsWith('-')) {
       if (!BOOLEAN_FLAGS.has(arg)) {
         throw new UsageError(`Unknown option for "avenx check": ${arg}`, {
-          hint: 'Usage: avenx check [paths...] [--json] [--sarif [--out <file>]] [--watch] [--strict] [--max-warnings <n>] [--quiet]',
+          hint: 'Usage: avenx check [paths... | --staged | --changed[=<ref>]] [--json] [--sarif [--out <file>]] [--watch] [--strict] [--max-warnings <n>] [--quiet]',
         });
       }
       continue;
@@ -307,7 +313,23 @@ function parseCheckArgs(args = []) {
     throw new UsageError('check --out requires --sarif');
   }
 
-  return { isJson, isWatch, isSarif, isStrict, maxWarnings, output, rawPaths };
+  const gitScope = parseGitScope('check', args);
+  if (gitScope && rawPaths.length > 0) {
+    throw new UsageError(
+      `avenx check: ${gitScope.flag} takes its files from git, so it cannot be combined with paths.`,
+      {
+        hint:
+          gitScope.flag === '--changed'
+            ? 'To compare with a ref, write it after "=" (--changed=<ref>). To check the paths, drop --changed.'
+            : `Drop the paths to check what git reports, or drop ${gitScope.flag} to check the paths.`,
+      },
+    );
+  }
+  if (gitScope && isWatch) {
+    throw new UsageError(`avenx check: ${gitScope.flag} cannot be combined with --watch.`);
+  }
+
+  return { isJson, isWatch, isSarif, isStrict, maxWarnings, output, rawPaths, gitScope };
 }
 
 /**
@@ -370,6 +392,36 @@ function resolveCheckTargets(baseDir, rawPaths) {
 }
 
 /**
+ * Resolves `--staged` / `--changed` to the files a whole-project check reads
+ * among those git reports: Avenx source files under `srcDir`, the kinds
+ * `avenx check <paths...>` accepts. Anything else git lists (a README, a
+ * stylesheet, a test fixture outside `srcDir`) is left out, so a commit that
+ * touches none of them selects nothing.
+ * @param {object} cli - AvenxCLI instance containing config.
+ * @param {string} baseDir - Project root directory.
+ * @param {import('../gitScope.js').GitScope} scope - The parsed flag.
+ * @returns {{ targetFiles: Set<string>, summary: string }} The files, and a
+ *   line saying what is checked.
+ */
+function resolveGitCheckTargets(cli, baseDir, scope) {
+  const { files, against } = listGitScopeFiles(baseDir, scope, 'check');
+  const srcRoot = path.resolve(baseDir, (cli && cli.config && cli.config.srcDir) || 'src');
+  const targetFiles = new Set(
+    files.filter((file) => {
+      const rel = path.relative(srcRoot, file);
+      const outside = rel === '' || rel === '..' || rel.startsWith(`..${path.sep}`) || path.isAbsolute(rel);
+      return !outside && isAvenxSourceFile(file);
+    }),
+  );
+
+  const which = scope.mode === 'staged' ? 'staged Avenx source file' : 'Avenx source file';
+  const changed = against === null ? '' : ` changed against ${against}`;
+  const summary =
+    targetFiles.size === 0 ? `No ${which}s${changed} to check.` : `Checking ${targetFiles.size} ${which}(s)${changed}.`;
+  return { targetFiles, summary };
+}
+
+/**
  * Runs a single template check pass and returns structured results.
  * @param {object} cli - AvenxCLI instance containing config and baseDir.
  * @param {string[]} [args] - Command line arguments.
@@ -388,6 +440,22 @@ export function runCheckPass(cli, args = [], options = {}) {
   const targetFiles = options.targetFiles !== undefined
     ? options.targetFiles
     : resolveCheckTargets(baseDir, parsed.rawPaths);
+
+  // `--staged` and `--changed` can select no file at all, such as for a commit
+  // that touches only a README. Nothing is compiled then, so the pass is clean
+  // whatever the rest of the project holds.
+  if (targetFiles && targetFiles.size === 0) {
+    return {
+      valid: true,
+      errorCount: 0,
+      warningCount: 0,
+      blockingWarningCount: 0,
+      maxWarnings,
+      warningBudgetExceeded: false,
+      exitCode: 0,
+      diagnostics,
+    };
+  }
 
   try {
     const checkConfig = {
@@ -454,9 +522,10 @@ export function runCheckPass(cli, args = [], options = {}) {
  */
 export function checkProject(cli, args = []) {
   const reporter = new AvenxLogger({ formatter: (_level, args) => args, ...cli?.config?.logging });
-  const { isJson, isWatch, isSarif, output, rawPaths } = parseCheckArgs(args);
+  const { isJson, isWatch, isSarif, output, rawPaths, gitScope } = parseCheckArgs(args);
   const baseDir = (cli && cli.baseDir) || (cli && cli.config && cli.config.rootDir) || process.cwd();
-  const targetFiles = resolveCheckTargets(baseDir, rawPaths);
+  const gitTargets = gitScope ? resolveGitCheckTargets(cli, baseDir, gitScope) : null;
+  const targetFiles = gitTargets ? gitTargets.targetFiles : resolveCheckTargets(baseDir, rawPaths);
 
   if (isWatch) {
     const srcDir = (cli && cli.config && cli.config.srcDir) || 'src';
@@ -521,6 +590,9 @@ export function checkProject(cli, args = []) {
   }
 
   // Single-pass mode
+  if (gitTargets && !isJson && !isSarif) {
+    reporter.info(gitTargets.targetFiles.size === 0 ? green(`✓ ${gitTargets.summary}`) : cyan(gitTargets.summary));
+  }
   const report = runCheckPass(cli, args, { targetFiles });
 
   if (isJson || isSarif) {
@@ -539,7 +611,9 @@ export function checkProject(cli, args = []) {
     return report;
   }
 
-  logCheckSummary(reporter, report);
+  if (!gitTargets || gitTargets.targetFiles.size > 0) {
+    logCheckSummary(reporter, report);
+  }
   process.exitCode = report.exitCode;
   if (!cli || !cli._noExit) {
     process.exit(report.exitCode);
