@@ -55,7 +55,7 @@ for (const entry of metadata.diagnostics) {
 const tags = new Set([...metadata.declarations, ...metadata.controlFlow, ...metadata.templateTags].map((t) => t.name));
 for (const name of [
   'state', 'computed', 'action', 'resource', 'contract', '@if', '@elseif', '@elif', '@else', '@for', '@empty',
-  '@defer', '@placeholder', '@loading', '@suspense', '@errorBoundary', '@deadlock', '@fallback', '@css', 'slot',
+  '@defer', '@placeholder', '@loading', '@suspense', '@errorBoundary', '@deadlock', '@fallback', '@portal', '@css', 'slot',
 ]) {
   assert.ok(tags.has(name), `tag ${name} is described`);
 }

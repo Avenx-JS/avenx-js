@@ -1300,6 +1300,21 @@ export class DeferManager {
 }
 
 /**
+ * Manages portalled DOM subtrees (<@portal>) on the string-renderer path.
+ */
+export class PortalManager {
+  constructor(
+    evaluator: DynamicEvaluator,
+    renderer: TemplateRenderer,
+    eventBinder?: EventBinder | null,
+    eventExecutor?: EventExecutor | null,
+    options?: Record<string, any>,
+  );
+  process(root: Element, scope: Record<string, any>, state: Record<string, any>, app?: any): void;
+  destroy(): void;
+}
+
+/**
  * Provides static HTML diff string algorithms.
  */
 export class HtmlDiff {

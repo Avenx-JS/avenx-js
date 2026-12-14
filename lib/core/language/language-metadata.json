@@ -285,6 +285,22 @@
       "syntax": "<@deterministic>…</@deterministic>",
       "description": "Compiler contract for a subtree: rendering it reads no non-deterministic values.",
       "docsUrl": "https://avenx-js.com/core-concepts/compiler-contracts"
+    },
+    {
+      "name": "@portal",
+      "syntax": "<@portal to=\"body\">…</@portal>",
+      "description": "Renders its contents into another DOM container (such as \"body\" or \"#overlays\") while keeping component reactivity, actions, scoped CSS, and lifecycle ownership.",
+      "attributes": [
+        {
+          "name": "to",
+          "description": "Target selector (\"body\" or a CSS selector such as \"#overlays\"). Defaults to \"body\"."
+        },
+        {
+          "name": ":to",
+          "description": "Reactive expression resolving to a target selector string."
+        }
+      ],
+      "docsUrl": "https://avenx-js.com/core-concepts/templates"
     }
   ],
   "templateTags": [
@@ -1623,6 +1639,22 @@
       "docsUrl": "https://avenx-js.com/troubleshooting/errors#avx-r39-router-unavailable"
     },
     {
+      "code": "AVX_R40",
+      "name": "PortalTargetNotFound",
+      "severity": "error",
+      "category": "runtime",
+      "summary": "A <@portal> target selector matched no element in the document.",
+      "causes": [
+        "The selector passed to <@portal to=\"...\"> or <@portal :to=\"...\"> does not exist in the DOM when the portal renders.",
+        "The target expression evaluated to an empty string or invalid selector."
+      ],
+      "remedies": [
+        "Ensure the target container (such as <div id=\"overlays\"></div>) is present in index.html or mounted before the portal becomes active.",
+        "Use to=\"body\" to portal directly into document.body."
+      ],
+      "docsUrl": "https://avenx-js.com/troubleshooting/errors#avx_r40--portal_target_not_found"
+    },
+    {
       "code": "AVX_W01",
       "name": "CompilerBundleSizeExceeded",
       "severity": "warning",
@@ -2854,6 +2886,21 @@
         "Silence with \"warnings\": { \"AVX_W80\": \"off\" } if the reference is intentional."
       ],
       "docsUrl": "https://avenx-js.com/troubleshooting/errors#avx-w80-compiler-non-public-env"
+    },
+    {
+      "code": "AVX_W81",
+      "name": "CompilerPortalTargetMissing",
+      "severity": "warning",
+      "category": "compiler",
+      "summary": "A static <@portal to=\"...\"> target selector matches no element in index.html or any compiled template.",
+      "causes": [
+        "A <@portal> specifies a static ID selector such as to=\"#overlays\" that is missing from index.html and compiled component/page templates."
+      ],
+      "remedies": [
+        "Add the target container to index.html or a rendered component template.",
+        "Silence intentional runtime-created targets with \"warnings\": { \"AVX_W81\": \"off\" } in avenx.config.json."
+      ],
+      "docsUrl": "https://avenx-js.com/troubleshooting/errors#avx_w81--compiler_portal_target_missing"
     }
   ]
 }

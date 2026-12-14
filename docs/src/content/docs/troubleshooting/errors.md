@@ -4734,6 +4734,16 @@ import { AvenxApp } from 'avenx-core/runtime';
 Installing the capability makes `app.initRouter()` available; the application
 still needs to initialize its route table before navigating.
 
+### AVX_R40 — PORTAL_TARGET_NOT_FOUND
+
+A `<@portal>` block's `to` or `:to` selector matched no element in `document` when the portal activated, so its content could not be mounted.
+
+**Causes:**
+- A selector such as `to="#overlays"` was omitted from `index.html` or not mounted yet.
+- A dynamic `:to` expression evaluated to an empty string or invalid CSS selector.
+
+**Fix:** Add the target container to `index.html` (or ensure it renders before the portal activates), or use `to="body"`.
+
 ### AVX_R38 — PAGE_MOUNT_POINT_OWNER_UNMOUNTED
 
 **Warning Message**
@@ -4842,3 +4852,14 @@ const token = process.env.SECRET_TOKEN; // ❌ not inlined; emits AVX_W80 and th
 const apiUrl = process.env.AVX_PUBLIC_API_URL; // ✅ inlined at build time
 const nodeEnv = typeof process !== 'undefined' ? process.env.NODE_ENV : 'production'; // ✅ guarded
 ```
+
+### AVX_W81 — COMPILER_PORTAL_TARGET_MISSING
+
+A static `<@portal to="...">` selector matches no element in `index.html` or any compiled template in the build.
+
+**Cause:** When `index.html` is present on disk and a portal uses a static selector such as `to="#overlays"`, the compiler verifies whether a matching element exists anywhere in `index.html` or the project's templates.
+
+**Resolution:**
+1. Add the container element (for example `<div id="overlays"></div>`) to `index.html` or a rendered template.
+2. Use `:to="..."` when the target is created dynamically at runtime, or use `to="body"`.
+3. To silence this warning, set `"warnings": { "AVX_W81": "off" }` in `avenx.config.json`.
