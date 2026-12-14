@@ -4602,6 +4602,18 @@ code into a `value` attribute. The same holds for a nameless `<action>` or
 `<resource>`: it used to build with its body silently dropped, and now fails
 until it is given a name.
 
+### AVX_C36 — COMPILER_INVALID_BIND_TARGET
+
+`data-ax-bind` needs a control that can send edits back to state. Use an
+`<input>`, `<textarea>` or `<select>`. For inline text, put
+`contenteditable="true"` or `contenteditable="plaintext-only"` on the bound
+element itself. A bare `contenteditable` or an empty value also enables editing.
+The element must be able to contain text.
+
+For read-only output, replace the binding with an interpolation such as
+`<p>{{ title }}</p>`. Older builds silently ignored the binding on a
+non-editable element.
+
 ### AVX_R39 — ROUTER_UNAVAILABLE
 
 The router capability was not linked, but the application called `initRouter()`

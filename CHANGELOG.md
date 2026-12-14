@@ -31,6 +31,32 @@ was dropped. Behaviour changes are listed with their migration.
   the component or guard it was asked for is imported from another folder.
   (#2313)
 
+### Added — two-way binding for editable text
+
+- `data-ax-bind` on a `contenteditable` element reads plain text on `input`
+  and preserves the caret when the text already matches state. Changes from
+  elsewhere update the element even while it has focus. (#2311)
+- A binding on a non-editable element previously had no effect and now stops
+  the build with `AVX_C36`. Use a supported form control, enable editing on
+  the bound element or use interpolation for read-only text.
+
+### Added — `--staged` and `--changed` for `avenx check` and `avenx format`
+
+- `avenx check` and `avenx format` take `--staged`, for the files staged in
+  Git, and `--changed[=<ref>]`, for the files the branch changed against its
+  upstream, a named ref or the default branch. A set with no matching file
+  exits `0`, outside a Git repository both flags fail naming the flag, and the
+  CLI reference has a pre-commit hook to copy. (#2291)
+
+### Changed — `prefers-reduced-motion: reduce` honoured by default in transitions
+
+- `AvenxApp` now defaults to `reducedMotion: 'respect'`. When the user has
+  `prefers-reduced-motion: reduce` enabled, `<transition>` and page-level
+  transitions apply their final state immediately and run completion callbacks
+  without animating, and live OS preference changes take effect without a
+  reload. Pass `new AvenxApp({ target: '#app', reducedMotion: 'ignore' })` to
+  restore the previous always-animate behaviour. (#2339)
+
 ### Added — `avenx impact` and `avenx why` take a file or directory
 
 - `avenx impact <path>` and `avenx why <path>` answer for every symbol Atlas
@@ -138,6 +164,12 @@ was dropped. Behaviour changes are listed with their migration.
   reinitialize deliberately, or `avenx init <name>` to create a new project in
   a subdirectory. `--yes` accepts wizard defaults only and does not authorize
   overwriting; a `--dry-run` preview is still available without `--force`.
+
+### Fixed — `data-ax-validate` compares number and range inputs by value
+
+- `min`, `max`, and `same` on an `<input type="number">` or `type="range"` now
+  compare the numeric value instead of the length of the value's string, so
+  `min:18` accepts 25 and `same:pin` matches a numeric `pin` in state.
 
 ### Fixed — Repeated configuration warnings
 

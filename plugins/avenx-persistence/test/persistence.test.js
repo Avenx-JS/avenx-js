@@ -974,6 +974,154 @@ async function testDebounce() {
 }
 
 /**
+ * Verifies cross-tab sync via `window` `storage` events.
+ */
+async function testCrossTabSync() {
+  console.log('📋 Testing cross-tab sync...');
+
+  const dispatchStorage = (key, newValue, storageArea = null) => {
+    const ev = new Event('storage');
+    Object.defineProperties(ev, {
+      key: { value: key },
+      newValue: { value: newValue },
+      storageArea: { value: storageArea },
+    });
+    window.dispatchEvent(ev);
+  };
+
+  // 1. Validation: non-boolean sync is rejected
+  reset();
+  assert.throws(
+    () => createApp().use(avenxPersistence, { sync: 'yes' }),
+    /sync/,
+    'non-boolean sync should throw config error',
+  );
+
+  // 2. Default (sync: false) ignores storage events
+  reset();
+  const offStorage = countingStorage();
+  const cOff = counterBridge({ storage: offStorage });
+  assert.strictEqual(cOff.count, 0);
+  dispatchStorage('avenx:counter', JSON.stringify({ avenx: 1, version: 1, state: { count: 99, label: 'remote' } }), offStorage);
+  await nextTick();
+  assert.strictEqual(cOff.count, 0, 'sync: false ignores incoming storage events');
+  cOff.$dispose();
+
+  // 3. sync: true applies incoming updates and does not write back (loop guard)
+  reset();
+  const storage = countingStorage();
+  const cSync = counterBridge({ storage, sync: true });
+  assert.strictEqual(cSync.count, 0);
+  assert.strictEqual(storage.counts.writes, 0);
+  const incoming = JSON.stringify({ avenx: 1, version: 1, state: { count: 42, label: 'from-tab-a' } });
+  dispatchStorage('avenx:counter', incoming, storage);
+  await nextTick();
+  assert.strictEqual(cSync.count, 42, 'incoming count applied');
+  assert.strictEqual(cSync.label, 'from-tab-a', 'incoming label applied');
+  assert.strictEqual(storage.counts.writes, 0, 'applying incoming update must not write back to storage');
+
+  // 4. Foreign keys and other storage areas are ignored
+  dispatchStorage('avenx:other', JSON.stringify({ avenx: 1, version: 1, state: { count: 777, label: 'other' } }), storage);
+  dispatchStorage('unrelated-key', JSON.stringify({ avenx: 1, version: 1, state: { count: 888, label: 'x' } }), storage);
+  dispatchStorage('avenx:counter', JSON.stringify({ avenx: 1, version: 1, state: { count: 999, label: 'wrong-area' } }), countingStorage());
+  await nextTick();
+  assert.strictEqual(cSync.count, 42, 'foreign keys and foreign storageArea are ignored');
+
+  // 5. Teardown removes the listener so stopped/disposed bridges receive nothing
+  getController('counter').stop();
+  dispatchStorage('avenx:counter', JSON.stringify({ avenx: 1, version: 1, state: { count: 123, label: 'after-stop' } }), storage);
+  await nextTick();
+  assert.strictEqual(cSync.count, 42, 'stopped controller does not receive storage updates');
+  cSync.$dispose();
+
+  reset();
+  const disposeErrors = [];
+  const dispStorage = countingStorage();
+  const cDisp = counterBridge({
+    key: 'counter-disp',
+    storage: dispStorage,
+    sync: true,
+    onError: (failure) => disposeErrors.push(failure),
+  });
+  assert.strictEqual(cDisp.count, 0);
+  cDisp.$dispose();
+  dispatchStorage('avenx:counter-disp', '{bad json after dispose', dispStorage);
+  await nextTick();
+  assert.strictEqual(disposeErrors.length, 0, 'disposed bridge removed its storage listener');
+
+  // 6. Version mismatch goes through onError (same as restore()) and does not overwrite state
+  reset();
+  const versionErrors = [];
+  const vStorage = countingStorage();
+  const cVer = counterBridge({
+    storage: vStorage,
+    sync: true,
+    version: 2,
+    onError: (failure) => versionErrors.push(failure),
+  });
+  assert.strictEqual(cVer.count, 0);
+  dispatchStorage('avenx:counter', JSON.stringify({ avenx: 1, version: 1, state: { count: 55, label: 'old' } }), vStorage);
+  await nextTick();
+  assert.strictEqual(cVer.count, 0, 'stale version incoming update is discarded');
+  assert.strictEqual(versionErrors.length, 1);
+  assert.strictEqual(versionErrors[0].phase, 'version');
+
+  // 7. Deserialize failure goes through onError and does not throw
+  const deserErrors = [];
+  const dStorage = countingStorage();
+  const cDeser = counterBridge({
+    key: 'counter-deser',
+    storage: dStorage,
+    sync: true,
+    onError: (failure) => deserErrors.push(failure),
+  });
+  assert.strictEqual(cDeser.count, 0);
+  assert.doesNotThrow(() => {
+    dispatchStorage('avenx:counter-deser', '{not valid json', dStorage);
+  });
+  await nextTick();
+  assert.strictEqual(cDeser.count, 0, 'malformed incoming value leaves state unchanged');
+  assert.strictEqual(deserErrors.length, 1);
+  assert.strictEqual(deserErrors[0].phase, 'deserialize');
+  cVer.$dispose();
+  cDeser.$dispose();
+
+  // 8. Unsupported storages (memoryStorage and sessionStorage) warn and do not attach listener
+  reset();
+  const mem = memoryStorage();
+  const cMem = counterBridge({ key: 'counter-mem', storage: mem, sync: true });
+  assert.strictEqual(cMem.count, 0);
+  dispatchStorage('avenx:counter-mem', JSON.stringify({ avenx: 1, version: 1, state: { count: 11, label: 'mem' } }), mem);
+  await nextTick();
+  assert.strictEqual(cMem.count, 0, 'memoryStorage does not attach cross-tab sync listener');
+  assert.ok(
+    loggedMatching('sync: true has no effect with memoryStorage()').length > 0,
+    'warns when sync: true is used with memoryStorage()',
+  );
+  cMem.$dispose();
+
+  reset();
+  const uninstall = installWebStorage();
+  try {
+    const sess = browserSessionStorage();
+    const cSess = counterBridge({ key: 'counter-sess', storage: sess, sync: true });
+    assert.strictEqual(cSess.count, 0);
+    dispatchStorage('avenx:counter-sess', JSON.stringify({ avenx: 1, version: 1, state: { count: 12, label: 'sess' } }), sess);
+    await nextTick();
+    assert.strictEqual(cSess.count, 0, 'sessionStorage does not attach cross-tab sync listener');
+    assert.ok(
+      loggedMatching('sync: true has no effect with sessionStorage').length > 0,
+      'warns when sync: true is used with sessionStorage',
+    );
+    cSess.$dispose();
+  } finally {
+    uninstall();
+  }
+
+  console.log('  ✅ cross-tab sync passed!');
+}
+
+/**
  * Runs the suite.
  */
 async function runTests() {
@@ -995,6 +1143,7 @@ async function runTests() {
   await testPersistenceHandle();
   await testValidation();
   await testDebounce();
+  await testCrossTabSync();
 
   console.log('\n🎉 ALL AVENX PERSISTENCE PLUGIN TESTS PASSED SUCCESSFULLY!\n');
 }
