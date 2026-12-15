@@ -116,4 +116,22 @@ test.describe('CSP-strict build under script-src \'self\'', () => {
     // half of the point: the policy is strict and Avenx runs under it.
     await expect(page.getByTestId('caption')).toHaveText('BOARD/0');
   });
+
+  test("a violation report in Firefox's wording is accepted as evidence, not an error", async ({ page, app }) => {
+    // Firefox reports the blocked inline script as a console error with this
+    // text (issue #2419). This emits that line on a page served under the
+    // policy and does not call `runtimeIssues.allow()` for it: the fixture
+    // accepts the report because the page has a Content-Security-Policy. This
+    // is a synthetic line, not Firefox's real block; the real one is only
+    // produced by Firefox itself.
+    await app.open('csp', { entry: 'index.html' });
+
+    await page.evaluate(() =>
+      console.error(
+        "Content-Security-Policy: The page's settings blocked an inline script (script-src-elem setting of 'self').",
+      ),
+    );
+
+    await expect(page.getByTestId('caption')).toHaveText('BOARD/0');
+  });
 });
