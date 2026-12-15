@@ -1985,6 +1985,15 @@
       "contributions": [
         "code"
       ]
+    },
+    {
+      "login": "Moaz-Khur",
+      "name": "Moaz",
+      "avatar_url": "https://avatars.githubusercontent.com/u/368934845?v=4",
+      "profile": "https://github.com/Moaz-Khur",
+      "contributions": [
+        "code"
+      ]
     }
   ],
   "commitType": "docs",
