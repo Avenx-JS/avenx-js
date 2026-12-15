@@ -16,6 +16,7 @@ const app = new AvenxApp({ target: '#app' });
 | `config.target` | `string` | A valid DOM selector (e.g., `'#app'`) pointing to the root element. Throws exception `[AVX_R01]` if not found. |
 | `config.enableProfiling` | `boolean` | Enables browser Performance Timeline marks and measures for component lifecycle work. Default: `false`. |
 | `config.keepAliveLimit` | `number` | Maximum number of inactive keep-alive page instances stored in the internal LRU cache. Default: `5`. |
+| `config.reducedMotion` | `'respect' \| 'ignore'` | How framework transitions respond to `prefers-reduced-motion: reduce`. `'respect'` applies their final state at once; `'ignore'` keeps them animating. Default: `'respect'`. See [Accessibility & Reduced Motion](/core-concepts/transitions/#accessibility--reduced-motion). |
 | `config.logging` | `object` | Configuration applied to the shared runtime `logger` on startup. Accepts `level`, `silent`, `formatter`, `transports`, and `warnHandler`. |
 | `config.errorHandler` | `function` | Global error handler callback: `(error: Error, instance: AvenxComponent, info: string) => void`. |
 | `config.warnHandler` | `function` | Global warning handler callback: `(message: string, instance: AvenxComponent) => void`. |
