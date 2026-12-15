@@ -57,6 +57,14 @@ was dropped. Behaviour changes are listed with their migration.
   exits `0`, outside a Git repository both flags fail naming the flag, and the
   CLI reference has a pre-commit hook to copy. (#2291)
 
+### Fixed — `--changed` counts work that is not committed yet
+
+- `avenx check --changed` and `avenx format --changed` compared commits only,
+  so a pre-commit hook saw nothing until the work was committed. They now
+  count staged and unstaged changes as well, and when nothing is selected the
+  line they print says which changes that covered. Files Git does not track
+  yet are still left out. (#2415)
+
 ### Changed — `prefers-reduced-motion: reduce` honoured by default in transitions
 
 - `AvenxApp` now defaults to `reducedMotion: 'respect'`. When the user has

@@ -499,7 +499,18 @@ Pass `--watch` (or `-w`) to keep checking as files under `srcDir` change.
 
 Pass one or more file or directory paths (`avenx check <paths...>`) to check only those Avenx source files (`.component.js`, `.page.js`, `.bridge.js`, `.guard.js`, `main.app.js`) instead of the whole project. Referenced components and bridges are still resolved so cross-file checks do not produce false positives, while diagnostics and exit codes are scoped to the named targets. Paths outside the project, missing paths, or directories with no Avenx source files fail with a usage error.
 
-Pass `--staged` to check only the Avenx source files under `srcDir` that are staged in Git, or `--changed` for the ones the current branch's commits changed (uncommitted edits are not included). Only added, copied, modified and renamed files count, so a commit that only deletes files selects none. `--changed` compares with the branch's upstream (`@{upstream}`, the remote branch it tracks); without one, with the first of `origin/HEAD`, `origin/main`, `origin/master`, `main` and `master` that exists. `--changed=<ref>` compares with a branch, tag or commit you name instead. Both flags work with `--json`, `--sarif`, `--quiet`, `--strict` and `--max-warnings`, but not with paths or `--watch`. When no Avenx source file is selected, `check` compiles nothing and exits `0`. Outside a Git repository both flags fail with a usage error that names the flag.
+Pass `--staged` to check only the Avenx source files under `srcDir` that are staged in Git, or `--changed` for the ones changed since the current branch left its base, whether the change is committed, staged or not staged yet. Only added, copied, modified and renamed files count, so deleting files selects none. `--changed` compares with the branch's upstream (`@{upstream}`, the remote branch it tracks); without one, with the first of `origin/HEAD`, `origin/main`, `origin/master`, `main` and `master` that exists. `--changed=<ref>` compares with a branch, tag or commit you name instead. Both flags work with `--json`, `--sarif`, `--quiet`, `--strict` and `--max-warnings`, but not with paths or `--watch`. When no Avenx source file is selected, `check` compiles nothing and exits `0`, and with `--changed` the line it prints says which changes that covers. Outside a Git repository both flags fail with a usage error that names the flag.
+
+Which changes each flag reads:
+
+| Change                       | `--staged` | `--changed` |
+| ---------------------------- | ---------- | ----------- |
+| Committed on the branch      | no         | yes         |
+| Staged                       | yes        | yes         |
+| Edited, not staged           | no         | yes         |
+| New and not added to Git yet | no         | no          |
+
+The table is about which files each flag picks: both then read those files as they are on disk (see the note under the hook below). `--changed` compares the working tree with the commit where the branch left its base (their merge base), so commits made on the base since then are not counted. Run `git add` on a new file to include it.
 
 A pre-commit hook that checks the formatting and the templates of the files being committed:
 
@@ -539,7 +550,7 @@ After checkout and dependency installation, a GitHub Actions job with
     sarif_file: avenx.sarif
 ```
 
-To annotate only the files a pull request changed, run `npx avenx check --changed=origin/main --sarif --out avenx.sarif` with the pull request's base branch in place of `main`. The checkout needs the history of both branches (`fetch-depth: 0` with `actions/checkout`). Name the base rather than relying on the upstream default: a branch pushed with `git push -u` tracks its own remote copy, so there `--changed` alone reports only the commits that are not pushed yet.
+To annotate only the files a pull request changed, run `npx avenx check --changed=origin/main --sarif --out avenx.sarif` with the pull request's base branch in place of `main`. The checkout needs the history of both branches (`fetch-depth: 0` with `actions/checkout`). Name the base rather than relying on the upstream default: a branch pushed with `git push -u` tracks its own remote copy, so there `--changed` alone reports only the work that is not pushed yet.
 
 This command is useful for checking templates in development and Continuous Integration (CI/CD) pipelines without generating build output.
 Watch modes also react to source and project-template changes while they run.
@@ -1468,7 +1479,7 @@ Formats project components, pages, stylesheets, JavaScript, Markdown and JSON fi
 - `avenx format` formats the files in place.
 - `avenx format --dry-run` (or `-d`) lists the files that would change and writes nothing. It exits 0 when files would change.
 - `avenx format --check` writes nothing, lists the files that are not formatted, and exits non-zero if any are found. It exits 0 on a formatted project. Use it in CI or a pre-commit hook.
-- `avenx format --staged` formats only the staged files the globs below match, leaving every other file untouched, and `avenx format --changed[=<ref>]` the files the branch changed, chosen as for [`avenx check --changed`](#6-avenx-check-alias-lint). Both combine with `--dry-run` and `--check`, and exit 0 without running Prettier when no file matches. Formatting rewrites the files on disk and stages nothing, so a pre-commit hook uses `--staged --check` (see the hook under `avenx check`) or runs `git add` after formatting.
+- `avenx format --staged` formats only the staged files the globs below match, leaving every other file untouched, and `avenx format --changed[=<ref>]` the files changed since the branch left its base, committed or not, chosen as for [`avenx check --changed`](#6-avenx-check-alias-lint). Both combine with `--dry-run` and `--check`, and exit 0 without running Prettier when no file matches. Formatting rewrites the files on disk and stages nothing, so a pre-commit hook uses `--staged --check` (see the hook under `avenx check`) or runs `git add` after formatting.
 
 Any other flag is rejected with an error and the command exits non-zero, so a typo such as `--wirte` never formats files in place.
 

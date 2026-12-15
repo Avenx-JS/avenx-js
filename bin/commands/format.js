@@ -4,7 +4,7 @@ import { createRequire } from 'node:module';
 import os from 'node:os';
 import path from 'node:path';
 import { UsageError } from '../fatal.js';
-import { listGitScopeFiles, parseGitScope } from '../gitScope.js';
+import { CHANGED_COVERS, listGitScopeFiles, parseGitScope } from '../gitScope.js';
 
 const PRETTIER_PLUGIN_SPECIFIER = 'avenx-core/tooling/prettierPlugin';
 
@@ -241,7 +241,7 @@ export function runFormat(cli, args = []) {
     // here could name files it never reads. It lists the ones it does.
     subject = scope.mode === 'staged' ? 'staged files' : `files changed against ${listed.against}`;
     if (files.length === 0) {
-      console.log(`No ${subject} to format.`);
+      console.log(`No ${subject} to format.${scope.mode === 'changed' ? ` ${CHANGED_COVERS}` : ''}`);
       return;
     }
   }

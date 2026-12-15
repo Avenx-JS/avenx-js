@@ -10,7 +10,8 @@
  * file, and checks the whole project when nothing is staged. These cases pin
  * what the flags do instead: a staged subset, a subset changed against a ref,
  * an empty set that passes without compiling, and a message naming the flag
- * outside a repository.
+ * outside a repository. `--changed` counts work that is not committed yet as
+ * well (issue #2415): a hook runs before the commit exists.
  */
 
 import assert from 'node:assert/strict';
@@ -259,28 +260,33 @@ try {
     git(project, 'checkout', '-q', '-b', 'feature');
     write(beta, '<div>{{ betaCommitted }}</div>\n');
     git(project, 'commit', '-q', '-am', 'beta on the branch');
-    // Uncommitted work is not part of what the branch changed.
+    // Work not committed yet counts too: a hook runs before the commit exists.
     write(alpha, '<div>{{ alphaUncommitted }}</div>\n');
 
     const named = avenx(project, ['check', '--changed=main', '--json']);
     assert.equal(named.status, 0, named.output);
-    assert.deepEqual(reportedFiles(named.stdout), ['beta.component.js']);
+    assert.deepEqual(reportedFiles(named.stdout), ['alpha.component.js', 'beta.component.js']);
 
     // No upstream: the default branch is the fallback.
     const fallback = avenx(project, ['check', '--changed']);
     assert.equal(fallback.status, 0, fallback.output);
-    assert.ok(fallback.stdout.includes('Checking 1 Avenx source file(s) changed against main.'), fallback.output);
+    assert.ok(fallback.stdout.includes('Checking 2 Avenx source file(s) changed against main.'), fallback.output);
     assert.ok(
-      fallback.output.includes('betaCommitted') && !fallback.output.includes('alphaUncommitted'),
+      fallback.output.includes('betaCommitted') && fallback.output.includes('alphaUncommitted'),
       fallback.output,
     );
 
-    // An upstream wins over the default branch.
+    // An upstream wins over the default branch: pushed already has beta's
+    // commit, so only the uncommitted alpha is left.
     git(project, 'branch', '-q', 'pushed');
     git(project, 'branch', '-q', '--set-upstream-to=pushed');
     const upstream = avenx(project, ['check', '--changed']);
     assert.equal(upstream.status, 0, upstream.output);
-    assert.ok(upstream.stdout.includes('No Avenx source files changed against pushed to check.'), upstream.output);
+    assert.ok(upstream.stdout.includes('Checking 1 Avenx source file(s) changed against pushed.'), upstream.output);
+    assert.ok(
+      upstream.output.includes('alphaUncommitted') && !upstream.output.includes('betaCommitted'),
+      upstream.output,
+    );
     git(project, 'branch', '-q', '--unset-upstream');
 
     const sarif = avenx(project, ['check', '--changed=main', '--sarif']);
@@ -288,10 +294,14 @@ try {
     const uris = JSON.parse(sarif.stdout).runs[0].results.map(
       (result) => result.locations[0].physicalLocation.artifactLocation.uri,
     );
-    assert.ok(uris.length > 0 && uris.every((uri) => uri.endsWith('beta.component.js')), uris.join('\n'));
+    assert.deepEqual(
+      [...new Set(uris.map((uri) => path.posix.basename(uri)))].sort(),
+      ['alpha.component.js', 'beta.component.js'],
+      uris.join('\n'),
+    );
     git(project, 'checkout', '-q', '--', '.');
     console.log(
-      '  ✅ --changed=<ref> and --changed check what the branch changed: upstream first, then the default branch; SARIF too',
+      '  ✅ --changed=<ref> and --changed check committed and uncommitted work: upstream first, then the default branch; SARIF too',
     );
   }
 
@@ -315,6 +325,101 @@ try {
     assert.equal(head.status, 0, head.output);
     assert.ok(head.stdout.includes('No Avenx source files changed against origin/pushed to check.'), head.output);
     console.log('  ✅ a detached checkout compares with origin/HEAD, shown as the branch it names');
+  }
+
+  // --- --changed sees work that is not committed yet (#2415) --------------
+  {
+    // Against HEAD nothing is committed, so each case is one git state alone.
+    git(project, 'checkout', '-q', '-b', 'states', 'feature');
+    const changedFiles = (ref) => {
+      const run = avenx(project, ['check', `--changed=${ref}`, '--json']);
+      assert.equal(run.status, 0, run.output);
+      return reportedFiles(run.stdout);
+    };
+
+    const none = avenx(project, ['check', '--changed=HEAD']);
+    assert.equal(none.status, 0, none.output);
+    assert.ok(
+      none.stdout.includes(
+        'No Avenx source files changed against HEAD to check. That covers committed, staged and unstaged changes, not untracked files.',
+      ),
+      `an empty set says what it covered:\n${none.output}`,
+    );
+    const stagedNone = avenx(project, ['check', '--staged']);
+    assert.ok(stagedNone.stdout.includes('No staged Avenx source files to check.'), stagedNone.output);
+    assert.ok(!stagedNone.output.includes('That covers'), `--staged covers the index only:\n${stagedNone.output}`);
+
+    write(alpha, '<div>{{ alphaStaged }}</div>\n');
+    git(project, 'add', 'src/components/alpha/alpha.component.js');
+    assert.deepEqual(changedFiles('HEAD'), ['alpha.component.js'], 'a staged change counts');
+
+    // Staged, then edited again: the file is read as it is on disk.
+    write(alpha, '<div>{{ alphaStagedThenEdited }}</div>\n');
+    const edited = avenx(project, ['check', '--changed=HEAD']);
+    assert.equal(edited.status, 0, edited.output);
+    assert.ok(edited.stdout.includes('Checking 1 Avenx source file(s) changed against HEAD.'), edited.output);
+    assert.ok(edited.output.includes('alphaStagedThenEdited'), edited.output);
+    git(project, 'reset', '-q', '--hard');
+
+    write(alpha, '<div>{{ alphaUnstaged }}</div>\n');
+    assert.deepEqual(changedFiles('HEAD'), ['alpha.component.js'], 'an unstaged change counts');
+    git(project, 'reset', '-q', '--hard');
+
+    // A file git does not track yet is in no diff until it is added.
+    const delta = path.join(project, 'src/components/delta/delta.component.js');
+    write(delta, '<div>{{ deltaUntracked }}</div>\n');
+    assert.deepEqual(changedFiles('HEAD'), [], 'an untracked file is not included');
+    git(project, 'add', 'src/components/delta/delta.component.js');
+    assert.deepEqual(changedFiles('HEAD'), ['delta.component.js'], 'once added, it counts');
+    git(project, 'reset', '-q', '--hard');
+    fs.rmSync(path.dirname(delta), { recursive: true, force: true });
+
+    // Deletions leave nothing to read, staged or not.
+    git(project, 'rm', '-q', 'src/components/beta/beta.component.js');
+    fs.rmSync(alpha);
+    const removed = avenx(project, ['check', '--changed=HEAD']);
+    assert.equal(removed.status, 0, removed.output);
+    assert.ok(removed.stdout.includes('No Avenx source files changed against HEAD to check.'), removed.output);
+    git(project, 'reset', '-q', '--hard');
+
+    // Against main, the branch's commit (beta), a staged change (alpha) and an
+    // unstaged one (main.app.js) count together. main moved on after the
+    // branch left it, and its change to clean is not the branch's: git
+    // compares with the merge base, not with main's newest commit.
+    git(project, 'checkout', '-q', 'main');
+    write(path.join(project, 'src/components/clean/clean.component.js'), '<p>Clean, changed on main</p>\n');
+    git(project, 'commit', '-q', '-am', 'clean on main');
+    git(project, 'checkout', '-q', 'states');
+    write(alpha, '<div>{{ alphaStaged }}</div>\n');
+    git(project, 'add', 'src/components/alpha/alpha.component.js');
+    fs.appendFileSync(path.join(project, 'src/main.app.js'), '// edited\n');
+    const together = avenx(project, ['check', '--changed=main']);
+    assert.equal(together.status, 0, together.output);
+    assert.ok(together.stdout.includes('Checking 3 Avenx source file(s) changed against main.'), together.output);
+    assert.deepEqual(changedFiles('main'), ['alpha.component.js', 'beta.component.js']);
+    git(project, 'reset', '-q', '--hard');
+
+    // A committed deletion selects nothing either.
+    git(project, 'rm', '-q', 'src/components/alpha/alpha.component.js');
+    git(project, 'commit', '-q', '-m', 'alpha removed');
+    const committedRemoval = avenx(project, ['check', '--changed=HEAD~1']);
+    assert.equal(committedRemoval.status, 0, committedRemoval.output);
+    assert.ok(
+      committedRemoval.stdout.includes('No Avenx source files changed against HEAD~1 to check.'),
+      committedRemoval.output,
+    );
+
+    // Histories that never meet are refused, with the shallow-clone hint.
+    git(project, 'checkout', '-q', '--orphan', 'lonely');
+    git(project, 'commit', '-q', '-m', 'unrelated');
+    const lonely = avenx(project, ['check', '--changed=main']);
+    assert.equal(lonely.status, 1, lonely.output);
+    assert.ok(lonely.stderr.includes('main and HEAD have no common history in this clone'), lonely.output);
+    assert.ok(lonely.stderr.includes('fetch-depth: 0'), lonely.output);
+    git(project, 'checkout', '-q', '-f', 'feature');
+    console.log(
+      '  ✅ --changed counts staged, unstaged and committed changes against the merge base; untracked files and deletions do not',
+    );
   }
 
   // --- only the project's own files under srcDir count --------------------

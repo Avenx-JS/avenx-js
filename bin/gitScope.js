@@ -27,6 +27,14 @@ const DEFAULT_BRANCH_REFS = [
 ];
 
 /**
+ * What `--changed` covers, added to the line `check` and `format` print when
+ * it selects no file, so an empty set reads as nothing having changed rather
+ * than as work the comparison could not see.
+ * @type {string}
+ */
+export const CHANGED_COVERS = 'That covers committed, staged and unstaged changes, not untracked files.';
+
+/**
  * A set of files taken from git.
  * @typedef {object} GitScope
  * @property {'staged'|'changed'} mode - `--staged` or `--changed`.
@@ -152,7 +160,25 @@ function isFile(file) {
 }
 
 /**
+ * The usage error for a git call that failed: git's first line, without its
+ * `fatal:` prefix.
+ * @param {string} label - The command and flag, for the message.
+ * @param {string} stderr - What git printed.
+ * @returns {UsageError} The error to throw.
+ */
+function gitFailure(label, stderr) {
+  const reason = stderr.split(/\r?\n/).find((line) => line.trim() !== '') || 'git exited with an error';
+  return new UsageError(`${label}: git could not list the files (${reason.replace(/^(?:fatal|error): /, '').trim()}).`);
+}
+
+/**
  * Lists the files a git scope selects, as absolute paths under `baseDir`.
+ *
+ * `--staged` compares the index with `HEAD`. `--changed` compares the working
+ * tree with the commit the branch left the base at (their merge base), so the
+ * branch's commits, staged changes and unstaged edits all count: a pre-commit
+ * hook runs before the commit exists. A file git does not track yet is in
+ * neither diff.
  *
  * Git is asked from `baseDir` with `--relative`, so a project in a
  * subdirectory of its repository sees only its own files, and with `-z`, so a
@@ -211,23 +237,24 @@ export function listGitScopeFiles(baseDir, scope, command) {
       base = { commit, name: scope.ref };
     }
     against = base.name;
-    // The commit id, never the ref as typed, so nothing here can read as an option.
-    diff.push(`${base.commit}...HEAD`);
+    // Commit ids, never the ref as typed, so nothing here can read as an option.
+    const mergeBase = runGit(baseDir, ['merge-base', base.commit, 'HEAD']);
+    if (!mergeBase.ok) {
+      // Two histories that never meet: git exits 1 and prints nothing.
+      if (mergeBase.stderr.trim() === '') {
+        throw new UsageError(`${label}: ${against} and HEAD have no common history in this clone.`, {
+          hint: 'A shallow clone lacks the history to compare; fetch it first (with actions/checkout, set fetch-depth: 0).',
+        });
+      }
+      throw gitFailure(label, mergeBase.stderr);
+    }
+    // One commit and no second: git compares it with the working tree.
+    diff.push(mergeBase.stdout.trim());
   }
   diff.push('--');
 
   const listed = runGit(baseDir, diff);
-  if (!listed.ok) {
-    if (/no merge base/.test(listed.stderr)) {
-      throw new UsageError(`${label}: ${against} and HEAD have no common history in this clone.`, {
-        hint: 'A shallow clone lacks the history to compare; fetch it first (with actions/checkout, set fetch-depth: 0).',
-      });
-    }
-    const reason = listed.stderr.split(/\r?\n/).find((line) => line.trim() !== '') || 'git exited with an error';
-    throw new UsageError(
-      `${label}: git could not list the files (${reason.replace(/^(?:fatal|error): /, '').trim()}).`,
-    );
-  }
+  if (!listed.ok) throw gitFailure(label, listed.stderr);
 
   const files = listed.stdout
     .split('\0')
