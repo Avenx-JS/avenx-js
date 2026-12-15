@@ -101,6 +101,13 @@ const NOT_AVENX_FLAGS = new Set([
   '--is-inside-work-tree',
   '-A',
   '-m',
+  // Arguments `--staged` and `--changed` pass through to git (bin/gitScope.js).
+  '--verify',
+  '--symbolic-full-name',
+  '--name-only',
+  '-z',
+  '--relative',
+  '--cached',
 ]);
 
 /**

@@ -156,14 +156,16 @@ try {
       '  <img src="logo.png" />',
       '  <div @click="go()">open</div>',
       '  <a>link</a>',
-      '  <input type="text" />',
+      '  <input type="text" autofocus />',
       '  <button></button>',
-      '  <p tabindex="2">tab</p>',
+      '  <p tabindex="2" accesskey="x">tab</p>',
       '  <p role="buton">unknown role</p>',
       '  <p aria-labeledby="x">unknown attr</p>',
       '  <p aria-expanded="maybe">bad value</p>',
       '  <button aria-hidden="true">hidden</button>',
       '  <iframe src="about:blank"></iframe>',
+      '  <input type="text" aria-label="search" autofocus />',
+      '  <button accesskey="s">save</button>',
       '</div>',
     ].join('\n'));
     const { output } = avenx(['check']);
