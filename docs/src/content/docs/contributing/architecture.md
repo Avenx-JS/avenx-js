@@ -229,7 +229,11 @@ effect on the next `avenx build`.
 - `style/sourceMap.js`: source registration, generated-line metadata, VLQ encoding and inline maps; map order and offsets are preserved.
 - `style/preprocessors.js`: optional package resolution, preprocessing and per-build warning deduplication; dependency caches survive reset.
 - `style/variables.js`: @def declaration substitution and unresolved-reference diagnostics.
-- `style/atRules.js`: nested rule traversal, at-rule wrappers and source-line propagation; selector rewriting remains in StyleProcessor.
+- `style/atRules.js`: nested rule traversal, at-rule wrappers and source-line propagation.
+- `style/selectors.js`: selector lists and `::deep` boundaries.
+- `style/comments.js`: comment removal that preserves strings and URLs.
+- `style/customProperties.js`: scoped custom property declarations and references.
+- `style/keyframes.js`: keyframe collection and animation name and shorthand rewriting.
 - `style/unitCache.js`: capture, slicing, conflict checks and replay of a unit's stylesheet contribution; reset remains with the owner of the collections.
 - `style/directives.js`: `@css` attribute and `<@css />` tag resolution, target matching (`findStyleTarget`), removal edits, and `AVX_C24` / `AVX_W50` diagnostics.
 - `style/classEmit.js`: scope hash generation (`getHash`), tag class merging (`mergeClassIntoTag`), and per-tag `class` attribute edits (`buildClassEdits`).
