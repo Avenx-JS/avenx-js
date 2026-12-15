@@ -1994,6 +1994,15 @@
       "contributions": [
         "code"
       ]
+    },
+    {
+      "login": "victorhobdev",
+      "name": "Victor Hugo Oliveira",
+      "avatar_url": "https://avatars.githubusercontent.com/u/214196026?v=4",
+      "profile": "https://github.com/victorhobdev",
+      "contributions": [
+        "code"
+      ]
     }
   ],
   "commitType": "docs",
