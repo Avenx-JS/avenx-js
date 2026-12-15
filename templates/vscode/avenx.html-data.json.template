@@ -352,6 +352,26 @@
       ]
     },
     {
+      "name": "@portal",
+      "description": "Renders its contents into another DOM container (such as \"body\" or \"#overlays\") while keeping component reactivity, actions, scoped CSS, and lifecycle ownership.",
+      "attributes": [
+        {
+          "name": "to",
+          "description": "Target selector (\"body\" or a CSS selector such as \"#overlays\"). Defaults to \"body\"."
+        },
+        {
+          "name": ":to",
+          "description": "Reactive expression resolving to a target selector string."
+        }
+      ],
+      "references": [
+        {
+          "name": "Avenx documentation",
+          "url": "https://avenx-js.com/core-concepts/templates"
+        }
+      ]
+    },
+    {
       "name": "@css",
       "description": "Applies a scoped class from the component's stylesheet.",
       "references": [

@@ -847,22 +847,50 @@ During `<@for>` list rendering, `ListManager` assigns or reads `data-ax-key="val
 - **Node Reuse & Reordering**: During list reconciliations, `DomPatcher` matches elements by `data-ax-key`. Reordered array items are moved in the DOM rather than unmounted and re-created.
 - **Node Isolation**: Ensures component state and input focus inside list items are preserved cleanly during array mutations.
 
-## 15. Block Directives and Layout Boxes
+## 12. Portals (`<@portal>`)
 
-Some block directives compile to a wrapper `<div>` that becomes a box in the layout. Others do not. `<@if>` and `<@for>` add no element, so their lack of a wrapper does not apply to `<@static>`, `<@defer>`, or the async boundaries.
+A `<@portal>` renders its markup into another location in the document (such as `body` or a dedicated `#overlays` root) while keeping it owned by the component that wrote it:
 
-Inside a flex or grid container, that extra box changes `gap`, `align-items`, and child selectors. The [Compiler Contracts](./compiler-contracts.md) page shows how to avoid the box for `static` and `isolated` by using the attribute form (`<header static>`) instead of the block form.
+```html
+<state showDialog="false" title="Edit Profile" />
+<action name="open"> showDialog = true; </action>
+<action name="close"> showDialog = false; </action>
 
-| Directive | Introduces an element | Compiled output |
-| :--- | :--- | :--- |
-| `<@if>` | No | Handled by the render program. The taken branch's nodes appear as they are written. |
-| `<@for>` | No | A `<template data-ax-for>` (and an optional `<template data-ax-empty>`), which generate no box. |
-| `<transition>` | No | Does not render an element itself. It puts `data-ax-transition` on its child. See [Transition Animations](./transitions.md). |
-| `<@static>` | Yes | `<div data-ax-static="true">`. The attribute form (`<header static>`) marks the existing element instead. See [Compiler Contracts](./compiler-contracts.md). |
-| `<@isolated>` | Yes | `<div data-ax-isolated="true">`. The attribute form (`<div isolated>`) does not add a wrapper. |
-| `<@pure>` | Yes | `<div data-ax-pure="true">`. The attribute form does not add a wrapper. |
-| `<@deterministic>` | Yes | `<div data-ax-deterministic="true">`. The attribute form does not add a wrapper. |
-| `<@defer>` | Yes | `<div data-ax-defer="true">`, with deferred content in a `<template data-ax-defer-content>`. See [Deferred Loading](./defer.md). |
-| `<@suspense>` | Yes | `<div data-ax-suspense="true">`. See [Resources](./resources.md). |
-| `<@errorBoundary>` | Yes | `<div data-ax-error-boundary="true">`. The fallback is also wrapped in `<div class="ax-error-boundary">`. See [Resources](./resources.md). |
-| `<@deadlock>` | Yes | `<div data-ax-deadlock="true">`. See [`<@deadlock>` Reactive Boundary](./deadlock.md). |
+<div class="card">
+  <button @click="open()">Edit</button>
+
+  <@portal to="body">
+    <@if showDialog>
+      <div class="dialog" role="dialog" aria-modal="true">
+        <h2>{{ title }}</h2>
+        <button @click="close()">Close</button>
+      </div>
+    </@if>
+  </@portal>
+</div>
+```
+
+### Target Selection
+
+- **`to="body"`** — renders directly into `document.body` (the default when `to` is omitted).
+- **`to="#overlays"`** — resolves a CSS selector against `document` so the application can centralise overlay containers and `z-index` layers in `index.html`.
+- **`:to="targetExpr"` / `to="modal-{{ id }}"`** — re-evaluates reactively when the expression changes and moves the portal content if it resolves to a different element.
+
+### Ownership, Scoped Styles & Teardown
+
+Content inside `<@portal>` remains part of its declaring component:
+
+- Reactive bindings (`{{ title }}`) update when component state changes, and event handlers (`@click="close()"`) invoke the declaring component's actions.
+- Component-scoped CSS classes are stamped onto the portalled elements during compilation, so scoped component rules apply outside the component's DOM subtree.
+- Child components mounted inside a `<@portal>` receive reactive props and are torn down automatically.
+- Portalled DOM nodes and their reactive bindings are removed when the owning component unmounts, when an enclosing `<@if>` becomes falsy, or when navigation changes the active page.
+- Works identically on both the compiled render-program path and the string-renderer fallback path.
+
+### Ordering Across Multiple Portals
+
+When several `<@portal>` blocks target the same container (for example `#overlays`), each active portal appends its own anchor on mount in **FIFO mount order**. Re-renders inside an earlier portal update in place before later portals rather than jumping to the end of the container.
+
+### Missing Targets & Accessibility Boundary
+
+- If a static `to="..."` selector matches no element in `index.html` or any compiled template, the compiler emits `AVX_W81`. If a target cannot be found at runtime, the framework reports `AVX_R40`.
+- **Focus management stays with the application:** `<@portal>` moves markup out of clipping (`overflow: hidden`) and stacking-context ancestors so overlays can paint unobstructed, but focus trapping, `aria-modal` semantics, keyboard dismissal (`Escape`), and returning focus on close must be implemented by the dialog component or application code.

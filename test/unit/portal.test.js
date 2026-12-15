@@ -1,0 +1,438 @@
+import assert from 'node:assert/strict';
+import '../helpers/register-happy-dom.js';
+import '../../lib/core/renderer/installStringRenderer.js';
+import '../../lib/core/runtime/installRouter.js';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+
+import { compileComponent, cleanup } from '../../benches/support/compileFixture.js';
+import { buildTemplateIR } from '../../lib/compiler/ir/build.js';
+import { lowerToProgram } from '../../lib/compiler/ir/lower.js';
+import { IRKind } from '../../lib/compiler/ir/nodes.js';
+import { OpKind, RANGE_OPS } from '../../lib/compiler/render/program.js';
+import { processPortal } from '../../lib/compiler/parser/directives/portal.js';
+import { collectStaticPortalTargets, hasStaticPortalTargetInTrees } from '../../lib/compiler/parser/validate/structure.js';
+import { parseHTML } from '../../lib/compiler/parser/htmlTree.js';
+import { AvenxApp } from '../../lib/core/runtime/AvenxApp.js';
+import { AvenxPage } from '../../lib/core/runtime/AvenxPage.js';
+import { nextTick } from '../../lib/core/reactive/scheduler.js';
+import { logger } from '../../lib/core/runtime/AvenxLogger.js';
+import { loadComponent } from '../../lib/core/tooling/loadComponent.js';
+
+function setupDom(extraHtml = '') {
+  document.body.innerHTML = `<div id="app"></div>${extraHtml}`;
+}
+
+function compileWithCss(name, source, cssSource) {
+  const dir = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'avenx-portal-css-')));
+  const jsFile = path.join(dir, `${name}.component.js`);
+  const cssFile = path.join(dir, `${name}.component.css`);
+  fs.writeFileSync(jsFile, source);
+  fs.writeFileSync(cssFile, cssSource);
+  return {
+    Comp: loadComponent(jsFile, { config: { logging: { silent: true } } }),
+    dispose: () => fs.rmSync(dir, { recursive: true, force: true }),
+  };
+}
+
+function captureLogs(fn) {
+  const captured = { errors: [], warns: [] };
+  const origError = logger.error;
+  const origWarn = logger.warn;
+  logger.error = (...args) => captured.errors.push(args.map(String).join(' '));
+  logger.warn = (...args) => captured.warns.push(args.map(String).join(' '));
+  return Promise.resolve()
+    .then(fn)
+    .then(
+      (res) => {
+        logger.error = origError;
+        logger.warn = origWarn;
+        return { res, ...captured };
+      },
+      (err) => {
+        logger.error = origError;
+        logger.warn = origWarn;
+        throw err;
+      },
+    );
+}
+
+try {
+  // 1. IR & lowering tests
+  {
+    assert.ok(RANGE_OPS.has(OpKind.PORTAL), 'OpKind.PORTAL is a range op');
+
+    const staticIr = buildTemplateIR('<div><@portal to="#overlays"><p>{{ msg }}</p></@portal></div>');
+    assert.equal(staticIr.refusal, null);
+    const portalNode = staticIr.ir.children[0].children[0];
+    assert.equal(portalNode.kind, IRKind.PORTAL);
+    assert.equal(portalNode.to, '#overlays');
+
+    const lowered = lowerToProgram(staticIr.ir);
+    assert.equal(lowered.refusal, null);
+    const portalOp = lowered.program.ops.find((op) => op.k === OpKind.PORTAL);
+    assert.ok(portalOp, 'lowers <@portal> to OpKind.PORTAL');
+    assert.equal(portalOp.to, '#overlays');
+
+    const dynIr = buildTemplateIR('<@portal :to="targetSel"><span>hi</span></@portal>');
+    assert.equal(dynIr.refusal, null);
+    assert.equal(dynIr.ir.children[0].toExpr, 'targetSel');
+    const dynLowered = lowerToProgram(dynIr.ir);
+    assert.equal(dynLowered.refusal, null);
+    assert.equal(dynLowered.expressions[dynLowered.program.ops[0].x], 'targetSel');
+
+    const interpIr = buildTemplateIR('<@portal to="#slot-{{ id }}"><span>hi</span></@portal>');
+    assert.equal(interpIr.refusal, null);
+    const interpLowered = lowerToProgram(interpIr.ir);
+    assert.equal(interpLowered.refusal, null);
+    assert.match(interpLowered.expressions[interpLowered.program.ops[0].x], /"#slot-"/);
+
+    const defaultIr = buildTemplateIR('<@portal><span>default body</span></@portal>');
+    assert.equal(defaultIr.refusal, null);
+    assert.equal(defaultIr.ir.children[0].to, 'body');
+    console.log('  ✅ IR build and lowering for <@portal>');
+  }
+
+  // 2. Structural directive desugaring & static target checks
+  {
+    const desugared = processPortal('<div class="box"><@portal to="#overlays"><p>{{ text }}</p></@portal></div>');
+    assert.match(desugared, /<template data-ax-portal="true" data-ax-portal-to="#overlays"><p>\{% text %\}<\/p><\/template>/);
+
+    const dynamicDesugared = processPortal('<@portal :to="target"><b>x</b></@portal>');
+    assert.match(dynamicDesugared, /data-ax-portal-to-expr="target"/);
+
+    const nestedDesugared = processPortal('<@portal to="#a"><div><@portal to="#b"><span>{{ x }}</span></@portal></div></@portal>');
+    assert.ok(!nestedDesugared.includes('<@portal'), 'nested portals desugar cleanly');
+
+    const checks = collectStaticPortalTargets('<@portal to="body"></@portal><@portal to="#overlays"></@portal><@portal :to="dyn"></@portal>');
+    assert.equal(checks.length, 2);
+
+    const docTree = parseHTML('<html><body><div id="app"></div><div id="overlays"></div></body></html>');
+    assert.equal(hasStaticPortalTargetInTrees('body', [docTree]), true);
+    assert.equal(hasStaticPortalTargetInTrees('#overlays', [docTree]), true);
+    assert.equal(hasStaticPortalTargetInTrees('#missing-target', [docTree]), false);
+    console.log('  ✅ directive desugaring and static target tree checks');
+  }
+
+  // 3. Compiled path: body + selector, reactivity, actions, scoped CSS, <@if> & unmount teardown
+  {
+    setupDom('<div id="overlays"></div>');
+    const modalFixture = compileWithCss(
+      'CompiledPortalModal',
+      `
+<state showDialog="false" title="Edit Profile" clicks="0" />
+<action name="open"> showDialog = true; </action>
+<action name="save"> clicks += 1; title = 'Saved ' + clicks; </action>
+<action name="close"> showDialog = false; </action>
+
+<div class="card">
+  <button class="open-btn" @click="open()">Edit</button>
+  <@portal to="body">
+    <@if showDialog>
+      <div class="dialog" @css dialog role="dialog" aria-modal="true">
+        <h2 class="dialog-title">{{ title }}</h2>
+        <button class="save-btn" @click="save()">Save</button>
+        <button class="close-btn" @click="close()">Close</button>
+      </div>
+    </@if>
+  </@portal>
+</div>
+`,
+      '<@css>\n  dialog { position: fixed; z-index: 9999; }\n</@css>\n',
+    );
+    const ModalComp = modalFixture.Comp;
+    assert.ok(ModalComp.__axProgram, 'compiled path produces a render program for <@portal>');
+
+    const app = new AvenxApp({ target: '#app', logging: { silent: true } });
+    app.register('CompiledPortalModal', ModalComp);
+    app.mount('CompiledPortalModal', '#app');
+    const inst = app.activePage;
+
+    assert.equal(document.querySelector('#app .dialog'), null, 'dialog is not rendered inside #app');
+    assert.equal(document.body.querySelector('.dialog'), null, 'hidden when showDialog is false');
+
+    document.querySelector('#app .open-btn').click();
+    await nextTick();
+
+    const dialog = document.body.querySelector('.dialog');
+    assert.ok(dialog, 'dialog renders into document.body');
+    assert.equal(dialog.parentElement, document.body, 'dialog is a direct child of document.body');
+    assert.equal(document.querySelector('#app .dialog'), null, 'dialog remains outside #app');
+    assert.ok(
+      Array.from(dialog.classList).some((c) => /^avenx-/.test(c)),
+      'portalled element carries scoped CSS class',
+    );
+    assert.equal(dialog.querySelector('.dialog-title').textContent, 'Edit Profile');
+
+    dialog.querySelector('.save-btn').click();
+    await nextTick();
+    assert.equal(dialog.querySelector('.dialog-title').textContent, 'Saved 1', 'reactivity + actions work in portal');
+
+    dialog.querySelector('.close-btn').click();
+    await nextTick();
+    assert.equal(document.body.querySelector('.dialog'), null, 'enclosing <@if> false removes portal content');
+
+    document.querySelector('#app .open-btn').click();
+    await nextTick();
+    assert.ok(document.body.querySelector('.dialog'), 'remounts when <@if> becomes true again');
+
+    inst.unmount();
+    modalFixture.dispose();
+    assert.equal(document.body.querySelector('.dialog'), null, 'unmounting owner removes portalled content');
+    console.log('  ✅ compiled path: body target, reactivity, actions, scoped CSS, <@if> & unmount teardown');
+  }
+
+  // 4. Dynamic :to target switching & selector target (#overlays)
+  {
+    setupDom('<div id="slot-a"></div><div id="slot-b"></div>');
+    const SwitchPortal = compileComponent(
+      `
+<state dest="#slot-a" label="Moveable" />
+<action name="move"> dest = '#slot-b'; </action>
+
+<div>
+  <button class="move-btn" @click="move()">Move</button>
+  <@portal :to="dest">
+    <div class="moved-node">{{ label }}</div>
+  </@portal>
+</div>
+`,
+      'SwitchPortal',
+    );
+    const app = new AvenxApp({ target: '#app', logging: { silent: true } });
+    app.register('SwitchPortal', SwitchPortal);
+    app.mount('SwitchPortal', '#app');
+    const inst = app.activePage;
+
+    assert.ok(document.querySelector('#slot-a .moved-node'), 'renders initially in #slot-a');
+    assert.equal(document.querySelector('#slot-b .moved-node'), null);
+
+    document.querySelector('#app .move-btn').click();
+    await nextTick();
+    assert.equal(document.querySelector('#slot-a .moved-node'), null, 'removed from #slot-a');
+    assert.ok(document.querySelector('#slot-b .moved-node'), 'moved to #slot-b');
+
+    inst.unmount();
+    assert.equal(document.querySelector('#slot-b .moved-node'), null);
+    console.log('  ✅ dynamic :to target switching');
+  }
+
+  // 5. Multiple portals sharing one target preserve FIFO order
+  {
+    setupDom('<div id="overlays"></div>');
+    const MultiPortal = compileComponent(
+      `
+<state first="First-1" second="Second-1" />
+<action name="bumpFirst"> first = 'First-2'; </action>
+<div>
+  <button class="bump-btn" @click="bumpFirst()">Bump</button>
+  <@portal to="#overlays">
+    <span class="p-item" data-id="1">{{ first }}</span>
+  </@portal>
+  <@portal to="#overlays">
+    <span class="p-item" data-id="2">{{ second }}</span>
+  </@portal>
+</div>
+`,
+      'MultiPortal',
+    );
+    const app = new AvenxApp({ target: '#app', logging: { silent: true } });
+    app.register('MultiPortal', MultiPortal);
+    app.mount('MultiPortal', '#app');
+    const inst = app.activePage;
+
+    const getOrder = () => Array.from(document.querySelectorAll('#overlays .p-item')).map((el) => el.textContent);
+    assert.deepEqual(getOrder(), ['First-1', 'Second-1'], 'portals mount in FIFO order');
+
+    document.querySelector('#app .bump-btn').click();
+    await nextTick();
+    assert.deepEqual(getOrder(), ['First-2', 'Second-1'], 'updating earlier portal preserves FIFO order');
+
+    inst.unmount();
+    assert.equal(document.querySelectorAll('#overlays .p-item').length, 0);
+    console.log('  ✅ multiple portals preserve FIFO mount order');
+  }
+
+  // 6. String-renderer fallback path (<@errorBoundary> forces fallback -> PortalManager)
+  {
+    setupDom('<div id="overlays"></div>');
+    const fallbackFixture = compileWithCss(
+      'FallbackPortal',
+      `
+<state open="true" heading="Fallback Dialog" />
+<action name="toggle"> open = !open; </action>
+<action name="rename"> heading = 'Renamed Dialog'; </action>
+<@errorBoundary>
+  <@fallback><p>err</p></@fallback>
+  <div>
+    <button class="toggle-btn" @click="toggle()">Toggle</button>
+    <@portal to="#overlays">
+      <div class="fb-dialog" @css fbDialog data-ax-show="open">
+        <span>{{ heading }}</span>
+        <button class="rename-btn" @click="rename()">Rename</button>
+      </div>
+    </@portal>
+  </div>
+</@errorBoundary>
+`,
+      '<@css>\n  fbDialog { padding: 8px; }\n</@css>\n',
+    );
+    const FallbackPortal = fallbackFixture.Comp;
+    assert.equal(FallbackPortal.__axProgram, undefined, 'fixture uses string-renderer fallback path');
+
+    const app = new AvenxApp({ target: '#app', logging: { silent: true } });
+    app.register('FallbackPortal', FallbackPortal);
+    app.mount('FallbackPortal', '#app');
+    const inst = app.activePage;
+
+    const fbDialog = document.querySelector('#overlays .fb-dialog');
+    assert.ok(fbDialog, 'string renderer mounts portal content into #overlays');
+    assert.ok(
+      Array.from(fbDialog.classList).some((c) => /^avenx-/.test(c)),
+      'string renderer preserves scoped CSS class in portal',
+    );
+    assert.equal(fbDialog.querySelector('span').textContent, 'Fallback Dialog');
+
+    fbDialog.querySelector('.rename-btn').click();
+    await nextTick();
+    assert.equal(document.querySelector('#overlays .fb-dialog span').textContent, 'Renamed Dialog');
+
+    document.querySelector('#app .toggle-btn').click();
+    await nextTick();
+    assert.equal(document.querySelector('#overlays .fb-dialog').style.display, 'none', 'fallback updates data-ax-show to none');
+
+    document.querySelector('#app .toggle-btn').click();
+    await nextTick();
+    assert.notEqual(document.querySelector('#overlays .fb-dialog').style.display, 'none', 'fallback shows portal again');
+
+    inst.unmount();
+    fallbackFixture.dispose();
+    assert.equal(document.querySelector('#overlays .fb-dialog'), null, 'fallback unmounts portal on owner teardown');
+    console.log('  ✅ string-renderer fallback path works end-to-end');
+  }
+
+  // 7. Missing runtime target emits AVX_R40 diagnostic (compiled + string paths)
+  {
+    setupDom('');
+    const MissingCompiled = compileComponent(
+      `
+<div>
+  <@portal to="#nonexistent-target"><p>hi</p></@portal>
+</div>
+`,
+      'MissingCompiledPortal',
+    );
+    const { errors } = await captureLogs(() => {
+      const app = new AvenxApp({ target: '#app' });
+      app.register('MissingCompiledPortal', MissingCompiled);
+      app.mount('MissingCompiledPortal', '#app');
+    });
+    assert.ok(
+      errors.some((msg) => msg.includes('AVX_R40') && msg.includes('#nonexistent-target')),
+      `expected AVX_R40 for missing compiled target, got: ${errors.join(' | ')}`,
+    );
+
+    setupDom('');
+    const MissingFallback = compileComponent(
+      `
+<@errorBoundary>
+  <@fallback><p>err</p></@fallback>
+  <div>
+    <@portal to="#missing-fallback"><p>hi</p></@portal>
+  </div>
+</@errorBoundary>
+`,
+      'MissingFallbackPortal',
+    );
+    assert.equal(MissingFallback.__axProgram, undefined, 'missing fallback fixture uses string renderer');
+    const fbLogs = await captureLogs(() => {
+      const app = new AvenxApp({ target: '#app' });
+      app.register('MissingFallbackPortal', MissingFallback);
+      app.mount('MissingFallbackPortal', '#app');
+    });
+    assert.ok(
+      fbLogs.errors.some((msg) => msg.includes('AVX_R40') && msg.includes('#missing-fallback')),
+      `expected AVX_R40 for missing fallback target, got: ${fbLogs.errors.join(' | ')}`,
+    );
+    console.log('  ✅ missing runtime target reports AVX_R40 on both paths');
+  }
+
+  // 8. Child components inside portals + Page route navigation teardown
+  {
+    setupDom('<div id="overlays"></div>');
+    const ChildBadge = compileComponent(
+      `
+<state count="0" />
+<action name="inc"> count += 1; </action>
+<div class="badge-inner"><span>{{ props.title }}</span>:<b>{{ count }}</b><button class="badge-inc" @click="inc()">+</button></div>
+`,
+      'ChildBadge',
+    );
+
+    const pageDir = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'avenx-portal-page-')));
+    try {
+      const pageAFile = path.join(pageDir, 'Home.page.js');
+      const pageBFile = path.join(pageDir, 'Other.page.js');
+      fs.writeFileSync(
+        pageAFile,
+        `
+<state label="RouteOverlay" />
+<action name="updateLabel"> label = 'UpdatedOverlay'; </action>
+<div class="home-page">
+  <button class="upd" @click="updateLabel()">Upd</button>
+  <@portal to="#overlays">
+    <div class="route-modal">
+      <ChildBadge :title="label" />
+    </div>
+  </@portal>
+</div>
+`,
+      );
+      fs.writeFileSync(pageBFile, '<div class="other-page">Other</div>');
+
+      const HomePage = loadComponent(pageAFile, { kind: 'page', config: { logging: { silent: true } } });
+      const OtherPage = loadComponent(pageBFile, { kind: 'page', config: { logging: { silent: true } } });
+      assert.ok(new HomePage() instanceof AvenxPage, 'HomePage is an AvenxPage');
+
+      window.location.hash = '';
+      const app = new AvenxApp({ target: '#app', logging: { silent: true } });
+      app.register('ChildBadge', ChildBadge);
+      app.registerPage('HomePage', HomePage);
+      app.registerPage('OtherPage', OtherPage);
+      app.initRouter({
+        '/': 'HomePage',
+        '/other': 'OtherPage',
+      });
+      await new Promise((r) => setTimeout(r, 20));
+      await nextTick();
+
+      const badge = document.querySelector('#overlays .route-modal .badge-inner');
+      assert.ok(badge, 'child component inside portal mounted during page render');
+      assert.equal(badge.querySelector('span').textContent, 'RouteOverlay');
+
+      badge.querySelector('.badge-inc').click();
+      await nextTick();
+      assert.equal(badge.querySelector('b').textContent, '1', 'child component inside portal handles its own state');
+
+      document.querySelector('#app .upd').click();
+      await nextTick();
+      await nextTick();
+      assert.equal(badge.querySelector('span').textContent, 'UpdatedOverlay', 'child component inside portal receives updated props');
+
+      app.router.navigate('/other');
+      await new Promise((r) => setTimeout(r, 25));
+      await nextTick();
+      assert.ok(document.querySelector('#app .other-page'), 'navigated to OtherPage');
+      assert.equal(document.querySelector('#overlays .route-modal'), null, 'navigation removes previous page portal content');
+      app.router.destroy();
+    } finally {
+      fs.rmSync(pageDir, { recursive: true, force: true });
+    }
+    console.log('  ✅ child component inside portal + route navigation teardown');
+  }
+
+  console.log('✅ All portal tests passed!');
+} finally {
+  cleanup();
+}
