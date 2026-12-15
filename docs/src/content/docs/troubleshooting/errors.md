@@ -4801,3 +4801,14 @@ A static `<@portal to="...">` selector matches no element in `index.html` or any
 1. Add the container element (for example `<div id="overlays"></div>`) to `index.html` or a rendered template.
 2. Use `:to="..."` when the target is created dynamically at runtime, or use `to="body"`.
 3. To silence this warning, set `"warnings": { "AVX_W81": "off" }` in `avenx.config.json`.
+
+### AVX_W86 — COMPILER_SUSPENSE_INVALID_ATTRIBUTE
+
+A `<@suspense>` boundary declared a `delay` or `min-duration` attribute whose value is negative, empty, or non-numeric.
+
+**Cause:** `delay` and `min-duration` accept non-negative numbers of milliseconds (for example `delay="100"` or `min-duration="400"`). The compiler ignores the invalid attribute (defaulting to `0`) and emits this warning with the source file and line.
+
+**Resolution:**
+
+1. Pass a non-negative number in milliseconds such as `delay="100"` or `min-duration="400"`.
+2. To silence this warning, set `"warnings": { "AVX_W86": "off" }` in `avenx.config.json`.
