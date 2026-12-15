@@ -1,7 +1,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { parse } from 'acorn';
+import { importDevDependency } from './import-dev-dependency.js';
+
+const { parse } = await importDevDependency('acorn', 'check-doc-sidebar');
 
 const docsDir = fileURLToPath(new URL('../docs/', import.meta.url));
 const contentDir = path.join(docsDir, 'src/content/docs');
