@@ -21,7 +21,7 @@ If you have questions or want to contribute, feel free to reach out.
 ## 🌟 Contributors
 
 <!-- ALL-CONTRIBUTORS-BADGE:START - Do not remove or modify this section -->
-[![All Contributors](https://img.shields.io/badge/all_contributors-217-orange.svg?style=flat-square)](#contributors-)
+[![All Contributors](https://img.shields.io/badge/all_contributors-218-orange.svg?style=flat-square)](#contributors-)
 <!-- ALL-CONTRIBUTORS-BADGE:END -->
 
 <!-- ALL-CONTRIBUTORS-LIST:START - Do not remove or modify this section -->
@@ -307,6 +307,9 @@ If you have questions or want to contribute, feel free to reach out.
       <td align="center" valign="top" width="14.28%"><a href="https://basil-k-aji-dev.github.io/"><img src="https://avatars.githubusercontent.com/u/70605804?v=4&size=100" width="100px" height="100px" alt="BASIL K AJI"/><br /><sub><b>BASIL K AJI</b></sub></a><br /><a href="https://github.com/Avenx-JS/avenx-js/commits?author=basil-k-aji-dev" title="Code">💻</a></td>
       <td align="center" valign="top" width="14.28%"><a href="https://yashh.is-a.dev"><img src="https://avatars.githubusercontent.com/u/183808659?v=4&size=100" width="100px" height="100px" alt="Yash Kashyap"/><br /><sub><b>Yash Kashyap</b></sub></a><br /><a href="https://github.com/Avenx-JS/avenx-js/commits?author=yashh1323" title="Code">💻</a></td>
       <td align="center" valign="top" width="14.28%"><a href="https://github.com/Shriraj888"><img src="https://avatars.githubusercontent.com/u/152815161?v=4&size=100" width="100px" height="100px" alt="Shriraj"/><br /><sub><b>Shriraj</b></sub></a><br /><a href="https://github.com/Avenx-JS/avenx-js/commits?author=Shriraj888" title="Code">💻</a></td>
+    </tr>
+    <tr>
+      <td align="center" valign="top" width="14.28%"><a href="https://github.com/Moaz-Khur"><img src="https://avatars.githubusercontent.com/u/368934845?v=4&size=100" width="100px" height="100px" alt="Moaz"/><br /><sub><b>Moaz</b></sub></a><br /><a href="https://github.com/Avenx-JS/avenx-js/commits?author=Moaz-Khur" title="Code">💻</a></td>
     </tr>
   </tbody>
 </table>
