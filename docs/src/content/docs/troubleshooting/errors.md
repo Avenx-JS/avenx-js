@@ -4602,6 +4602,18 @@ code into a `value` attribute. The same holds for a nameless `<action>` or
 `<resource>`: it used to build with its body silently dropped, and now fails
 until it is given a name.
 
+### AVX_C36 — COMPILER_INVALID_BIND_TARGET
+
+`data-ax-bind` needs a control that can send edits back to state. Use an
+`<input>`, `<textarea>` or `<select>`. For inline text, put
+`contenteditable="true"` or `contenteditable="plaintext-only"` on the bound
+element itself. A bare `contenteditable` or an empty value also enables editing.
+The element must be able to contain text.
+
+For read-only output, replace the binding with an interpolation such as
+`<p>{{ title }}</p>`. Older builds silently ignored the binding on a
+non-editable element.
+
 ### AVX_R39 — ROUTER_UNAVAILABLE
 
 The router capability was not linked, but the application called `initRouter()`
@@ -4619,6 +4631,16 @@ import { AvenxApp } from 'avenx-core/runtime';
 
 Installing the capability makes `app.initRouter()` available; the application
 still needs to initialize its route table before navigating.
+
+### AVX_R40 — PORTAL_TARGET_NOT_FOUND
+
+A `<@portal>` block's `to` or `:to` selector matched no element in `document` when the portal activated, so its content could not be mounted.
+
+**Causes:**
+- A selector such as `to="#overlays"` was omitted from `index.html` or not mounted yet.
+- A dynamic `:to` expression evaluated to an empty string or invalid CSS selector.
+
+**Fix:** Add the target container to `index.html` (or ensure it renders before the portal activates), or use `to="body"`.
 
 ### AVX_R38 — PAGE_MOUNT_POINT_OWNER_UNMOUNTED
 
@@ -4769,7 +4791,18 @@ const apiUrl = process.env.AVX_PUBLIC_API_URL; // ✅ inlined at build time
 const nodeEnv = typeof process !== 'undefined' ? process.env.NODE_ENV : 'production'; // ✅ guarded
 ```
 
-### AVX_W81 — COMPILER_SUSPENSE_INVALID_ATTRIBUTE
+### AVX_W81 — COMPILER_PORTAL_TARGET_MISSING
+
+A static `<@portal to="...">` selector matches no element in `index.html` or any compiled template in the build.
+
+**Cause:** When `index.html` is present on disk and a portal uses a static selector such as `to="#overlays"`, the compiler verifies whether a matching element exists anywhere in `index.html` or the project's templates.
+
+**Resolution:**
+1. Add the container element (for example `<div id="overlays"></div>`) to `index.html` or a rendered template.
+2. Use `:to="..."` when the target is created dynamically at runtime, or use `to="body"`.
+3. To silence this warning, set `"warnings": { "AVX_W81": "off" }` in `avenx.config.json`.
+
+### AVX_W86 — COMPILER_SUSPENSE_INVALID_ATTRIBUTE
 
 A `<@suspense>` boundary declared a `delay` or `min-duration` attribute whose value is negative, empty, or non-numeric.
 
@@ -4778,4 +4811,4 @@ A `<@suspense>` boundary declared a `delay` or `min-duration` attribute whose va
 **Resolution:**
 
 1. Pass a non-negative number in milliseconds such as `delay="100"` or `min-duration="400"`.
-2. To silence this warning, set `"warnings": { "AVX_W81": "off" }` in `avenx.config.json`.
+2. To silence this warning, set `"warnings": { "AVX_W86": "off" }` in `avenx.config.json`.

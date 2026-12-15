@@ -136,6 +136,41 @@ async function recordClasses(section) {
 const recordedClasses = (page) => page.evaluate(() => [...(window.__parityClasses || [])]);
 
 /**
+ * Exercise the same edits on a compiled page and on the string renderer.
+ * @param {{section: import('@playwright/test').Locator}} context - The editable and its peer.
+ */
+async function editText({ section }) {
+  const heading = section.locator('h2');
+  const peer = section.locator('input');
+  await expect(heading).toHaveText('Ada');
+  await heading.focus();
+  await heading.press('End');
+  await heading.press('a');
+  await expect(peer).toHaveValue('Adaa');
+  expect(await heading.evaluate(() => window.getSelection().anchorOffset)).toBe(4);
+  await heading.press('Home');
+  await heading.press('ArrowRight');
+  await heading.press('b');
+  await expect(peer).toHaveValue('Abdaa');
+  expect(await heading.evaluate(() => window.getSelection().anchorOffset)).toBe(2);
+  await heading.press('c');
+  await expect(peer).toHaveValue('Abcdaa');
+
+  // The browser can replace the text node when the user clears the field.
+  await heading.fill('');
+  await expect(peer).toHaveValue('');
+
+  // Dispatch from the peer without taking focus from the editable.
+  await peer.evaluate((input) => {
+    input.value = '<b>Grace</b>';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  await expect(heading).toBeFocused();
+  await expect(heading).toHaveText('<b>Grace</b>');
+  await expect(heading.locator('b')).toHaveCount(0);
+}
+
+/**
  * Each construct: the route it lives on, and the steps that assert on it.
  *
  * `knownGap` pins a construct that does not work today, in either build, under
@@ -299,6 +334,8 @@ const CONSTRUCTS = {
   },
 
   // ---- Forms (#/forms) -----------------------------------------------------
+  editable: { hash: '#/forms', steps: editText },
+  'editable-on-string-path': { hash: '#/string-path', steps: editText },
   bind: {
     hash: '#/forms',
     async steps({ section }) {

@@ -295,6 +295,22 @@
       "syntax": "<@deterministic>…</@deterministic>",
       "description": "Compiler contract for a subtree: rendering it reads no non-deterministic values.",
       "docsUrl": "https://avenx-js.com/core-concepts/compiler-contracts"
+    },
+    {
+      "name": "@portal",
+      "syntax": "<@portal to=\"body\">…</@portal>",
+      "description": "Renders its contents into another DOM container (such as \"body\" or \"#overlays\") while keeping component reactivity, actions, scoped CSS, and lifecycle ownership.",
+      "attributes": [
+        {
+          "name": "to",
+          "description": "Target selector (\"body\" or a CSS selector such as \"#overlays\"). Defaults to \"body\"."
+        },
+        {
+          "name": ":to",
+          "description": "Reactive expression resolving to a target selector string."
+        }
+      ],
+      "docsUrl": "https://avenx-js.com/core-concepts/templates"
     }
   ],
   "templateTags": [
@@ -338,7 +354,7 @@
     },
     {
       "name": "data-ax-bind",
-      "description": "Two-way binding between a form control and a state key.",
+      "description": "Two-way binding between state and a form control or the plain text of a contenteditable element.",
       "valueKind": "identifier",
       "docsUrl": "https://avenx-js.com/core-concepts/directives"
     },
@@ -1057,6 +1073,23 @@
       "docsUrl": "https://avenx-js.com/troubleshooting/errors#avx-c35-compiler-declaration-missing-attribute"
     },
     {
+      "code": "AVX_C36",
+      "name": "CompilerInvalidBindTarget",
+      "severity": "error",
+      "category": "compiler",
+      "summary": "data-ax-bind targets a non-editable element.",
+      "causes": [
+        "The element is neither a form control nor explicitly editable.",
+        "The contenteditable attribute is false or has an invalid value."
+      ],
+      "remedies": [
+        "Use an input, textarea or select for a form value.",
+        "For editable text, add contenteditable=\"true\" or contenteditable=\"plaintext-only\" to the bound element.",
+        "For read-only text, use an interpolation instead."
+      ],
+      "docsUrl": "https://avenx-js.com/troubleshooting/errors#avx-c36-compiler-invalid-bind-target"
+    },
+    {
       "code": "AVX_R01",
       "name": "ComponentMountFailure",
       "severity": "error",
@@ -1633,6 +1666,22 @@
         "Explicitly import \"avenx-core/runtime/router\" before using router APIs."
       ],
       "docsUrl": "https://avenx-js.com/troubleshooting/errors#avx-r39-router-unavailable"
+    },
+    {
+      "code": "AVX_R40",
+      "name": "PortalTargetNotFound",
+      "severity": "error",
+      "category": "runtime",
+      "summary": "A <@portal> target selector matched no element in the document.",
+      "causes": [
+        "The selector passed to <@portal to=\"...\"> or <@portal :to=\"...\"> does not exist in the DOM when the portal renders.",
+        "The target expression evaluated to an empty string or invalid selector."
+      ],
+      "remedies": [
+        "Ensure the target container (such as <div id=\"overlays\"></div>) is present in index.html or mounted before the portal becomes active.",
+        "Use to=\"body\" to portal directly into document.body."
+      ],
+      "docsUrl": "https://avenx-js.com/troubleshooting/errors#avx_r40--portal_target_not_found"
     },
     {
       "code": "AVX_W01",
@@ -2869,6 +2918,85 @@
     },
     {
       "code": "AVX_W81",
+      "name": "CompilerPortalTargetMissing",
+      "severity": "warning",
+      "category": "compiler",
+      "summary": "A static <@portal to=\"...\"> target selector matches no element in index.html or any compiled template.",
+      "causes": [
+        "A <@portal> specifies a static ID selector such as to=\"#overlays\" that is missing from index.html and compiled component/page templates."
+      ],
+      "remedies": [
+        "Add the target container to index.html or a rendered component template.",
+        "Silence intentional runtime-created targets with \"warnings\": { \"AVX_W81\": \"off\" } in avenx.config.json."
+      ],
+      "docsUrl": "https://avenx-js.com/troubleshooting/errors#avx_w81--compiler_portal_target_missing"
+    },
+    {
+      "code": "AVX_W82",
+      "name": "CompilerComponentUnknownEvent",
+      "severity": "warning",
+      "category": "compiler",
+      "summary": "A template listens on a component tag for an event the component never emits. The warning shows up to five emitted names and suggests a close match when available.",
+      "causes": [
+        "A typo in the event name on the component tag.",
+        "The event was renamed in the component’s $emit call but not in the caller.",
+        "The listener is left over from an event the component no longer emits."
+      ],
+      "remedies": [
+        "Fix the spelling using the listed event names or the suggested close match.",
+        "Update the caller to match the name the component passes to $emit.",
+        "Remove the listener if the component no longer emits the event.",
+        "If intentional, silence with `\"warnings\": { \"AVX_W82\": \"off\" }` in avenx.config.json."
+      ],
+      "docsUrl": "https://avenx-js.com/troubleshooting/errors#avx-w82-compiler-component-unknown-event"
+    },
+    {
+      "code": "AVX_W83",
+      "name": "CompilerA11yIframeName",
+      "severity": "warning",
+      "category": "accessibility",
+      "summary": "An iframe has no accessible name.",
+      "causes": [
+        "An <iframe> has no non-empty title, aria-label or aria-labelledby attribute."
+      ],
+      "remedies": [
+        "Add a title describing the frame contents, or provide aria-label or aria-labelledby.",
+        "Silence with \"warnings\": { \"AVX_W83\": \"off\" } in avenx.config.json if intentional."
+      ],
+      "docsUrl": "https://avenx-js.com/troubleshooting/errors#avx-w83-compiler-a11y-iframe-name"
+    },
+    {
+      "code": "AVX_W84",
+      "name": "CompilerA11yAutofocus",
+      "severity": "warning",
+      "category": "accessibility",
+      "summary": "An element uses the autofocus attribute, which moves focus on load.",
+      "causes": [
+        "An element specifies the autofocus attribute, which jumps keyboard and screen-reader focus on page load before the user has oriented."
+      ],
+      "remedies": [
+        "Remove autofocus and manage focus explicitly in onMount or an action when appropriate.",
+        "Silence with \"warnings\": { \"AVX_W84\": \"off\" } in avenx.config.json when intentional (such as a modal dialog)."
+      ],
+      "docsUrl": "https://avenx-js.com/troubleshooting/errors#avx-w84-compiler-a11y-autofocus"
+    },
+    {
+      "code": "AVX_W85",
+      "name": "CompilerA11yAccesskey",
+      "severity": "warning",
+      "category": "accessibility",
+      "summary": "An element uses the accesskey attribute, which can conflict with browser and assistive-technology shortcuts.",
+      "causes": [
+        "An element specifies the accesskey attribute, whose modifier keys vary across browsers and platforms and often collide with screen-reader or browser shortcuts."
+      ],
+      "remedies": [
+        "Remove accesskey and prefer visible controls or an explicit @keydown handler.",
+        "Silence with \"warnings\": { \"AVX_W85\": \"off\" } in avenx.config.json if intentional."
+      ],
+      "docsUrl": "https://avenx-js.com/troubleshooting/errors#avx-w85-compiler-a11y-accesskey"
+    },
+    {
+      "code": "AVX_W86",
       "name": "CompilerSuspenseInvalidAttribute",
       "severity": "warning",
       "category": "compiler",
@@ -2878,9 +3006,9 @@
       ],
       "remedies": [
         "Provide a non-negative number in milliseconds, such as delay=\"100\" min-duration=\"400\".",
-        "Silence this warning with \"warnings\": { \"AVX_W81\": \"off\" } in avenx.config.json."
+        "Silence this warning with \"warnings\": { \"AVX_W86\": \"off\" } in avenx.config.json."
       ],
-      "docsUrl": "https://avenx-js.com/troubleshooting/errors#avx_w81--compiler_suspense_invalid_attribute"
+      "docsUrl": "https://avenx-js.com/troubleshooting/errors#avx_w86--compiler_suspense_invalid_attribute"
     }
   ]
 }

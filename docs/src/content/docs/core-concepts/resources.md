@@ -232,7 +232,7 @@ The `<@suspense>` tag wraps async component templates and displays a placeholder
 </@suspense>
 ```
 
-Both `delay` and `min-duration` accept static non-negative millisecond numbers (`AVX_W81` is emitted for invalid values), avoid restarting timers if another resource goes pending while the boundary is already showing its fallback, and clear any active timers if the component unmounts early.
+Both `delay` and `min-duration` accept static non-negative millisecond numbers (`AVX_W86` is emitted for invalid values), avoid restarting timers if another resource goes pending while the boundary is already showing its fallback, and clear any active timers if the component unmounts early.
 
 ### 2. The `<@errorBoundary>` Container Tag
 

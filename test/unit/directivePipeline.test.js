@@ -21,7 +21,7 @@ console.log('Testing the directive pipeline order...');
 {
   assert.deepStrictEqual(
     directives.STRUCTURAL_DIRECTIVE_PASSES.map((pass) => pass.name),
-    ['forLoops', 'suspense', 'errorBoundary', 'deadlock', 'defer', 'transitions', 'eventDelegation'],
+    ['forLoops', 'suspense', 'errorBoundary', 'deadlock', 'defer', 'transitions', 'eventDelegation', 'portal'],
     'the structural passes run in their documented order',
   );
   assert.ok(Object.isFrozen(directives.STRUCTURAL_DIRECTIVE_PASSES), 'the pipeline cannot be reordered at run time');
@@ -49,6 +49,7 @@ console.log('Testing the directive pipeline order...');
   sequential = directives.processDefer(sequential);
   sequential = directives.processTransitionTags(sequential, filePath, { customVoidTags: [] });
   sequential = directives.processEventDelegation(sequential, filePath, { customVoidTags: [] });
+  sequential = directives.processPortal(sequential);
 
   assert.strictEqual(directives.desugarStructuralDirectives(template, context), sequential);
   assert.ok(!/<@(for|suspense|errorBoundary|deadlock|defer)\b/.test(sequential), 'every structural directive is gone');

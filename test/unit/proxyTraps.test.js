@@ -61,4 +61,24 @@ assert.strictEqual(deleteProperty(factory, raw, 'added'), true);
 assert.strictEqual('added' in raw, false);
 assert.strictEqual(keysChangedCount, 2);
 
+// set with a `__proto__` key: a JSON-parsed own `__proto__` is data and must
+// not rewire the target's prototype (bundler JSON emit #1953 and config
+// interpolation #1972 preserve it the same way).
+const protoFactory = new ProxyHandlerFactory({});
+const protoTarget = { profile: { name: 'x' } };
+const protoProxy = new Proxy(protoTarget, protoFactory.create());
+const protoBefore = Object.getPrototypeOf(protoTarget);
+const remote = JSON.parse('{"__proto__": {"polluted": "evil"}, "hobby": "chess"}');
+Object.assign(protoProxy, remote);
+assert.strictEqual(Object.getPrototypeOf(protoTarget), protoBefore);
+assert.ok(Object.prototype.hasOwnProperty.call(protoTarget, '__proto__'));
+assert.strictEqual(protoTarget.__proto__.polluted, 'evil');
+assert.strictEqual('polluted' in protoTarget, false);
+assert.ok(Object.prototype.hasOwnProperty.call(protoTarget, 'hobby'));
+// a nested merge through the reactive proxy behaves the same
+Object.assign(protoProxy.profile, JSON.parse('{"__proto__": {"deep": true}}'));
+assert.strictEqual(Object.getPrototypeOf(protoTarget.profile), protoBefore);
+assert.ok(Object.prototype.hasOwnProperty.call(protoTarget.profile, '__proto__'));
+assert.strictEqual(protoTarget.profile.__proto__.deep, true);
+
 console.log('✅ proxy/traps.js tests passed!');

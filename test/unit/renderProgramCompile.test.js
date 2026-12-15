@@ -553,6 +553,18 @@ function testTransitions() {
 
   const attrProgram = compiled('<li data-ax-transition="fade">x</li>');
   assert.deepStrictEqual(ops(attrProgram), [{ k: OpKind.TRANSITION, e: 0, x: 'fade', f: 'fade' }]);
+
+  const appearProgram = compiled('<transition name="fade" appear><p>x</p></transition>');
+  assert.deepStrictEqual(ops(appearProgram), [{ k: OpKind.TRANSITION, e: 0, n: 'fade', ap: 1 }]);
+
+  const dynAppearProgram = compiled('<transition :name="tx" appear><p>x</p></transition>');
+  assert.deepStrictEqual(ops(dynAppearProgram), [{ k: OpKind.TRANSITION, e: 0, x: 'tx', ap: 1 }]);
+
+  const attrAppearProgram = compiled('<p data-ax-transition="fade" data-ax-transition-appear>x</p>');
+  assert.deepStrictEqual(ops(attrAppearProgram), [{ k: OpKind.TRANSITION, e: 0, x: 'fade', f: 'fade', ap: 1 }]);
+
+  const appearFalseProgram = compiled('<transition name="fade" appear="false"><p>x</p></transition>');
+  assert.deepStrictEqual(ops(appearFalseProgram), [{ k: OpKind.TRANSITION, e: 0, n: 'fade' }]);
 }
 
 console.log('✅ Render program compilation tests passed.');

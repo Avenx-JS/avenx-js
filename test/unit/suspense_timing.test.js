@@ -31,7 +31,7 @@ test('<@suspense> delay and min-duration', async (t) => {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   });
 
-  await t.test('compiler emits timing attributes and reports invalid values (AVX_W81) with file and line', () => {
+  await t.test('compiler emits timing attributes and reports invalid values (AVX_W86) with file and line', () => {
     const plain = processSuspense('<@suspense><@fallback>Wait</@fallback><p>Body</p></@suspense>');
     assert.strictEqual(
       plain,
@@ -54,9 +54,9 @@ test('<@suspense> delay and min-duration', async (t) => {
       const out = parser.processSuspense(badTpl, '/project/src/Demo.component.js', 'Demo');
       assert.ok(!out.includes('data-ax-suspense-delay'), 'invalid delay dropped');
       assert.ok(!out.includes('data-ax-suspense-min-duration'), 'invalid min-duration dropped');
-      assert.equal(warnings.length, 2, 'two AVX_W81 warnings emitted');
-      assert.ok(warnings[0].includes('AVX_W81') && warnings[0].includes('3 |'));
-      assert.ok(warnings[1].includes('AVX_W81') && warnings[1].includes('3 |'));
+      assert.equal(warnings.length, 2, 'two AVX_W86 warnings emitted');
+      assert.ok(warnings[0].includes('AVX_W86') && warnings[0].includes('3 |'));
+      assert.ok(warnings[1].includes('AVX_W86') && warnings[1].includes('3 |'));
     } finally {
       logger.warn = origWarn;
     }
@@ -77,10 +77,10 @@ test('<@suspense> delay and min-duration', async (t) => {
     } finally {
       logger.warn = prevWarn;
     }
-    const w81 = diag.find((d) => d.code === 'AVX_W81');
-    assert.ok(w81, 'compiler diagnostics record AVX_W81');
-    assert.match(w81.file || '', /BadSuspenseAttr\.component\.js/);
-    assert.equal(w81.line, 3, 'AVX_W81 points to exact source line');
+    const w86 = diag.find((d) => d.code === 'AVX_W86');
+    assert.ok(w86, 'compiler diagnostics record AVX_W86');
+    assert.match(w86.file || '', /BadSuspenseAttr\.component\.js/);
+    assert.equal(w86.line, 3, 'AVX_W86 points to exact source line');
   });
 
   await t.test('fast resource with delay="120" never shows the fallback', async () => {

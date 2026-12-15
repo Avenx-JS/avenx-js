@@ -932,9 +932,19 @@ export class AvenxApp {
   getRegisteredPages(): string[];
 
   /**
+   * How the transition runtime responds to `prefers-reduced-motion: reduce`.
+   */
+  readonly reducedMotion: 'respect' | 'ignore';
+
+  /**
    * @param config Main app configurations.
    */
-  constructor(config: { target: string; logging?: any; enableProfiling?: boolean });
+  constructor(config: {
+    target: string;
+    logging?: any;
+    enableProfiling?: boolean;
+    reducedMotion?: 'respect' | 'ignore';
+  });
 
   /**
    * Registers a reusable component class.
@@ -1378,6 +1388,21 @@ export class DeferManager {
   process(root: Element, scope: Record<string, any>, state: Record<string, any>, app?: any): void;
   isLoaded(el: Element): boolean;
   loadDeferredContent(container: Element, scope: Record<string, any>, state: Record<string, any>, app?: any): void;
+  destroy(): void;
+}
+
+/**
+ * Manages portalled DOM subtrees (<@portal>) on the string-renderer path.
+ */
+export class PortalManager {
+  constructor(
+    evaluator: DynamicEvaluator,
+    renderer: TemplateRenderer,
+    eventBinder?: EventBinder | null,
+    eventExecutor?: EventExecutor | null,
+    options?: Record<string, any>,
+  );
+  process(root: Element, scope: Record<string, any>, state: Record<string, any>, app?: any): void;
   destroy(): void;
 }
 

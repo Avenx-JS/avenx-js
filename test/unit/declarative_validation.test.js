@@ -186,6 +186,52 @@ function testCustomMessagesAndMultiFields() {
   console.log('  ✅ Custom messages and multiple fields test passed!');
 }
 
+function testNumberInputValidation() {
+  console.log('🧪 Testing number input validation...');
+
+  class ControlsForm extends AvenxComponent {
+    constructor() {
+      super(
+        { age: null, pin: 1234, confirmPin: null },
+        {},
+        {},
+        `<div>
+          <input type="number" name="age" data-ax-bind="age" data-ax-validate="min:18|max:120" />
+          <input type="number" name="confirmPin" data-ax-bind="confirmPin" data-ax-validate="same:pin" />
+        </div>`
+      );
+    }
+  }
+
+  const container = document.createElement('div');
+  document.body.appendChild(container);
+
+  const comp = new ControlsForm();
+  comp.__setMountTarget(container);
+  comp.runUpdate();
+
+  const age = container.querySelector('input[name="age"]');
+  age.value = '25';
+  age.dispatchEvent(new Event('input', { bubbles: true }));
+  assert.deepStrictEqual(Array.from(comp.state.$validation.errors.age), []);
+
+  age.value = '5';
+  age.dispatchEvent(new Event('input', { bubbles: true }));
+  assert.deepStrictEqual(Array.from(comp.state.$validation.errors.age), ['Minimum length/value is 18']);
+
+  age.value = '150';
+  age.dispatchEvent(new Event('input', { bubbles: true }));
+  assert.deepStrictEqual(Array.from(comp.state.$validation.errors.age), ['Maximum length/value is 120']);
+
+  const confirmPin = container.querySelector('input[name="confirmPin"]');
+  confirmPin.value = '1234';
+  confirmPin.dispatchEvent(new Event('input', { bubbles: true }));
+  assert.deepStrictEqual(Array.from(comp.state.$validation.errors.confirmPin), []);
+
+  comp.unmount();
+  console.log('  ✅ Number input validation tests passed!');
+}
+
 (async () => {
   try {
     testRuleParsing();
@@ -193,6 +239,7 @@ function testCustomMessagesAndMultiFields() {
     testValidationStateUpdate();
     testComponentValidationDirective();
     testCustomMessagesAndMultiFields();
+    testNumberInputValidation();
     console.log('🎉 All declarative validation tests passed successfully!');
     process.exit(0);
   } catch (error) {

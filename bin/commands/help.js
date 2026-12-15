@@ -57,6 +57,7 @@ ${bold(cyan('Options:'))}
   ${green('--no-test')}                 ${gray('Skip generating unit test files')}
   ${green('--no-style')}                ${gray('Skip the stylesheet of a generated component or page')}
   ${green('--template, -t <name>')}     ${gray('Use a custom scaffold template for code generation')}
+  ${green('--dir <path>')}              ${gray('generate/destroy: put a component, bridge or guard in <path>, inside srcDir')}
   ${green('--json, -j')}                ${gray('Machine-readable output for check, doctor, stats, atlas, atlas diff, impact, why, explain, inspect, env, trace list, trace view and trace diff (explain: --json only, with --list too; trace: list, view and diff only)')}
   ${green('--list')}                    ${gray('explain: list every code with severity, category and whether warnings can configure it')}
   ${green('--category <name>')}         ${gray('explain --list: keep only one category (compiler, runtime, styling, routing, accessibility, environment)')}
@@ -68,6 +69,8 @@ ${bold(cyan('Options:'))}
   ${green('--max-warnings <n>')}        ${gray('Fail "check" (exit 2) when warnings exceed n (--max-warnings 0 fails on any warning)')}
   ${green('--strict, --strict-a11y')}   ${gray('Fail "check" on accessibility warnings')}
   ${green('--sarif')}                   ${gray('Emit SARIF 2.1.0 from "check" for code scanning annotations')}
+  ${green('--staged')}                  ${gray('"check" and "format" read only the files staged in Git')}
+  ${green('--changed[=<ref>]')}         ${gray('"check" and "format" read only files changed against the upstream or <ref>')}
   ${green('--save [file]')}             ${gray('Save built asset sizes with "stats" (default: .avenx/size-baseline.json)')}
   ${green('--compare [file]')}          ${gray('Compare built asset sizes against a saved baseline')}
   ${green('--max-increase <n%>')}       ${gray('Fail "stats --compare" if total raw, minified or gzip growth exceeds n%')}
