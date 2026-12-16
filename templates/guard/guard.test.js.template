@@ -1,19 +1,9 @@
 /**
- * Note: Running guard tests requires Vitest and a DOM environment (happy-dom)
- * for localStorage. No @avenx/vite plugin is needed for guard modules.
- * Vitest needs Node ^22.12, ^24 or >=26.
+ * Note: Running guard tests requires Vitest and happy-dom for localStorage
+ * (Node ^22.12, ^24 or >=26). vitest.config.js, the "test" script and
+ * devDependencies have been added to your project.
  *
- * Setup instructions:
- * 1. Install dependencies:
- *      pnpm add ../avenx-js/avenx-core-<version>.tgz
- *      pnpm add -D vitest happy-dom
- * 2. Ensure vitest.config.js includes:
- *      import { defineConfig } from 'vitest/config';
- *      export default defineConfig({
- *        test: { environment: 'happy-dom' },
- *      });
- * 3. Run:
- *      pnpm exec vitest run
+ * Manual step — install dependencies, then run: npm test
  */
 
 import { describe, it, expect, beforeEach, afterEach, vi, onTestFinished } from 'vitest';

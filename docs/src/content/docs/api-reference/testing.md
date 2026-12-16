@@ -27,7 +27,7 @@ Creates a deep proxy around a bridge class or object, tracking method calls and 
 - `$onCall(callback: (method: string, args: any[]) => void): () => void` — Subscribes to intercepted method calls and returns an unsubscribe function.
 - `$reset(): void` — Clears the recorded `$calls` and `$stateChanges` history.
 - `$isMock` (`true`) — Read-only flag indicating the object is a mock bridge.
-**Example**
+  **Example**
 
 ```javascript
 import { AvenxMock } from 'avenx-core/testing';
@@ -102,7 +102,7 @@ const router = AvenxMock.createMockRouter({
   hash: '#/users/42?tab=settings',
   page: 'UserProfile',
   params: { id: '42' },
-  queryParams: { tab: 'settings' }
+  queryParams: { tab: 'settings' },
 });
 ```
 
@@ -182,7 +182,6 @@ console.log(wrapper.html);
 ```
 
 ### `waitForUpdate()`
-
 
 Waits for any pending scheduled component updates to flush, before making assertions.
 
@@ -267,6 +266,19 @@ Avenx-JS exports its testing helpers (`AvenxMock`, `AvenxSandbox`, `mountTestCom
 
 These live behind their own entry point so they can never reach a production bundle. Importing them from `avenx-core/runtime` does not work — the runtime entry contains only what a browser needs at runtime.
 
+### What the test generator sets up
+
+The first time you run `avenx generate component <name> --with-test`, `avenx generate page <name> --with-test`, or `avenx generate test <name>` in a project, the CLI automatically configures the test runner:
+
+- **Creates `vitest.config.js`** with the `@avenx/vite` plugin and `environment: 'happy-dom'` if no Vitest config file already exists.
+- **Adds `"test": "vitest run"`** to `package.json` under `scripts` if no `test` script is defined.
+- **Adds `vitest`, `happy-dom`, and `@avenx/vite`** to `devDependencies` in `package.json` if they are not already listed.
+
+What the generator **does not** do:
+
+- It **never overwrites** an existing `vitest.config.*` file or an existing `test` script in `package.json`.
+- It **never runs `npm install`** on your behalf. Once the packages are installed, run `npm test`.
+
 ### Installing the test dependencies
 
 `@avenx/vite` is not on npm yet, so `npm install -D @avenx/vite` fails with a 404. Until a release publishes it, pack `@avenx/vite` and `avenx-core` from a checkout of the Avenx repository as shown in the [Vite plugin package installation guide](/cli-reference/vite-plugin/#package-installation), then install `vitest` and `happy-dom` alongside the packed tarballs:
@@ -324,37 +336,37 @@ Instantiates and mounts an Avenx component or page into a test container, pre-co
 ```typescript
 function mountTestComponent<C extends AvenxComponent>(
   ComponentClass: new (...args: any[]) => C,
-  options?: MountTestComponentOptions
-): Promise<MountTestComponentResult<C>>
+  options?: MountTestComponentOptions,
+): Promise<MountTestComponentResult<C>>;
 ```
 
 #### Options (`MountTestComponentOptions`)
 
-| Option | Type | Description |
-| :--- | :--- | :--- |
-| `props` | `object` | Initial property values passed to the component constructor. |
-| `state` / `initialState` | `object` | Reactive state overrides assigned before mounting. |
-| `slots` | `string \| object \| Element` | Slot transclusion content (HTML string or slot map e.g. `{ default: '<p>...</p>', header: '...' }`). |
-| `container` / `target` | `Element` | Target DOM element to mount into. Defaults to an auto-created `<div>`. |
-| `bridges` | `object` | Map of mock or real bridges injected into the component. |
-| `components` | `object` | Map of child components registered with the instance. |
-| `route` | `object` | Mock route configuration passed to `AvenxMock.createMockRouter()`. |
+| Option                   | Type                          | Description                                                                                          |
+| :----------------------- | :---------------------------- | :--------------------------------------------------------------------------------------------------- |
+| `props`                  | `object`                      | Initial property values passed to the component constructor.                                         |
+| `state` / `initialState` | `object`                      | Reactive state overrides assigned before mounting.                                                   |
+| `slots`                  | `string \| object \| Element` | Slot transclusion content (HTML string or slot map e.g. `{ default: '<p>...</p>', header: '...' }`). |
+| `container` / `target`   | `Element`                     | Target DOM element to mount into. Defaults to an auto-created `<div>`.                               |
+| `bridges`                | `object`                      | Map of mock or real bridges injected into the component.                                             |
+| `components`             | `object`                      | Map of child components registered with the instance.                                                |
+| `route`                  | `object`                      | Mock route configuration passed to `AvenxMock.createMockRouter()`.                                   |
 
 #### Return Value (`MountTestComponentResult`)
 
-| Property / Method | Type | Description |
-| :--- | :--- | :--- |
-| `instance` / `component` | `AvenxComponent` | The mounted component instance. |
-| `element` | `Element` | The root DOM element rendered by the component. |
-| `container` | `Element` | The parent container hosting the mounted component. |
-| `html` | `string` | Getter returning the current serialized inner HTML markup of the container. |
-| `update()` | `() => void` | Calls the component's `update()` method directly. |
-| `unmount()` | `() => void` | Starts the component's leave and teardown sequence. |
-| `find(selector)` | `(selector: string) => Element \| null` | Returns the first matching element. The component root itself is checked before descendants. |
-| `findAll(selector)` | `(selector: string) => Element[]` | Returns all matching elements, with duplicate matches removed. |
-| `findComponent(ComponentClassOrName)` | `(ComponentClassOrName: Function \| string) => AvenxComponent \| null` | Finds a mounted component by class or name, preferring a matching child over the wrapper's own instance. |
-| `trigger(selectorOrEl, eventName, detail?)` | `(selectorOrEl: string \| Element, eventName: string, detail?: object) => Promise<void>` | Finds or accepts an element and dispatches an event through `fireEvent()`. |
-| `toMatchSnapshot(name?, options?)` | `(name?: string, options?: SnapshotOptions) => void` | Asserts the mounted output against a stored snapshot. |
+| Property / Method                           | Type                                                                                     | Description                                                                                              |
+| :------------------------------------------ | :--------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------- |
+| `instance` / `component`                    | `AvenxComponent`                                                                         | The mounted component instance.                                                                          |
+| `element`                                   | `Element`                                                                                | The root DOM element rendered by the component.                                                          |
+| `container`                                 | `Element`                                                                                | The parent container hosting the mounted component.                                                      |
+| `html`                                      | `string`                                                                                 | Getter returning the current serialized inner HTML markup of the container.                              |
+| `update()`                                  | `() => void`                                                                             | Calls the component's `update()` method directly.                                                        |
+| `unmount()`                                 | `() => void`                                                                             | Starts the component's leave and teardown sequence.                                                      |
+| `find(selector)`                            | `(selector: string) => Element \| null`                                                  | Returns the first matching element. The component root itself is checked before descendants.             |
+| `findAll(selector)`                         | `(selector: string) => Element[]`                                                        | Returns all matching elements, with duplicate matches removed.                                           |
+| `findComponent(ComponentClassOrName)`       | `(ComponentClassOrName: Function \| string) => AvenxComponent \| null`                   | Finds a mounted component by class or name, preferring a matching child over the wrapper's own instance. |
+| `trigger(selectorOrEl, eventName, detail?)` | `(selectorOrEl: string \| Element, eventName: string, detail?: object) => Promise<void>` | Finds or accepts an element and dispatches an event through `fireEvent()`.                               |
+| `toMatchSnapshot(name?, options?)`          | `(name?: string, options?: SnapshotOptions) => void`                                     | Asserts the mounted output against a stored snapshot.                                                    |
 
 `find` accepts only a selector. It checks the component's root element before searching its descendants; `findAll` returns every unique match.
 
@@ -381,11 +393,12 @@ Dispatches synthetic DOM events (e.g. `click`, `input`, `change`, `submit`, `key
 function fireEvent(
   element: Element,
   eventType: string,
-  detail?: { value?: any; checked?: boolean; [key: string]: any }
-): Promise<void>
+  detail?: { value?: any; checked?: boolean; [key: string]: any },
+): Promise<void>;
 ```
 
 **Parameters:**
+
 - `element` (`Element`): The target DOM node to receive the event.
 - `eventType` (`string`): The event type name (e.g. `'click'`, `'input'`, `'submit'`).
 - `detail` (`object`, optional): Payload or options. If `detail.value` is provided, `element.value` is updated before firing `'input'`/`'change'`. If `detail.checked` is provided, `element.checked` is set.
@@ -406,7 +419,7 @@ describe('SearchBoxComponent Unit Test', () => {
     // 1. Mount component with props and initial state overrides
     const wrapper = await mountTestComponent(SearchBoxComponent, {
       props: { placeholderText: 'Search articles...' },
-      state: { query: 'Initial query' }
+      state: { query: 'Initial query' },
     });
 
     // 2. Assert initial rendered DOM
@@ -468,7 +481,7 @@ describe('Router Headless Tests', () => {
       {
         navigationDelegate: delegate,
         titlePrefix: 'App | ',
-      }
+      },
     );
   });
 
@@ -664,18 +677,12 @@ await sandbox.waitForUpdate();
 expect(wrapper.instance.hookLog).toEqual(['onMount', 'onBeforeUpdate', 'onUpdate']);
 
 wrapper.instance.unmount();
-expect(wrapper.instance.hookLog).toEqual([
-  'onMount',
-  'onBeforeUpdate',
-  'onUpdate',
-  'onUnmount',
-]);
+expect(wrapper.instance.hookLog).toEqual(['onMount', 'onBeforeUpdate', 'onUpdate', 'onUnmount']);
 ```
 
 :::note
 Exact hook names follow the component lifecycle documented in the [AvenxComponent API reference](/api-reference/component/). Prefer asserting relative order (mount before update, update before unmount) rather than absolute call counts when other framework hooks also run.
 :::
-
 
 ## Snapshot Testing
 
@@ -690,7 +697,7 @@ import { mountTestComponent } from 'avenx-core/testing';
 import { MyComponent } from './MyComponent.js';
 
 const wrapper = await mountTestComponent(MyComponent, {
-  props: { title: 'Welcome' }
+  props: { title: 'Welcome' },
 });
 
 // Asserts against __snapshots__/<testfile>.snap
@@ -705,9 +712,7 @@ Use `assertSnapshot` to test raw markup or detached DOM nodes:
 import { assertSnapshot } from 'avenx-core/testing';
 
 assertSnapshot(myElement, 'custom element state', {
-  masks: [
-    { match: /id-[0-9]+/g, replace: 'id-[mask]' }
-  ]
+  masks: [{ match: /id-[0-9]+/g, replace: 'id-[mask]' }],
 });
 ```
 
@@ -740,7 +745,7 @@ for projects that keep their own assertion or storage:
 import { serializeSnapshot } from 'avenx-core/testing';
 
 const markup = serializeSnapshot(myElement, {
-  masks: [{ match: /id-[0-9]+/g, replace: 'id-[mask]' }]
+  masks: [{ match: /id-[0-9]+/g, replace: 'id-[mask]' }],
 });
 ```
 
