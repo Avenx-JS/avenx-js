@@ -36,7 +36,11 @@ jobs:
         run: npx playwright install --with-deps ${{ matrix.browser }}
 
       - name: Run E2E tests
-        run: npx playwright test --project=${{ matrix.browser }}
+        shell: bash
+        run: |
+          set -o pipefail
+          mkdir -p failure-logs
+          npx playwright test --project=${{ matrix.browser }} 2>&1 | tee failure-logs/e2e-${{ matrix.browser }}.log
         env:
           E2E_ALL_BROWSERS: '1'
 
@@ -47,3 +51,39 @@ jobs:
           name: playwright-report-${{ matrix.browser }}
           path: playwright-report/
           retention-days: 7
+
+      - name: Upload failure log
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: e2e-failure-log-${{ matrix.browser }}
+          path: failure-logs/e2e-${{ matrix.browser }}.log
+          retention-days: 7
+
+  notify:
+    name: Notify on failure
+    needs: e2e
+    if: ${{ always() && needs.e2e.result == 'failure' }}
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+
+    steps:
+      - name: Code checkout
+        uses: actions/checkout@v4
+
+      - name: Download failure logs
+        uses: actions/download-artifact@v7
+        with:
+          pattern: e2e-failure-log-*
+          path: failure-logs
+          merge-multiple: true
+        continue-on-error: true
+
+      - name: Open or update failure issue
+        run: node .github/scripts/notify-nightly-failure.mjs
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          WORKFLOW_KEY: e2e-nightly
+          WORKFLOW_NAME: E2E (all browsers)
+          LOGS_DIR: failure-logs
