@@ -19,7 +19,7 @@ import {
   stripAnsi,
 } from '../../lib/compiler/diagnostics/DiagnosticChannel.js';
 import { isAvenxSourceFile } from '../../lib/compiler/build/discovery.js';
-import { listGitScopeFiles, parseGitScope } from '../gitScope.js';
+import { CHANGED_COVERS, listGitScopeFiles, parseGitScope } from '../gitScope.js';
 
 export { splitCodeFrame, stripAnsi, createDiagnosticRecord, DiagnosticChannel };
 
@@ -416,8 +416,13 @@ function resolveGitCheckTargets(cli, baseDir, scope) {
 
   const which = scope.mode === 'staged' ? 'staged Avenx source file' : 'Avenx source file';
   const changed = against === null ? '' : ` changed against ${against}`;
+  // An empty --changed set says what it covered, so it cannot pass for a clean
+  // result on work the comparison did not see.
+  const covers = against === null ? '' : ` ${CHANGED_COVERS}`;
   const summary =
-    targetFiles.size === 0 ? `No ${which}s${changed} to check.` : `Checking ${targetFiles.size} ${which}(s)${changed}.`;
+    targetFiles.size === 0
+      ? `No ${which}s${changed} to check.${covers}`
+      : `Checking ${targetFiles.size} ${which}(s)${changed}.`;
   return { targetFiles, summary };
 }
 

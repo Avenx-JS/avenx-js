@@ -70,7 +70,7 @@ ${bold(cyan('Options:'))}
   ${green('--strict, --strict-a11y')}   ${gray('Fail "check" on accessibility warnings')}
   ${green('--sarif')}                   ${gray('Emit SARIF 2.1.0 from "check" for code scanning annotations')}
   ${green('--staged')}                  ${gray('"check" and "format" read only the files staged in Git')}
-  ${green('--changed[=<ref>]')}         ${gray('"check" and "format" read only files changed against the upstream or <ref>')}
+  ${green('--changed[=<ref>]')}         ${gray('"check" and "format" read only files changed against the upstream or <ref>, committed or not')}
   ${green('--save [file]')}             ${gray('Save built asset sizes with "stats" (default: .avenx/size-baseline.json)')}
   ${green('--compare [file]')}          ${gray('Compare built asset sizes against a saved baseline')}
   ${green('--max-increase <n%>')}       ${gray('Fail "stats --compare" if total raw, minified or gzip growth exceeds n%')}

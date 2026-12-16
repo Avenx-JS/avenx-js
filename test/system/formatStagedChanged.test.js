@@ -6,7 +6,8 @@
  * Formatting the whole tree from a pre-commit hook rewrites files the author
  * did not touch. With these flags Prettier gets the staged (or changed) files
  * instead of the globs, so every other file is left exactly as it was, and
- * `--check` and `--dry-run` keep their meaning on that set.
+ * `--check` and `--dry-run` keep their meaning on that set. `--changed`
+ * includes work that is not committed yet (issue #2415).
  */
 
 import assert from 'node:assert/strict';
@@ -190,7 +191,11 @@ try {
 
     const dry = avenx(project, ['format', '--changed=main', '--dry-run']);
     assert.equal(dry.status, 0, dry.output);
-    assert.deepEqual(listed(dry.output), ['src/three.js'], 'uncommitted work is not part of what the branch changed');
+    assert.deepEqual(
+      listed(dry.output),
+      ['src/three.js', 'src/two.js'],
+      'work not committed yet counts as changed too',
+    );
     const fallback = avenx(project, ['format', '--changed', '--check']);
     assert.equal(fallback.status, 1, fallback.output);
     assert.ok(fallback.output.includes('Checking formatting of files changed against main'), fallback.output);
@@ -204,6 +209,52 @@ try {
     assert.ok(spaced.output.includes('--changed=<ref>'), spaced.output);
     git(project, 'checkout', '-q', '--', '.');
     console.log('  ✅ --changed and --changed=<ref> format the files the branch changed; "--changed main" is refused');
+  }
+
+  // --- --changed covers every state of uncommitted work (#2415) -----------
+  {
+    git(project, 'checkout', '-q', 'main');
+    write(path.join(project, 'src/old.js'), FORMATTED);
+    git(project, 'add', 'src/old.js');
+    git(project, 'commit', '-q', '-m', 'old');
+    git(project, 'checkout', '-q', '-b', 'states');
+    write(path.join(project, 'src/committed.js'), UNFORMATTED);
+    git(project, 'add', 'src/committed.js');
+    git(project, 'commit', '-q', '-m', 'committed');
+    write(path.join(project, 'src/staged.js'), UNFORMATTED);
+    git(project, 'add', 'src/staged.js');
+    // Staged, then edited again.
+    write(path.join(project, 'src/one.js'), UNFORMATTED);
+    git(project, 'add', 'src/one.js');
+    write(path.join(project, 'src/one.js'), `${UNFORMATTED}const  more  =  2;\n`);
+    write(path.join(project, 'src/two.js'), UNFORMATTED);
+    write(path.join(project, 'src/untracked.js'), UNFORMATTED);
+    fs.rmSync(path.join(project, 'src/old.js'));
+
+    const dry = avenx(project, ['format', '--changed=main', '--dry-run']);
+    assert.equal(dry.status, 0, dry.output);
+    assert.deepEqual(
+      listed(dry.output),
+      ['src/committed.js', 'src/one.js', 'src/staged.js', 'src/two.js'],
+      'committed, staged, staged and edited, and unstaged files count; untracked and deleted ones do not',
+    );
+    const check = avenx(project, ['format', '--changed=main', '--check']);
+    assert.equal(check.status, 1, check.output);
+
+    fs.rmSync(path.join(project, 'src/untracked.js'));
+    git(project, 'reset', '-q', '--hard');
+    const none = avenx(project, ['format', '--changed=HEAD']);
+    assert.equal(none.status, 0, none.output);
+    assert.ok(
+      none.output.includes(
+        'No files changed against HEAD to format. That covers committed, staged and unstaged changes, not untracked files.',
+      ),
+      none.output,
+    );
+    const stagedNone = avenx(project, ['format', '--staged']);
+    assert.ok(stagedNone.output.includes('No staged files to format.'), stagedNone.output);
+    assert.ok(!stagedNone.output.includes('That covers'), `--staged covers the index only:\n${stagedNone.output}`);
+    console.log('  ✅ --changed formats committed, staged and unstaged files, and an empty set says what it covered');
   }
 
   // --- names git would quote, and names that look like options ------------
