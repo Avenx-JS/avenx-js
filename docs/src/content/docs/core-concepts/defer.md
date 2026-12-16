@@ -65,7 +65,8 @@ The `when` attribute defines when the deferred content should be loaded:
 | **`click`**          | `<@defer when="click">`             | Loads content when the placeholder is clicked.                                              |
 | **`interaction`**    | `<@defer when="interaction">`       | Loads content on either `hover` (`mouseenter`) or `click` interaction with the placeholder. |
 | **`timer(ms)`**      | `<@defer when="timer(1000)">`       | Loads content after the specified delay in milliseconds.                                    |
-| **`<n>ms`**          | `<@defer when="1000ms">`            | Shorthand for `timer(n)`; loads content after the specified delay in milliseconds.          |
+| **`<n>ms`**          | `<@defer when="1000ms">`            | Shorthand for `timer(n)`; loads content after the specified delay in milliseconds.
+| **`media(query)`**   | `<@defer when="media(min-width: 1024px)">` | Loads content once the CSS media query matches (one-way load).                              |          |
 | **Expression**       | `<@defer when="state.showDetails">` | Evaluates the specified expression and loads content when the result is truthy.             |
 
 > **Unrecognised triggers:** For forward compatibility, an unrecognised `when` value that is neither a known trigger nor a valid expression falls back to `idle` at runtime. The compiler raises warning `AVX_W79` at build time so typos (such as `when="visble"`) are caught early.
@@ -82,7 +83,7 @@ The `idle` trigger loads deferred content as soon as the browser has idle time a
 </@defer>
 ```
 
-Avenx.js uses `requestIdleCallback` when this browser API is available, falling back to a short timer otherwise.
+Avenx.js uses `requestIdleCallback` and `window.matchMedia` when this browser API is available, falling back to a short timer otherwise.
 
 ### `visible`
 
@@ -134,6 +135,19 @@ The `timer` trigger loads deferred content after the specified delay in millisec
 ```
 
 In this example, the content is loaded after 2000 milliseconds (2 seconds). Avenx.js also supports time values in the `1000ms` format.
+
+### `media`
+
+The `media` trigger loads deferred content once a CSS media query matches via `window.matchMedia`.
+
+```html
+<@defer when="media(min-width: 1024px)">
+  <@placeholder>
+    <div class="table-skeleton"></div>
+  </@placeholder>
+  <DataTable/>
+</@defer>
+```
 
 ### Expression
 
@@ -204,7 +218,7 @@ works on both the compiled and string rendering paths:
 </@defer>
 ```
 
-Combine `idle`, `visible`, `hover`, `click`, `interaction`, `timer(n)` and
+Combine `idle`, `visible`, `hover`, `click`, `interaction`, `timer(n)`, `media(query)` and
 `n ms`, with non-negative integer millisecond delays. For example,
 `when="visible; interaction; timer(4000)"` reveals on visibility, interaction,
 or after four seconds, whichever happens first.
@@ -225,6 +239,7 @@ Depending on the trigger used, these include:
 - Canceling timers with `clearTimeout()`.
 - Canceling idle callbacks with `cancelIdleCallback()`, when available.
 - Disconnecting `IntersectionObserver` instances with `disconnect()`.
+- Removing matchMedia change listeners.
 
 When any trigger fires, every subscription for that block is released. Unmounting
 before a trigger fires also releases them all; callbacks already queued by the

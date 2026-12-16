@@ -4752,13 +4752,13 @@ Avenx has no event declaration: a component emits whatever names it passes to `$
 
 **Cause:** A `<@defer>` block specifies a `when="..."` trigger that is neither a
 known subscription (`idle`, `visible`, `hover`, `click`, `interaction`,
-`timer(ms)`, `<n>ms`) nor a valid expression referencing declared component state.
-At runtime, unrecognised triggers fall back to `idle`.
+`timer(ms)`, `<n>ms`, `media(query)`) nor a valid expression referencing declared
+component state. At runtime, unrecognised triggers fall back to `idle`.
 
 **Resolution:** Replace the `when` value with one of the accepted triggers
-(`idle`, `visible`, `hover`, `click`, `interaction`, `timer(ms)`, `<n>ms`) or a
-valid expression. To silence this warning, set `"warnings": { "AVX_W79": "off" }`
-in `avenx.config.json`.
+(`idle`, `visible`, `hover`, `click`, `interaction`, `timer(ms)`, `<n>ms`,
+`media(query)`) or a valid expression. To silence this warning, set
+`"warnings": { "AVX_W79": "off" }` in `avenx.config.json`.
 
 ### AVX_W80 — NON_PUBLIC_ENV_REFERENCE
 
