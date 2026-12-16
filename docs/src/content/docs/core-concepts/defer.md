@@ -99,6 +99,22 @@ The `visible` trigger loads content as soon as the defer container becomes visib
 
 Avenx.js uses an `IntersectionObserver` for this. When a `<@placeholder>` (or `<@loading>`) element is present, the observer watches that placeholder element; without one, it watches an empty marker element at the block's position in the document rather than the enclosing parent. Once it becomes visible, the observer is disconnected and the deferred content is loaded.
 
+The observer can start earlier and use its own threshold with two optional attributes, which apply only to `when="visible"`:
+
+- **`root-margin`** is passed to the observer as `rootMargin`, with the same syntax as the CSS margin shorthand: `"200px"`, `"200px 0"` or `"0px 0px 400px 0px"`. A value of `"200px"` starts loading while the block is still 200 pixels below the viewport.
+- **`threshold`** is a number from `0` to `1` giving the share of the block that must be visible. It defaults to `0.1`.
+
+```html
+<@defer when="visible" root-margin="200px" threshold="0.25">
+  <@placeholder>
+    <div class="chart-skeleton"></div>
+  </@placeholder>
+  <SalesChart />
+</@defer>
+```
+
+Both are static attributes, not expressions. They are read once, when the block mounts, because the observer is created then; changing them later has no effect. An invalid value, or one used with another trigger, is reported at build time as [AVX_W86](/troubleshooting/errors#avx-w86-compiler-defer-option-invalid) and ignored.
+
 ### `interaction`
 
 The `interaction` trigger loads content as soon as the user interacts with the block's `<@placeholder>` element.
