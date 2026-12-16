@@ -611,7 +611,10 @@ export interface AvenxRouterOptions {
   /**
    * Navigation mode ('hash' | 'memory').
    */
-  mode?: 'hash' | 'memory' | string;
+  mode?: 'hash' | 'memory' | 'out-in' | 'simultaneous' | string;
+  transition?: string;
+  /** Transition order when mode already selects a navigation delegate. */
+  transitionMode?: 'out-in' | 'simultaneous';
 
   /**
    * Initial hash string for memory navigation delegate.
@@ -686,6 +689,7 @@ export interface AvenxRouteDefinition {
    * Optional transition name for page enter/leave animations.
    */
   transition?: string;
+  mode?: 'out-in' | 'simultaneous';
 
   /**
    * Keeps the page instance in the LRU cache instead of unmounting it on leave.
@@ -1047,10 +1051,11 @@ export class AvenxApp {
     options?: {
       layout?: string | typeof AvenxComponent;
       transition?: string;
+      mode?: 'out-in' | 'simultaneous';
       keepAlive?: boolean;
       keepAlivePriority?: 'low' | 'normal' | 'high';
     },
-  ): void;
+  ): void | Promise<void>;
 
   /**
    * Mounts a standalone component.
