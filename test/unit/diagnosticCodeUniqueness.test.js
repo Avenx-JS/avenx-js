@@ -13,7 +13,7 @@ const catalogueDirectory = path.resolve(
 const filesByCode = new Map();
 for (const file of fs.readdirSync(catalogueDirectory).filter((name) => name.endsWith('.js')).sort()) {
   const source = fs.readFileSync(path.join(catalogueDirectory, file), 'utf8');
-  for (const match of source.matchAll(/^  (AVX_[A-Z]+[0-9]+): \{/gm)) {
+  for (const match of source.matchAll(/^ {2}(AVX_[A-Z]+[0-9]+): \{/gm)) {
     filesByCode.set(match[1], [...(filesByCode.get(match[1]) || []), file]);
   }
 }

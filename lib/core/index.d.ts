@@ -1398,6 +1398,7 @@ export class DeferManager {
 
 /**
  * Manages portalled DOM subtrees (<@portal>) on the string-renderer path.
+ * @internal
  */
 export class PortalManager {
   constructor(
