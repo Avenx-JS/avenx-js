@@ -12,6 +12,12 @@ import { lowerToProgram } from '../../lib/compiler/ir/lower.js';
 import { IRKind } from '../../lib/compiler/ir/nodes.js';
 import { OpKind, RANGE_OPS } from '../../lib/compiler/render/program.js';
 import { processPortal } from '../../lib/compiler/parser/directives/portal.js';
+import {
+  hasPortalComponentHost,
+  reportMissingPortalTarget,
+  resolvePortalTarget,
+  unmountPortalDescendants,
+} from '../../lib/core/renderer/portalTarget.js';
 import { collectStaticPortalTargets, hasStaticPortalTargetInTrees } from '../../lib/compiler/parser/validate/structure.js';
 import { parseHTML } from '../../lib/compiler/parser/htmlTree.js';
 import { AvenxApp } from '../../lib/core/runtime/AvenxApp.js';
@@ -254,7 +260,7 @@ try {
     console.log('  ✅ multiple portals preserve FIFO mount order');
   }
 
-  // 6. String-renderer fallback path (<@errorBoundary> forces fallback -> PortalManager)
+  // 6. String-renderer fallback path (inert <template> forces fallback -> PortalManager)
   {
     setupDom('<div id="overlays"></div>');
     const fallbackFixture = compileWithCss(
@@ -263,18 +269,16 @@ try {
 <state open="true" heading="Fallback Dialog" />
 <action name="toggle"> open = !open; </action>
 <action name="rename"> heading = 'Renamed Dialog'; </action>
-<@errorBoundary>
-  <@fallback><p>err</p></@fallback>
-  <div>
-    <button class="toggle-btn" @click="toggle()">Toggle</button>
-    <@portal to="#overlays">
-      <div class="fb-dialog" @css fbDialog data-ax-show="open">
-        <span>{{ heading }}</span>
-        <button class="rename-btn" @click="rename()">Rename</button>
-      </div>
-    </@portal>
-  </div>
-</@errorBoundary>
+<div>
+  <template></template>
+  <button class="toggle-btn" @click="toggle()">Toggle</button>
+  <@portal to="#overlays">
+    <div class="fb-dialog" @css fbDialog data-ax-show="open">
+      <span>{{ heading }}</span>
+      <button class="rename-btn" @click="rename()">Rename</button>
+    </div>
+  </@portal>
+</div>
 `,
       '<@css>\n  fbDialog { padding: 8px; }\n</@css>\n',
     );
@@ -336,12 +340,10 @@ try {
     setupDom('');
     const MissingFallback = compileComponent(
       `
-<@errorBoundary>
-  <@fallback><p>err</p></@fallback>
-  <div>
-    <@portal to="#missing-fallback"><p>hi</p></@portal>
-  </div>
-</@errorBoundary>
+<div>
+  <template></template>
+  <@portal to="#missing-fallback"><p>hi</p></@portal>
+</div>
 `,
       'MissingFallbackPortal',
     );
@@ -430,6 +432,70 @@ try {
       fs.rmSync(pageDir, { recursive: true, force: true });
     }
     console.log('  ✅ child component inside portal + route navigation teardown');
+  }
+
+  // 9. Portal target helpers and string-renderer dynamic/interpolated selector switching
+  {
+    setupDom('<div id="slot-a"></div><div id="slot-b"></div>');
+
+    assert.equal(resolvePortalTarget('').target, null);
+    assert.equal(resolvePortalTarget('body').target, document.body);
+    assert.equal(resolvePortalTarget('head').target, document.head);
+    assert.equal(resolvePortalTarget('[[[invalid').target, null);
+    assert.equal(hasPortalComponentHost(null), false);
+    assert.equal(hasPortalComponentHost(document.createTextNode('x')), false);
+    const directHost = document.createElement('div');
+    directHost.setAttribute('data-avenx-comp', 'Child');
+    assert.equal(hasPortalComponentHost(directHost), true);
+    let directUnmounted = 0;
+    directHost.__avenx_comp_instance = { unmount: () => { directUnmounted++; } };
+    unmountPortalDescendants([]);
+    unmountPortalDescendants([document.createTextNode('x'), directHost]);
+    assert.equal(directUnmounted, 1);
+
+    const { errors: helperErrors } = await captureLogs(() => {
+      reportMissingPortalTarget('', '', null);
+    });
+    assert.ok(helperErrors.some((msg) => msg.includes('AVX_R40') && msg.includes('(empty)')));
+
+    const DynFallback = compileComponent(
+      `
+<state slotId="'a'" exprTarget="'#slot-a'" />
+<action name="toB"> slotId = 'b'; exprTarget = '#slot-b'; </action>
+<action name="toMissing"> exprTarget = '#does-not-exist'; </action>
+<div>
+  <template></template>
+  <button class="to-b" @click="toB()">B</button>
+  <button class="to-miss" @click="toMissing()">Miss</button>
+  <@portal :to="exprTarget"><span class="expr-p">E</span></@portal>
+  <@portal to="#slot-{{ slotId }}"><span class="interp-p">I</span></@portal>
+</div>
+`,
+      'DynFallbackPortal',
+    );
+    assert.equal(DynFallback.__axProgram, undefined);
+
+    const app = new AvenxApp({ target: '#app', logging: { silent: true } });
+    app.register('DynFallbackPortal', DynFallback);
+    app.mount('DynFallbackPortal', '#app');
+    const inst = app.activePage;
+
+    assert.ok(document.querySelector('#slot-a .expr-p'));
+    assert.ok(document.querySelector('#slot-a .interp-p'));
+
+    document.querySelector('#app .to-b').click();
+    await nextTick();
+    assert.equal(document.querySelector('#slot-a .expr-p'), null);
+    assert.ok(document.querySelector('#slot-b .expr-p'));
+    assert.ok(document.querySelector('#slot-b .interp-p'));
+
+    document.querySelector('#app .to-miss').click();
+    await nextTick();
+    assert.equal(document.querySelector('#slot-b .expr-p'), null);
+
+    inst.unmount();
+    assert.equal(document.querySelector('#slot-b .interp-p'), null);
+    console.log('  ✅ portalTarget helpers and string-renderer dynamic target switching');
   }
 
   console.log('✅ All portal tests passed!');

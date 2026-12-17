@@ -105,7 +105,7 @@ function createStubFactory(doc) {
   return { createInstance, created };
 }
 
-test('blocks.js re-exports the exact 8 named bindings and preserves class identity', () => {
+test('blocks.js re-exports the exact 9 named bindings and preserves class identity', () => {
   assert.strictEqual(blocks.IfBinding, IfBinding);
   assert.strictEqual(blocks.ForBinding, ForBinding);
   assert.deepStrictEqual(Object.keys(blocks).sort(), [
@@ -114,6 +114,7 @@ test('blocks.js re-exports the exact 8 named bindings and preserves class identi
     'ErrorBoundaryBinding',
     'ForBinding',
     'IfBinding',
+    'PortalBinding',
     'RangeBinding',
     'SlotBinding',
     'SuspenseBinding',
