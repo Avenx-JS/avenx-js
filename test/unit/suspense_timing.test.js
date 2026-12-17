@@ -317,4 +317,79 @@ test('<@suspense> delay and min-duration', async (t) => {
     await wait(140);
     assert.strictEqual(midMin.container.innerHTML, snap, 'no swap fires after unmount mid-min-duration');
   });
+
+  await t.test('string-renderer fallback path honours delay, min-duration, rejection bypass, and unmount cleanup', async () => {
+    const delayed = mountFromSource(
+      'StringFallbackDelay',
+      `
+<resource name="data">
+  return new Promise((resolve) => setTimeout(() => resolve('StrDelayed'), 120));
+</resource>
+<template></template>
+<@suspense delay="35" min-duration="120">
+  <@fallback><div id="fb">Spinning...</div></@fallback>
+  <div id="ok">{{ data }}</div>
+</@suspense>
+`,
+    );
+    assert.equal(delayed.Comp.__axProgram, undefined, 'uses string-renderer fallback path');
+    assert.equal(delayed.container.querySelector('#fb'), null, 'fallback hidden during delay');
+    await wait(60);
+    await delayed.comp.nextTick();
+    assert.ok(delayed.container.querySelector('#fb'), 'fallback visible after delay');
+    await wait(80);
+    await delayed.comp.nextTick();
+    assert.ok(delayed.container.querySelector('#fb'), 'fallback held through min-duration');
+    await wait(100);
+    await delayed.comp.nextTick();
+    assert.equal(delayed.container.querySelector('#ok')?.textContent, 'StrDelayed');
+    delayed.comp.unmount();
+
+    const fast = mountFromSource(
+      'StringFallbackFast',
+      `
+<resource name="data">
+  return new Promise((resolve) => setTimeout(() => resolve('Quick'), 15));
+</resource>
+<template></template>
+<@suspense delay="120">
+  <@fallback><div id="fb">Spinning...</div></@fallback>
+  <div id="ok">{{ data }}</div>
+</@suspense>
+`,
+    );
+    assert.equal(fast.container.querySelector('#fb'), null);
+    await wait(45);
+    await fast.comp.nextTick();
+    assert.equal(fast.container.querySelector('#ok')?.textContent, 'Quick');
+    fast.comp.unmount();
+
+    const rejected = mountFromSource(
+      'StringFallbackReject',
+      `
+<resource name="failing">
+  return new Promise((_, reject) => setTimeout(() => reject(new Error('Boom')), 25));
+</resource>
+<template></template>
+<@errorBoundary>
+  <@fallback as="err"><div id="err">{{ err.message }}</div></@fallback>
+  <@suspense min-duration="500">
+    <@fallback><div id="fb">Loading</div></@fallback>
+    <div id="ok">{{ failing }}</div>
+  </@suspense>
+</@errorBoundary>
+`,
+    );
+    const prevWarn = logger.warn;
+    logger.warn = () => {};
+    try {
+      assert.ok(rejected.container.querySelector('#fb'));
+      await wait(60);
+      await rejected.comp.nextTick();
+    } finally {
+      logger.warn = prevWarn;
+    }
+    assert.equal(rejected.container.querySelector('#err')?.textContent, 'Boom');
+    rejected.comp.unmount();
+  });
 });
