@@ -596,7 +596,8 @@ console.log('🧪 Testing Static Accessibility Lint Rules...');
   assert.strictEqual(A11Y_WARNING_CODES.has('AVX_W83'), true);
   assert.strictEqual(A11Y_WARNING_CODES.has('AVX_W84'), true);
   assert.strictEqual(A11Y_WARNING_CODES.has('AVX_W85'), true);
-  assert.strictEqual(A11Y_WARNING_CODES.size, 13);
+  assert.strictEqual(A11Y_WARNING_CODES.has('AVX_W89'), true);
+  assert.strictEqual(A11Y_WARNING_CODES.size, 14);
   console.log('  ✅ A11Y_WARNING_CODES registry verified');
 }
 

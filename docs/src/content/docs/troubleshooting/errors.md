@@ -457,6 +457,7 @@ const app = new AvenxApp({
 | `[AVX_W75]` | Focusable element <{0}> has aria-hidden="true" (in component <{1}>). | **Identifier:** `COMPILER_A11Y_ARIA_HIDDEN_FOCUSABLE`.<br />**Cause:** An interactive or focusable element (`<button>`, `<input>`, `<a>` with `href`, or element with non-negative `tabindex`) specifies `aria-hidden="true"`.<br />**Resolution:** Remove `aria-hidden="true"` from focusable elements or use `tabindex="-1"`. Silence with `"warnings": { "AVX_W75": "off" }` in `avenx.config.json`. |
 | `[AVX_W84]` | Element <{0}> uses the autofocus attribute (in component <{1}>). | **Identifier:** `COMPILER_A11Y_AUTOFOCUS`.<br />**Cause:** An element specifies the `autofocus` attribute, moving keyboard and screen-reader focus on load before the user has oriented.<br />**Resolution:** Remove `autofocus` and manage focus explicitly in `onMount` or an action. Silence with `"warnings": { "AVX_W84": "off" }` in `avenx.config.json` when intentional (such as a modal dialog). |
 | `[AVX_W85]` | Element <{0}> uses the accesskey attribute (in component <{1}>). | **Identifier:** `COMPILER_A11Y_ACCESSKEY`.<br />**Cause:** An element specifies the `accesskey` attribute, whose shortcuts vary across browsers and often collide with assistive-technology or browser shortcuts.<br />**Resolution:** Remove `accesskey` and prefer visible controls or an explicit `@keydown` handler. Silence with `"warnings": { "AVX_W85": "off" }` in `avenx.config.json` if intentional. |
+| `[AVX_W89]` | {0}="{1}" on <{2}> in component <{3}> refers to id "{4}", which no element in this project's templates or index.html declares ({5}). | **Identifier:** `COMPILER_A11Y_IDREF_MISSING`.<br />**Cause:** An idref attribute (`for`, `aria-labelledby`, `aria-describedby`, `aria-controls`, `aria-owns`, `aria-details`, `aria-errormessage`, `aria-flowto` or `aria-activedescendant`) names an id that no template in the project and no `index.html` declares. Each token of a list is checked.<br />**Resolution:** Correct the reference or add the id to the element it names. Silence with `"warnings": { "AVX_W89": "off" }` (rule name `idref-target`) in `avenx.config.json` when the id is rendered outside Avenx. |
 | `[AVX_W88]` | Invalid <@defer> option in component "{0}": {1} The option is ignored. | **Identifier:** `COMPILER_DEFER_OPTION_INVALID`.<br />**Cause:** A `root-margin` is not one to four lengths in `px` or `%`, a `threshold` is not a number from 0 to 1, or either option is written on a `<@defer>` whose `when` trigger is not `visible`.<br />**Resolution:** Use a valid value such as `root-margin="200px"` or `threshold="0.25"`, and use the options only with `when="visible"`. Silence with `"warnings": { "AVX_W88": "off" }` in `avenx.config.json` if intentional. See the [<@defer> guide](/core-concepts/defer/). |
 | `[AVX_R36]` | Child components are still being mounted after {0} passes. | **Identifier:** `COMPONENT_NESTING_LIMIT`.<br />**Cause:** Mounting a child renders its template, which can introduce mount points of its own, so a page reconciles children in repeated passes until a pass mounts nothing new. Each pass reaches one level deeper. Reaching the limit means the tree nests components more than 50 deep, or a component renders its own tag. Anything below that depth is missing from the page rather than wrong.<br />**Resolution:** Look first for a component whose template renders itself, directly or through a cycle; that is almost always the cause. Otherwise flatten the tree. See [Nesting Components](/core-concepts/components#nesting-components). |
 | `[AVX_R35]` | Refused to set the inline event-handler attribute "{0}". | **Identifier:** `SECURITY_BLOCKED_EVENT_ATTRIBUTE`.<br />**Cause:** At run time a dynamic attribute name (`:[expr]`) resolved to an `on*` handler, whose value would run as JavaScript.<br />**Resolution:** Use `@event="handler"` rather than assembling an `on*` name. A bound `on*` written literally is refused earlier, at build time (`AVX_C28`). |
@@ -3584,6 +3585,64 @@ Element {0} uses the accesskey attribute (in component <{1}>). Browser and assis
 
 ```html
 <button @click="openSearch()">Search</button>
+```
+
+### AVX_W89 — COMPILER_A11Y_IDREF_MISSING
+
+**Warning Message**
+
+```text
+{0}="{1}" on <{2}> in component <{3}> refers to id "{4}", which no element in this project's templates or index.html declares ({5}).
+Check the spelling against the id it is meant to name. An id rendered outside Avenx templates, for example by a script or a third-party widget, cannot be seen by this check. Silence this class with "warnings": { "AVX_W89": "off" } in avenx.config.json.
+```
+
+**Cause:** An attribute whose value names another element by its id points at
+an id that does not exist. A typo here fails silently: clicking a label whose
+`for` dangles does nothing, a broken `aria-describedby` loses the hint or error
+text of a field, and an element with a broken `aria-labelledby` has no
+accessible name even though it passes `AVX_W68`, because the attribute is
+present.
+
+The attributes checked are `for` (on `<label>` and `<output>`),
+`aria-labelledby`, `aria-describedby`, `aria-controls`, `aria-owns`,
+`aria-details`, `aria-errormessage`, `aria-flowto` and
+`aria-activedescendant`. A list value is split on whitespace and each id is
+checked on its own. Custom components are not checked, since an attribute on
+them is a prop.
+
+An id counts when any template in the project or `index.html` declares it,
+since an idref can name an element another component renders. Where it sits in
+the template does not matter: an id in another `<@if>` branch counts, and so
+does one inside a `<@for>` body, which `AVX_W30` already reports. The compiler
+cannot see ids rendered outside Avenx templates and `index.html`, for example
+by a script or a third-party widget.
+
+Values the compiler cannot read are not checked:
+
+- an interpolated or bound reference, such as `aria-describedby="{{ helpId }}"`;
+- any reference in a template that has an id with no static text, such as
+  `id="{{ fieldId }}"` or `:id="fieldId"`;
+- a reference an interpolated id can produce: `id="row-{{ n }}"` satisfies
+  `aria-labelledby="row-3"` in any template.
+
+**Resolution:** Correct the reference to the id of the element it is meant to
+name, or add that id to the element. If the id is rendered outside Avenx,
+silence the warning with `"warnings": { "AVX_W89": "off" }` in
+`avenx.config.json`. The named rule is `idref-target`, in the `accessibility`
+category.
+
+**Incorrect**
+
+```html avenx-build expect=AVX_W89
+<span id="email-label">Email</span>
+<input type="email" aria-labelledby="emial-label" />
+```
+
+**Correct**
+
+```html avenx-build
+<span id="email-label">Email</span>
+<input type="email" aria-labelledby="email-label" />
 ```
 
 ## Runtime Codes (`AVX_R*`)
