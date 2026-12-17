@@ -272,9 +272,7 @@ try {
   }
   const files = cases.filter(({ kind }) => kind !== 'component').map(({ stem }) => `${stem}.test.js`);
   const originals = files.map(read);
-  const configMatch = originals[0].match(/vitest\.config\.js includes:\r?\n([\s\S]*?)\r?\n \* 3\. Run:/);
-  assert.ok(configMatch, 'the page test must document its executable Vitest configuration');
-  write('vitest.config.js', `${configMatch[1].replace(/^ \*\s{6}/gm, '')}\n`);
+  assert.ok(fs.existsSync(path.join(root, 'vitest.config.js')), 'generator should have created vitest.config.js');
   const [nodeMajor, nodeMinor] = process.versions.node.split('.').map(Number);
   const supportsVitest = nodeMajor === 24 || nodeMajor >= 26 || (nodeMajor === 22 && nodeMinor >= 12);
   if (supportsVitest) {

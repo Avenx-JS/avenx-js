@@ -21,7 +21,7 @@ If you have questions or want to contribute, feel free to reach out.
 ## 🌟 Contributors
 
 <!-- ALL-CONTRIBUTORS-BADGE:START - Do not remove or modify this section -->
-[![All Contributors](https://img.shields.io/badge/all_contributors-219-orange.svg?style=flat-square)](#contributors-)
+[![All Contributors](https://img.shields.io/badge/all_contributors-221-orange.svg?style=flat-square)](#contributors-)
 <!-- ALL-CONTRIBUTORS-BADGE:END -->
 
 <!-- ALL-CONTRIBUTORS-LIST:START - Do not remove or modify this section -->
@@ -311,6 +311,8 @@ If you have questions or want to contribute, feel free to reach out.
     <tr>
       <td align="center" valign="top" width="14.28%"><a href="https://github.com/Moaz-Khur"><img src="https://avatars.githubusercontent.com/u/368934845?v=4&size=100" width="100px" height="100px" alt="Moaz"/><br /><sub><b>Moaz</b></sub></a><br /><a href="https://github.com/Avenx-JS/avenx-js/commits?author=Moaz-Khur" title="Code">💻</a></td>
       <td align="center" valign="top" width="14.28%"><a href="https://github.com/victorhobdev"><img src="https://avatars.githubusercontent.com/u/214196026?v=4&size=100" width="100px" height="100px" alt="Victor Hugo Oliveira"/><br /><sub><b>Victor Hugo Oliveira</b></sub></a><br /><a href="https://github.com/Avenx-JS/avenx-js/commits?author=victorhobdev" title="Code">💻</a></td>
+      <td align="center" valign="top" width="14.28%"><a href="https://github.com/AndresBarriosProgramacion26"><img src="https://avatars.githubusercontent.com/u/190274024?v=4&size=100" width="100px" height="100px" alt="En"/><br /><sub><b>En</b></sub></a><br /><a href="https://github.com/Avenx-JS/avenx-js/commits?author=AndresBarriosProgramacion26" title="Documentation">📖</a></td>
+      <td align="center" valign="top" width="14.28%"><a href="https://github.com/kumarayush08740-rgb"><img src="https://avatars.githubusercontent.com/u/338123823?v=4&size=100" width="100px" height="100px" alt="Ayush kumar"/><br /><sub><b>Ayush kumar</b></sub></a><br /><a href="https://github.com/Avenx-JS/avenx-js/commits?author=kumarayush08740-rgb" title="Documentation">📖</a></td>
     </tr>
   </tbody>
 </table>

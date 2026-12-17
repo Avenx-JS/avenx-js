@@ -254,6 +254,27 @@ In this example:
 
 Route changes can be animated by passing a `transition` option to `mountPage`. The old page's children are wrapped in an `ax-page-exit-wrapper` div that runs the leave transition, while the new page's children simultaneously run the enter transition.
 
+To overlap the two pages during a simultaneous transition, put the mount target inside a positioned container and take the outgoing wrapper out of normal flow. For example, give the target's parent the class `page-stack` and add this global CSS:
+
+```css
+.page-stack {
+  position: relative;
+}
+.page-stack > .ax-page-exit-wrapper {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+```
+
+Use `mode: 'out-in'` to show only one page at a time. The outgoing wrapper leaves and is removed before the next page mounts. Its incoming `onMount` runs after the leave, so await the mount before reading the new DOM. A later navigation cancels the pending mount. The normal transition timeout still applies if the browser sends no end event.
+
+```js
+await app.mountPage('Home', {}, { transition: 'fade', mode: 'out-in' });
+```
+
+A route can set `mode` to override the router default, including `'simultaneous'` to opt out of a global `'out-in'`. Set the default with `{ transition: 'fade', mode: 'out-in' }` in the router options. When using memory navigation, use `{ mode: 'memory', transition: 'fade', transitionMode: 'out-in' }` to configure both independently.
+
 ```javascript
 app.mountPage('PageB', {}, { transition: 'fade' });
 ```

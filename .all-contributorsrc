@@ -2003,6 +2003,24 @@
       "contributions": [
         "code"
       ]
+    },
+    {
+      "login": "AndresBarriosProgramacion26",
+      "name": "En",
+      "avatar_url": "https://avatars.githubusercontent.com/u/190274024?v=4",
+      "profile": "https://github.com/AndresBarriosProgramacion26",
+      "contributions": [
+        "doc"
+      ]
+    },
+    {
+      "login": "kumarayush08740-rgb",
+      "name": "Ayush kumar",
+      "avatar_url": "https://avatars.githubusercontent.com/u/338123823?v=4",
+      "profile": "https://github.com/kumarayush08740-rgb",
+      "contributions": [
+        "doc"
+      ]
     }
   ],
   "commitType": "docs",

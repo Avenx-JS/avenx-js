@@ -10,12 +10,8 @@ import {
   sourceRelative,
   SCAFFOLD_KINDS,
 } from '../scaffoldPaths.js';
-import {
-  generateExistingBridgeTest,
-  generateExistingPageTest,
-  hasCustomTestTemplate,
-} from './generateExistingTest.js';
-
+import { generateExistingBridgeTest, generateExistingPageTest, hasCustomTestTemplate } from './generateExistingTest.js';
+import { ensureTestRunnerSetup } from './testRunnerSetup.js';
 /**
  * Renders generator placeholders while preserving runtime bindings in component and page templates.
  * @param {string} template
@@ -387,6 +383,9 @@ export function generatePage(
     if (willGenerateTest) {
       console.log(`  ${cli.config.srcDir}/pages/${lowerName}.page.test.js`);
     }
+    if (willGenerateTest) {
+      ensureTestRunnerSetup(cli, { dryRun: true });
+    }
     console.log(cyan('🧪 [Dry Run] No files were written.'));
     return;
   }
@@ -398,6 +397,9 @@ export function generatePage(
   }
   if (willGenerateTest) {
     fs.writeFileSync(testPath, testContent);
+  }
+  if (willGenerateTest) {
+    ensureTestRunnerSetup(cli);
   }
 
   console.log(green(`✅ Page '${capitalizedName}' generated at ${cli.config.srcDir}/pages/${lowerName}.page.js`));
@@ -532,6 +534,10 @@ export function generateComponent(
     console.log(cyan(`🧪 [Dry Run] ${cli.config.srcDir}/main.app.js would be updated with:`));
     console.log(`  import ${capitalizedName} from '${importPath}';`);
     console.log(`  app.register('${capitalizedName}', ${capitalizedName});`);
+
+    if (willGenerateTest) {
+      ensureTestRunnerSetup(cli, { dryRun: true });
+    }
     console.log(cyan('🧪 [Dry Run] No files were written.'));
     return;
   }
@@ -584,6 +590,9 @@ export function generateComponent(
 
   console.log(green(`✅ Component '${lowerName}' generated at ${display}/`));
   registerInMainApp(cli, capitalizedName, lowerName, importPath);
+  if (willGenerateTest) {
+    ensureTestRunnerSetup(cli);
+  }
 }
 
 /**
@@ -658,7 +667,9 @@ export function generateTest(cli, name, dryRun = false, force = false, templateN
     // Existing components and guards need non-scaffold assertions, while retaining override lookup.
     const templateFile = `${resolvedKind}.test.js.template`;
     const builtinFilename =
-      resolvedKind === 'component' || resolvedKind === 'guard' ? `existing-${resolvedKind}.test.js.template` : undefined;
+      resolvedKind === 'component' || resolvedKind === 'guard'
+        ? `existing-${resolvedKind}.test.js.template`
+        : undefined;
     const template = readTemplate(
       cli.baseDir,
       cli.config,
@@ -675,6 +686,7 @@ export function generateTest(cli, name, dryRun = false, force = false, templateN
 
   if (dryRun) {
     console.log(cyan(`🧪 [Dry Run] Test for '${capitalizedName}' would be created at ${relativePath}`));
+    ensureTestRunnerSetup(cli, { dryRun: true });
     console.log(cyan('🧪 [Dry Run] No files were written.'));
     return;
   }
@@ -683,4 +695,5 @@ export function generateTest(cli, name, dryRun = false, force = false, templateN
   }
   fs.writeFileSync(testPath, content);
   console.log(green(`✅ Test for '${capitalizedName}' generated at ${relativePath}`));
+  ensureTestRunnerSetup(cli);
 }

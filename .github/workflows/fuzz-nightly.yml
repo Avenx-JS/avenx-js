@@ -38,21 +38,73 @@ jobs:
         run: npm ci
 
       - name: Run template parser property tests
-        run: node test/run-tests.js test/fuzz/templateParser.test.js
+        shell: bash
+        run: |
+          set -o pipefail
+          mkdir -p failure-logs
+          node test/run-tests.js test/fuzz/templateParser.test.js 2>&1 | tee failure-logs/node-${{ matrix.node-version }}-templateParser.log
+          rm -f failure-logs/node-${{ matrix.node-version }}-templateParser.log
         env:
           FAST_CHECK_NUM_RUNS: ${{ inputs.num_runs || '1000' }}
           CI_FUZZ: '1'
 
       - name: Run JavaScript parser differential fuzz tests
         if: ${{ !cancelled() }}
-        run: node test/run-tests.js test/fuzz/jsParser.test.js
+        shell: bash
+        run: |
+          set -o pipefail
+          mkdir -p failure-logs
+          node test/run-tests.js test/fuzz/jsParser.test.js 2>&1 | tee failure-logs/node-${{ matrix.node-version }}-jsParser.log
+          rm -f failure-logs/node-${{ matrix.node-version }}-jsParser.log
         env:
           FAST_CHECK_NUM_RUNS: ${{ inputs.num_runs || '20000' }}
           CI_FUZZ: '1'
 
       - name: Run bundle minifier property tests
         if: ${{ !cancelled() }}
-        run: node test/run-tests.js test/fuzz/minify.test.js
+        shell: bash
+        run: |
+          set -o pipefail
+          mkdir -p failure-logs
+          node test/run-tests.js test/fuzz/minify.test.js 2>&1 | tee failure-logs/node-${{ matrix.node-version }}-minify.log
+          rm -f failure-logs/node-${{ matrix.node-version }}-minify.log
         env:
           FAST_CHECK_NUM_RUNS: ${{ inputs.num_runs || '1000' }}
           CI_FUZZ: '1'
+
+      - name: Upload failure logs
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: fuzz-failure-log-node-${{ matrix.node-version }}
+          path: failure-logs/*.log
+          if-no-files-found: ignore
+          retention-days: 7
+
+  notify:
+    name: Notify on failure
+    needs: fuzz
+    if: ${{ always() && needs.fuzz.result == 'failure' }}
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+
+    steps:
+      - name: Code checkout
+        uses: actions/checkout@v4
+
+      - name: Download failure logs
+        uses: actions/download-artifact@v7
+        with:
+          pattern: fuzz-failure-log-*
+          path: failure-logs
+          merge-multiple: true
+        continue-on-error: true
+
+      - name: Open or update failure issue
+        run: node .github/scripts/notify-nightly-failure.mjs
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          WORKFLOW_KEY: fuzz-nightly
+          WORKFLOW_NAME: Parser and Bundle Minifier Fuzz Testing (Nightly)
+          LOGS_DIR: failure-logs

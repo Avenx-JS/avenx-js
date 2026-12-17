@@ -74,10 +74,7 @@ try {
     'src/main.app.js',
     mainApp.replace("'#/about': 'About',", "'#/about': 'About',\n  '#/orders/:orderId': 'OrderDetail',"),
   );
-  write(
-    'src/pages/order-detail.page.js',
-    '<div>\n  <h2>Order {{ $route.params.orderId }}</h2>\n</div>\n',
-  );
+  write('src/pages/order-detail.page.js', '<div>\n  <h2>Order {{ $route.params.orderId }}</h2>\n</div>\n');
   run(['generate', 'test', 'page', 'order-detail']);
   const orderTest = read('src/pages/order-detail.page.test.js');
   assert.match(orderTest, /createMockRouter/);
@@ -132,9 +129,7 @@ try {
     fs.symlinkSync(target, path.join(modules, name), 'junction');
   }
 
-  const configMatch = aboutTest.match(/vitest\.config\.js includes:\r?\n([\s\S]*?)\r?\n \* 3\. Run:/);
-  assert.ok(configMatch);
-  write('vitest.config.js', `${configMatch[1].replace(/^ \*\s{6}/gm, '')}\n`);
+  assert.ok(fs.existsSync(path.join(root, 'vitest.config.js')), 'generator should have created vitest.config.js');
 
   const [nodeMajor, nodeMinor] = process.versions.node.split('.').map(Number);
   const supportsVitest = nodeMajor === 24 || nodeMajor >= 26 || (nodeMajor === 22 && nodeMinor >= 12);

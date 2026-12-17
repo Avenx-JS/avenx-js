@@ -834,7 +834,7 @@ if (!isPatchRoot && oldNode.nodeType === Node.ELEMENT_NODE && oldNode.hasAttribu
 
 Because `<header>` is tagged with `data-ax-static="true"`, any update to `state.username` re-diffs only `<div class="card-body">`, while `<header>` and its children are skipped entirely during DOM patching.
 
-Automatically detected static subtrees, and the `static` attribute form, mark the existing element. The `<@static>` block form is different: it wraps its content in a new `<div data-ax-static="true">`. See [Block Directives and Layout Boxes](#15-block-directives-and-layout-boxes).
+Automatically detected static subtrees, and the `static` attribute form, mark the existing element. The `<@static>` block form is different: it wraps its content in a new `<div data-ax-static="true">`. See [Directive Block Tags](/core-concepts/compiler-contracts#directive-block-tags).
 
 ### 2. Directive Bypass Marker (`data-ax-skip="true"`)
 

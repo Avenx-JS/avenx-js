@@ -231,11 +231,11 @@
     },
     {
       "name": "@defer",
-      "description": "Renders its contents once `when` fires: idle, visible, hover, click, interaction, timer(1500), 1500ms, or an expression.",
+      "description": "Renders its contents once `when` fires: idle, visible, hover, click, interaction, timer(1500), 1500ms, media(query), or an expression.",
       "attributes": [
         {
           "name": "when",
-          "description": "The trigger: idle, visible, hover, click, interaction, timer(ms), a duration, or an expression."
+          "description": "The trigger: idle, visible, hover, click, interaction, timer(ms), a duration, media(query), or an expression."
         }
       ],
       "references": [
