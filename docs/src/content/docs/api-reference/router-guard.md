@@ -13,24 +13,26 @@ Created by calling `app.initRouter(routes, options)`.
 
 The second argument to `initRouter` is an optional `options` object that controls router behavior:
 
-| Option                 | Type     | Default     | Description                                                                                                                                                                                                       |
-| ---------------------- | -------- | ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `prefix`               | `string` | `''`        | A base path prepended to every route hash. Useful when the app is served from a subdirectory (e.g. `'/app'` turns `#/dashboard` into `#/app/dashboard`).                                                          |
-| `guardTimeout`         | `number` | `5000`      | Maximum time, in milliseconds, a guard's `canActivate` is allowed to take (including async/promise-based guards) before the navigation is considered stalled and `AVX_R14` (`ROUTER_GUARD_TIMEOUT`) is triggered. |
-| `guardTimeoutRedirect` | `string` | `undefined` | A hash path to redirect to automatically if a guard times out, instead of leaving navigation stalled. If omitted, a timed-out guard simply denies the transition.                                                 |
-| `titlePrefix`          | `string` | `''`        | A string prepended to every resolved route title. Use this to add application-wide branding, such as `MyCompany | `.                                                                                                |
-| `titleSuffix`          | `string` | `''`        | A string appended to every resolved route title. Use this to add consistent branding, such as ` | MyCompany`.                                                                                                      |
-| `transition`           | `string` | `'none'`    | Enables a named transition effect (e.g. `'fade'`, `'slide'`) applied to the page container when navigating between routes.                                                                                        |
-| `scrollRestoration` | `'top' \| 'auto' \| 'manual'` | `'top'` | Controls window scroll behavior on route transitions. `'top'` scrolls to the top on every navigation, `'auto'` remembers and restores scroll positions, and `'manual'` leaves the current scroll position unchanged. |
+| Option                 | Type                          | Default     | Description                                                                                                                                                                                                          |
+| ---------------------- | ----------------------------- | ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------- |
+| `prefix`               | `string`                      | `''`        | A base path prepended to every route hash. Useful when the app is served from a subdirectory (e.g. `'/app'` turns `#/dashboard` into `#/app/dashboard`).                                                             |
+| `guardTimeout`         | `number`                      | `5000`      | Maximum time, in milliseconds, a guard's `canActivate` is allowed to take (including async/promise-based guards) before the navigation is considered stalled and `AVX_R14` (`ROUTER_GUARD_TIMEOUT`) is triggered.    |
+| `guardTimeoutRedirect` | `string`                      | `undefined` | A hash path to redirect to automatically if a guard times out, instead of leaving navigation stalled. If omitted, a timed-out guard simply denies the transition.                                                    |
+| `titlePrefix`          | `string`                      | `''`        | A string prepended to every resolved route title. Use this to add application-wide branding, such as `MyCompany                                                                                                      | `.          |
+| `titleSuffix`          | `string`                      | `''`        | A string appended to every resolved route title. Use this to add consistent branding, such as `                                                                                                                      | MyCompany`. |
+| `transition`           | `string`                      | `'none'`    | Enables a named transition effect (e.g. `'fade'`, `'slide'`) applied to the page container when navigating between routes.                                                                                           |
+| `scrollRestoration`    | `'top' \| 'auto' \| 'manual'` | `'top'`     | Controls window scroll behavior on route transitions. `'top'` scrolls to the top on every navigation, `'auto'` remembers and restores scroll positions, and `'manual'` leaves the current scroll position unchanged. |
+| `focus`                | `'page' \| 'none'`            | `'page'`    | Moves focus to the new page container after navigation, or leaves focus management to the application. Focus uses `preventScroll` so it does not undo scroll restoration.                                            |
+| `announce`             | `boolean`                     | `true`      | Announces the resolved document title through a persistent polite live region after navigation.                                                                                                                      |
 
-The `a11y` object controls focus and screen-reader announcements after a
-successful navigation:
+The `a11y` object provides fine-grained overrides for focus and announcements.
+The top-level `focus` and `announce` options above are the concise controls:
 
-| Option | Type | Default | Description |
-| ------ | ---- | ------- | ----------- |
-| `a11y.focusOnNavigate` | `boolean` | `true` | Focuses the new page's heading (or page container) after navigation. The initial page load does not move focus. |
-| `a11y.announceRouteChanges` | `boolean` | `true` | Announces the current `document.title` through a polite `role="status"` live region when the title is nonempty. The region is cleared before each announcement. |
-| `a11y.focusTarget` | `string` | `'[data-ax-page-heading]'` | Selector searched within the new page for a focus target. If it matches nothing, the router tries `[data-ax-page-heading]`, then the page container. A target without `tabindex` receives `tabindex="-1"` and is focused with `preventScroll: true`. |
+| Option                      | Type      | Default     | Description                                                                                                                                                                                                                                                 |
+| --------------------------- | --------- | ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `a11y.focusOnNavigate`      | `boolean` | `true`      | Enables focus movement after navigation. The initial page load does not move focus.                                                                                                                                                                         |
+| `a11y.announceRouteChanges` | `boolean` | `true`      | Announces the current `document.title` through a polite `role="status"` live region when the title is nonempty. The region is cleared before each announcement.                                                                                             |
+| `a11y.focusTarget`          | `string`  | `undefined` | Selector searched within the new page for a focus target. If omitted, the page container is focused; an element marked `data-ax-focus` can nominate itself. A target without `tabindex` receives `tabindex="-1"` and is focused with `preventScroll: true`. |
 
 ```javascript
 const app = new AvenxApp({ target: '#app' });
@@ -66,17 +68,21 @@ const brandingRouter = app.initRouter(
 ### Methods
 
 - ### `navigate(hash)`
+
   Programs a programmatic navigation to the specified route hash. It updates the browser history and triggers the matching route lifecycle.
 
 - ### `back()`
+
   Navigates backward one step in the browser / session history stack. Equivalent to `router.go(-1)` (and, under `BrowserNavigationDelegate`, `window.history.back()`).
   - **Returns:** `void`
 
 - ### `forward()`
+
   Navigates forward one step in the history stack. Equivalent to `router.go(1)` (and, under `BrowserNavigationDelegate`, `window.history.forward()`).
   - **Returns:** `void`
 
 - ### `go(delta)`
+
   Moves to a relative position in the history stack, `delta` steps away from the current entry.
   - **Arguments:** `delta: number` — negative values move backward, positive values move forward, `0` is a no-op.
   - **Returns:** `void`
@@ -84,21 +90,25 @@ const brandingRouter = app.initRouter(
   All three methods delegate to the router's underlying `NavigationDelegate` — see [Pluggable Navigation Delegates](#pluggable-navigation-delegates-navigationdelegate) below for how `back`/`forward`/`go` differ between `BrowserNavigationDelegate` and `MemoryNavigationDelegate`.
 
 - ### `beforeEach(callback)`
+
   Registers a global guard callback or `AvenxGuard` instance/class that runs before every route transition.
   - **Arguments:** `callback: Function | typeof AvenxGuard | AvenxGuard`
   - **Returns:** `Function` (Unregister function)
 
 - ### `beforeResolve(callback)`
+
   Registers a global hook that runs after every guard has allowed a navigation and before its page mounts. A returned promise delays the mount. See [`beforeResolve(callback)`](#beforeresolvecallback).
   - **Arguments:** `callback: (to, from) => void | Promise<void>`
   - **Returns:** `Function` (Unregister function)
 
 - ### `afterEach(callback)`
+
   Registers a global hook callback executed after successful route navigation completes.
   - **Arguments:** `callback: Function`
   - **Returns:** `Function` (Unregister function)
 
 - ### `destroy()`
+
   Tears down the active router instance. It cleans up all global event listeners (like `hashchange` or `popstate`), unmounts the active route component, and releases internal memory references to prevent leaks.
 
 - ### `matches(hash)`
@@ -127,12 +137,11 @@ const router = app.initRouter({
   '*': 'NotFound',
 });
 
-router.matches('#/home');            // true
-router.matches('#/users/42');        // true
-router.matches('#/unknown');         // false (wildcard-only does not count)
+router.matches('#/home'); // true
+router.matches('#/users/42'); // true
+router.matches('#/unknown'); // false (wildcard-only does not count)
 router.matches('#/users/Jane%20Doe'); // true (decoded before match)
 ```
-
 
 ---
 
@@ -267,13 +276,13 @@ When registering global hooks dynamically inside components or services, always 
 
 A navigation runs its hooks in this order:
 
-| Step | What runs | Can stop the navigation |
-| --- | --- | --- |
-| 1 | `beforeEach` hooks | Yes |
-| 2 | Route guards (`guards: [...]`) | Yes |
-| 3 | `beforeResolve` hooks | No |
-| 4 | Lazy page and layout loading, then the page mounts | No |
-| 5 | `afterEach` hooks | No |
+| Step | What runs                                          | Can stop the navigation |
+| ---- | -------------------------------------------------- | ----------------------- |
+| 1    | `beforeEach` hooks                                 | Yes                     |
+| 2    | Route guards (`guards: [...]`)                     | Yes                     |
+| 3    | `beforeResolve` hooks                              | No                      |
+| 4    | Lazy page and layout loading, then the page mounts | No                      |
+| 5    | `afterEach` hooks                                  | No                      |
 
 Multiple registered hooks of the same kind execute **sequentially in registration order**. If a `beforeEach` hook returns `false` or a redirect path string, execution halts immediately: the subsequent hooks and guards are skipped, and no `beforeResolve` or `afterEach` hook runs for that navigation.
 
@@ -294,7 +303,6 @@ router.beforeEach(() => console.log('Second'));
 import { onMount, onUnmount } from 'avenx';
 
 export class FeatureComponent {
-
   onMount() {
     // Register hooks and store their unregister callbacks
     this.unregisterBefore = router.beforeEach((to, from) => {
@@ -363,6 +371,7 @@ Redirect paths returned from `canActivate` must start with `#`. `AvenxRouter.nav
 
 :::note
 When the matched route hash includes query parameters, both `to.params.query` and `from.params.query` contain the parsed query object — using the type coercion rules described in [Query Parameters](/core-concepts/routing/#query-parameters). This lets a guard make decisions based on query values, for example:
+
 ```javascript
   canActivate(to, from) {
     if (to.hash.startsWith('#/dashboard') && to.params.query?.tab === 'admin' && !window.isAdmin) {
@@ -371,18 +380,19 @@ When the matched route hash includes query parameters, both `to.params.query` an
     return true;
   }
 ```
+
 :::
 
 ### Guard Control Object
 
 Instead of a boolean or string, `canActivate` can return a control object for finer-grained control:
 
-| Property   | Type      | Description                                                  |
-|------------|-----------|----------------------------------------------------------------|
-| `cancel`   | `boolean` | Aborts the navigation and reverts the URL to the previous route. |
-| `silent`   | `boolean` | When `cancel` is true, suppresses the console warning normally logged on denial. |
-| `redirect` | `string`  | Path to redirect to instead (must start with `#`).             |
-| `query`    | `object`  | Key/value pairs serialized into the redirect URL's search params. |
+| Property   | Type      | Description                                                                                             |
+| ---------- | --------- | ------------------------------------------------------------------------------------------------------- |
+| `cancel`   | `boolean` | Aborts the navigation and reverts the URL to the previous route.                                        |
+| `silent`   | `boolean` | When `cancel` is true, suppresses the console warning normally logged on denial.                        |
+| `redirect` | `string`  | Path to redirect to instead (must start with `#`).                                                      |
+| `query`    | `object`  | Key/value pairs serialized into the redirect URL's search params.                                       |
 | `state`    | `object`  | Also serialized into the search params (merged with `query`, which takes priority on conflicting keys). |
 
 #### Example: silent cancellation
@@ -446,7 +456,7 @@ export default class AuthGuard extends AvenxGuard {
       // Validate session with remote authentication service
       const user = await fetch('/api/auth/verify', {
         headers: { Authorization: `Bearer ${token}` },
-      }).then((res) => res.ok ? res.json() : null);
+      }).then((res) => (res.ok ? res.json() : null));
 
       if (!user) {
         localStorage.removeItem('authToken');
@@ -545,12 +555,12 @@ A guard only controls navigation in the browser. Enforce authorization on your s
 
 ### Guard Diagnostics
 
-| Code | Constant | When it appears |
-| --- | --- | --- |
-| `AVX_R06` | `ROUTER_GUARD_DENIED` | A guard returned `false` or `{ cancel: true }`. |
-| `AVX_R07` | `ROUTER_GUARD_ERROR` | A guard, or a `beforeEach`, `beforeResolve` or `afterEach` hook, threw an error. |
-| `AVX_R14` | `ROUTER_GUARD_TIMEOUT` | `canActivate` exceeded `guardTimeout`, or a `beforeResolve` hook did (the page then mounts anyway). |
-| `AVX_W27` | `ROUTER_GUARD_UNDEFINED_RETURN` | A guard returned `undefined`; navigation continues with a warning. |
+| Code      | Constant                        | When it appears                                                                                     |
+| --------- | ------------------------------- | --------------------------------------------------------------------------------------------------- |
+| `AVX_R06` | `ROUTER_GUARD_DENIED`           | A guard returned `false` or `{ cancel: true }`.                                                     |
+| `AVX_R07` | `ROUTER_GUARD_ERROR`            | A guard, or a `beforeEach`, `beforeResolve` or `afterEach` hook, threw an error.                    |
+| `AVX_R14` | `ROUTER_GUARD_TIMEOUT`          | `canActivate` exceeded `guardTimeout`, or a `beforeResolve` hook did (the page then mounts anyway). |
+| `AVX_W27` | `ROUTER_GUARD_UNDEFINED_RETURN` | A guard returned `undefined`; navigation continues with a warning.                                  |
 
 ---
 
@@ -564,20 +574,20 @@ This architecture enables running `AvenxRouter` in non-browser environments like
 
 The base `NavigationDelegate` class defines the contract for all navigation adapters:
 
-| Method Signature | Return Type | Description |
-| :--- | :--- | :--- |
-| `getHash()` | `string` | Returns the current location hash string (e.g. `'#/home'`). |
-| `setHash(hash: string)` | `void` | Navigates/sets the current location hash string and notifies registered listeners. |
-| `back()` | `void` | Navigates backward one step in history. |
-| `forward()` | `void` | Navigates forward one step in history. |
-| `go(delta: number)` | `void` | Moves to a history position `delta` steps relative to the current one. |
-| `onHashChange(callback: (hash: string) => void)` | `Function` | Subscribes to location hash change events. Returns an unregister function. |
-| `onLinkClick(callback: (route: string) => void)` | `Function` | Subscribes to link click events (e.g. `[data-ax-link]`). Returns an unregister function. |
-| `setTitle(title: string)` | `void` | Updates document or in-memory page title. |
-| `registerRouter(router: object)` | `void` | Registers a router instance for active router tracking. |
-| `unregisterRouter(router: object)` | `void` | Unregisters a router instance. |
-| `getActiveRouters()` | `Set<object>` | Returns the set of currently active router instances. |
-| `destroy()` | `void` | Cleans up event listeners and internal state. |
+| Method Signature                                 | Return Type   | Description                                                                              |
+| :----------------------------------------------- | :------------ | :--------------------------------------------------------------------------------------- |
+| `getHash()`                                      | `string`      | Returns the current location hash string (e.g. `'#/home'`).                              |
+| `setHash(hash: string)`                          | `void`        | Navigates/sets the current location hash string and notifies registered listeners.       |
+| `back()`                                         | `void`        | Navigates backward one step in history.                                                  |
+| `forward()`                                      | `void`        | Navigates forward one step in history.                                                   |
+| `go(delta: number)`                              | `void`        | Moves to a history position `delta` steps relative to the current one.                   |
+| `onHashChange(callback: (hash: string) => void)` | `Function`    | Subscribes to location hash change events. Returns an unregister function.               |
+| `onLinkClick(callback: (route: string) => void)` | `Function`    | Subscribes to link click events (e.g. `[data-ax-link]`). Returns an unregister function. |
+| `setTitle(title: string)`                        | `void`        | Updates document or in-memory page title.                                                |
+| `registerRouter(router: object)`                 | `void`        | Registers a router instance for active router tracking.                                  |
+| `unregisterRouter(router: object)`               | `void`        | Unregisters a router instance.                                                           |
+| `getActiveRouters()`                             | `Set<object>` | Returns the set of currently active router instances.                                    |
+| `destroy()`                                      | `void`        | Cleans up event listeners and internal state.                                            |
 
 ### Built-in Delegates
 
@@ -764,11 +774,14 @@ When `RouteMatcher.matchRoute()` encounters URL search params in the hash (e.g. 
 
 ```javascript
 const routes = {
-  '/search': { page: 'SearchPage' }
+  '/search': { page: 'SearchPage' },
 };
 
 const result = RouteMatcher.matchRoute(routes, '#/search?page=2&active=true&q=js');
 console.log(result.params.query);
 // { page: 2, active: true, q: 'js' }
 ```
+
+```
+
 ```

@@ -74,7 +74,7 @@ async function run() {
       }
 
       console.log('Scaffolding template project...');
-      execSync(`node "${cliPath}" init`, { cwd: tempDir, stdio: 'ignore' });
+      execSync(`node "${cliPath}" init --yes`, { cwd: tempDir, stdio: 'ignore' });
 
       console.log('Building project bundle...');
       execSync(`node "${cliPath}" build`, { cwd: tempDir, stdio: 'ignore' });
