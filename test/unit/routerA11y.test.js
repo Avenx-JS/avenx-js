@@ -33,15 +33,16 @@ class MockElement {
     return child;
   }
 
-  focus() {
+  focus(options) {
     this._focused = true;
+    this.lastFocusOptions = options;
     if (global.document) {
       global.document.activeElement = this;
     }
   }
 
   querySelector(selector) {
-    if (selector === '[data-ax-page-heading]' && this.attributes['data-ax-page-heading'] !== undefined) {
+    if (selector === '[data-ax-focus]' && this.attributes['data-ax-focus'] !== undefined) {
       return this;
     }
     for (const child of this.children) {
@@ -103,13 +104,15 @@ async function runTests() {
   // 3. Test focus management
   const pageContainer = new MockElement('DIV');
   const heading = new MockElement('H1');
-  heading.setAttribute('data-ax-page-heading', '');
+  heading.setAttribute('data-ax-focus', '');
   pageContainer.children.push(heading);
 
-  manageFocus(pageContainer, '[data-ax-page-heading]');
+  manageFocus(pageContainer);
   assert.strictEqual(heading.getAttribute('tabindex'), '-1', 'Heading receives tabindex -1');
   assert.strictEqual(heading._focused, true, 'Heading receives focus');
+  assert.deepStrictEqual(heading.lastFocusOptions, { preventScroll: true }, 'Focus does not override restored scroll');
   console.log('  ✓ Focus management verified');
+  delete heading.attributes['data-ax-focus'];
 
   // 4. Test Router integration & initial load protection
   const mockApp = {
@@ -144,6 +147,31 @@ async function runTests() {
   router.navigate('#/about');
   await new Promise((resolve) => setTimeout(resolve, 50));
   assert.strictEqual(region1.textContent, 'About Page');
+  assert.strictEqual(pageContainer.getAttribute('tabindex'), '-1', 'Page container receives tabindex -1');
+  assert.strictEqual(pageContainer._focused, true, 'Page container receives focus by default');
+
+  // Repeating the active route must not announce or move focus again.
+  region1.textContent = 'sentinel';
+  pageContainer._focused = false;
+  router.navigate('#/about');
+  await new Promise((resolve) => setTimeout(resolve, 50));
+  assert.strictEqual(region1.textContent, 'sentinel', 'Same-route navigation does not announce');
+  assert.strictEqual(pageContainer._focused, false, 'Same-route navigation does not move focus');
+  router.destroy();
+
+  // `focus: none` retains application-managed focus behavior.
+  const focusNoneRouter = new AvenxRouter(
+    mockApp,
+    { '#/': 'Home', '#/about': 'About' },
+    { mode: 'memory', focus: 'none' },
+  );
+  focusNoneRouter.start();
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  pageContainer._focused = false;
+  focusNoneRouter.navigate('#/about');
+  await new Promise((resolve) => setTimeout(resolve, 50));
+  assert.strictEqual(pageContainer._focused, false, '`focus: none` does not move focus');
+  focusNoneRouter.destroy();
   console.log('  ✓ Router navigation announcement & focus coordination verified');
 
   console.log('✅ All Router Accessibility tests passed successfully!');

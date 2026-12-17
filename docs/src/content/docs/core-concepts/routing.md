@@ -26,6 +26,7 @@ app.initRouter({
 ```
 
 Route keys are normalized by stripping any leading `#` (and treating `''` as `'/'`), so `'#/foo'` and `'/foo'` — or `'#/'`, `'/'`, and `''` — refer to the same route. Always write the canonical `'/'`-prefixed pattern in `initRouter()`.
+
 ### Keep-Alive Page Caching
 
 Routes can enable page caching by setting the `keepAlive` option. Instead of destroying the page when navigating away, Avenx stores the page instance in an internal Least Recently Used (LRU) cache.
@@ -40,6 +41,7 @@ app.initRouter({
   },
 });
 ```
+
 When a cached page is restored, the `onActivate(params)` lifecycle hook is called with the latest route parameters. When navigating away from a cached page, `onDeactivate()` is called instead of `onUnmount()`.
 
 This behavior is useful for pages that should preserve their state between navigations, such as dashboards, forms, or long lists.
@@ -75,11 +77,11 @@ app.initRouter({
 });
 ```
 
-| `priority` | Meaning |
-| --- | --- |
-| `'low'` | Evicted before any `normal` or `high` page. |
+| `priority` | Meaning                                                        |
+| ---------- | -------------------------------------------------------------- |
+| `'low'`    | Evicted before any `normal` or `high` page.                    |
 | `'normal'` | The default. `keepAlive: true` means `{ priority: 'normal' }`. |
-| `'high'` | Evicted only when no `normal` or `low` page is left to evict. |
+| `'high'`   | Evicted only when no `normal` or `low` page is left to evict.  |
 
 When the cache is full, the page evicted is the **least recently used page of the lowest priority present**. So:
 
@@ -104,19 +106,12 @@ Calling `this.clearKeepAliveCache('UserProfilePage')` (or `app.clearKeepAliveCac
 <!-- src/components/logout-button.component.js -->
 <!-- Inside a Component Action (e.g. Logout / Refresh Button) -->
 <action name="handleLogout">
-  // Evict specific cached page instance
-  this.clearKeepAliveCache('UserProfilePage');
-
-  // Or purge all cached keep-alive pages
-  this.clearKeepAliveCache();
-
-  // Navigate to login
-  this.$router.navigate('/login');
+  // Evict specific cached page instance this.clearKeepAliveCache('UserProfilePage'); // Or purge all cached keep-alive
+  pages this.clearKeepAliveCache(); // Navigate to login this.$router.navigate('/login');
 </action>
 
 <button class="logout" @click="handleLogout">Log out</button>
 ```
-
 
 ### Route Metadata
 
@@ -205,9 +200,13 @@ app.initRouter({ '/reports': 'Reports' });
 app.initRouter(
   {
     '/': 'Home',
-    '/reports': { page: 'Reports', loader: () => import('./pages/reports.page.js'), loading: '<p>Loading reports…</p>' },
+    '/reports': {
+      page: 'Reports',
+      loader: () => import('./pages/reports.page.js'),
+      loading: '<p>Loading reports…</p>',
+    },
   },
-  { loadingDelay: 100 }
+  { loadingDelay: 100 },
 );
 ```
 
@@ -242,6 +241,7 @@ Route segments starting with `:` are dynamic variables. The values parsed from t
   <h1>Viewing Profile ID: {{ id }}</h1>
 </div>
 ```
+
 ### Query Parameters
 
 The portion of a route hash after `?` is automatically parsed into an object and made available as `state.query`. This works alongside dynamic parameters (`:id`) and can be read the same way,in templates or actions:
@@ -249,10 +249,9 @@ The portion of a route hash after `?` is automatically parsed into an object and
 ```html
 <!-- src/pages/dashboard.page.js -->
 <!-- #/dashboard?tab=analytics&user=123 ->state.query.tab==='analytics' -->
-    <div class="dashboard">
-      <h1>Current tab: {{ query.tab }}</h1>
-    </div>
-
+<div class="dashboard">
+  <h1>Current tab: {{ query.tab }}</h1>
+</div>
 ```
 
 Query parameters are also available inside component actions using `this.state.query`:
@@ -264,24 +263,27 @@ onMount() {
   this.loadTabData(tab);
 }
 ```
+
 #### Type Coercion
+
 While dynamic route parameters are always strings, query parameter values on the other hand are coerced based on their content:
 
-| Raw value | Parsed as |
-| ---- | ---- |
-| `"true"` | Boolean `true` |
-|`"false"` | Boolean `false`|
-| A numeric string(e.g. `"123"`) |  `Number` (e.g.`123`) |
-| Anything else | `String` |
+| Raw value                      | Parsed as            |
+| ------------------------------ | -------------------- |
+| `"true"`                       | Boolean `true`       |
+| `"false"`                      | Boolean `false`      |
+| A numeric string(e.g. `"123"`) | `Number` (e.g.`123`) |
+| Anything else                  | `String`             |
 
 ```javascript
 //#/settings?darkMode=true&fontSize=16&theme=blue
-state.query={
-  darkMode : true, //boolean
-  fontSize:16,     //number
-  theme: 'blue'   //string
-}
+state.query = {
+  darkMode: true, //boolean
+  fontSize: 16, //number
+  theme: 'blue', //string
+};
 ```
+
 :::note
 If the route hash has no `?` segment,`state.query` is undefined rather than an empty object. Hence, check for its existence before accessing nested properties.
 :::
@@ -306,27 +308,28 @@ The matched subpath is exposed as `state.wildcard`, just like a `:param` value:
   <h1>Viewing: {{ wildcard }}</h1>
 </div>
 ```
+
 ## 4. Accessing Active Route Data
 
 Components can access information about the currently active route using the reactive `$route` getter provided by `AvenxComponent`.
 
 The `$route` object exposes the following properties:
 
-| Property | Description |
-| -------- | ----------- |
-| `$route.hash` | Returns the current route hash. |
-| `$route.path` | Returns the matched route path without the leading `#`. |
-| `$route.page` | Returns the active page associated with the current route. |
-| `$route.params` | Contains the dynamic route parameters extracted from the current URL. |
-| `$route.query` | Contains the parsed query string parameters (see [Query Parameters](#query-parameters)). |
-| `$route.meta` | Contains the `meta` object from the active route definition, or `{}` if omitted (see [Route Metadata](#route-metadata)). |
+| Property        | Description                                                                                                              |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `$route.hash`   | Returns the current route hash.                                                                                          |
+| `$route.path`   | Returns the matched route path without the leading `#`.                                                                  |
+| `$route.page`   | Returns the active page associated with the current route.                                                               |
+| `$route.params` | Contains the dynamic route parameters extracted from the current URL.                                                    |
+| `$route.query`  | Contains the parsed query string parameters (see [Query Parameters](#query-parameters)).                                 |
+| `$route.meta`   | Contains the `meta` object from the active route definition, or `{}` if omitted (see [Route Metadata](#route-metadata)). |
 
 ### Example
 
 The following example shows how to access a route parameter inside a component:
 
 ```javascript
-import { AvenxComponent } from "avenx-core/runtime";
+import { AvenxComponent } from 'avenx-core/runtime';
 
 export default class UserProfile extends AvenxComponent {
   onMount() {
@@ -365,11 +368,11 @@ The `MemoryNavigationDelegate` has no DOM click listener. Call `router.navigate(
 
 In addition to `router.navigate(hash)`, `AvenxRouter` exposes methods for traversing the browser / session history stack programmatically: `back()`, `forward()`, and `go(delta)`. These are available on the router instance and, inside components, via `this.$router`.
 
-| Method | Description | Equivalent to |
-| ------ | ------------ | ------------- |
-| `router.back()` | Navigates backward one step in the history stack. | `router.go(-1)` / `window.history.back()` |
-| `router.forward()` | Navigates forward one step in the history stack. | `router.go(1)` / `window.history.forward()` |
-| `router.go(delta)` | Moves to a relative history position given by the integer `delta` (negative to go back, positive to go forward). | `window.history.go(delta)` |
+| Method             | Description                                                                                                      | Equivalent to                               |
+| ------------------ | ---------------------------------------------------------------------------------------------------------------- | ------------------------------------------- |
+| `router.back()`    | Navigates backward one step in the history stack.                                                                | `router.go(-1)` / `window.history.back()`   |
+| `router.forward()` | Navigates forward one step in the history stack.                                                                 | `router.go(1)` / `window.history.forward()` |
+| `router.go(delta)` | Moves to a relative history position given by the integer `delta` (negative to go back, positive to go forward). | `window.history.go(delta)`                  |
 
 ### Back Buttons
 
@@ -377,9 +380,7 @@ In addition to `router.navigate(hash)`, `AvenxRouter` exposes methods for traver
 <!-- src/components/nav-bar.component.js -->
 <button @click="goBack">← Back</button>
 
-<action name="goBack">
-  this.$router.back();
-</action>
+<action name="goBack"> this.$router.back(); </action>
 ```
 
 ### Multi-Step Wizards
@@ -391,8 +392,7 @@ In addition to `router.navigate(hash)`, `AvenxRouter` exposes methods for traver
 <button @click="backToPayment">← Back to Payment</button>
 
 <action name="backToPayment">
-  // From a step two screens ahead of Payment, jump back two steps at once
-  this.$router.go(-2);
+  // From a step two screens ahead of Payment, jump back two steps at once this.$router.go(-2);
 </action>
 ```
 
@@ -404,9 +404,7 @@ A "Cancel" action in a form or modal commonly needs to return the user to wherev
 <!-- src/pages/edit-profile.page.js -->
 <button @click="cancelEdit">Cancel</button>
 
-<action name="cancelEdit">
-  this.$router.back();
-</action>
+<action name="cancelEdit"> this.$router.back(); </action>
 ```
 
 :::note
@@ -513,9 +511,9 @@ When a route is resolved, the router can automatically update `document.title`. 
 
 ```javascript
 app.initRouter({
-  '/':            { page: 'Home',    title: 'Home' },
+  '/': { page: 'Home', title: 'Home' },
   '/profile/:id': { page: 'Profile', title: (params) => `Profile ${params.id}` },
-  '*':            { page: 'NotFound', title: 'Page Not Found' },
+  '*': { page: 'NotFound', title: 'Page Not Found' },
 });
 ```
 
@@ -526,8 +524,8 @@ To avoid repeating your app name in every route, pass `titlePrefix` or `titleSuf
 ```javascript
 app.initRouter(
   {
-    '/':      { page: 'Home',    title: 'Home' },
-    '/about': { page: 'About',  title: 'About Us' },
+    '/': { page: 'Home', title: 'Home' },
+    '/about': { page: 'About', title: 'About Us' },
   },
   { titleSuffix: ' — MyApp' },
 );
@@ -545,32 +543,34 @@ through a visually hidden, polite `role="status"` region. It clears the region
 before each announcement so that navigating between routes with the same title
 can announce it again. Give routes meaningful titles for useful announcements.
 
-On later navigations, the router also moves focus to the new page's
-`[data-ax-page-heading]` element. Mark the heading in each page component:
+On later navigations, the router moves focus to the new page container and adds
+`tabindex="-1"`, keeping it out of the normal Tab order. Tab then continues
+through the new page's content. To nominate a different element, mark it with
+`data-ax-focus`:
 
 ```html avenx-build
-<h1 data-ax-page-heading>Profile</h1>
+<h1 data-ax-focus>Profile</h1>
 ```
 
-If the page has no marked heading, the router focuses its page container. It
-adds `tabindex="-1"` when the target has no `tabindex` and focuses it with
-`preventScroll: true`. The initial page load does not move focus.
+The router adds `tabindex="-1"` when the target has no `tabindex` and focuses
+it with `preventScroll: true`, so scroll restoration remains in effect. The
+initial page load does not move focus. A same-route navigation does not move
+focus or announce. Set `focus: 'none'` when the application manages focus, or
+`announce: false` to disable the live-region announcement:
 
 Use the router's `a11y` options to choose another target or disable either
 behavior:
 
 ```javascript
 app.initRouter(routes, {
-  a11y: {
-    focusTarget: '[data-main-heading]',
-    focusOnNavigate: true,
-    announceRouteChanges: true,
-  },
+  focus: 'page', // 'page' (default) | 'none'
+  announce: true,
+  a11y: { focusTarget: '[data-main-heading]' },
 });
 ```
 
-If the custom selector finds nothing in the new page, the router still tries
-`[data-ax-page-heading]` before falling back to the page container. See the
+If the custom selector finds nothing in the new page, the router falls back to
+the page container. See the
 [router API reference](/api-reference/router-guard) for option defaults.
 
 ## 10. Route Guards
@@ -649,10 +649,7 @@ A Layout component acts as a shell that wraps nested child page components. Duri
 <!-- src/layouts/app-layout.component.js; .component.js files compile anywhere under src/ -->
 <state activeTab="'dashboard'" />
 
-<action name="navigateTab">
-  const [tabPath] = args;
-  this.state.activeTab = tabPath;
-</action>
+<action name="navigateTab"> const [tabPath] = args; this.state.activeTab = tabPath; </action>
 
 <div class="admin-layout">
   <!-- Persistent Sidebar Navigation -->
@@ -687,14 +684,13 @@ Child routes automatically inherit dynamic path parameters defined on parent rou
 app.initRouter({
   '/org/:orgId': {
     layout: OrgLayout,
-    children: [
-      { path: '/members/:memberId', page: 'MemberDetail' },
-    ],
+    children: [{ path: '/members/:memberId', page: 'MemberDetail' }],
   },
 });
 ```
 
 When navigating to `#/org/acme-corp/members/42`:
+
 - Parent parameter `:orgId` = `'acme-corp'`
 - Child parameter `:memberId` = `'42'`
 - Both parameters are merged and passed into `MemberDetail` page component props and `$route.params` (`{ orgId: 'acme-corp', memberId: '42' }`).
@@ -702,4 +698,3 @@ When navigating to `#/org/acme-corp/members/42`:
 #### 3. One Parent Layout Per Route Branch
 
 Use one parent route with child routes for a shared layout. For additional visual nesting, compose components inside that layout; nested layout wrappers are not currently supported.
-
