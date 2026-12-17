@@ -16,6 +16,11 @@ rest of that directory, and nothing replaced it, so the reference was dead.)
 Production-readiness cycle. No public API was removed and no documented feature
 was dropped. Behaviour changes are listed with their migration.
 
+### Added - sequential page transitions
+
+- Set `mode` to `out-in` to mount the next page after the previous page leaves.
+  The default remains `simultaneous`.
+
 ### Added — `<@portal>` block directive for rendering outside a component
 
 - `<@portal to="...">` renders block content into `document.body` or a matching

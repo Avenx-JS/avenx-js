@@ -17,11 +17,11 @@ function compileWithCode(source, code, config = {}) {
   }
 }
 
-// Misplaced data-ax-for on non-<template> elements (AVX_W81)
+// Misplaced data-ax-for on non-<template> elements (AVX_W87)
 for (const tag of ['li', 'div']) {
   const { warnings } = compileWithCode(
     `<ul><${tag} data-ax-for="item in items">{{item}}</${tag}></ul>`,
-    'AVX_W81',
+    'AVX_W87',
   );
   assert.equal(warnings.length, 1);
   assert.ok(warnings[0].includes('data-ax-for'));
@@ -29,14 +29,14 @@ for (const tag of ['li', 'div']) {
   assert.ok(warnings[0].includes('<@for'));
   assert.match(warnings[0], /1 \| <ul>/);
 }
-assert.equal(compileWithCode('<li DATA-AX-FOR="item in items">x</li>', 'AVX_W81').warnings.length, 1);
+assert.equal(compileWithCode('<li DATA-AX-FOR="item in items">x</li>', 'AVX_W87').warnings.length, 1);
 assert.deepEqual(
-  compileWithCode('<li data-ax-for="item in items">x</li>', 'AVX_W81', { warnings: { AVX_W81: 'off' } }).warnings,
+  compileWithCode('<li data-ax-for="item in items">x</li>', 'AVX_W87', { warnings: { AVX_W87: 'off' } }).warnings,
   [],
 );
 assert.throws(
-  () => compileWithCode('<li data-ax-for="item in items">x</li>', 'AVX_W81', { warnings: { AVX_W81: 'error' } }),
-  /AVX_W81/,
+  () => compileWithCode('<li data-ax-for="item in items">x</li>', 'AVX_W87', { warnings: { AVX_W87: 'error' } }),
+  /AVX_W87/,
 );
 for (const validSource of [
   '<ul><@for item in items key="item.id"><li>{{item.id}}</li></@for></ul>',
@@ -44,6 +44,6 @@ for (const validSource of [
   '<!-- <li data-ax-for="item in items">comment</li> --><p>text</p>',
   '<p title="data-ax-for">text</p>',
 ]) {
-  assert.deepEqual(compileWithCode(validSource, 'AVX_W81').warnings, []);
+  assert.deepEqual(compileWithCode(validSource, 'AVX_W87').warnings, []);
 }
-assert.equal(getDiagnostic('AVX_W81').name, 'CompilerMisplacedForAttribute');
+assert.equal(getDiagnostic('AVX_W87').name, 'CompilerMisplacedForAttribute');

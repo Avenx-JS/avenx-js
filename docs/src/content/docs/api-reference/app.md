@@ -434,6 +434,7 @@ Calling `mountPage` with a compiled page name is enough for Atlas to treat that 
 | Key           | Type      | Description |
 | ------------- | --------- | ----------- |
 | `layout`      | `string \| AvenxComponent class`  | Registered page name or component class used as a layout wrapper. The layout mounts first; the target page mounts into its `<slot>` or `[data-ax-router-view]` outlet. An unknown page name or invalid class throws `PAGE_NOT_FOUND`. |
+| `mode` | `'simultaneous' / 'out-in'` | With `out-in`, the incoming page mounts and runs `onMount` after the outgoing page leaves. Await `mountPage` before accessing the new DOM. An explicit mode overrides the router default. |
 | `transition`  | `string`  | Transition name applied as leave/enter animations when replacing the current page. See [Page-Level Transitions](/core-concepts/transitions/#page-level-transitions). |
 | `keepAlive`   | `boolean` | When `true`, navigating away caches the page instance and DOM (subject to [`keepAliveLimit`](#keepalivelimit)) instead of fully unmounting. Restored pages receive `onActivate(params)` rather than a fresh `onMount()`. |
 | `keepAlivePriority` | `'low' \| 'normal' \| 'high'` | Eviction priority of the cached page when `keepAlive` is `true`. Default `'normal'`. The router sets it from a route's `keepAlive: { priority }`; see [Keep-alive priority](/core-concepts/routing/#keep-alive-priority). |

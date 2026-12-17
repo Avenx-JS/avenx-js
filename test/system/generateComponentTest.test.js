@@ -51,8 +51,16 @@ try {
   assert.strictEqual(generated.status, 0, generated.output);
   assert.match(generated.output, /src\/components\/widget\/widget\.component\.test\.js/);
   const after = snapshot();
+  assert.ok(after['vitest.config.js'], 'first test generation should write vitest.config.js');
+  const pkgAfter = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
+  assert.strictEqual(pkgAfter.scripts.test, 'vitest run');
+  assert.ok(pkgAfter.devDependencies.vitest);
+  assert.ok(pkgAfter.devDependencies['happy-dom']);
+  assert.ok(pkgAfter.devDependencies['@avenx/vite']);
   delete after['src/components/widget/widget.component.test.js'];
-  assert.deepStrictEqual(after, before, 'only the test file is written');
+  delete after['vitest.config.js'];
+  after['package.json'] = before['package.json'];
+  assert.deepStrictEqual(after, before, 'only the test file, vitest.config.js and package.json are touched');
 
   const header = fs.readFileSync(generatedTest, 'utf8');
   fs.writeFileSync(generatedTest, '// keep the existing test\n');
@@ -131,12 +139,9 @@ try {
       fs.symlinkSync(target, linkPath, 'junction');
     }
   }
-  // `\r?\n`: the template is checked out with CRLF on Windows, and the
-  // generated file keeps the template's line endings.
-  const [, config] = header.match(/vitest\.config\.js includes:\r?\n([\s\S]*?)\r?\n \* 3\. Run:/);
-  fs.writeFileSync(path.join(root, 'vitest.config.js'), config.replace(/^ \*\s{6}/gm, ''));
-
-  assert.match(header, /npx vitest run/, 'the header should name the Vitest run command');
+  assert.ok(fs.existsSync(path.join(root, 'vitest.config.js')), 'generator should have created vitest.config.js');
+  assert.match(header, /npm test/, 'the header should name npm test');
+  assert.doesNotMatch(header, /vitest\.config\.js includes:/, 'the header should not duplicate vitest.config.js setup');
   // Vitest resolves the environment from its own install, so the run alone would not catch this.
   assert.match(header, /npm install -D .*happy-dom/, 'the header should install the DOM package');
   assert.doesNotMatch(

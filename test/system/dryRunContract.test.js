@@ -66,6 +66,7 @@ const cases = [
     },
   })),
   { name: 'generate page --with-test', args: ['generate', 'page', 'Tested', '--with-test'] },
+  { name: 'generate component --with-test', args: ['generate', 'component', 'Tested', '--with-test'] },
   ...['component', 'page', 'bridge', 'guard'].map((kind) => ({
     name: `destroy ${kind}`,
     args: ['destroy', kind, 'Existing', '--force'],

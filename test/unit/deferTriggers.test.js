@@ -12,9 +12,10 @@ assert.deepEqual(parseDeferTriggers('VISIBLE; interaction; 200 ms'), ['visible',
 for (const value of ['ready', "text.includes(';')", '(() => { return ready; })()', 'count &gt; 0']) {
   assert.equal(parseDeferTriggers(value), null, 'semicolons inside an expression are not trigger separators');
 }
-for (const value of ['idle', 'visible', 'hover', 'click', 'interaction', 'timer(5)', '5ms']) {
+for (const value of ['idle', 'visible', 'hover', 'click', 'interaction', 'timer(5)', '5ms', 'media(min-width: 1024px)']) {
   assert.deepEqual(parseDeferTriggers(value), [value]);
 }
+assert.deepEqual(parseDeferTriggers('visible; MEDIA(min-width: 1024px)'), ['visible', 'media(min-width: 1024px)']);
 
 const source = '<@defer when="visible; interaction; 20 ms"><span>Loaded</span></@defer>';
 const built = buildTemplateIR(source);
@@ -33,6 +34,8 @@ for (const value of [
   'idle;',
   ';click',
   'click; timer(delay)',
+  'click; media()',
+  'media(min-width: 1024px); MEDIA(min-width: 1024px)',
 ]) {
   for (const compile of [
     parseDeferTriggers,
@@ -433,5 +436,124 @@ subscriptions((api) => {
     root.remove();
   }
 });
+
+// --- Issue #2289: media(...) trigger on both compiled and fallback paths ---
+
+for (const compiled of [true, false]) {
+  const engine = compiled ? 'compiled' : 'fallback';
+  const mediaSource = `
+    <@defer when="media(min-width: 1024px)">
+      <@placeholder><p id="ph">narrow placeholder</p></@placeholder>
+      <p id="wide">wide content</p>
+    </@defer>
+  `;
+
+  // 1. Matches at mount
+  {
+    const savedMatchMedia = window.matchMedia;
+    let listenerCount = 0;
+    window.matchMedia = () => ({
+      matches: true,
+      addEventListener() {
+        listenerCount++;
+      },
+      removeEventListener() {},
+    });
+    try {
+      const { host, component } = mountDeferComponent(mediaSource, compiled);
+      try {
+        assert.ok(host.querySelector('#wide'), `${engine} (media): loads immediately when matching at mount`);
+        assert.equal(host.querySelector('#ph'), null, `${engine} (media): placeholder replaced when matching at mount`);
+        assert.equal(listenerCount, 0, `${engine} (media): no listener attached when already matching`);
+      } finally {
+        component.unmount();
+        host.remove();
+      }
+    } finally {
+      window.matchMedia = savedMatchMedia;
+    }
+  }
+
+  // 2. Starts matching later and stays loaded when it stops matching
+  {
+    const savedMatchMedia = window.matchMedia;
+    const listeners = new Set();
+    window.matchMedia = () => ({
+      matches: false,
+      addEventListener(type, fn) {
+        if (type === 'change') listeners.add(fn);
+      },
+      removeEventListener(type, fn) {
+        if (type === 'change') listeners.delete(fn);
+      },
+    });
+    try {
+      const { host, component } = mountDeferComponent(mediaSource, compiled);
+      try {
+        assert.ok(host.querySelector('#ph'), `${engine} (media): placeholder shown while unmatched`);
+        assert.equal(host.querySelector('#wide'), null, `${engine} (media): content withheld while unmatched`);
+        assert.equal(listeners.size, 1, `${engine} (media): attaches one change listener`);
+
+        for (const fn of [...listeners]) fn({ matches: true });
+        assert.ok(host.querySelector('#wide'), `${engine} (media): loads once query matches`);
+        assert.equal(host.querySelector('#ph'), null, `${engine} (media): placeholder removed on match`);
+        assert.equal(listeners.size, 0, `${engine} (media): detaches listener after load`);
+      } finally {
+        component.unmount();
+        host.remove();
+      }
+    } finally {
+      window.matchMedia = savedMatchMedia;
+    }
+  }
+
+  // 3. Teardown removes listener before match
+  {
+    const savedMatchMedia = window.matchMedia;
+    const listeners = new Set();
+    let captured = null;
+    window.matchMedia = () => ({
+      matches: false,
+      addEventListener(type, fn) {
+        if (type === 'change') {
+          listeners.add(fn);
+          captured = fn;
+        }
+      },
+      removeEventListener(type, fn) {
+        if (type === 'change') listeners.delete(fn);
+      },
+    });
+    try {
+      const { host, component } = mountDeferComponent(mediaSource, compiled);
+      assert.equal(listeners.size, 1);
+      component.unmount();
+      assert.equal(listeners.size, 0, `${engine} (media): unmount removes change listener`);
+      assert.doesNotThrow(() => captured({ matches: true }));
+      assert.equal(host.querySelector('#wide'), null, `${engine} (media): late change after unmount does not mount`);
+      host.remove();
+    } finally {
+      window.matchMedia = savedMatchMedia;
+    }
+  }
+
+  // 4. Environment without matchMedia stays deferred without throwing
+  {
+    const savedMatchMedia = window.matchMedia;
+    window.matchMedia = undefined;
+    try {
+      const { host, component } = mountDeferComponent(mediaSource, compiled);
+      try {
+        assert.ok(host.querySelector('#ph'), `${engine} (media, no matchMedia): keeps placeholder`);
+        assert.equal(host.querySelector('#wide'), null, `${engine} (media, no matchMedia): stays deferred`);
+      } finally {
+        component.unmount();
+        host.remove();
+      }
+    } finally {
+      window.matchMedia = savedMatchMedia;
+    }
+  }
+}
 
 console.log('Combined defer compiler, first-trigger wins and teardown tests passed on both renderers.');

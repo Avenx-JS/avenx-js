@@ -195,11 +195,11 @@
     {
       "name": "@defer",
       "syntax": "<@defer when=\"visible\">…</@defer>",
-      "description": "Renders its contents once `when` fires: idle, visible, hover, click, interaction, timer(1500), 1500ms, or an expression.",
+      "description": "Renders its contents once `when` fires: idle, visible, hover, click, interaction, timer(1500), 1500ms, media(query), or an expression.",
       "attributes": [
         {
           "name": "when",
-          "description": "The trigger: idle, visible, hover, click, interaction, timer(ms), a duration, or an expression."
+          "description": "The trigger: idle, visible, hover, click, interaction, timer(ms), a duration, media(query), or an expression."
         }
       ],
       "children": [
@@ -2890,10 +2890,10 @@
       "category": "compiler",
       "summary": "A <@defer> block uses an unrecognised when trigger.",
       "causes": [
-        "The when attribute on <@defer> is neither a known trigger keyword (idle, visible, hover, click, interaction, timer(ms), <n>ms) nor a valid declared expression."
+        "The when attribute on <@defer> is neither a known trigger keyword (idle, visible, hover, click, interaction, timer(ms), <n>ms, media(query)) nor a valid declared expression."
       ],
       "remedies": [
-        "Use one of idle, visible, hover, click, interaction, timer(ms), <n>ms, or a valid expression referencing declared state/computed/methods.",
+        "Use one of idle, visible, hover, click, interaction, timer(ms), <n>ms, media(query), or a valid expression referencing declared state/computed/methods.",
         "Silence intentional forward-compatible triggers with \"warnings\": { \"AVX_W79\": \"off\" } in avenx.config.json."
       ],
       "docsUrl": "https://avenx-js.com/troubleshooting/errors#avx-w79-compiler-unknown-defer-trigger"
@@ -3009,6 +3009,37 @@
         "Silence this warning with \"warnings\": { \"AVX_W86\": \"off\" } in avenx.config.json."
       ],
       "docsUrl": "https://avenx-js.com/troubleshooting/errors#avx_w86--compiler_suspense_invalid_attribute"
+    },
+    {
+      "code": "AVX_W87",
+      "name": "CompilerMisplacedForAttribute",
+      "severity": "warning",
+      "category": "compiler",
+      "summary": "Authored markup places data-ax-for on an element other than <template>.",
+      "causes": [
+        "A template sets data-ax-for on an ordinary element such as <li> or <div> instead of using <@for>. The renderer only processes data-ax-for on <template> elements produced by compiler lowering."
+      ],
+      "remedies": [
+        "Replace the element attribute with <@for item in items>...</@for>.",
+        "Silence intentional usage with \"warnings\": { \"AVX_W87\": \"off\" } in avenx.config.json."
+      ],
+      "docsUrl": "https://avenx-js.com/troubleshooting/errors#avx_w87--compiler_misplaced_for_attribute"
+    },
+    {
+      "code": "AVX_W88",
+      "name": "CompilerDeferOptionInvalid",
+      "severity": "warning",
+      "category": "compiler",
+      "summary": "A <@defer> root-margin or threshold option is invalid, or is used with a trigger other than visible.",
+      "causes": [
+        "root-margin is not one to four CSS margin lengths in px or %, or threshold is not a number from 0 to 1.",
+        "root-margin or threshold is written on a <@defer> whose when trigger is not visible."
+      ],
+      "remedies": [
+        "Use root-margin such as \"200px\" or \"200px 0\", and threshold such as \"0.25\".",
+        "Use root-margin and threshold only with when=\"visible\", or remove them."
+      ],
+      "docsUrl": "https://avenx-js.com/troubleshooting/errors#avx_w88--compiler_defer_option_invalid"
     }
   ]
 }

@@ -185,4 +185,157 @@ test('DeferManager runtime deferred loading', async (t) => {
     assert.strictEqual(deferManager.isLoaded(container), true);
     assert.strictEqual(container.querySelector('#real') !== null, true);
   });
+
+  await t.test('media trigger loads immediately when query matches at mount', () => {
+    const savedMatchMedia = window.matchMedia;
+    const queries = [];
+    let addCalls = 0;
+    window.matchMedia = (query) => {
+      queries.push(query);
+      return {
+        matches: true,
+        addEventListener() {
+          addCalls++;
+        },
+        removeEventListener() {},
+      };
+    };
+
+    try {
+      const deferManager = new DeferManager(evaluator, renderer, eventBinder);
+      const root = document.createElement('div');
+      root.innerHTML = `
+        <div data-ax-defer="true" data-ax-defer-when="media(min-width: 1024px)" id="container">
+          <template data-ax-defer-placeholder><span id="ph">Skeleton</span></template>
+          <template data-ax-defer-content><div id="real">Desktop Table</div></template>
+        </div>
+      `.trim();
+
+      deferManager.process(root, {}, {});
+      const container = root.querySelector('#container');
+
+      assert.deepStrictEqual(queries, ['(min-width: 1024px)']);
+      assert.strictEqual(deferManager.isLoaded(container), true);
+      assert.strictEqual(container.querySelector('#real') !== null, true);
+      assert.strictEqual(container.querySelector('#ph'), null);
+      assert.strictEqual(addCalls, 0, 'Already-matching query should not attach a change listener');
+    } finally {
+      window.matchMedia = savedMatchMedia;
+    }
+  });
+
+  await t.test('media trigger loads when query starts matching later, detaches listener, and stays loaded', () => {
+    const savedMatchMedia = window.matchMedia;
+    const listeners = new Set();
+    window.matchMedia = () => ({
+      matches: false,
+      addEventListener(type, fn) {
+        if (type === 'change') listeners.add(fn);
+      },
+      removeEventListener(type, fn) {
+        if (type === 'change') listeners.delete(fn);
+      },
+    });
+
+    try {
+      const deferManager = new DeferManager(evaluator, renderer, eventBinder);
+      const root = document.createElement('div');
+      root.innerHTML = `
+        <div data-ax-defer="true" data-ax-defer-when="media(min-width: 1024px)" id="container">
+          <template data-ax-defer-placeholder><span id="ph">Skeleton</span></template>
+          <template data-ax-defer-content><div id="real">Desktop Table</div></template>
+        </div>
+      `.trim();
+
+      deferManager.process(root, {}, {});
+      const container = root.querySelector('#container');
+
+      assert.strictEqual(deferManager.isLoaded(container), false);
+      assert.strictEqual(container.querySelector('#ph') !== null, true);
+      assert.strictEqual(listeners.size, 1);
+
+      // Non-matching change event keeps content deferred
+      for (const fn of [...listeners]) fn({ matches: false });
+      assert.strictEqual(deferManager.isLoaded(container), false);
+      assert.strictEqual(listeners.size, 1);
+
+      // Matching change event loads content and removes listener
+      for (const fn of [...listeners]) fn({ matches: true });
+      assert.strictEqual(deferManager.isLoaded(container), true);
+      assert.strictEqual(container.querySelector('#real') !== null, true);
+      assert.strictEqual(container.querySelector('#ph'), null);
+      assert.strictEqual(listeners.size, 0, 'Listener must detach once loaded');
+
+      // One-way: stopping match does not unload content
+      assert.strictEqual(container.querySelector('#real') !== null, true);
+    } finally {
+      window.matchMedia = savedMatchMedia;
+    }
+  });
+
+  await t.test('destroy removes pending media change listener before match', () => {
+    const savedMatchMedia = window.matchMedia;
+    const listeners = new Set();
+    let capturedListener = null;
+    window.matchMedia = () => ({
+      matches: false,
+      addEventListener(type, fn) {
+        if (type === 'change') {
+          listeners.add(fn);
+          capturedListener = fn;
+        }
+      },
+      removeEventListener(type, fn) {
+        if (type === 'change') listeners.delete(fn);
+      },
+    });
+
+    try {
+      const deferManager = new DeferManager(evaluator, renderer, eventBinder);
+      const root = document.createElement('div');
+      root.innerHTML = `
+        <div data-ax-defer="true" data-ax-defer-when="media(min-width: 1024px)" id="container">
+          <template data-ax-defer-placeholder><span id="ph">Skeleton</span></template>
+          <template data-ax-defer-content><div id="real">Desktop Table</div></template>
+        </div>
+      `.trim();
+
+      deferManager.process(root, {}, {});
+      const container = root.querySelector('#container');
+      assert.strictEqual(listeners.size, 1);
+
+      deferManager.destroy();
+      assert.strictEqual(listeners.size, 0, 'destroy() must remove media change listener');
+
+      assert.doesNotThrow(() => capturedListener({ matches: true }));
+      assert.strictEqual(deferManager.isLoaded(container), false);
+      assert.strictEqual(container.querySelector('#real'), null);
+    } finally {
+      window.matchMedia = savedMatchMedia;
+    }
+  });
+
+  await t.test('media trigger stays deferred without throwing when matchMedia is unavailable', () => {
+    const savedMatchMedia = window.matchMedia;
+    window.matchMedia = undefined;
+
+    try {
+      const deferManager = new DeferManager(evaluator, renderer, eventBinder);
+      const root = document.createElement('div');
+      root.innerHTML = `
+        <div data-ax-defer="true" data-ax-defer-when="media(min-width: 1024px)" id="container">
+          <template data-ax-defer-placeholder><span id="ph">Skeleton</span></template>
+          <template data-ax-defer-content><div id="real">Desktop Table</div></template>
+        </div>
+      `.trim();
+
+      assert.doesNotThrow(() => deferManager.process(root, {}, {}));
+      const container = root.querySelector('#container');
+      assert.strictEqual(deferManager.isLoaded(container), false);
+      assert.strictEqual(container.querySelector('#ph') !== null, true);
+      assert.strictEqual(container.querySelector('#real'), null);
+    } finally {
+      window.matchMedia = savedMatchMedia;
+    }
+  });
 });

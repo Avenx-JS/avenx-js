@@ -457,7 +457,7 @@ const app = new AvenxApp({
 | `[AVX_W75]` | Focusable element <{0}> has aria-hidden="true" (in component <{1}>). | **Identifier:** `COMPILER_A11Y_ARIA_HIDDEN_FOCUSABLE`.<br />**Cause:** An interactive or focusable element (`<button>`, `<input>`, `<a>` with `href`, or element with non-negative `tabindex`) specifies `aria-hidden="true"`.<br />**Resolution:** Remove `aria-hidden="true"` from focusable elements or use `tabindex="-1"`. Silence with `"warnings": { "AVX_W75": "off" }` in `avenx.config.json`. |
 | `[AVX_W84]` | Element <{0}> uses the autofocus attribute (in component <{1}>). | **Identifier:** `COMPILER_A11Y_AUTOFOCUS`.<br />**Cause:** An element specifies the `autofocus` attribute, moving keyboard and screen-reader focus on load before the user has oriented.<br />**Resolution:** Remove `autofocus` and manage focus explicitly in `onMount` or an action. Silence with `"warnings": { "AVX_W84": "off" }` in `avenx.config.json` when intentional (such as a modal dialog). |
 | `[AVX_W85]` | Element <{0}> uses the accesskey attribute (in component <{1}>). | **Identifier:** `COMPILER_A11Y_ACCESSKEY`.<br />**Cause:** An element specifies the `accesskey` attribute, whose shortcuts vary across browsers and often collide with assistive-technology or browser shortcuts.<br />**Resolution:** Remove `accesskey` and prefer visible controls or an explicit `@keydown` handler. Silence with `"warnings": { "AVX_W85": "off" }` in `avenx.config.json` if intentional. |
-| `[AVX_W86]` | Invalid <@defer> option in component "{0}": {1} The option is ignored. | **Identifier:** `COMPILER_DEFER_OPTION_INVALID`.<br />**Cause:** A `root-margin` is not one to four lengths in `px` or `%`, a `threshold` is not a number from 0 to 1, or either option is written on a `<@defer>` whose `when` trigger is not `visible`.<br />**Resolution:** Use a valid value such as `root-margin="200px"` or `threshold="0.25"`, and use the options only with `when="visible"`. Silence with `"warnings": { "AVX_W86": "off" }` in `avenx.config.json` if intentional. See the [<@defer> guide](/core-concepts/defer/). |
+| `[AVX_W88]` | Invalid <@defer> option in component "{0}": {1} The option is ignored. | **Identifier:** `COMPILER_DEFER_OPTION_INVALID`.<br />**Cause:** A `root-margin` is not one to four lengths in `px` or `%`, a `threshold` is not a number from 0 to 1, or either option is written on a `<@defer>` whose `when` trigger is not `visible`.<br />**Resolution:** Use a valid value such as `root-margin="200px"` or `threshold="0.25"`, and use the options only with `when="visible"`. Silence with `"warnings": { "AVX_W88": "off" }` in `avenx.config.json` if intentional. See the [<@defer> guide](/core-concepts/defer/). |
 | `[AVX_R36]` | Child components are still being mounted after {0} passes. | **Identifier:** `COMPONENT_NESTING_LIMIT`.<br />**Cause:** Mounting a child renders its template, which can introduce mount points of its own, so a page reconciles children in repeated passes until a pass mounts nothing new. Each pass reaches one level deeper. Reaching the limit means the tree nests components more than 50 deep, or a component renders its own tag. Anything below that depth is missing from the page rather than wrong.<br />**Resolution:** Look first for a component whose template renders itself, directly or through a cycle; that is almost always the cause. Otherwise flatten the tree. See [Nesting Components](/core-concepts/components#nesting-components). |
 | `[AVX_R35]` | Refused to set the inline event-handler attribute "{0}". | **Identifier:** `SECURITY_BLOCKED_EVENT_ATTRIBUTE`.<br />**Cause:** At run time a dynamic attribute name (`:[expr]`) resolved to an `on*` handler, whose value would run as JavaScript.<br />**Resolution:** Use `@event="handler"` rather than assembling an `on*` name. A bound `on*` written literally is refused earlier, at build time (`AVX_C28`). |
 | `[AVX_W35]` | Failed to parse <@deadlock> tag in component "{0}": {1} | **Cause:** Malformed attributes, an unclosed tag, or an invalid `maxDepth` on a `<@deadlock>` block. The compiler skips the boundary entirely, so it silently does not exist at runtime.<br />**Resolution:** Format `<@deadlock>` with valid attributes (`name`, `maxDepth`, `action`) and ensure nested `<@fallback as="...">` is properly closed. See the [<@deadlock> guide](/core-concepts/deadlock/). |
@@ -3617,12 +3617,12 @@ Element {0} uses the accesskey attribute (in component <{1}>). Browser and assis
 | `[AVX_R38]` | A nested component ({0}) was skipped because the component whose template it is written in is not mounted, so it does not render. | **Identifier:** `PAGE_MOUNT_POINT_OWNER_UNMOUNTED`.<br />**Cause:** The owning component is not mounted, so the nested component has no scope to resolve its props in. The owning component is reported separately. |
 | `[AVX_R37]` | <{0}> cannot render in this environment: {1}, and the string renderer it falls back to is not in this bundle. | **Identifier:** `COMPILED_TEMPLATE_ENVIRONMENT_UNSUPPORTED`.<br />**Cause:** The environment has no usable DOM — for example a test runner in its default `node` environment — so a compiled template's skeleton cannot be prepared, and the string renderer the component falls back to is not in the bundle.<br />**Resolution:** Run in a browser, or configure a DOM environment in the test runner: install `happy-dom` or `jsdom` and set `test: { environment: 'happy-dom' }` in the Vitest config. The bundle is not mislinked; do not rebuild for this code. |
 
-### AVX_W86 — COMPILER_DEFER_OPTION_INVALID
+### AVX_W88 — COMPILER_DEFER_OPTION_INVALID
 
 **Warning Message**
 
 ```text
-Invalid <@defer> option in component "{0}": {1} The option is ignored. Silence with "warnings": { "AVX_W86": "off" } in avenx.config.json if intentional.
+Invalid <@defer> option in component "{0}": {1} The option is ignored. Silence with "warnings": { "AVX_W88": "off" } in avenx.config.json if intentional.
 ```
 
 **Cause:** A `root-margin` or `threshold` attribute on `<@defer>` has an invalid value, or is used with a `when` trigger other than `visible`. The compiler drops the option, so the block uses the default observer settings.
@@ -4755,23 +4755,23 @@ Avenx has no event declaration: a component emits whatever names it passes to `$
 
 **Resolution:** Fix the spelling to match the name the component passes to `$emit`, or remove the listener if the component no longer emits that event. To silence this warning, set `"warnings": { "AVX_W82": "off" }` in `avenx.config.json`; use `"error"` to fail the build instead.
 
-### AVX_W81 — COMPILER_MISPLACED_FOR_ATTRIBUTE
+### AVX_W87 — COMPILER_MISPLACED_FOR_ATTRIBUTE
 
 **Cause:** A template writes `data-ax-for` on an ordinary element (such as `<li>` or `<div>`) instead of `<template>`. Because the runtime only processes `data-ax-for` on `<template>` elements generated by compiler lowering, the attribute is ignored on other elements and list variables evaluate as `undefined`.
 
-**Resolution:** Replace the element attribute with `<@for item in items>...</@for>`, which is the supported public loop syntax. To silence this warning, set `"warnings": { "AVX_W81": "off" }` in `avenx.config.json`; use `"error"` to reject it.
+**Resolution:** Replace the element attribute with `<@for item in items>...</@for>`, which is the supported public loop syntax. To silence this warning, set `"warnings": { "AVX_W87": "off" }` in `avenx.config.json`; use `"error"` to reject it.
 
 ### AVX_W79 — COMPILER_UNKNOWN_DEFER_TRIGGER
 
 **Cause:** A `<@defer>` block specifies a `when="..."` trigger that is neither a
 known subscription (`idle`, `visible`, `hover`, `click`, `interaction`,
-`timer(ms)`, `<n>ms`) nor a valid expression referencing declared component state.
-At runtime, unrecognised triggers fall back to `idle`.
+`timer(ms)`, `<n>ms`, `media(query)`) nor a valid expression referencing declared
+component state. At runtime, unrecognised triggers fall back to `idle`.
 
 **Resolution:** Replace the `when` value with one of the accepted triggers
-(`idle`, `visible`, `hover`, `click`, `interaction`, `timer(ms)`, `<n>ms`) or a
-valid expression. To silence this warning, set `"warnings": { "AVX_W79": "off" }`
-in `avenx.config.json`.
+(`idle`, `visible`, `hover`, `click`, `interaction`, `timer(ms)`, `<n>ms`,
+`media(query)`) or a valid expression. To silence this warning, set
+`"warnings": { "AVX_W79": "off" }` in `avenx.config.json`.
 
 ### AVX_W80 — NON_PUBLIC_ENV_REFERENCE
 
