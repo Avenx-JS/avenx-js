@@ -148,8 +148,10 @@ async function editText({ section }) {
   await heading.press('a');
   await expect(peer).toHaveValue('Adaa');
   expect(await heading.evaluate(() => window.getSelection().anchorOffset)).toBe(4);
-  await heading.press('Home');
-  await heading.press('ArrowRight');
+  // Move back three characters to offset 1 (Home scrolls scrollable pages on macOS instead of moving the caret).
+  for (let i = 0; i < 3; i += 1) {
+    await heading.press('ArrowLeft');
+  }
   await heading.press('b');
   await expect(peer).toHaveValue('Abdaa');
   expect(await heading.evaluate(() => window.getSelection().anchorOffset)).toBe(2);
