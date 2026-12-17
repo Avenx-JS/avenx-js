@@ -57,6 +57,14 @@ test('ComponentParser <@defer> tag compilation', async (t) => {
     assert.strictEqual(result.includes('<template data-ax-defer-content><p>Delayed text</p></template>'), true);
   });
 
+  await t.test('compiles <@defer when="media(min-width: 1024px)">', () => {
+    const template = '<@defer when="media(min-width: 1024px)"><p>Desktop panel</p></@defer>';
+    const result = parser.processDefer(template);
+
+    assert.strictEqual(result.includes('data-ax-defer-when="media(min-width: 1024px)"'), true);
+    assert.strictEqual(result.includes('<template data-ax-defer-content><p>Desktop panel</p></template>'), true);
+  });
+
   await t.test('compiles <@defer when="state.show"> with expressions', () => {
     const template = '<@defer when="state.show"><p>{{ message }}</p></@defer>';
     const result = parser.processDefer(template);
@@ -71,7 +79,20 @@ test('validateTemplate <@defer> trigger diagnostics (AVX_W79)', async (t) => {
   const state = { isReady: false };
 
   await t.test('accepts documented keywords including hover, click, and <n>ms without warning', () => {
-    for (const when of ['idle', 'visible', 'hover', 'click', 'interaction', 'timer(1000)', '300ms', '1500 ms']) {
+    for (const when of [
+      'idle',
+      'visible',
+      'hover',
+      'click',
+      'interaction',
+      'timer(1000)',
+      '300ms',
+      '1500 ms',
+      'media(min-width: 1024px)',
+      'media((min-width: 768px) and (max-width: 1200px))',
+      'media(screen and (min-width: 1024px))',
+      'media(print)',
+    ]) {
       assert.doesNotThrow(() => {
         validateTemplate(
           `<@defer when="${when}"><p>Content</p></@defer>`,
@@ -107,7 +128,7 @@ test('validateTemplate <@defer> trigger diagnostics (AVX_W79)', async (t) => {
   });
 
   await t.test('reports misspelled and unparseable triggers with accepted values', () => {
-    for (const bad of ['visble', 'onclick', 'timer(2 s)']) {
+    for (const bad of ['visble', 'onclick', 'timer(2 s)', 'media()', 'media(   )', 'media(min-width:)', 'media((min-width: 1024px)']) {
       assert.throws(
         () => {
           validateTemplate(
@@ -124,7 +145,7 @@ test('validateTemplate <@defer> trigger diagnostics (AVX_W79)', async (t) => {
         },
         (err) => {
           assert.match(err.message, /<@defer when=/);
-          assert.match(err.message, /idle, visible, hover, click, interaction, timer\(ms\), <n>ms/);
+          assert.match(err.message, /idle, visible, hover, click, interaction, timer\(ms\), <n>ms, media\(query\)/);
           return true;
         },
       );
