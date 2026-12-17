@@ -32,7 +32,7 @@ The top-level `focus` and `announce` options above are the concise controls:
 | --------------------------- | --------- | ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `a11y.focusOnNavigate`      | `boolean` | `true`      | Enables focus movement after navigation. The initial page load does not move focus.                                                                                                                                                                         |
 | `a11y.announceRouteChanges` | `boolean` | `true`      | Announces the current `document.title` through a polite `role="status"` live region when the title is nonempty. The region is cleared before each announcement.                                                                                             |
-| `a11y.focusTarget`          | `string`  | `undefined` | Selector searched within the new page for a focus target. If omitted, the page container is focused; an element marked `data-ax-focus` can nominate itself. A target without `tabindex` receives `tabindex="-1"` and is focused with `preventScroll: true`. |
+| `a11y.focusTarget`          | `string`  | `undefined` | Selector searched within the new page for a focus target. If omitted, the page container is focused; an element marked `data-ax-page-heading` can nominate itself. A target without `tabindex` receives `tabindex="-1"` and is focused with `preventScroll: true`. |
 
 ```javascript
 const app = new AvenxApp({ target: '#app' });
