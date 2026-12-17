@@ -57,9 +57,14 @@ import { PUBLIC_GLOBALS, NAMESPACE_GLOBAL, NAMESPACE_MEMBERS } from '../../lib/c
  * `<VirtualList>` (#2133), `<@deadlock>` (#2210), `<transition>` on `data-ax-show`,
  * and runtime collaborator splits (#2144, #2104), which took the raw bundle to ~436.0 KB.
  * 450 restores ~3% headroom without masking accidental compiler or test imports.
+ *
+ * Raised from 450 to 495 for compiled `<@portal>` (#2408), `<@suspense delay/min-duration>`
+ * (#2409), `<transition appear>` (#2404), `prefers-reduced-motion` (#2428), `out-in` router
+ * page transitions (#2435), `<@defer media(...)>` (#2438), and accessible router focus
+ * management (#2449), which took the raw bundle to ~475 KB. 495 restores ~4% headroom.
  * @type {number}
  */
-const PRODUCTION_SIZE_CEILING_KB = 450;
+const PRODUCTION_SIZE_CEILING_KB = 495;
 
 /**
  * Ceiling for the same bundle over the wire, in KB.
@@ -105,9 +110,15 @@ const PRODUCTION_SIZE_CEILING_KB = 450;
  * `<@errorBoundary>`, `<VirtualList>`, `<@deadlock>`, `<transition>` on `data-ax-show`,
  * and runtime collaborator splits, which brought the gzipped bundle to ~100.3 KB.
  * 105 restores ~4.5% headroom.
+ *
+ * Raised from 105 to 115 alongside the raw ceiling for `<@portal>` (#2408),
+ * `<@suspense delay/min-duration>` (#2409), `<transition appear>` (#2404),
+ * `prefers-reduced-motion` (#2428), `out-in` router transitions (#2435),
+ * `<@defer media(...)>` (#2438), and router focus management (#2449), which brought
+ * the gzipped bundle to ~109 KB. 115 restores ~5% headroom.
  * @type {number}
  */
-const GZIPPED_CEILING_KB = 105;
+const GZIPPED_CEILING_KB = 115;
 
 /**
  * Source that must never appear in a production bundle.

@@ -42,7 +42,7 @@ class MockElement {
   }
 
   querySelector(selector) {
-    if (selector === '[data-ax-focus]' && this.attributes['data-ax-focus'] !== undefined) {
+    if (selector === '[data-ax-page-heading]' && this.attributes['data-ax-page-heading'] !== undefined) {
       return this;
     }
     for (const child of this.children) {
@@ -104,7 +104,7 @@ async function runTests() {
   // 3. Test focus management
   const pageContainer = new MockElement('DIV');
   const heading = new MockElement('H1');
-  heading.setAttribute('data-ax-focus', '');
+  heading.setAttribute('data-ax-page-heading', '');
   pageContainer.children.push(heading);
 
   manageFocus(pageContainer);
@@ -112,7 +112,7 @@ async function runTests() {
   assert.strictEqual(heading._focused, true, 'Heading receives focus');
   assert.deepStrictEqual(heading.lastFocusOptions, { preventScroll: true }, 'Focus does not override restored scroll');
   console.log('  ✓ Focus management verified');
-  delete heading.attributes['data-ax-focus'];
+  delete heading.attributes['data-ax-page-heading'];
 
   // 4. Test Router integration & initial load protection
   const mockApp = {

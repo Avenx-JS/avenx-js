@@ -106,8 +106,14 @@ Calling `this.clearKeepAliveCache('UserProfilePage')` (or `app.clearKeepAliveCac
 <!-- src/components/logout-button.component.js -->
 <!-- Inside a Component Action (e.g. Logout / Refresh Button) -->
 <action name="handleLogout">
-  // Evict specific cached page instance this.clearKeepAliveCache('UserProfilePage'); // Or purge all cached keep-alive
-  pages this.clearKeepAliveCache(); // Navigate to login this.$router.navigate('/login');
+  // Evict specific cached page instance
+  this.clearKeepAliveCache('UserProfilePage');
+
+  // Or purge all cached keep-alive pages
+  this.clearKeepAliveCache();
+
+  // Navigate to login
+  this.$router.navigate('/login');
 </action>
 
 <button class="logout" @click="handleLogout">Log out</button>
@@ -392,7 +398,8 @@ In addition to `router.navigate(hash)`, `AvenxRouter` exposes methods for traver
 <button @click="backToPayment">← Back to Payment</button>
 
 <action name="backToPayment">
-  // From a step two screens ahead of Payment, jump back two steps at once this.$router.go(-2);
+  // From a step two screens ahead of Payment, jump back two steps at once
+  this.$router.go(-2);
 </action>
 ```
 
@@ -546,10 +553,10 @@ can announce it again. Give routes meaningful titles for useful announcements.
 On later navigations, the router moves focus to the new page container and adds
 `tabindex="-1"`, keeping it out of the normal Tab order. Tab then continues
 through the new page's content. To nominate a different element, mark it with
-`data-ax-focus`:
+`data-ax-page-heading`:
 
 ```html avenx-build
-<h1 data-ax-focus>Profile</h1>
+<h1 data-ax-page-heading>Profile</h1>
 ```
 
 The router adds `tabindex="-1"` when the target has no `tabindex` and focuses
