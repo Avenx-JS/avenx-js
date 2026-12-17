@@ -113,7 +113,7 @@ The observer can start earlier and use its own threshold with two optional attri
 </@defer>
 ```
 
-Both are static attributes, not expressions. They are read once, when the block mounts, because the observer is created then; changing them later has no effect. An invalid value, or one used with another trigger, is reported at build time as [AVX_W86](/troubleshooting/errors#avx-w86-compiler-defer-option-invalid) and ignored.
+Both are static attributes, not expressions. They are read once, when the block mounts, because the observer is created then; changing them later has no effect. An invalid value, or one used with another trigger, is reported at build time as [AVX_W88](/troubleshooting/errors#avx_w88--compiler_defer_option_invalid) and ignored.
 
 ### `interaction`
 
