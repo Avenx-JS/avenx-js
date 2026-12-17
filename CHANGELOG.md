@@ -16,6 +16,32 @@ rest of that directory, and nothing replaced it, so the reference was dead.)
 Production-readiness cycle. No public API was removed and no documented feature
 was dropped. Behaviour changes are listed with their migration.
 
+### Added — `<@portal>` block directive for rendering outside a component
+
+- `<@portal to="...">` renders block content into `document.body` or a matching
+  CSS selector target such as `#overlays` while keeping component reactivity,
+  actions, scoped CSS classes, child components, and lifecycle cleanup across
+  both compiled and string-rendered paths. (#2408)
+
+### Added — `<@suspense>` `delay` and `min-duration` attributes
+
+- `<@suspense>` accepts optional `delay` and `min-duration` attributes (in
+  milliseconds, defaulting to `0`) so fast responses avoid loading-fallback
+  flicker and shown fallbacks remain visible long enough to be read. Invalid or
+  negative values report build-time diagnostics. (#2409)
+
+### Added — `root-margin` and `threshold` options on `<@defer when="visible">`
+
+- `<@defer when="visible">` accepts optional static `root-margin` (one to four
+  CSS lengths in `px` or `%`) and `threshold` (`0` to `1`, defaulting to `0.1`)
+  attributes passed through to the `IntersectionObserver`. (#2432)
+
+### Fixed — compiler rejects unbound local export clauses
+
+- The compiler's JavaScript parser now records local `export { X }` names
+  (without `from`) and rejects any export whose identifier has no binding in the
+  module, matching Acorn's early-error behaviour. (#2431)
+
 ### Added — `<transition appear>` for initial-render animations
 
 - `<transition>` accepts an `appear` boolean attribute (and the corresponding
