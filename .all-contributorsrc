@@ -2003,6 +2003,15 @@
       "contributions": [
         "code"
       ]
+    },
+    {
+      "login": "AndresBarriosProgramacion26",
+      "name": "En",
+      "avatar_url": "https://avatars.githubusercontent.com/u/190274024?v=4",
+      "profile": "https://github.com/AndresBarriosProgramacion26",
+      "contributions": [
+        "doc"
+      ]
     }
   ],
   "commitType": "docs",
