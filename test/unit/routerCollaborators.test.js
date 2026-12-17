@@ -615,3 +615,30 @@ test('router: a guard that reassigns to.params does not change the params the pa
     router.destroy();
   }
 });
+
+test('router: a route can override sequential transitions in memory navigation', async () => {
+  const modes = [];
+  const app = {
+    bridges: {},
+    guards: {},
+    pages: new Map(),
+    mountPage(page, params, options) {
+      modes.push(options.mode);
+    },
+  };
+  const router = new AvenxRouter(
+    app,
+    { '#/one': 'One', '#/two': { page: 'Two', mode: 'simultaneous' } },
+    { mode: 'memory', transition: 'fade', transitionMode: 'out-in' },
+  );
+  try {
+    for (const path of ['#/one', '#/two']) {
+      const landed = new Promise((resolve) => router.afterEach(resolve));
+      router.navigate(path);
+      await landed;
+    }
+    assert.deepEqual(modes, ['out-in', 'simultaneous']);
+  } finally {
+    router.destroy();
+  }
+});

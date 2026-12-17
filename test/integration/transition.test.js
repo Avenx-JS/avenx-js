@@ -155,6 +155,22 @@ const waitForRaf = () => new Promise((resolve) => requestAnimationFrame(() => re
     // Wait for all transitions to fully settle before cleaning up
     await sleep(50);
 
+    const sequential = { transition: 'fade', mode: 'out-in' };
+    const first = app.mountPage('PageA', {}, sequential);
+    assert.ok(parentOfApp.childNodes.some((child) => child.classList?.contains('ax-page-exit-wrapper')));
+    assert.ok(!appContainer.childNodes.some((child) => child.classList?.contains('page-a')), 'enter waits for leave');
+    await first;
+    assert.ok(appContainer.childNodes[0].classList.contains('page-a'));
+    assert.ok(!parentOfApp.childNodes.some((child) => child.classList?.contains('ax-page-exit-wrapper')));
+
+    const interrupted = app.mountPage('PageB', {}, sequential);
+    app.mountPage('PageA');
+    await interrupted;
+    await waitForRaf();
+    assert.strictEqual(appContainer.childNodes.length, 1);
+    assert.ok(appContainer.childNodes[0].classList.contains('page-a'), 'latest navigation wins');
+    assert.ok(!parentOfApp.childNodes.some((child) => child.classList?.contains('ax-page-exit-wrapper')));
+
     // Cleanup globals
     global.document.querySelector = originalQuerySelector;
     teardownDOMMock();
