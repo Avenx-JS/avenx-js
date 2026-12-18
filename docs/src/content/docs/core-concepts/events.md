@@ -117,6 +117,11 @@ Event bindings support dot-suffixed **modifiers** that adjust how the underlying
 | `.space` | Keyboard events | Only invokes the handler if the pressed key is Space (`' '`). |
 | `.tab` | Keyboard events | Only invokes the handler if the pressed key is `Tab`. |
 | `.delete` | Keyboard events | Only invokes the handler if the pressed key is `Delete`. |
+| `.backspace` | Keyboard events | Only invokes the handler if the pressed key is `Backspace`. |
+| `.up` | Keyboard events | Only invokes the handler if the pressed key is `ArrowUp`. |
+| `.down` | Keyboard events | Only invokes the handler if the pressed key is `ArrowDown`. |
+| `.left` | Keyboard events | Only invokes the handler if the pressed key is `ArrowLeft`. |
+| `.right` | Keyboard events | Only invokes the handler if the pressed key is `ArrowRight`. |
 
 ### DOM Modifiers (`.prevent`, `.stop`, `.self`, `.once`, `.passive`, `.capture`)
 
@@ -182,7 +187,7 @@ System key modifiers filter mouse and keyboard event execution based on whether 
 **Cross-Platform Command Key:** `.cmd` is a built-in alias for `.meta`. Use `.cmd` for clean macOS Command key syntax (e.g. `@keydown.cmd.enter`).
 :::
 
-### Key Filters (`.enter`, `.esc`, `.space`, `.tab`, `.delete`)
+### Key Filters (`.enter`, `.esc`, `.escape`, `.space`, `.tab`, `.delete`, `.backspace`, `.up`, `.down`, `.left`, `.right`)
 
 Key modifiers act as key filters on keyboard events, so the handler only runs when the matching key is pressed:
 
@@ -196,7 +201,7 @@ Key modifiers act as key filters on keyboard events, so the handler only runs wh
 ```
 
 :::note
-**Combining modifiers:** Modifiers can be chained together. For example, `@submit.prevent.stop="save()"` prevents standard form submission and stops bubbling, while `@keydown.cmd.enter.prevent="submit()"` verifies the Command key and Enter key are pressed and calls `event.preventDefault()` before executing `submit()`.
+**Combining modifiers:** Modifiers can be chained together. Multiple system modifiers require all listed keys to be held (e.g. `@click.shift.alt`), whereas multiple key modifiers match any of the listed keys (e.g. `@keydown.enter.space` runs on either Enter or Space). For example, `@submit.prevent.stop="save()"` prevents standard form submission and stops bubbling, while `@keydown.cmd.enter.prevent="submit()"` verifies the Command key and Enter key are pressed and calls `event.preventDefault()` before executing `submit()`.
 :::
 
 ## Scoped Slot Event Handling
@@ -228,7 +233,7 @@ When multiple modifiers are chained together, they execute in the following orde
 1. `.self` (filters out events originating from child elements)
 2. `.once` (checks and sets execution flags)
 3. System key modifiers (`.ctrl`, `.alt`, `.shift`, `.meta`, `.cmd`)
-4. Key modifiers (`.enter`, `.esc`, `.escape`, `.space`, `.tab`, `.delete`)
+4. Key modifiers (`.enter`, `.esc`, `.escape`, `.space`, `.tab`, `.delete`, `.backspace`, `.up`, `.down`, `.left`, `.right`)
 5. `.prevent` (`event.preventDefault()`)
 6. `.stop` (`event.stopPropagation()`)
 7. Execute the event handler
