@@ -173,4 +173,75 @@ function resolve(routes, hash) {
   console.log('  ✅ query strings still parse under an unprefixed pattern');
 }
 
+// --- encoded query values are decoded once (issue #2469) ------------------
+{
+  const table = [
+    ['#/search?q=a%26b', { q: 'a&b' }],
+    ['#/search?q=C%23', { q: 'C#' }],
+    ['#/search?q=1%2B1', { q: '1+1' }],
+    ['#/login?next=%23%2Fdashboard', { next: '#/dashboard' }],
+    ['#/login?next=%2Fa%3Fx%3D1', { next: '/a?x=1' }],
+  ];
+  for (const [hash, expectedQuery] of table) {
+    const result = RouteMatcher.matchRoute({ '/search': 'Search', '/login': 'Login' }, hash, {});
+    assert.ok(result.matchedRoute, `expected a match for ${hash}`);
+    assert.deepStrictEqual(result.query, expectedQuery, `query mismatch for ${hash}`);
+    assert.deepStrictEqual(result.params.query, expectedQuery, `params.query mismatch for ${hash}`);
+  }
+  console.log('  ok encoded query values are decoded once');
+}
+
+// --- encoded route params are decoded once (issue #2469) ------------------
+{
+  const cases = [
+    ['#/file/C%23', 'C#'],
+    ['#/file/what%3F', 'what?'],
+    ['#/file/a%2Fb', 'a/b'],
+    ['#/file/50%2525', '50%25'],
+  ];
+  for (const [hash, expectedName] of cases) {
+    const result = RouteMatcher.matchRoute({ '/file/:name': 'File' }, hash, {});
+    assert.ok(result.matchedRoute, `expected a match for ${hash}`);
+    assert.strictEqual(result.params.name, expectedName, `param mismatch for ${hash}`);
+  }
+  console.log('  ok encoded route params are decoded once');
+}
+
+// --- query split uses first ? only (issue #2469) --------------------------
+{
+  const result = RouteMatcher.matchRoute({ '/l': 'L' }, '#/l?redirect=/a?b=1', {});
+  assert.ok(result.matchedRoute, 'expected a match');
+  assert.deepStrictEqual(result.query, { redirect: '/a?b=1' }, 'query value must keep the second ?');
+  console.log('  ok query is split on the first ? only');
+}
+
+// --- literal segments compare in decoded form (issue #2469) ----------------
+{
+  for (const hash of ['#/%C3%BCber%20uns', '#/\u00FCber uns']) {
+    const result = RouteMatcher.matchRoute({ '/\u00FCber uns': 'About' }, hash, {});
+    assert.strictEqual(result.matchedRoute?.definition, 'About', `literal unicode route must match ${hash}`);
+  }
+  const space = RouteMatcher.matchRoute({ '/profile/:name': 'Profile' }, '#/profile/nathan%20schmid', {});
+  assert.strictEqual(space.params.name, 'nathan schmid', 'space-encoded param must decode');
+  console.log('  ok literal segments compare in decoded form');
+}
+
+// --- malformed percent sequences do not throw (issue #2469) ---------------
+{
+  assert.doesNotThrow(() => RouteMatcher.matchRoute({ '/search': 'Search' }, '#/search?q=100%', {}));
+  const result = RouteMatcher.matchRoute({ '/search': 'Search' }, '#/search?q=100%', {});
+  assert.strictEqual(result.matchedRoute?.definition, 'Search');
+  assert.strictEqual(result.query.q, '100%', 'malformed percent should be kept as-is');
+  const badParam = RouteMatcher.matchRoute({ '/file/:name': 'File' }, '#/file/100%', {});
+  assert.strictEqual(badParam.params.name, '100%', 'malformed percent param should be kept as-is');
+  assert.doesNotThrow(() => RouteMatcher.matches({ '/search': 'Search' }, '#/search?q=100%', {}));
+  console.log('  ok malformed percent sequences do not throw');
+}
+
+// --- empty param segment must not match (issue #2469) ---------------------
+{
+  assert.strictEqual(RouteMatcher.matchRoute({ '/file/:name': 'File' }, '#/file/', {}).matchedRoute, null);
+  console.log('  ok empty param segment does not match');
+}
+
 console.log('✅ Route pattern normalization tests passed!');
