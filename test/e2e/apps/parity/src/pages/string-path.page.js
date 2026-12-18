@@ -79,6 +79,11 @@
     </FrameCard>
   </section>
 
+  <section data-construct="interpolated-editable-on-string-path">
+    <h2 contenteditable="true" data-ax-bind="owner">{{ owner }}</h2>
+    <input aria-label="External edit with interpolation" data-ax-bind="owner" />
+  </section>
+
   <section data-construct="editable-on-string-path">
     <h2 contenteditable="true" data-ax-bind="owner"></h2>
     <input aria-label="External edit" data-ax-bind="owner" />

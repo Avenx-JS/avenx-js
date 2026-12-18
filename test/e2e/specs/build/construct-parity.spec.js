@@ -144,7 +144,9 @@ async function editText({ section }) {
   const peer = section.locator('input');
   await expect(heading).toHaveText('Ada');
   await heading.focus();
-  await heading.press('End');
+  // End can leave the caret at the start in Firefox and WebKit on macOS.
+  // Set the starting position once, then let the browser handle every edit.
+  await heading.evaluate((element) => window.getSelection().collapse(element.firstChild, element.textContent.length));
   await heading.press('a');
   await expect(peer).toHaveValue('Adaa');
   expect(await heading.evaluate(() => window.getSelection().anchorOffset)).toBe(4);
@@ -337,6 +339,7 @@ const CONSTRUCTS = {
 
   // ---- Forms (#/forms) -----------------------------------------------------
   editable: { hash: '#/forms', steps: editText },
+  'interpolated-editable-on-string-path': { hash: '#/string-path', steps: editText },
   'editable-on-string-path': { hash: '#/string-path', steps: editText },
   bind: {
     hash: '#/forms',
