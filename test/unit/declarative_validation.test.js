@@ -232,8 +232,111 @@ function testNumberInputValidation() {
   console.log('  ✅ Number input validation tests passed!');
 }
 
+// ---- Behavior tests via parseValidationRules and validateValue ----
+function testRuleParsingAndValidation() {
+  console.log('🧪 Testing rule parsing and validation...');
+
+  // pattern with alternation - | inside () is not a splitter
+  const rules1 = parseValidationRules('pattern:^(cat|dog)$');
+  assert.strictEqual(rules1.length, 1);
+  assert.strictEqual(rules1[0].name, 'pattern');
+  assert.strictEqual(rules1[0].arg, '^(cat|dog)$');
+
+  // required|pattern:^(a|b)$|max:5 parses as three rules
+  const rules2 = parseValidationRules('required|pattern:^(a|b)$|max:5');
+  assert.strictEqual(rules2.length, 3);
+  assert.deepStrictEqual(rules2[0], { name: 'required', arg: null, customMsg: null });
+  assert.deepStrictEqual(rules2[1], { name: 'pattern', arg: '^(a|b)$', customMsg: null });
+  assert.deepStrictEqual(rules2[2], { name: 'max', arg: '5', customMsg: null });
+
+  // | inside a character class like [|,;] stays in the pattern
+  // The whole [|,;] is treated as a single rule name since there's no top-level pipe
+  const rules3 = parseValidationRules('[|,;]');
+  assert.strictEqual(rules3.length, 1);
+
+  // Escaped pipe in inline message: one literal backslash before | in the string
+  // (JS source 'A\\|B' => string value A\|B) means "escaped pipe", not a split.
+  const rules4 = parseValidationRules('required:Choose A\\|B');
+  assert.strictEqual(rules4.length, 1);
+  assert.deepStrictEqual(rules4[0], { name: 'required', arg: null, customMsg: 'Choose A|B' });
+
+  // Escaped pipe in message followed by another rule
+  const rules4b = parseValidationRules('required:Choose A\\|B|min:2');
+  assert.strictEqual(rules4b.length, 2);
+  assert.deepStrictEqual(rules4b[0], { name: 'required', arg: null, customMsg: 'Choose A|B' });
+  assert.deepStrictEqual(rules4b[1], { name: 'min', arg: '2', customMsg: null });
+
+  // Double backslash before pipe in the string (JS source '\\\\|') is an escaped
+  // backslash, so the pipe is a real top-level delimiter and the rule splits.
+  const rules4c = parseValidationRules('required:Choose A\\\\|B');
+  assert.strictEqual(rules4c.length, 2);
+  assert.strictEqual(rules4c[0].name, 'required');
+  assert.strictEqual(rules4c[1].name, 'b');
+
+  // Rule strings without nested | parse unchanged
+  const rules5 = parseValidationRules('min:8|max:20');
+  assert.strictEqual(rules5.length, 2);
+  assert.deepStrictEqual(rules5[0], { name: 'min', arg: '8', customMsg: null });
+  assert.deepStrictEqual(rules5[1], { name: 'max', arg: '20', customMsg: null });
+
+  // validateValue with pattern
+  const context = { fieldName: 'email', customMessages: {} };
+  assert.deepStrictEqual(
+    validateValue('hello', [{ name: 'pattern', arg: '^hello$', customMsg: null }], context),
+    []
+  );
+  assert.deepStrictEqual(
+    validateValue('world', [{ name: 'pattern', arg: '^hello$', customMsg: null }], context),
+    ['Field format is invalid']
+  );
+
+  // validateValue with regex
+  assert.deepStrictEqual(
+    validateValue('hello', [{ name: 'regex', arg: '^hello$', customMsg: null }], context),
+    []
+  );
+
+  // pattern with | inside a character class: parses as one rule and validates
+  const rulesCharClass = parseValidationRules('pattern:[|,;]');
+  assert.strictEqual(rulesCharClass.length, 1);
+  assert.deepStrictEqual(rulesCharClass[0], { name: 'pattern', arg: '[|,;]', customMsg: null });
+  assert.deepStrictEqual(validateValue(',', rulesCharClass, { fieldName: 'sep', customMessages: {} }), []);
+  assert.deepStrictEqual(validateValue('|', rulesCharClass, { fieldName: 'sep', customMessages: {} }), []);
+  assert.deepStrictEqual(validateValue(';', rulesCharClass, { fieldName: 'sep', customMessages: {} }), []);
+  assert.deepStrictEqual(validateValue('x', rulesCharClass, { fieldName: 'sep', customMessages: {} }), ['Field format is invalid']);
+
+  // pattern with alternation via validateValue
+  const rulesAlt = parseValidationRules('pattern:^(cat|dog)$');
+  assert.deepStrictEqual(validateValue('cat', rulesAlt, { fieldName: 'pet', customMessages: {} }), []);
+  assert.deepStrictEqual(validateValue('dog', rulesAlt, { fieldName: 'pet', customMessages: {} }), []);
+  assert.deepStrictEqual(validateValue('bird', rulesAlt, { fieldName: 'pet', customMessages: {} }), ['Field format is invalid']);
+
+  // Invalid regex: warns with rule name and field name, returns invalid
+  const originalWarn = console.warn;
+  const warnings = [];
+  console.warn = (...args) => warnings.push(args.join(' '));
+  try {
+    const invalid = validateValue('abc', [{ name: 'pattern', arg: '[unclosed', customMsg: null }], { fieldName: 'zip', customMessages: {} });
+    assert.deepStrictEqual(invalid, ['Field format is invalid']);
+    assert.strictEqual(warnings.length, 1);
+    assert.ok(warnings[0].includes('pattern'), `warning should include rule name: ${warnings[0]}`);
+    assert.ok(warnings[0].includes('zip'), `warning should include field name: ${warnings[0]}`);
+  } finally {
+    console.warn = originalWarn;
+  }
+
+  // Pattern containing ( | ) inside a char class followed by another rule
+  const rulesMixed = parseValidationRules('pattern:[(|)]|max:5');
+  assert.strictEqual(rulesMixed.length, 2);
+  assert.deepStrictEqual(rulesMixed[0], { name: 'pattern', arg: '[(|)]', customMsg: null });
+  assert.deepStrictEqual(rulesMixed[1], { name: 'max', arg: '5', customMsg: null });
+
+  console.log('  ✅ Rule parsing and validation tests passed!');
+}
+
 (async () => {
   try {
+    testRuleParsingAndValidation();
     testRuleParsing();
     testRuleValidation();
     testValidationStateUpdate();
