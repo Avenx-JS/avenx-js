@@ -95,6 +95,21 @@ for (const item of [{ id: 2 }, [2]]) {
   assert.strictEqual(roles.delete(proxy), true);
 }
 
+// A pre-populated native map may intentionally contain both identities.
+{
+  const raw = { id: 4 };
+  const { proxy } = new StateFactory().create({ proxy: raw });
+  const { roles } = new StateFactory().create({ roles: new Map([[raw, 1], [proxy, 2]]) });
+  assert.strictEqual(roles.get(proxy), 2);
+  for (const [k, value] of roles) assert.strictEqual(roles.get(k), value);
+  roles.forEach((value, k) => assert.strictEqual(roles.get(k), value));
+  assert.deepStrictEqual([...roles.keys()].map((k) => roles.get(k)), [1, 2]);
+  roles.set(proxy, 3);
+  assert.strictEqual(roles.get(raw), 1);
+  assert.strictEqual(roles.delete(proxy), true);
+  assert.strictEqual(roles.get(raw), 1);
+}
+
 // Use fresh values: a preceding get() or set() would already link them to their parent.
 for (const Type of [Map, Set]) {
   const methods = ['forEach', 'values', 'entries', 'iterator'];

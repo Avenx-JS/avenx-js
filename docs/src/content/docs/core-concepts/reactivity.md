@@ -700,6 +700,9 @@ Avenx tracks changes made through a reactive `Map` or `Set`. An object key
 returned by a reactive map's `keys()`, `entries()` or `forEach()` can be used
 with `get`, `has`, `set` and `delete` on the same map. Editing an object value
 during iteration notifies the parent state just as editing it through `get()` does.
+New entries use the underlying object as the key. If a native map already
+contained both the object and its proxy as separate keys, iteration keeps
+those entries distinct and lookups prefer an exact match.
 
 For data you need to serialize as JSON, instead of storing a `Map`:
 
