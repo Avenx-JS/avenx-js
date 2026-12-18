@@ -2021,6 +2021,24 @@
       "contributions": [
         "doc"
       ]
+    },
+    {
+      "login": "Slayerp1",
+      "name": "proxy789",
+      "avatar_url": "https://avatars.githubusercontent.com/u/105596686?v=4",
+      "profile": "https://github.com/Slayerp1",
+      "contributions": [
+        "code"
+      ]
+    },
+    {
+      "login": "easedai",
+      "name": "eased ai",
+      "avatar_url": "https://avatars.githubusercontent.com/u/138884618?v=4",
+      "profile": "https://eased.ai",
+      "contributions": [
+        "code"
+      ]
     }
   ],
   "commitType": "docs",

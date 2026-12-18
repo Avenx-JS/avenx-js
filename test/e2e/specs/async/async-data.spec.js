@@ -8,11 +8,21 @@ import { test, expect } from '../../support/fixtures.js';
  */
 test.describe('declarative async data (<resource>, <@suspense>, <@errorBoundary>)', () => {
   test('<@suspense> shows its <@fallback> while in flight, then resolved content', async ({ page, app }) => {
-    await app.open('async');
+    // Keep the real resource pending until both observations of the loading UI finish.
+    let release;
+    const gate = new Promise((resolve) => { release = resolve; });
+    await page.route((url) => url.pathname === '/api/delay', async (route) => {
+      await gate;
+      await route.continue();
+    }, { times: 1 });
 
-    // While request is in flight, fallback UI is displayed
-    await expect(page.getByTestId('suspense-fallback')).toHaveText('Loading suspense data...');
-    await expect(page.getByTestId('suspense-resolved')).toHaveCount(0);
+    try {
+      await app.open('async');
+      await expect(page.getByTestId('suspense-fallback')).toHaveText('Loading suspense data...');
+      await expect(page.getByTestId('suspense-resolved')).toHaveCount(0);
+    } finally {
+      release();
+    }
 
     // Once resolved, fallback is removed and content is displayed
     await expect(page.getByTestId('suspense-resolved')).toHaveText('AsyncSuccess');
@@ -107,8 +117,10 @@ test.describe('declarative async data (<resource>, <@suspense>, <@errorBoundary>
   });
 
   test('pollInterval refreshes the rendered value periodically', async ({ page, app }) => {
-    // Reset server poll counter
-    await page.request.get('http://localhost:3100/api/poll/reset');
+    // Only a subsequent fetch can reveal the new value. Keep it stable until the DOM
+    // has been observed, independently of requests from other pages and workers.
+    let count = 1;
+    await page.route((url) => url.pathname === '/api/poll', (route) => route.fulfill({ json: { count } }));
 
     await app.open('async', { hash: '#/polling' });
 
@@ -116,7 +128,9 @@ test.describe('declarative async data (<resource>, <@suspense>, <@errorBoundary>
     await expect(page.getByTestId('poll-count')).toHaveText('1');
 
     // Poll intervals trigger subsequent fetches
+    count = 2;
     await expect(page.getByTestId('poll-count')).toHaveText('2');
+    count = 3;
     await expect(page.getByTestId('poll-count')).toHaveText('3');
   });
 

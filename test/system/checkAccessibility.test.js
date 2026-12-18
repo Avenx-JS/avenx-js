@@ -166,6 +166,7 @@ try {
       '  <iframe src="about:blank"></iframe>',
       '  <input type="text" aria-label="search" autofocus />',
       '  <button accesskey="s">save</button>',
+      '  <p aria-describedby="nowhere">dangling reference</p>',
       '</div>',
     ].join('\n'));
     const { output } = avenx(['check']);

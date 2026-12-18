@@ -16,6 +16,16 @@ rest of that directory, and nothing replaced it, so the reference was dead.)
 Production-readiness cycle. No public API was removed and no documented feature
 was dropped. Behaviour changes are listed with their migration.
 
+### Added — dangling id reference warning (`AVX_W89`)
+
+- The compiler warns when `for`, `aria-labelledby`, `aria-describedby`,
+  `aria-controls`, `aria-owns`, `aria-details`, `aria-errormessage`,
+  `aria-flowto` or `aria-activedescendant` names an id that no template in the
+  project and no `index.html` declares. Each token of a list is checked.
+  Interpolated references and templates with an interpolated id are not
+  checked. Silence it with `"warnings": { "AVX_W89": "off" }` or the rule name
+  `idref-target`. (#2368)
+
 ### Added - sequential page transitions
 
 - Set `mode` to `out-in` to mount the next page after the previous page leaves.
