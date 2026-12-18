@@ -250,9 +250,9 @@ function testRuleParsingAndValidation() {
   assert.deepStrictEqual(rules2[2], { name: 'max', arg: '5', customMsg: null });
 
   // | inside a character class like [|,;] stays in the pattern
-  // The whole [|,;] is treated as a single rule name since there's no top-level pipe
-  const rules3 = parseValidationRules('[|,;]');
+  const rules3 = parseValidationRules('pattern:[|,;]');
   assert.strictEqual(rules3.length, 1);
+  assert.deepStrictEqual(rules3[0], { name: 'pattern', arg: '[|,;]', customMsg: null });
 
   // Escaped pipe in inline message: one literal backslash before | in the string
   // (JS source 'A\\|B' => string value A\|B) means "escaped pipe", not a split.
@@ -330,6 +330,29 @@ function testRuleParsingAndValidation() {
   assert.strictEqual(rulesMixed.length, 2);
   assert.deepStrictEqual(rulesMixed[0], { name: 'pattern', arg: '[(|)]', customMsg: null });
   assert.deepStrictEqual(rulesMixed[1], { name: 'max', arg: '5', customMsg: null });
+
+  // Regression: unescaped ( or [ in inline messages (non-pattern rules) should not
+  // affect pipe splitting or bracket tracking
+  const rulesReqMsg = parseValidationRules('required:Name (as on card|min:8');
+  assert.strictEqual(rulesReqMsg.length, 2);
+  assert.deepStrictEqual(rulesReqMsg[0], { name: 'required', arg: null, customMsg: 'Name (as on card' });
+  assert.deepStrictEqual(rulesReqMsg[1], { name: 'min', arg: '8', customMsg: null });
+
+  const rulesPickMsg = parseValidationRules('required:Pick one :(|min:8');
+  assert.strictEqual(rulesPickMsg.length, 2);
+  assert.deepStrictEqual(rulesPickMsg[0], { name: 'required', arg: null, customMsg: 'Pick one :(' });
+  assert.deepStrictEqual(rulesPickMsg[1], { name: 'min', arg: '8', customMsg: null });
+
+  const rulesBracketMsg = parseValidationRules('required:Item [1|min:8');
+  assert.strictEqual(rulesBracketMsg.length, 2);
+  assert.deepStrictEqual(rulesBracketMsg[0], { name: 'required', arg: null, customMsg: 'Item [1' });
+  assert.deepStrictEqual(rulesBracketMsg[1], { name: 'min', arg: '8', customMsg: null });
+
+  // Verify validateValue works with the regression rules
+  const ctx = { fieldName: 'test', customMessages: {} };
+  assert.deepStrictEqual(validateValue('abc', rulesReqMsg, ctx), ['Minimum length/value is 8']);
+  assert.deepStrictEqual(validateValue('abc', rulesPickMsg, ctx), ['Minimum length/value is 8']);
+  assert.deepStrictEqual(validateValue('abc', rulesBracketMsg, ctx), ['Minimum length/value is 8']);
 
   console.log('  ✅ Rule parsing and validation tests passed!');
 }
