@@ -41,6 +41,15 @@ was dropped. Behaviour changes are listed with their migration.
   CSS lengths in `px` or `%`) and `threshold` (`0` to `1`, defaulting to `0.1`)
   attributes passed through to the `IntersectionObserver`. (#2432)
 
+### Fixed — `AVX_W88` follows the `warnings` setting
+
+- An invalid `root-margin` or `threshold` on `<@defer>` was reported against a
+  component named "Component", ignored `"warnings": { "AVX_W88": "off" }` and
+  `"error"`, and was left out of the `avenx check` warning count. The defer pass
+  now receives the component, file and configuration, reads `avenx.config.json`
+  when compiled without one (as `<@suspense>` does), and its message ends with a
+  single full stop. (#2457)
+
 ### Fixed — compiler rejects unbound local export clauses
 
 - The compiler's JavaScript parser now records local `export { X }` names
