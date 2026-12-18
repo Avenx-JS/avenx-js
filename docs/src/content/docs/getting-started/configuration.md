@@ -810,11 +810,16 @@ rules and codes produce a warning, with a spelling suggestion when possible.
 
 Rule names are `img-alt`, `interactive-role`, `anchor-href`,
 `form-control-label`, `button-name`, `positive-tabindex`, `aria-unknown-role`,
-`aria-unknown-attribute`, `aria-invalid-value`, `aria-hidden-focusable` and
-`iframe-name` (`AVX_W83`). The iframe rule requires a non-empty `title`,
+`aria-unknown-attribute`, `aria-invalid-value`, `aria-hidden-focusable`,
+`iframe-name` (`AVX_W83`) and `idref-target` (`AVX_W89`). The iframe rule requires a non-empty `title`,
 `aria-label` or `aria-labelledby`; interpolated or bound names are accepted.
 It skips `aria-hidden="true"` frames, which remain subject to `AVX_W75`.
 This rule covers `<iframe>` only; `<object>` and `<embed>` are not checked.
+`idref-target` reports a `for`, `aria-labelledby`, `aria-describedby`,
+`aria-controls`, `aria-owns`, `aria-details`, `aria-errormessage`,
+`aria-flowto` or `aria-activedescendant` that names an id no template in the
+project and no `index.html` declares; see
+[`AVX_W89`](/troubleshooting/errors/#avx_w89--compiler_a11y_idref_missing).
 
 `avenx check --strict-a11y` remains a command-line gate for accessibility
 warnings. Setting `warnings.accessibility` to `error` also promotes them in
