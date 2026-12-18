@@ -1,6 +1,6 @@
 import assert from 'assert';
 import { StateFactory } from '../../lib/core/reactive/createState.js';
-import { watchEffect } from '../../lib/core/reactive/watcher.js';
+import { parentMap, watchEffect } from '../../lib/core/reactive/watcher.js';
 import {
   mutatingArrayMethods,
   getMapMethod,
@@ -140,6 +140,44 @@ for (const Type of [Map, Set]) {
       assert.strictEqual(proxy.delete(item), true);
     }
   }
+}
+
+// A nested edit should notify the array key, not each of its elements.
+{
+  const key = ['other'];
+  const { rows } = new StateFactory().create({
+    rows: new Map([[key, { n: 0 }], ['other', 42]]),
+  });
+  let rowReads = 0;
+  let otherReads = 0;
+  const stopRow = watchEffect(() => {
+    rows.get(key);
+    rowReads++;
+  });
+  const stopOther = watchEffect(() => {
+    rows.get('other');
+    otherReads++;
+  });
+  rows.values().next().value.n++;
+  stopRow();
+  stopOther();
+  assert.deepStrictEqual([rowReads, otherReads], [2, 1]);
+}
+
+// Reading a collection must not reparent one of its own ancestors. Check the
+// parent before writing: a cycle would prevent the change from reaching the root.
+for (const Type of [Map, Set]) {
+  const parent = { n: 0, child: {} };
+  parent.child.items = Type === Map ? new Map([['owner', parent]]) : new Set([parent]);
+  const root = { parent };
+  let changes = 0;
+  const state = new StateFactory().create(root, { onChange: () => changes++ });
+  const items = state.parent.child.items;
+  const owner = items.values().next().value;
+  assert.strictEqual(parentMap.get(parent)?.parentTarget, root);
+  owner.n++;
+  assert.strictEqual(parent.n, 1);
+  assert.strictEqual(changes, 1);
 }
 
 // getSetMethod
