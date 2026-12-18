@@ -51,6 +51,12 @@ was dropped. Behaviour changes are listed with their migration.
   CSS lengths in `px` or `%`) and `threshold` (`0` to `1`, defaulting to `0.1`)
   attributes passed through to the `IntersectionObserver`. (#2432)
 
+### Fixed — reactive Map keys and iteration
+
+- Reactive maps now find entries using either the original object key or its
+  reactive proxy. Mutating an object value reached through `forEach()`,
+  `values()`, `entries()` or `for...of` now notifies the parent state. (#2475)
+
 ### Fixed — `AVX_W88` follows the `warnings` setting
 
 - An invalid `root-margin` or `threshold` on `<@defer>` was reported against a

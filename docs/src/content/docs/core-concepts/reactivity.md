@@ -660,8 +660,6 @@ The following values are **not** automatically tracked by the reactivity system:
 | `Symbol` properties | Symbol keys are ignored during reactive tracking. |
 | `Date` instances | Native class instances are not proxied. |
 | `RegExp` instances | Regular expression objects are excluded from tracking. |
-| `Map` | Internal mutations (`set`, `delete`, `clear`) are not observed. |
-| `Set` | Internal mutations (`add`, `delete`, `clear`) are not observed. |
 | Frozen objects (`Object.freeze`) | Frozen objects cannot be wrapped or mutated reactively. |
 | Other built-in class instances | Native objects are intentionally excluded to preserve their original behavior. |
 
@@ -696,7 +694,14 @@ or
 state.createdAt = new Date().toISOString();
 ```
 
-Instead of storing a `Map`:
+### Reactive collections
+
+Avenx tracks changes made through a reactive `Map` or `Set`. An object key
+returned by a reactive map's `keys()`, `entries()` or `forEach()` can be used
+with `get`, `has`, `set` and `delete` on the same map. Editing an object value
+during iteration notifies the parent state just as editing it through `get()` does.
+
+For data you need to serialize as JSON, instead of storing a `Map`:
 
 ```js
 state.users = new Map();
@@ -726,7 +731,7 @@ state.users = [
 
 ### Working with Non-Reactive Objects
 
-If your application needs to use native objects such as `Map`, `Set`, or custom class instances, consider storing a primitive representation in reactive state and recreating the object when needed.
+If your application needs to use non-reactive objects such as custom class instances, consider storing a primitive representation in reactive state and recreating the object when needed.
 
 For scenarios where external objects change independently of reactive state, update a tracked state property or use your application's refresh mechanism to trigger a UI update after modifying the object.
 
@@ -737,7 +742,7 @@ For the best reactive experience:
 - ✅ Prefer plain objects and arrays.
 - ✅ Store primitive values such as strings, numbers, and booleans.
 - ✅ Convert native objects to serializable formats when appropriate.
-- ❌ Do not rely on mutations of `Date`, `Map`, `Set`, `RegExp`, `Symbol` properties, or frozen objects to trigger UI updates.
+- ❌ Do not rely on mutations of `Date`, `RegExp`, `Symbol` properties, or frozen objects to trigger UI updates.
 
 ---
 

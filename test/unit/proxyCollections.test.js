@@ -1,4 +1,6 @@
 import assert from 'assert';
+import { StateFactory } from '../../lib/core/reactive/createState.js';
+import { watchEffect } from '../../lib/core/reactive/watcher.js';
 import {
   mutatingArrayMethods,
   getMapMethod,
@@ -39,6 +41,91 @@ assert.strictEqual(rawMap.has('second'), false);
 
 getMapMethod(mapFactory, rawMap, 'clear', mapProxy)();
 assert.strictEqual(rawMap.size, 0);
+
+// Iteration exposes reactive keys, but the underlying map stores raw keys.
+for (const method of ['keys', 'entries', 'forEach']) {
+  const user = { id: 1 };
+  const { roles } = new StateFactory().create({ roles: new Map([[user, 'admin']]) });
+  let key;
+  if (method === 'forEach') {
+    roles.forEach((value, k, owner) => {
+      assert.strictEqual(owner, roles);
+      key = k;
+    });
+  } else {
+    const first = roles[method]().next().value;
+    key = method === 'keys' ? first : first[0];
+  }
+  assert.ok(isReactive(key), method);
+  assert.strictEqual(roles.has(key), true, method);
+  assert.strictEqual(roles.get(key), 'admin', method);
+  assert.strictEqual(roles.delete(key), true, method);
+  assert.strictEqual(roles.has(user), false, method);
+}
+
+for (const item of [{ id: 2 }, [2]]) {
+  const { items, selected } = new StateFactory().create({ items: [item], selected: new Map() });
+  const proxy = items[0];
+  selected.set(item, 1);
+  assert.strictEqual(selected.has(proxy), true);
+
+  // Read only the entry, not the parent state property or the map's size.
+  const seen = [];
+  const stop = watchEffect(() => seen.push(selected.get(proxy)));
+  selected.set(item, 2);
+  selected.set(proxy, 3);
+  assert.strictEqual(selected.size, 1);
+  assert.strictEqual(selected.get(item), 3);
+  selected.delete(proxy);
+  stop();
+  assert.deepStrictEqual(seen, [1, 2, 3, undefined]);
+
+  selected.set(proxy, 4);
+  assert.strictEqual(selected.get(item), 4);
+  assert.strictEqual(selected.delete(item), true);
+}
+
+// A native map can already contain a proxy when it becomes reactive.
+{
+  const proxy = new StateFactory().create({ id: 3 });
+  const { roles } = new StateFactory().create({ roles: new Map([[proxy, 'reader']]) });
+  assert.strictEqual(roles.get(proxy), 'reader');
+  roles.set(proxy, 'writer');
+  assert.strictEqual(roles.size, 1);
+  assert.strictEqual(roles.delete(proxy), true);
+}
+
+// Use fresh values: a preceding get() or set() would already link them to their parent.
+for (const Type of [Map, Set]) {
+  const methods = ['forEach', 'values', 'entries', 'iterator'];
+  if (Type === Set) methods.push('keys');
+  for (const method of methods) {
+    const value = { n: 0 };
+    const collection = Type === Map ? new Map([['a', value]]) : new Set([value]);
+    let changes = 0;
+    const state = new StateFactory().create({ collection }, { onChange: () => changes++ });
+    const proxy = state.collection;
+    if (method === 'forEach') {
+      proxy.forEach((entry) => entry.n++);
+    } else if (method === 'iterator') {
+      for (const entry of proxy) {
+        const item = Type === Map ? entry[1] : entry;
+        item.n++;
+      }
+    } else {
+      const first = proxy[method]().next().value;
+      const item = method === 'entries' ? first[1] : first;
+      item.n++;
+    }
+    assert.strictEqual(value.n, 1);
+    assert.strictEqual(changes, 1, `${Type.name}.${method} should propagate deep changes`);
+    if (Type === Set) {
+      const item = proxy.keys().next().value;
+      assert.strictEqual(proxy.has(item), true);
+      assert.strictEqual(proxy.delete(item), true);
+    }
+  }
+}
 
 // getSetMethod
 const setChanges = [];
