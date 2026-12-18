@@ -1,5 +1,6 @@
 import fs from 'fs';
 import path from 'path';
+import { RESERVED_DIRECTIVE_NAMES } from '../../../../lib/core/renderer/constants.js';
 import { test, expect } from '../../support/fixtures.js';
 import { APPS_DIR } from '../../support/apps.js';
 
@@ -21,8 +22,8 @@ import { APPS_DIR } from '../../support/apps.js';
  *    render nothing.
  * 2. **Parity.** After the steps, the construct's section is serialised --
  *    markup, live form state, computed display and colour -- and the
- *    production snapshot must equal the development one. There is no
- *    allowlist: a divergence is a red test.
+ *    production snapshot must equal the development one after removing
+ *    development-only source locations. Production is compared intact.
  * 3. **Nothing was interpreted.** The fixture builds with no AVX_W48 (the
  *    global setup refuses to continue otherwise), so the development bundle's
  *    interpreter should never run. A source that reaches it was not compiled
@@ -39,6 +40,12 @@ const BUILDS = [
   { label: 'development', entry: 'index.dev.html' },
 ];
 
+// Only framework source markers qualify. A user attribute ending in
+// "-loc" must still participate in the comparison.
+const LOCATION_ATTRIBUTES = [...RESERVED_DIRECTIVE_NAMES]
+  .filter((name) => name.endsWith('-loc'))
+  .map((name) => `data-ax-${name}`);
+
 /**
  * Serialises a construct's section into lines that can be compared.
  *
@@ -48,9 +55,10 @@ const BUILDS = [
  * element, because that is where two-way binding and `data-ax-show` diverge
  * when they diverge.
  * @param {Element} root - The `[data-construct]` element.
+ * @param {string[]} omit - Development diagnostics to exclude from this snapshot.
  * @returns {string[]} One line per element and text node.
  */
-function serialise(root) {
+function serialise(root, omit) {
   const lines = [];
   const visit = (node, depth) => {
     const indent = '  '.repeat(depth);
@@ -62,7 +70,10 @@ function serialise(root) {
     if (node.nodeType !== Node.ELEMENT_NODE) return;
 
     const el = /** @type {HTMLElement} */ (node);
-    const parts = [...el.attributes].map((attr) => `${attr.name}=${JSON.stringify(attr.value)}`).sort();
+    const parts = [...el.attributes]
+      .filter((attr) => !omit.includes(attr.name))
+      .map((attr) => `${attr.name}=${JSON.stringify(attr.value)}`)
+      .sort();
     const tag = el.tagName.toLowerCase();
     if (tag === 'input' || tag === 'textarea' || tag === 'select') {
       parts.push(`.value=${JSON.stringify(el.value)}`);
@@ -670,7 +681,8 @@ test.describe('every documented construct renders the same from both bundles', (
             runtimeDiagMessages,
             `${name} (${build.label}) logged unexpected AVX_W12/AVX_R32 runtime diagnostics`,
           ).toEqual([]);
-          snapshots[build.label] = await section.evaluate(serialise);
+          const omit = build.label === 'development' ? LOCATION_ATTRIBUTES : [];
+          snapshots[build.label] = await section.evaluate(serialise, omit);
 
           const interpreted = await page.evaluate(() =>
             typeof window.Avenx.interpretedSources === 'function' ? window.Avenx.interpretedSources() : null,
@@ -697,6 +709,14 @@ test.describe('every documented construct renders the same from both bundles', (
 });
 
 test.describe('parity fixture coverage', () => {
+  test('only the development bundle includes the deadlock source location', () => {
+    // The compiled render program can omit the marker from the live DOM
+    // even when it is present in the development template.
+    const bundle = (dir) => fs.readFileSync(path.join(APPS_DIR, 'parity', dir, 'bundle.js'), 'utf8');
+    expect(bundle('dist-dev')).toContain('data-ax-deadlock-loc=');
+    expect(bundle('dist')).not.toContain('data-ax-deadlock-loc');
+  });
+
   test('every data-construct section in the fixture has a check here, and every check a section', () => {
     // Read from the fixture sources rather than the browser, so a section on a
     // page no check visits is still counted.
