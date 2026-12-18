@@ -1,4 +1,5 @@
 import assert from 'assert';
+import { DIAGNOSTIC_CATALOGUE } from '../../lib/core/diagnostics/catalogue.js';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
@@ -636,6 +637,12 @@ function run() {
     const devBundle = buildBundle(root, 'development');
 
     testBuildsSuccessfully(bundle);
+    // Runtime messages can mention related compiler codes in prose.
+    const bundledCodes = new Set(Array.from(bundle.matchAll(/["'](AVX_[A-Z]\d+)["']/g), (match) => match[1]));
+    for (const [code, diagnostic] of Object.entries(DIAGNOSTIC_CATALOGUE)) {
+      const shared = diagnostic.runtime || ['runtime', 'routing', 'environment'].includes(diagnostic.category);
+      assert.strictEqual(bundledCodes.has(code), shared, code);
+    }
     testNoDevelopmentCode(bundle);
     testActionBodiesAreCompiled(bundle, devBundle);
     testProductionNeedsNoUnsafeEval(bundle, devBundle);
