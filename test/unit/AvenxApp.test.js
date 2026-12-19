@@ -118,4 +118,162 @@ assert.throws(
 
 console.log('registerBridge duplicate error message tests passed.');
 
+// --- app.unmount() tests (Issue #2458) ---
+console.log('Testing app.unmount() teardown, re-mount, portals, keep-alive, and router cleanup...');
+
+{
+  // 1. Safe on a never-mounted app and idempotent when called twice
+  const freshTarget = document.createElement('div');
+  freshTarget.id = 'unmount-fresh';
+  document.body.appendChild(freshTarget);
+  const freshApp = new AvenxApp({ target: '#unmount-fresh' });
+  assert.doesNotThrow(() => freshApp.unmount(), 'unmount() on a never-mounted app must not throw');
+  assert.doesNotThrow(() => freshApp.unmount(), 'calling unmount() twice must not throw');
+  assert.deepStrictEqual(freshApp.activeComponents, []);
+  assert.strictEqual(freshApp.activePage, null);
+  freshTarget.remove();
+}
+
+{
+  // 2. Destroys active components + portals, runs onUnmount, preserves registrations & bridges, allows clean re-mount
+  await import('../../lib/core/renderer/installStringRenderer.js');
+  const rootTarget = document.createElement('div');
+  rootTarget.id = 'unmount-root';
+  const overlayTarget = document.createElement('div');
+  overlayTarget.id = 'unmount-overlays';
+  document.body.appendChild(rootTarget);
+  document.body.appendChild(overlayTarget);
+
+  const lifecycleEvents = [];
+  const sharedBridge = bridge({ state: { label: 'ready' } });
+
+  class PortalWidget extends AvenxComponent {
+    constructor(bridges) {
+      super(
+        { clicks: 0 },
+        {},
+        bridges,
+        '<div class="widget"><button @click="inc()">Hit</button><template data-ax-portal="true" data-ax-portal-to="#unmount-overlays"><span class="overlay-badge">Overlay</span></template></div>',
+        {
+          inc: 'this.state.clicks += 1',
+        },
+      );
+    }
+    onMount() {
+      lifecycleEvents.push('mount');
+    }
+    onUnmount() {
+      lifecycleEvents.push('unmount');
+    }
+  }
+
+  const mountApp = new AvenxApp({ target: '#unmount-root' });
+  mountApp.registerBridge('shared', sharedBridge);
+  mountApp.register('PortalWidget', PortalWidget);
+
+  mountApp.mount('PortalWidget');
+  assert.strictEqual(mountApp.activeComponents.length, 1);
+  assert.ok(mountApp.activePage instanceof PortalWidget);
+  assert.ok(rootTarget.querySelector('.widget'), 'widget DOM should be mounted');
+  assert.ok(overlayTarget.querySelector('.overlay-badge'), 'portalled DOM should be rendered in overlay target');
+
+  mountApp.unmount();
+  assert.deepStrictEqual(mountApp.activeComponents, [], 'activeComponents must be empty after unmount()');
+  assert.strictEqual(mountApp.activePage, null, 'activePage must be null after unmount()');
+  assert.strictEqual(rootTarget.childNodes.length, 0, 'mount target must have no leftover DOM after unmount()');
+  assert.strictEqual(
+    overlayTarget.childNodes.length,
+    0,
+    'portal target must have no leftover nodes or anchor comments after unmount()',
+  );
+  assert.deepStrictEqual(lifecycleEvents, ['mount', 'unmount'], 'onUnmount lifecycle hook must run');
+
+  // Calling unmount() again is a no-op and does not re-run hooks
+  mountApp.unmount();
+  assert.deepStrictEqual(lifecycleEvents, ['mount', 'unmount']);
+
+  // Registrations and bridges survive unmount()
+  assert.ok(mountApp.getRegisteredComponents().includes('PortalWidget'));
+  assert.strictEqual(mountApp.hasBridge('shared'), true);
+  assert.strictEqual(mountApp.bridges.shared, sharedBridge);
+
+  // Re-mounting works cleanly without duplicated DOM or listeners
+  mountApp.mount('PortalWidget');
+  assert.strictEqual(mountApp.activeComponents.length, 1);
+  assert.strictEqual(rootTarget.querySelectorAll('.widget').length, 1, 'no duplicated DOM after re-mount');
+  assert.strictEqual(overlayTarget.querySelectorAll('.overlay-badge').length, 1, 'no duplicated portal after re-mount');
+  const btn = rootTarget.querySelector('button');
+  btn.click();
+  assert.strictEqual(
+    mountApp.activeComponents[0].state.clicks,
+    1,
+    'click handler must fire once (no duplicated listeners)',
+  );
+
+  mountApp.unmount();
+  assert.strictEqual(rootTarget.childNodes.length, 0);
+  assert.strictEqual(overlayTarget.childNodes.length, 0);
+  assert.deepStrictEqual(lifecycleEvents, ['mount', 'unmount', 'mount', 'unmount']);
+  rootTarget.remove();
+  overlayTarget.remove();
+}
+
+{
+  // 3. Detaches router listeners and clears keep-alive cached pages on unmount()
+  await import('../../lib/core/runtime/installRouter.js');
+  const routerTarget = document.createElement('div');
+  routerTarget.id = 'unmount-router-root';
+  document.body.appendChild(routerTarget);
+
+  let homeUnmounts = 0;
+  let aboutMounts = 0;
+
+  class CachedHome extends AvenxComponent {
+    constructor(bridges) {
+      super({}, {}, bridges, '<p class="home">Home</p>');
+    }
+    onUnmount() {
+      homeUnmounts += 1;
+    }
+  }
+  class AboutView extends AvenxComponent {
+    constructor(bridges) {
+      super({}, {}, bridges, '<p class="about">About</p>');
+    }
+    onMount() {
+      aboutMounts += 1;
+    }
+  }
+
+  const routedApp = new AvenxApp({ target: '#unmount-router-root' });
+  routedApp.registerPage('CachedHome', CachedHome);
+  routedApp.registerPage('AboutView', AboutView);
+
+  routedApp.mountPage('CachedHome', {}, { keepAlive: true });
+  routedApp.mountPage('AboutView');
+  assert.strictEqual(homeUnmounts, 0, 'CachedHome should be in keep-alive cache, not unmounted yet');
+
+  window.location.hash = '#/about';
+  routedApp.initRouter({ '/': 'CachedHome', '/about': 'AboutView' });
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  const mountsBeforeUnmount = aboutMounts;
+
+  routedApp.unmount();
+  assert.strictEqual(routedApp.router, null, 'router must be cleared on unmount()');
+  assert.strictEqual(homeUnmounts, 1, 'keep-alive cached page must be unmounted by app.unmount()');
+  assert.strictEqual(routerTarget.childNodes.length, 0);
+
+  // Subsequent hash changes must not trigger the detached router
+  window.location.hash = '#/about-again';
+  window.dispatchEvent(new Event('hashchange'));
+  window.location.hash = '#/about';
+  window.dispatchEvent(new Event('hashchange'));
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  assert.strictEqual(aboutMounts, mountsBeforeUnmount, 'detached router must not handle hashchange after unmount()');
+
+  routerTarget.remove();
+}
+
+console.log('app.unmount() tests passed.');
+
 console.log('AvenxApp registration inspection tests passed.');

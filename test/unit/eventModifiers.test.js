@@ -487,6 +487,162 @@ try {
   ]);
   assert.deepStrictEqual(cmdEnterBoth.strCalls, ['Enter'], 'string .cmd.enter requires both metaKey and Enter');
   assert.deepStrictEqual(cmdEnterBoth.compCalls, ['Enter'], 'compiled .cmd.enter requires both metaKey and Enter');
+  // 22. .once with filter modifiers in the string renderer (EventBinder)
+  const strKeyOnceEl = createMockElement('INPUT', { '@keydown.enter.once.prevent': 'onEnterOnce' });
+  binder.bind(strKeyOnceEl, dispatcher);
+  resetDispatcher();
+  const strWrongKey = keyEvent('a');
+  strKeyOnceEl.trigger('keydown', strWrongKey);
+  assert.strictEqual(executionCount, 0, 'string .enter.once must not run on non-Enter');
+  assert.strictEqual(strWrongKey.prevented, false, 'string .enter.once.prevent must not prevent non-Enter');
+  const strFirstEnter = keyEvent('Enter');
+  strKeyOnceEl.trigger('keydown', strFirstEnter);
+  assert.strictEqual(executionCount, 1, 'string .enter.once runs on first Enter after rejected key');
+  assert.strictEqual(strFirstEnter.prevented, true, 'string .enter.once.prevent prevents matching Enter');
+  const strSecondEnter = keyEvent('Enter');
+  strKeyOnceEl.trigger('keydown', strSecondEnter);
+  assert.strictEqual(executionCount, 1, 'string .enter.once does not run on second Enter');
+  assert.strictEqual(strSecondEnter.prevented, false, 'string .enter.once.prevent does not prevent after .once is spent');
+
+  const strCtrlOnceEl = createMockElement('BUTTON', { '@click.ctrl.once': 'onCtrlOnce' });
+  binder.bind(strCtrlOnceEl, dispatcher);
+  resetDispatcher();
+  strCtrlOnceEl.trigger('click', { type: 'click', ctrlKey: false });
+  assert.strictEqual(executionCount, 0, 'string .ctrl.once must not run without Ctrl');
+  strCtrlOnceEl.trigger('click', { type: 'click', ctrlKey: true });
+  assert.strictEqual(executionCount, 1, 'string .ctrl.once runs on first Ctrl+click after plain click');
+  strCtrlOnceEl.trigger('click', { type: 'click', ctrlKey: true });
+  assert.strictEqual(executionCount, 1, 'string .ctrl.once does not run twice');
+
+  const strSelfInner = createMockElement('BUTTON');
+  const strSelfOnceEl = createMockElement('DIV', { '@click.self.once': 'onSelfOnce' }, [strSelfInner]);
+  binder.bind(strSelfOnceEl, dispatcher);
+  resetDispatcher();
+  strSelfInner.trigger('click', { type: 'click', target: strSelfInner });
+  assert.strictEqual(executionCount, 0, 'string .self.once ignores child clicks');
+  strSelfOnceEl.trigger('click', { type: 'click', target: strSelfOnceEl });
+  assert.strictEqual(executionCount, 1, 'string .self.once runs on direct click after child click');
+  strSelfOnceEl.trigger('click', { type: 'click', target: strSelfOnceEl });
+  assert.strictEqual(executionCount, 1, 'string .self.once does not run twice');
+
+  const strCaptureOnceEl = createMockElement('DIV', { '@click.capture.once': 'onCaptureOnce' });
+  binder.bind(strCaptureOnceEl, dispatcher);
+  assert.deepStrictEqual(strCaptureOnceEl.listeners.click.options, { capture: true });
+  resetDispatcher();
+  strCaptureOnceEl.trigger('click', { type: 'click' });
+  strCaptureOnceEl.trigger('click', { type: 'click' });
+  assert.strictEqual(executionCount, 1, 'string .capture.once runs exactly once');
+
+  // Synchronous re-dispatch inside string renderer .once handler
+  const strRedispatchEl = createMockElement('BUTTON', { '@click.once': 'onRedispatch' });
+  let strRedispatchRuns = 0;
+  const redispatchDispatcher = {
+    execute() {
+      strRedispatchRuns++;
+      if (strRedispatchRuns === 1) {
+        strRedispatchEl.trigger('click', { type: 'click' });
+      }
+    },
+  };
+  binder.bind(strRedispatchEl, redispatchDispatcher);
+  strRedispatchEl.trigger('click', { type: 'click' });
+  assert.strictEqual(strRedispatchRuns, 1, 'string .once handler re-dispatching synchronously runs only once');
+
+  // 23. .once with filter modifiers in the compiled renderer (attachEvent)
+  const createCompiledTarget = (eventName, modifiers, handler) => {
+    let activeListener = null;
+    let addOptions = null;
+    let removeCount = 0;
+    const calls = [];
+    const target = {
+      addEventListener(name, callback, options) {
+        assert.strictEqual(name, eventName);
+        activeListener = callback;
+        addOptions = options;
+      },
+      removeEventListener(name, callback) {
+        if (name === eventName && callback === activeListener) {
+          activeListener = null;
+          removeCount++;
+        }
+      },
+      dispatch(event) {
+        if (activeListener) {
+          activeListener(event);
+        }
+      },
+    };
+    attachEvent(target, { n: eventName, m: modifiers }, (event) => {
+      calls.push(event);
+      if (handler) handler(event, target);
+    });
+    return {
+      target,
+      calls,
+      get addOptions() {
+        return addOptions;
+      },
+      get removeCount() {
+        return removeCount;
+      },
+      get isAttached() {
+        return activeListener !== null;
+      },
+    };
+  };
+
+  const compiledKeyOnce = createCompiledTarget('keydown', ['enter', 'once', 'prevent', 'stop']);
+  assert.strictEqual(compiledKeyOnce.addOptions.once, undefined, 'compiled attachEvent must not pass browser once option');
+  const compWrongKey = keyEvent('a');
+  compiledKeyOnce.target.dispatch(compWrongKey);
+  assert.strictEqual(compiledKeyOnce.calls.length, 0, 'compiled .enter.once ignores non-Enter');
+  assert.strictEqual(compiledKeyOnce.isAttached, true, 'compiled .enter.once stays attached after rejected key');
+  assert.strictEqual(compWrongKey.prevented, false, 'compiled .enter.once.prevent does not prevent non-Enter');
+  assert.strictEqual(compWrongKey.stopped, false, 'compiled .enter.once.stop does not stop non-Enter');
+  const compFirstEnter = keyEvent('Enter');
+  compiledKeyOnce.target.dispatch(compFirstEnter);
+  assert.strictEqual(compiledKeyOnce.calls.length, 1, 'compiled .enter.once runs on first Enter');
+  assert.strictEqual(compiledKeyOnce.isAttached, false, 'compiled .enter.once removes listener after matching Enter');
+  assert.strictEqual(compiledKeyOnce.removeCount, 1);
+  assert.strictEqual(compFirstEnter.prevented, true);
+  assert.strictEqual(compFirstEnter.stopped, true);
+  const compSecondEnter = keyEvent('Enter');
+  compiledKeyOnce.target.dispatch(compSecondEnter);
+  assert.strictEqual(compiledKeyOnce.calls.length, 1, 'compiled .enter.once does not run on second Enter');
+  assert.strictEqual(compSecondEnter.prevented, false);
+
+  const compiledSelfOnce = createCompiledTarget('click', ['self', 'once']);
+  const selfOuter = {};
+  const selfChild = {};
+  compiledSelfOnce.target.dispatch({ target: selfChild, currentTarget: selfOuter });
+  assert.strictEqual(compiledSelfOnce.calls.length, 0, 'compiled .self.once ignores child target');
+  assert.strictEqual(compiledSelfOnce.isAttached, true);
+  compiledSelfOnce.target.dispatch({ target: selfOuter, currentTarget: selfOuter });
+  assert.strictEqual(compiledSelfOnce.calls.length, 1, 'compiled .self.once runs on self target');
+  assert.strictEqual(compiledSelfOnce.isAttached, false);
+  compiledSelfOnce.target.dispatch({ target: selfOuter, currentTarget: selfOuter });
+  assert.strictEqual(compiledSelfOnce.calls.length, 1, 'compiled .self.once does not run twice');
+
+  const compiledCtrlOnce = createCompiledTarget('click', ['ctrl', 'once']);
+  compiledCtrlOnce.target.dispatch({ ctrlKey: false, target: selfOuter, currentTarget: selfOuter });
+  assert.strictEqual(compiledCtrlOnce.calls.length, 0, 'compiled .ctrl.once ignores plain click');
+  compiledCtrlOnce.target.dispatch({ ctrlKey: true, target: selfOuter, currentTarget: selfOuter });
+  assert.strictEqual(compiledCtrlOnce.calls.length, 1, 'compiled .ctrl.once runs on Ctrl+click');
+  compiledCtrlOnce.target.dispatch({ ctrlKey: true, target: selfOuter, currentTarget: selfOuter });
+  assert.strictEqual(compiledCtrlOnce.calls.length, 1, 'compiled .ctrl.once does not run twice');
+
+  const compiledPlainOnce = createCompiledTarget('click', ['once', 'passive']);
+  assert.deepStrictEqual(compiledPlainOnce.addOptions, { passive: true });
+  compiledPlainOnce.target.dispatch({ type: 'click' });
+  compiledPlainOnce.target.dispatch({ type: 'click' });
+  assert.strictEqual(compiledPlainOnce.calls.length, 1, 'compiled .once.passive runs exactly once');
+
+  // Synchronous re-dispatch inside compiled .once handler
+  const compiledRedispatch = createCompiledTarget('click', ['once'], (_event, target) => {
+    target.dispatch({ type: 'click' });
+  });
+  compiledRedispatch.target.dispatch({ type: 'click' });
+  assert.strictEqual(compiledRedispatch.calls.length, 1, 'compiled .once handler re-dispatching synchronously runs only once');
 
   console.log('  ✅ Event Modifiers tests passed!');
 } catch (error) {

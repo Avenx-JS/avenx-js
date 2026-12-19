@@ -16,6 +16,15 @@ rest of that directory, and nothing replaced it, so the reference was dead.)
 Production-readiness cycle. No public API was removed and no documented feature
 was dropped. Behaviour changes are listed with their migration.
 
+### Fixed - router decode-after-parse for encoded hashes
+
+- The router no longer decodes the whole hash before parsing. Query strings are
+  split on the first `?` of the encoded hash and decoded per value, and route
+  params are matched per segment and decoded once, so encoded `&`, `#`, `?`,
+  `/` and `%` values round-trip correctly. Malformed percent sequences in
+  `navigate()` or redirects no longer throw `URIError`. `to.hash` remains in
+  encoded form for guards and navigation state. (#2469)
+
 ### Added — dangling id reference warning (`AVX_W89`)
 
 - The compiler warns when `for`, `aria-labelledby`, `aria-describedby`,
@@ -50,6 +59,12 @@ was dropped. Behaviour changes are listed with their migration.
 - `<@defer when="visible">` accepts optional static `root-margin` (one to four
   CSS lengths in `px` or `%`) and `threshold` (`0` to `1`, defaulting to `0.1`)
   attributes passed through to the `IntersectionObserver`. (#2432)
+
+### Fixed — reactive Map keys and iteration
+
+- Reactive maps now find entries using either the original object key or its
+  reactive proxy. Mutating an object value reached through `forEach()`,
+  `values()`, `entries()` or `for...of` now notifies the parent state. (#2475)
 
 ### Fixed — `AVX_W88` follows the `warnings` setting
 

@@ -455,10 +455,13 @@ test('router/presentation: applyA11y falls back to [data-ax-page], then main, th
 test('router/resolve: normalizeTargetHash adds the hash and the router prefix', () => {
   assert.equal(normalizeTargetHash('#/about', {}), '#/about');
   assert.equal(normalizeTargetHash('/about', null), '#/about');
-  assert.equal(normalizeTargetHash('/a%20b', undefined), '#/a b');
+  // Encoded hashes stay encoded (decode-after-parse, #2469).
+  assert.equal(normalizeTargetHash('/a%20b', undefined), '#/a%20b');
   assert.equal(normalizeTargetHash('#/about', { prefix: '/admin' }), '#/admin/about');
   assert.equal(normalizeTargetHash('about', { prefix: '/admin' }), '#/admin/about');
-  assert.throws(() => normalizeTargetHash('#/%E0%A4%A', {}), URIError);
+  // Malformed percent sequences must not throw (decode-after-parse, #2469).
+  assert.doesNotThrow(() => normalizeTargetHash('#/%E0%A4%A', {}));
+  assert.equal(normalizeTargetHash('#/%E0%A4%A', {}), '#/%E0%A4%A');
 });
 
 test('router/resolve: page, layout, guards and target route of a nested route', () => {

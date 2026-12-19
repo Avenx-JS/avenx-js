@@ -1,5 +1,7 @@
 import assert from 'assert';
 import StyleProcessor from '../../lib/compiler/StyleProcessor.js';
+import { scanCssBlocks, absorbCssBlocks } from '../../lib/compiler/parser/extract/cssBlocks.js';
+import { NESTING_AT_RULES, isNestingAtRuleHeader } from '../../lib/compiler/style/atRules.js';
 
 try {
   console.log('🧪 Testing StyleProcessor...');
@@ -160,10 +162,7 @@ try {
   spVarA.extractRules(varCssCompA, hashVarA);
   const genVarCssA = spVarA.scopedStyles;
 
-  assert.ok(
-    genVarCssA.includes(`--ax-${hashIdA}-primary-color: #ff0000;`),
-    'Should scope --primary-color declaration',
-  );
+  assert.ok(genVarCssA.includes(`--ax-${hashIdA}-primary-color: #ff0000;`), 'Should scope --primary-color declaration');
   assert.ok(
     genVarCssA.includes(`--ax-${hashIdA}-primary-color-hover: #cc0000;`),
     'Should scope --primary-color-hover declaration without substring collision',
@@ -229,10 +228,7 @@ try {
     genDeepCss.includes(`.${hashDeep} .standalone-child { color: blue; }`),
     'Should support top-level :deep() selector',
   );
-  assert.ok(
-    genDeepCss.includes(`.${hashDeep} .nested-child { color: green; }`),
-    'Should support & :deep() selector',
-  );
+  assert.ok(genDeepCss.includes(`.${hashDeep} .nested-child { color: green; }`), 'Should support & :deep() selector');
   assert.ok(
     genDeepCss.includes(`.${hashDeep}.card .legacy-child { display: flex; }`),
     'Should support legacy ::v-deep space selector syntax',
@@ -271,10 +267,7 @@ try {
   spMediaClean.extractRules(mediaCleanCss, hashMediaClean);
   const genMediaCleanCss = spMediaClean.scopedStyles;
 
-  assert.ok(
-    genMediaCleanCss.includes(`@media (min-width: 768px) {`),
-    'Should retain @media query header',
-  );
+  assert.ok(genMediaCleanCss.includes(`@media (min-width: 768px) {`), 'Should retain @media query header');
   assert.ok(
     genMediaCleanCss.includes(`.${hashMediaClean} { font-size: 16px; }`),
     'Should scope base properties inside @media block',
@@ -552,6 +545,174 @@ try {
     genDynamicCss.includes('animation-name: dynamicRuntimeKeyframe;'),
     'Undeclared/dynamic keyframe name should pass through unchanged without false-positive scoping',
   );
+
+  // Test @layer, @starting-style, and @scope inside a scoped block (Issue #2474)
+  {
+    assert.ok(NESTING_AT_RULES.has('@layer') && isNestingAtRuleHeader('@layer base'));
+    assert.ok(NESTING_AT_RULES.has('@starting-style') && isNestingAtRuleHeader('@starting-style'));
+    assert.ok(NESTING_AT_RULES.has('@scope') && isNestingAtRuleHeader('@scope (.inner) to (.stop)'));
+    assert.strictEqual(isNestingAtRuleHeader('@keyframes spin'), false);
+    assert.strictEqual(isNestingAtRuleHeader('@font-face'), false);
+    assert.strictEqual(isNestingAtRuleHeader('@property --x'), false);
+
+    const spModern = new StyleProcessor();
+    const modernCss = [
+      'opacity: 1;',
+      '@starting-style { opacity: 0; }',
+      '@layer base {',
+      '  color: black;',
+      '  & h1 { color: rgb(255, 0, 0); }',
+      '  .x { color: red; }',
+      '}',
+      '@scope {',
+      '  opacity: 0.5;',
+      '  & .in { color: teal; }',
+      '}',
+      '@scope (& .card-inner) to (.nested) {',
+      '  & p { color: navy; }',
+      '}',
+      '@font-face { font-family: "Demo"; src: url(/demo.woff2); }',
+      '@property --angle { syntax: "<angle>"; inherits: false; initial-value: 0deg; }',
+    ].join('\n');
+    const srcPath = '/src/home.page.css';
+    spModern.registerSourceFile(srcPath, modernCss);
+    const hashModern = spModern.getHash(modernCss, 'HomePage');
+    spModern.extractRules(modernCss, hashModern, srcPath, 1);
+    const out = spModern.scopedStyles;
+
+    assert.ok(
+      out.includes(`@starting-style {\n.${hashModern} { opacity: 0; }\n}`),
+      'Bare declaration inside @starting-style must be scoped to the block hash',
+    );
+    assert.ok(out.includes('@layer base {'), '@layer wrapper must be preserved');
+    assert.ok(
+      out.includes(`.${hashModern} { color: black; }`),
+      'Bare declaration inside @layer must be scoped to the block hash',
+    );
+    assert.ok(
+      out.includes(`.${hashModern} h1 { color: rgb(255, 0, 0); }`),
+      '& selector inside @layer must be scoped to the block hash',
+    );
+    assert.ok(
+      out.includes(`.${hashModern}.x { color: red; }`),
+      'Plain selector inside @layer must be scoped to the block hash',
+    );
+    assert.ok(!out.includes('\n& h1 {'), 'Raw & selector must never leak at top level');
+    assert.ok(!out.includes('\n.x {'), 'Unscoped .x selector must never leak at top level');
+
+    assert.ok(
+      out.includes(
+        `@scope (.${hashModern}) {\n.${hashModern} { opacity: 0.5; }\n.${hashModern} .in { color: teal; }\n}`,
+      ),
+      'Prelude-less @scope inside a block must bind to the block scope class and scope its body',
+    );
+    assert.ok(
+      out.includes(`@scope (.${hashModern} .card-inner) to (.nested) {\n.${hashModern} p { color: navy; }\n}`),
+      '@scope with prelude must resolve & and scope inner rules',
+    );
+    assert.ok(
+      out.includes('@font-face {\nfont-family: "Demo"; src: url(/demo.woff2);\n}'),
+      '@font-face output must stay unchanged',
+    );
+    assert.ok(
+      out.includes('@property --angle {\nsyntax: "<angle>"; inherits: false; initial-value: 0deg;\n}'),
+      '@property output must stay unchanged',
+    );
+
+    // Source map lines must point to authored lines inside @starting-style and @layer
+    const startingRule = spModern.scopedRules.find((r) => r.text === `.${hashModern} { opacity: 0; }`);
+    const layerH1Rule = spModern.scopedRules.find((r) => r.text === `.${hashModern} h1 { color: rgb(255, 0, 0); }`);
+    assert.strictEqual(startingRule?.sourceLine, 2, '@starting-style rule maps to line 2');
+    assert.strictEqual(layerH1Rule?.sourceLine, 5, '@layer & h1 rule maps to line 5');
+  }
+
+  // Test @layer nested in @media, @media nested in @layer, and anonymous @layer separation (Issue #2474)
+  {
+    const spNested = new StyleProcessor();
+    const nestedCss = `
+      @media (min-width: 640px) {
+        @layer theme {
+          & .title { font-size: 2rem; }
+        }
+      }
+      @layer overrides {
+        @media (prefers-reduced-motion: reduce) {
+          transition: none;
+        }
+      }
+      @layer { & .a { color: red; } }
+      @layer { & .b { color: blue; } }
+    `;
+    const hashNested = spNested.getHash(nestedCss, 'NestedAtComp');
+    spNested.extractRules(nestedCss, hashNested);
+    const out = spNested.scopedStyles;
+
+    assert.ok(
+      out.includes(`@media (min-width: 640px) {\n@layer theme {\n.${hashNested} .title { font-size: 2rem; }\n}\n}`),
+      '@layer nested inside @media must be scoped',
+    );
+    assert.ok(
+      out.includes(
+        `@layer overrides {\n@media (prefers-reduced-motion: reduce) {\n.${hashNested} { transition: none; }\n}\n}`,
+      ),
+      '@media nested inside @layer must be scoped',
+    );
+    const anonLayers = out.match(/@layer \{/g) || [];
+    assert.strictEqual(anonLayers.length, 2, 'Two anonymous @layer blocks must not be merged into one layer');
+  }
+
+  // Test top-level @layer, @starting-style, @scope, and braceless `@layer a, b;` in <@css> (Issue #2474)
+  {
+    const spTop = new StyleProcessor();
+    const cssInner = `
+      @layer base, theme;
+      @layer base {
+        card {
+          color: red;
+          & h1 { font-weight: 700; }
+        }
+      }
+      @starting-style {
+        card { opacity: 0; }
+      }
+      @scope (.panel) to (.nested) {
+        card { & p { color: green; } }
+      }
+      @media (min-width: 768px) {
+        @layer theme {
+          card { padding: 1rem; }
+        }
+      }
+    `;
+    const scanned = scanCssBlocks(cssInner);
+    const desBlocks = {};
+    absorbCssBlocks(spTop, scanned, desBlocks, '/src/card.page.css', 1, '', [], 'CardPage');
+
+    const html = spTop.process('<div @css card><h1>T</h1><p>P</p></div>', desBlocks, 'CardPage');
+    const hashMatch = html.match(/class="(avenx-[0-9a-f]+)"/);
+    assert.ok(hashMatch, 'Top-level nesting at-rules must still resolve named block `card`');
+    const cardHash = hashMatch[1];
+    const bundle = spTop.getGlobalStyles();
+
+    assert.ok(bundle.includes('@layer base, theme;'), 'Statement-form `@layer base, theme;` must stay unchanged');
+    assert.ok(
+      bundle.includes(`@layer base {\n.${cardHash} { color: red; }\n.${cardHash} h1 { font-weight: 700; }\n}`),
+      'Top-level @layer must resolve and scope named block `card`',
+    );
+    assert.ok(
+      bundle.includes(`@starting-style {\n.${cardHash} { opacity: 0; }\n}`),
+      'Top-level @starting-style must resolve and scope named block `card`',
+    );
+    assert.ok(
+      bundle.includes(`@scope (.panel) to (.nested) {\n.${cardHash} p { color: green; }\n}`),
+      'Top-level @scope must resolve and scope named block `card`',
+    );
+    assert.ok(
+      bundle.includes(`@media (min-width: 768px) {\n@layer theme {\n.${cardHash} { padding: 1rem; }\n}\n}`),
+      'Top-level @media wrapping @layer must resolve and scope named block `card`',
+    );
+    assert.ok(!bundle.includes('card {'), 'Named block identifier `card` must not leak into CSS output');
+  }
 
   console.log('  ✅ StyleProcessor tests passed!');
 } catch (error) {

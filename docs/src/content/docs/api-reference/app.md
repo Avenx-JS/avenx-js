@@ -417,6 +417,25 @@ Mounts a registered component onto the specified DOM element, triggering the com
 app.mount('MyRootComponent', '#app');
 ```
 
+### `unmount()`
+
+Tears down the mounted application, the inverse of [`mount()`](#mountname-targetselector) and [`mountPage()`](#mountpagename-params-options).
+
+- Calls `destroy()` on every active component instance (including nested children, portals, reactive watchers, and `onUnmount` lifecycle hooks) and clears `activeComponents` and `activePage`.
+- Detaches the active router by calling `router.destroy()` and resets `app.router` to `null` so window/hash/link listeners do not leak.
+- Clears the keep-alive page cache (`clearKeepAliveCache()`), destroying any cached page instances.
+- Leaves all component, page, guard, directive, and bridge registrations intact — bridges outlive components by design — so calling `app.mount()`, `app.mountPage()`, or `app.initRouter()` again works on the same app instance.
+- Safe to call more than once or on an app that was never mounted.
+
+Returns `undefined` when teardown is synchronous, or a `Promise<void>` if any component returns a Promise from `onBeforeLeave`.
+
+```javascript
+app.mount('MyRootComponent', '#app');
+await app.unmount();
+// Registrations and bridges survive — mount again cleanly:
+app.mount('MyRootComponent', '#app');
+```
+
 ### `mountPage(name, params, options)`
 
 Mounts a registered page into the application's configured target container (the `config.target` selector from the constructor). Unlike [`mount()`](#mountname-targetselector), which mounts any registered component into an arbitrary selector, `mountPage` is the page-oriented entry point: it injects route-like parameters as page state, can wrap the page in a layout, and supports keep-alive caching and page transitions.
