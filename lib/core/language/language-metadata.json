@@ -3058,6 +3058,21 @@
         "Silence with \"warnings\": { \"AVX_W89\": \"off\" } (or the rule name \"idref-target\") in avenx.config.json when the id is rendered outside Avenx."
       ],
       "docsUrl": "https://avenx-js.com/troubleshooting/errors#avx_w89--compiler_a11y_idref_missing"
+    },
+    {
+      "code": "AVX_W90",
+      "name": "CompilerUnknownValidationRule",
+      "severity": "warning",
+      "category": "compiler",
+      "summary": "A static data-ax-validate attribute names an unknown validation rule.",
+      "causes": [
+        "A validation rule is misspelled or unsupported. Unknown rules are ignored at runtime."
+      ],
+      "remedies": [
+        "Correct the rule name or remove it. The warning suggests a supported name when possible.",
+        "Silence this class with \"warnings\": { \"AVX_W90\": \"off\" } in avenx.config.json."
+      ],
+      "docsUrl": "https://avenx-js.com/troubleshooting/errors#avx_w90--compiler_unknown_validation_rule"
     }
   ]
 }

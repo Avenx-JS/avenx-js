@@ -56,6 +56,22 @@ try {
   const report = JSON.parse(json.stdout);
   assert.ok(report.diagnostics.some((diagnostic) => diagnostic.code === 'AVX_W03'));
 
+  const ruleLine = '  data-ax-validate="requird | emial" />';
+  write(component, '<state email="" />\n<input aria-label="Email" data-ax-bind="email"\n' + ruleLine);
+  for (const command of ['build', 'check']) {
+    const result = run(command, '--quiet');
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal((result.stderr.match(/\[AVX_W90\]/g) || []).length, 2, result.stderr);
+    assert.match(result.stderr, /Did you mean "required"/);
+    assert.match(result.stderr, /Did you mean "email"/);
+  }
+
+  const validationJson = run('check', '--quiet', '--json');
+  assert.equal(validationJson.status, 0, validationJson.stderr);
+  const warnings = JSON.parse(validationJson.stdout).diagnostics.filter((diagnostic) => diagnostic.code === 'AVX_W90');
+  assert.deepEqual(warnings.map(({ line, column, endColumn }) => [line, column, endColumn]),
+    ['requird', 'emial'].map((rule) => [3, ruleLine.indexOf(rule) + 1, ruleLine.indexOf(rule) + 1 + rule.length]));
+
   write(component, '<action name="broken">1');
   for (const command of ['build', 'check']) {
     const result = run(command, '-q');

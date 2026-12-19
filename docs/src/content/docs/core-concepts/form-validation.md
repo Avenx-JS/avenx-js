@@ -7,6 +7,10 @@ Avenx-JS includes a built-in declarative form validation engine (`lib/core/valid
 
 ---
 
+A static `data-ax-validate` value with an unknown rule name (for example,
+`requird`) produces compiler warning `AVX_W90`. The warning suggests a known
+rule when possible. Interpolated values are not checked by this warning.
+
 ## `data-ax-validate` Directive Syntax
 
 The `data-ax-validate` directive is applied directly to `<input>`, `<textarea>`, and `<select>` elements.
