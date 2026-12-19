@@ -434,6 +434,59 @@ try {
   assert.deepStrictEqual(cmdEnter.calls, ['Enter'], 'compiled .cmd checks metaKey');
 
 
+  // 22. Key modifier parity between compiled (attachEvent) and string (EventBinder) renderers
+  const runBothRenderers = (modifiers, events) => {
+    const attr = `@keydown.${modifiers.join('.')}`;
+    const strEl = createMockElement('INPUT', { [attr]: 'handleKey' });
+    const strCalls = [];
+    binder.bind(strEl, {
+      execute(_source, event) {
+        strCalls.push(event.key);
+      },
+    });
+    for (const ev of events) {
+      strEl.trigger('keydown', keyEvent(ev.key, ev));
+    }
+
+    const comp = compiledListener(modifiers);
+    for (const ev of events) {
+      comp.listener(keyEvent(ev.key, ev));
+    }
+    return { strCalls, compCalls: comp.calls };
+  };
+
+  const arrowAndBackspaceCases = [
+    [['up'], 'ArrowUp'],
+    [['down'], 'ArrowDown'],
+    [['left'], 'ArrowLeft'],
+    [['right'], 'ArrowRight'],
+    [['backspace'], 'Backspace'],
+  ];
+  for (const [mods, expectedKey] of arrowAndBackspaceCases) {
+    const { strCalls, compCalls } = runBothRenderers(mods, [
+      { key: 'a' },
+      { key: 'Enter' },
+      { key: expectedKey },
+    ]);
+    assert.deepStrictEqual(strCalls, [expectedKey], `string renderer .${mods[0]} filters to ${expectedKey}`);
+    assert.deepStrictEqual(compCalls, [expectedKey], `compiled renderer .${mods[0]} filters to ${expectedKey}`);
+  }
+
+  const enterOrSpace = runBothRenderers(['enter', 'space'], [
+    { key: 'Enter' },
+    { key: ' ' },
+    { key: 'x' },
+  ]);
+  assert.deepStrictEqual(enterOrSpace.strCalls, ['Enter', ' '], 'string .enter.space matches either Enter or Space');
+  assert.deepStrictEqual(enterOrSpace.compCalls, ['Enter', ' '], 'compiled .enter.space matches either Enter or Space');
+
+  const cmdEnterBoth = runBothRenderers(['cmd', 'enter'], [
+    { key: 'Enter', metaKey: false },
+    { key: 'a', metaKey: true },
+    { key: 'Enter', metaKey: true },
+  ]);
+  assert.deepStrictEqual(cmdEnterBoth.strCalls, ['Enter'], 'string .cmd.enter requires both metaKey and Enter');
+  assert.deepStrictEqual(cmdEnterBoth.compCalls, ['Enter'], 'compiled .cmd.enter requires both metaKey and Enter');
   // 22. .once with filter modifiers in the string renderer (EventBinder)
   const strKeyOnceEl = createMockElement('INPUT', { '@keydown.enter.once.prevent': 'onEnterOnce' });
   binder.bind(strKeyOnceEl, dispatcher);
