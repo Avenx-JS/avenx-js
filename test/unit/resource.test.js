@@ -1,6 +1,42 @@
 import assert from 'assert';
 import { Resource } from '../../lib/core/reactive/Resource.js';
 
+async function testCancelledBeforeUnloadKeepsResourceAlive() {
+  const originalWindow = globalThis.window;
+  const listeners = new Map();
+  globalThis.window = {
+    addEventListener: (type, listener) => listeners.set(type, listener),
+    removeEventListener: (type) => listeners.delete(type),
+  };
+  try {
+    let updates = 0;
+    const context = { update: () => { updates++; } };
+    const resource = new Resource('unloadTest', () => Promise.resolve('alive'), context);
+    const pollCalls = [];
+    resource.pollInterval = 10;
+    resource.pollTimer = setInterval(() => pollCalls.push(true), 10);
+    // A cancelled beforeunload never tears down the live resource.
+    assert.strictEqual(listeners.has('beforeunload'), false);
+    const inFlight = resource.refetch();
+    assert.strictEqual(resource.status, 'pending');
+    assert.throws(() => resource.read(), (promise) => promise === resource.promise);
+    await inFlight;
+    await new Promise((resolve) => setTimeout(resolve, 15));
+    await resource.refetch();
+    assert.strictEqual(resource.value, 'alive');
+    assert.strictEqual(updates, 2);
+    assert.ok(pollCalls.length > 0);
+    const pagehide = listeners.get('pagehide');
+    assert.ok(pagehide);
+    pagehide({ type: 'pagehide', persisted: true });
+    assert.strictEqual(resource._isTornDown, true);
+    resource.teardown();
+  } finally {
+    if (originalWindow === undefined) delete globalThis.window;
+    else globalThis.window = originalWindow;
+  }
+}
+
 async function testOutOfOrderRaceCondition() {
   console.log('🧪 Testing Resource out-of-order race condition guard...');
   let resolveFirst;
@@ -117,6 +153,7 @@ async function testTeardown() {
 
 async function runTests() {
   try {
+    await testCancelledBeforeUnloadKeepsResourceAlive();
     await testOutOfOrderRaceCondition();
     testAbortSignal();
     testMutateAPI();
