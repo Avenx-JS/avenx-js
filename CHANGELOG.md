@@ -16,6 +16,11 @@ rest of that directory, and nothing replaced it, so the reference was dead.)
 Production-readiness cycle. No public API was removed and no documented feature
 was dropped. Behaviour changes are listed with their migration.
 
+### Added — unknown validation rule warning (`AVX_W90`)
+
+- Static `data-ax-validate` attributes now warn about unknown rule names and
+  suggest a supported name when possible. Runtime validation is unchanged. (#2476)
+
 ### Fixed - router decode-after-parse for encoded hashes
 
 - The router no longer decodes the whole hash before parsing. Query strings are
