@@ -159,7 +159,7 @@ Examples include:
 - Trivial corrections that do not change the intended behavior.
 - Small oversights that can be fixed safely and immediately.
 
-When appropriate, a maintainer may merge a pull request and apply a small follow-up fix directly to `main`, provided the change is low-risk and consistent with the project's contribution and branch policies.
+When appropriate, a maintainer may merge a pull request and apply a small follow-up fix, provided the change is low-risk and consistent with the project's contribution and branch policies. `main` is protected (see [3.5](#35-required-checks)), so the fix goes through a pull request of its own unless an administrator deliberately bypasses the rule.
 
 This flexibility should not be used to bypass meaningful review, required tests, CI checks, or safeguards for changes that could affect behavior, public APIs, or stability.
 
@@ -174,6 +174,54 @@ When approving a pull request, acknowledge the contributor's work where appropri
 When declining a pull request, provide a clear explanation based on technical requirements, project direction, scope, or other relevant considerations. Whenever practical, suggest alternatives that could make the contribution viable.
 
 A rejection should never be unnecessarily dismissive of the contributor's effort.
+
+### 3.5 Required Checks
+
+`main` is protected. A pull request can be merged when the required checks pass and its branch is up to date with `main`. The up-to-date rule matters because checks that ran against an older `main` do not show whether the merged result works.
+
+**Required**
+
+| Check | Why |
+| --- | --- |
+| `test (18)`, `test (20)`, `test (22)` | Tests on every supported Node.js version. `test (20)` and `test (22)` also run lint, and `test (22)` runs the documentation, diagnostic, snapshot, schema and type checks. |
+| `Documentation site` | A broken build would otherwise only show up in the deploy from `main`. |
+
+**Not required**
+
+| Check | Why not |
+| --- | --- |
+| `Unit + system (windows-latest)`, `Unit + system (macos-latest)` | They repeat tests that `test` already runs, and the Windows job was red on `main` for a long time. Require them once they have been reliably green. |
+| `E2E (Chromium)` | Two specs are flaky (#2421). Require it once they are fixed. |
+| `Enforce Test Coverage & Area Gates` | It runs the same tests again, slowed down by instrumentation, so timing-sensitive tests fail there more easily. |
+| `Check Bundle Size` | The bundle size ceiling is still under discussion (#2416). |
+| `Check Compiler Test Coverage` | It is an advisory report. |
+| `Compare Benchmarks` | Timings vary on shared runners. |
+| Nightly and weekly workflows | They do not run on pull requests. A required check that never reports blocks every merge. |
+
+**Bypassing the rule.** Administrators can merge despite a failing required check. Do this only when the failure is clearly unrelated to the pull request, and leave a comment that says why. If `main` itself is red, fix `main` first: otherwise every open pull request inherits the failure.
+
+**Changing the checks.** GitHub matches required checks by name. Renaming a job or changing the Node.js versions in `ci.yml` therefore blocks every pull request until the protection is updated as well. An administrator applies the settings with:
+
+```bash
+gh api --method PUT repos/Avenx-JS/avenx-js/branches/main/protection --input - <<'JSON'
+{
+  "required_status_checks": {
+    "strict": true,
+    "checks": [
+      { "context": "test (18)", "app_id": 15368 },
+      { "context": "test (20)", "app_id": 15368 },
+      { "context": "test (22)", "app_id": 15368 },
+      { "context": "Documentation site", "app_id": 15368 }
+    ]
+  },
+  "enforce_admins": false,
+  "required_pull_request_reviews": null,
+  "restrictions": null
+}
+JSON
+```
+
+`15368` is GitHub Actions, so no other app can report these checks as passed.
 
 ## 4. Supporting Contributors
 

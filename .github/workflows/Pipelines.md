@@ -19,6 +19,8 @@ This document provides a comprehensive overview of all GitHub Actions workflows 
 | **E2E (All Browsers)**          | [`e2e-nightly.yml`](e2e-nightly.yml)             | Schedule (`0 3 * * *`), `workflow_dispatch`                               | Runs E2E tests on three browsers                      | Per-browser Playwright report on failure                                                                                             |
 | **Compiler Snapshots**          | [`snapshot.yml`](snapshot.yml)                   | Schedule (`0 3 * * 1`), `workflow_dispatch`                               | Checks compiler output snapshots                      | Job pass/fail on a snapshot diff                                                                                                     |
 
+Which of these checks a pull request needs to pass before it can be merged, and why the others are not required, is recorded in the [Maintainer Guidelines](../../MAINTAINER_GUIDE.md#35-required-checks).
+
 API reference, test coverage and benchmark history are no longer published from this repository. [`Avenx-JS/dev-dashboard`](https://github.com/Avenx-JS/dev-dashboard) checks it out read-only, runs `npm run docs`, `npm run test:coverage` and `benches/run.js --json`, and publishes the results at [dev.avenx-js.com](https://dev.avenx-js.com). The `npm run test:coverage` script generates HTML output directly into `./coverage/` to support this dashboard integration while enforcing threshold gates.
 
 ---

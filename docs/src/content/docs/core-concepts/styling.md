@@ -105,7 +105,7 @@ The nested `h1` selector does not contain `&`, so the compiler prepends the gene
 
 To target an element inside the scoped block, use the `&` nesting reference character:
 
-```css
+```css avenx-build name=descendant
 <@css>
     card {
         & h1 {
@@ -117,7 +117,7 @@ To target an element inside the scoped block, use the `&` nesting reference char
 
 The `&` refers to the generated scoped selector (`.avenx-hash`). Conceptually, this compiles to `.avenx-hash h1`, creating a descendant selector that correctly targets `h1` elements inside the scoped block.
 
-```html
+```html avenx-build name=descendant
 <div @css card>
   <h1>Card title</h1>
 </div>

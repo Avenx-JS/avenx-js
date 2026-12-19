@@ -25,14 +25,24 @@ function runRunner(args, env = {}) {
   });
 }
 
+// Trivial test files for the flag and ordering checks. Running a real tier
+// here would make this test fail whenever that tier does.
+const passingDir = path.join(__dirname, 'scratch-runner-pass');
+const passingArg = path.relative(path.resolve(__dirname, '../..'), passingDir);
+fs.mkdirSync(passingDir, { recursive: true });
+for (const name of ['c', 'a', 'b']) {
+  fs.writeFileSync(path.join(passingDir, `${name}.test.js`), `console.log('Running ${name}');\n`);
+}
+process.on('exit', () => fs.rmSync(passingDir, { recursive: true, force: true }));
+
 // 1. Verify --concurrency 1 enables serial mode
 {
   console.log('  Testing --concurrency 1 / -c 1 serial mode flag...');
-  const res1 = runRunner(['test/fuzz', '--concurrency', '1']);
+  const res1 = runRunner([passingArg, '--concurrency', '1']);
   assert.strictEqual(res1.status, 0, '--concurrency 1 should exit 0');
   assert.ok(res1.stdout.includes('(serial mode)'), 'should output serial mode notice');
 
-  const res2 = runRunner(['test/fuzz', '-c', '1']);
+  const res2 = runRunner([passingArg, '-c', '1']);
   assert.strictEqual(res2.status, 0, '-c 1 should exit 0');
   assert.ok(res2.stdout.includes('(serial mode)'), 'should output serial mode notice for -c 1');
   console.log('  ✅ Serial mode flag verified.');
@@ -41,11 +51,11 @@ function runRunner(args, env = {}) {
 // 2. Verify --concurrency 2 sets concurrency to 2
 {
   console.log('  Testing --concurrency 2 / -c=2 bounded worker pool...');
-  const res = runRunner(['test/fuzz', '--concurrency', '2']);
+  const res = runRunner([passingArg, '--concurrency', '2']);
   assert.strictEqual(res.status, 0, '--concurrency 2 should exit 0');
   assert.ok(res.stdout.includes('(concurrency: 2)'), 'should output concurrency: 2 notice');
 
-  const resEq = runRunner(['test/fuzz', '-c=2']);
+  const resEq = runRunner([passingArg, '-c=2']);
   assert.strictEqual(resEq.status, 0, '-c=2 should exit 0');
   assert.ok(resEq.stdout.includes('(concurrency: 2)'), 'should output concurrency: 2 notice for -c=2');
   console.log('  ✅ Concurrency flag verified.');
@@ -54,7 +64,7 @@ function runRunner(args, env = {}) {
 // 3. Verify deterministic summary ordering
 {
   console.log('  Testing deterministic alphabetical summary ordering...');
-  const res = runRunner(['test/fuzz', '--concurrency', '3']);
+  const res = runRunner([passingArg, '--concurrency', '3']);
   assert.strictEqual(res.status, 0);
 
   const summaryIndex = res.stdout.indexOf('Test Run Summary');
@@ -66,7 +76,7 @@ function runRunner(args, env = {}) {
     .filter((line) => line.includes('PASSED:'))
     .map((line) => line.replace(/.*PASSED:\s*/, '').trim());
 
-  assert.ok(passLines.length >= 2, 'multiple tests executed');
+  assert.strictEqual(passLines.length, 3, 'every test file is listed');
   const sorted = [...passLines].sort((a, b) => a.localeCompare(b));
   assert.deepStrictEqual(passLines, sorted, 'Summary lines must be sorted deterministically by path');
   console.log('  ✅ Deterministic summary ordering verified.');
