@@ -2075,6 +2075,15 @@
       "contributions": [
         "code"
       ]
+    },
+    {
+      "login": "brevitywithorion",
+      "name": "Orion Wills",
+      "avatar_url": "https://avatars.githubusercontent.com/u/320263894?v=4",
+      "profile": "https://orionwills.com",
+      "contributions": [
+        "code"
+      ]
     }
   ],
   "commitType": "docs",
