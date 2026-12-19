@@ -95,6 +95,40 @@ for (const item of [{ id: 2 }, [2]]) {
   assert.strictEqual(roles.delete(proxy), true);
 }
 
+// A map built from state can store a proxy before the map itself becomes reactive.
+{
+  const user = { id: 1 };
+  const state = new StateFactory().create({ users: [user], roles: null });
+  const proxy = state.users[0];
+  state.roles = new Map([[proxy, 'admin']]);
+  const { roles } = state;
+  assert.strictEqual(roles.has(user), true);
+
+  const seen = [];
+  const stop = watchEffect(() => seen.push(roles.get(user)));
+  roles.set(proxy, 'writer');
+  roles.set(user, 'reader');
+  assert.strictEqual(roles.size, 1);
+  assert.strictEqual(roles.get(proxy), 'reader');
+  assert.strictEqual(roles.delete(user), true);
+  assert.strictEqual(roles.size, 0);
+  stop();
+  assert.deepStrictEqual(seen, ['admin', 'writer', 'reader', undefined]);
+}
+
+// With bypassSymbol, the factory's local proxy can differ from the shared one.
+{
+  const user = {};
+  const shared = new StateFactory().create(user);
+  const state = new StateFactory().create({ user, roles: null }, { bypassSymbol: true });
+  const local = state.user;
+  assert.notStrictEqual(local, shared);
+  state.roles = new Map([[local, 'local']]);
+  assert.strictEqual(state.roles.get(user), 'local');
+  state.roles = new Map([[shared, 'shared']]);
+  assert.strictEqual(state.roles.get(user), 'shared');
+}
+
 // A pre-populated native map may intentionally contain both identities.
 {
   const raw = { id: 4 };
