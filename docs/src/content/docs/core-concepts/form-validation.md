@@ -61,6 +61,20 @@ Append a custom error message after a colon (`:`). Rules that take an argument (
 
 `pattern` and `regex` cannot take an inline message, because everything after the first colon is the regular expression. Use `data-ax-validate-messages` for them.
 
+**Important: Escaped pipe (`\|`) in inline messages**  
+When a custom message contains `\|`, the backslash is stripped and a literal `|` appears in the displayed error message. For example:
+
+- `required:Choose A\|B` produces the error message `Choose A|B`
+
+#### Pipe inside `pattern` / `regex` grouping or character classes
+
+The pipe character (`|`) inside a `pattern` or `regex` regular expression is treated as a literal part of the pattern when it appears:
+- Inside grouping parentheses: `pattern:^(cat|dog)$` — the `|` is part of the alternation regex, not a rule delimiter
+- Inside character classes: `[|,;]` — the `|` is a literal character inside the character class
+- At the top level with grouping: `^(?:\d{4}|\d{5})$` — the `|` inside `(...)` is not a rule delimiter
+
+In these cases, the pipe does **not** split rules, and `\|` writes a literal `|` inside inline error messages (while `\|` in the regex pattern itself passes through as a literal pipe match).
+
 #### JSON Message Map (`data-ax-validate-messages`)
 
 Provide custom messages per rule using a JSON string in `data-ax-validate-messages`:
