@@ -3645,6 +3645,20 @@ category.
 <input type="email" aria-labelledby="email-label" />
 ```
 
+### AVX_W90 — COMPILER_UNKNOWN_VALIDATION_RULE
+
+A static `data-ax-validate` attribute uses a rule the framework does not
+recognise. Unknown rules are ignored at runtime. For example, replace
+`data-ax-validate="requird"` with `data-ax-validate="required"`. The compiler
+suggests a supported name when possible and skips interpolated values.
+
+Run `avenx explain AVX_W90` for details. To suppress this warning intentionally,
+set `"warnings": { "AVX_W90": "off" }` in `avenx.config.json`.
+
+```html avenx-build expect=AVX_W47,AVX_W90
+<input type="email" aria-label="Email" data-ax-validate="requird|email" />
+```
+
 ## Runtime Codes (`AVX_R*`)
 
 
