@@ -794,7 +794,14 @@ export class AvenxRouter {
   /**
    * Info about the currently loaded route.
    */
-  currentRoute: { hash: string; path?: string; page: string; params: Record<string, any>; query?: Record<string, string | boolean | number>; meta?: Record<string, any> } | null;
+  currentRoute: {
+    hash: string;
+    path?: string;
+    page: string;
+    params: Record<string, any>;
+    query?: Record<string, string | boolean | number>;
+    meta?: Record<string, any>;
+  } | null;
 
   /**
    * Active navigation delegate.
@@ -815,8 +822,22 @@ export class AvenxRouter {
    */
   beforeEach(
     callback: (
-      to: { hash: string; path?: string; page: string; params: Record<string, any>; query?: Record<string, string | boolean | number>; meta?: Record<string, any> },
-      from: { hash: string; path?: string; page: string; params: Record<string, any>; query?: Record<string, string | boolean | number>; meta?: Record<string, any> } | null,
+      to: {
+        hash: string;
+        path?: string;
+        page: string;
+        params: Record<string, any>;
+        query?: Record<string, string | boolean | number>;
+        meta?: Record<string, any>;
+      },
+      from: {
+        hash: string;
+        path?: string;
+        page: string;
+        params: Record<string, any>;
+        query?: Record<string, string | boolean | number>;
+        meta?: Record<string, any>;
+      } | null,
     ) => boolean | string | object | void | Promise<boolean | string | object | void> | typeof AvenxGuard | AvenxGuard,
   ): () => void;
 
@@ -829,8 +850,22 @@ export class AvenxRouter {
    */
   beforeResolve(
     callback: (
-      to: { hash: string; path?: string; page: string; params: Record<string, any>; query?: Record<string, string | boolean | number>; meta?: Record<string, any> },
-      from: { hash: string; path?: string; page: string; params: Record<string, any>; query?: Record<string, string | boolean | number>; meta?: Record<string, any> } | null,
+      to: {
+        hash: string;
+        path?: string;
+        page: string;
+        params: Record<string, any>;
+        query?: Record<string, string | boolean | number>;
+        meta?: Record<string, any>;
+      },
+      from: {
+        hash: string;
+        path?: string;
+        page: string;
+        params: Record<string, any>;
+        query?: Record<string, string | boolean | number>;
+        meta?: Record<string, any>;
+      } | null,
     ) => void | Promise<void>,
   ): () => void;
 
@@ -841,8 +876,22 @@ export class AvenxRouter {
    */
   afterEach(
     callback: (
-      to: { hash: string; path?: string; page: string; params: Record<string, any>; query?: Record<string, string | boolean | number>; meta?: Record<string, any> },
-      from: { hash: string; path?: string; page: string; params: Record<string, any>; query?: Record<string, string | boolean | number>; meta?: Record<string, any> } | null,
+      to: {
+        hash: string;
+        path?: string;
+        page: string;
+        params: Record<string, any>;
+        query?: Record<string, string | boolean | number>;
+        meta?: Record<string, any>;
+      },
+      from: {
+        hash: string;
+        path?: string;
+        page: string;
+        params: Record<string, any>;
+        query?: Record<string, string | boolean | number>;
+        meta?: Record<string, any>;
+      } | null,
     ) => void,
   ): () => void;
 
@@ -1063,6 +1112,12 @@ export class AvenxApp {
    * @param targetSelector Target DOM element query selector.
    */
   mount(name: string, targetSelector?: string | null): void;
+
+  /**
+   * Tears down all mounted components, detaches the active router, and clears
+   * the keep-alive page cache while keeping registrations and bridges intact.
+   */
+  unmount(): void | Promise<void>;
 
   /**
    * Programmatically clears cached KeepAlive component instances.
