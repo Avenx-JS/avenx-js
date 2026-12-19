@@ -139,9 +139,9 @@ Use `&` to reference the current selector when applying pseudo-classes or combin
 
 ### Nested At-Rules
 
-The `&` nesting reference behaves the same way inside nested at-rules such as `@media`, `@supports`, and `@container`.
+The `&` nesting reference behaves the same way inside nested at-rules whose contents are scoped: `@media`, `@supports`, `@container`, `@document`, `@layer`, `@starting-style`, and `@scope`.
 
-A top-level `@media`, `@supports`, `@container`, or `@document` in `<@css>` is the same kind of rule. Name the style blocks inside it (`box { ... }`), and those blocks pick up the at-rule when they are emitted. `@keyframes` is automatically scoped to prevent collisions across components, `@font-face` and other top-level at-rules are copied through as written, and so is a braceless statement such as `@import "extra.css";`. Nesting the at-rule inside one block, as in the example below, still applies it only to that block.
+A top-level `@media`, `@supports`, `@container`, `@document`, `@layer`, `@starting-style`, or `@scope` in `<@css>` is the same kind of rule. Name the style blocks inside it (`box { ... }`), and those blocks pick up the at-rule when they are emitted. Inside a block, a prelude-less `@scope` is bound to the block's generated scope class (`@scope (.avenx-...)`), and `&` inside a `@scope (...)` prelude resolves to that class. `@keyframes` is automatically scoped to prevent collisions across components, `@font-face`, `@property`, and other non-nesting at-rules are copied through as written, and so is a braceless statement such as `@import "extra.css";` or `@layer base, theme;`. Nesting the at-rule inside one block, as in the example below, still applies it only to that block.
 
 ```css
 <@css>
