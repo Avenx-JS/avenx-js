@@ -106,6 +106,29 @@ A quick start for working on the codebase:
 
 Unit and integration tests belong in their matching `test/unit` and `test/integration` directories. Use E2E tests when the behavior needs a real compiled Avenx app running in a browser; see the E2E guide for the distinction.
 
+### What must be green before a merge
+
+A pull request can be merged into `main` once these checks pass on a branch
+that is up to date with `main`:
+
+| Check | What it runs | Run it locally |
+| --- | --- | --- |
+| `test (18)` | The unit, integration and system tests and the plugin tests | `npm test`, `npm run test:plugins` |
+| `test (20)` | The same, plus lint | `npm run lint` |
+| `test (22)` | The same, plus the documentation, README, snapshot, schema and type checks | The scripts listed in [`ci.yml`](.github/workflows/ci.yml) |
+| `Documentation site` | The build of the documentation site | `npm ci` and `npm run build` in `docs/` |
+
+The other checks do not block a merge, but look at a failure in them: it can
+still come from your change. If a required check fails for a reason that has
+nothing to do with your pull request, say so in a comment.
+
+Two checks in `test (22)` often need a small update in the same pull request:
+
+- If you add or remove a test file, run
+  `npm run test:readme-figures -- --fix` and commit `README.md`.
+- If you add a documentation code block, see
+  [Documentation examples](#documentation-examples) for when to mark it.
+
 ### Writing tests that pass on every platform
 
 Avenx supports Linux, macOS and Windows, and CI runs the unit and system tiers

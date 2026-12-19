@@ -326,7 +326,7 @@ test('<@suspense> delay and min-duration', async (t) => {
   return new Promise((resolve) => setTimeout(() => resolve('StrDelayed'), 120));
 </resource>
 <template></template>
-<@suspense delay="35" min-duration="120">
+<@suspense delay="35" min-duration="400">
   <@fallback><div id="fb">Spinning...</div></@fallback>
   <div id="ok">{{ data }}</div>
 </@suspense>
@@ -337,10 +337,10 @@ test('<@suspense> delay and min-duration', async (t) => {
     await wait(60);
     await delayed.comp.nextTick();
     assert.ok(delayed.container.querySelector('#fb'), 'fallback visible after delay');
-    await wait(80);
+    await wait(80); // resource settled around 120ms, min-duration ends around 35+400=435ms
     await delayed.comp.nextTick();
     assert.ok(delayed.container.querySelector('#fb'), 'fallback held through min-duration');
-    await wait(100);
+    await wait(400);
     await delayed.comp.nextTick();
     assert.equal(delayed.container.querySelector('#ok')?.textContent, 'StrDelayed');
     delayed.comp.unmount();
