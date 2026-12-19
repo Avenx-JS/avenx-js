@@ -16,6 +16,85 @@ rest of that directory, and nothing replaced it, so the reference was dead.)
 Production-readiness cycle. No public API was removed and no documented feature
 was dropped. Behaviour changes are listed with their migration.
 
+### Added — `app.unmount()` tears down a mounted application
+
+- `app.unmount()` is the inverse of `mount()` and `mountPage()`. It destroys
+  every active component, page and cached keep-alive page, running their
+  `onUnmount` hooks, and detaches the router. Component, page, guard, directive
+  and bridge registrations stay, so the same app can be mounted again. It
+  returns a promise when a component's `onBeforeLeave` does, and calling it
+  twice or on an app that was never mounted is safe. (#2458)
+
+### Added — focus management and route announcements in the router
+
+- After a navigation the router now moves focus to the new page's container, or
+  to the element in it marked `data-ax-page-heading`, and announces
+  `document.title` through a visually hidden live region. Both are on by
+  default. The initial load does not move focus, and a navigation to the same
+  route does neither. (#2373)
+- **Migration:** an application that already manages focus or announces routes
+  itself should pass `focus: 'none'` or `announce: false` to
+  `app.initRouter(routes, options)`. Give each route a `title`, since that is
+  what is announced.
+
+### Added — `media(...)` trigger for `<@defer>`
+
+- `<@defer when="media(min-width: 1024px)">` loads its content once the media
+  query matches, immediately if it already does. The content stays loaded when
+  the query stops matching. An empty or invalid query is reported as `AVX_W79`.
+  (#2289)
+
+### Added — the first generated test sets up Vitest
+
+- `avenx generate test`, and `--with-test` on a component or page, now create
+  `vitest.config.js`, add a `"test": "vitest run"` script and add `vitest`,
+  `happy-dom` and `@avenx/vite` to `devDependencies`, each only when missing.
+  Existing configuration and scripts are left alone, nothing is installed, and
+  `--dry-run` previews the changes. (#2423)
+
+### Changed — production bundles omit build-only diagnostics
+
+- Production bundles no longer contain the codes and messages of diagnostics
+  that only the compiler reports, which takes about 8 KB gzipped off a Hello
+  World build. Development builds and the CLI keep the complete tables. (#2417)
+
+### Fixed — `|` inside a `pattern` validation rule
+
+- `data-ax-validate` split the rule list on every `|`, so
+  `pattern:^(cat|dog)$` rejected every value. A `|` inside a group or character
+  class of a `pattern` or `regex` rule, or escaped as `\|`, now belongs to the
+  expression, and `\|` writes a literal `|` in an inline message. A `|` outside
+  a group still separates rules, so wrap a top-level alternation in `(...)`. An
+  invalid expression now logs a warning naming the rule and field. (#2473)
+
+### Fixed — `.once` is no longer used up by filtered events
+
+- An event rejected by `.self`, a key modifier or a system modifier used to
+  consume `.once`, so `@keydown.enter.once` never ran if another key was
+  pressed first. Only an event that passes the filters counts now. (#2471)
+
+### Fixed — key modifiers behave the same in both renderers
+
+- In components on the string renderer, `.up`, `.down`, `.left`, `.right` and
+  `.backspace` were ignored and the handler ran for every key. In compiled
+  components, several key modifiers could never match together. Both renderers
+  now filter all key modifiers, and `@keydown.enter.space` runs for either key.
+  System modifiers such as `.ctrl.shift` must still all be held. (#2470)
+
+### Fixed — resources survive a cancelled "Leave site?" prompt
+
+- Resources were torn down on `beforeunload`, so staying on the page after the
+  prompt left them without polling or refetching. They are now torn down on
+  `pagehide` only. (#2472)
+
+### Fixed — `@layer`, `@starting-style` and `@scope` are scoped in `<@css>`
+
+- Rules inside these at-rules were emitted without the component's scope class
+  and applied to the whole application. They are now scoped like rules inside
+  `@media`. (#2474)
+- **Migration:** styles that relied on the leak to reach other components
+  belong in `<@global>`.
+
 ### Fixed - router decode-after-parse for encoded hashes
 
 - The router no longer decodes the whole hash before parsing. Query strings are
