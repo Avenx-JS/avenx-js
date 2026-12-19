@@ -86,6 +86,10 @@ const resource = new Resource(name, handlerFn, componentContext, options);
 
 ## Instance Properties & States
 
+Throwing inside a resource handler has the same effect as returning a rejected
+promise. The resource enters the `rejected` state and exposes the error to
+`<@errorBoundary>`. The action that triggered the request can finish normally.
+
 In a template, a resource's bare name (such as `userData`) resolves to its **resolved value** by calling `read()` — which throws a pending `Promise` for `<@suspense>` or an `Error` for `<@errorBoundary>`.
 
 The `Resource` instance itself — exposing `status`, `value`, `error`, `loading`, `promise`, `read()`, `refetch()`, `mutate()`, and `teardown()` — lives at `$resources.<name>` in templates, and at `this.$resources.<name>` inside `<action>` bodies:
