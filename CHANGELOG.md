@@ -27,6 +27,12 @@ was dropped. Behaviour changes are listed with their migration.
 - **Migration:** code that calls `preventDefault()` on a click and still expects
   the `data-ax-link` around it to navigate should call
   `this.$router.navigate()` itself.
+### Fixed
+
+- Resource handlers that throw synchronously now reach the error boundary
+  just like handlers that return rejected promises (#2499).
+- A slower language load can no longer undo a later choice. The i18n plugin
+  keeps the messages for reuse without changing the active locale (#2500).
 
 ### Added — `app.unmount()` tears down a mounted application
 
