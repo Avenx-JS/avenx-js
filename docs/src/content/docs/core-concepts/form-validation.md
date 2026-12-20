@@ -115,6 +115,14 @@ Avenx-JS includes 10 built-in validation rules:
 | `url` | None | `string` | Fails if non-empty string fails URL parsing via `new URL(val)`. | `Invalid URL format` |
 | `same` | `stateProp` | `any` | Checks strict equality (`===`) against `this.state[stateProp]`. | `Must match <stateProp>` |
 
+Controls validate their value as follows:
+
+- **Radio group:** the rules see the value of the checked radio button with the same `name` in the same form, or an empty string when none is checked. `required` therefore fails until one button in the group is chosen.
+- **`<select multiple>`:** the rules see an array of the selected option values, so `required`, `min` and `max` count selected options.
+- **Checkbox:** the rules see its checked state (`true` or `false`).
+- **Number and range inputs:** the rules see the numeric value.
+- **Any other control:** the rules see the string value.
+
 ---
 
 ## Field Name Resolution
