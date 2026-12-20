@@ -138,6 +138,17 @@ Use `data-ax-bind` to keep state in sync with an `<input>`, `<textarea>`, `<sele
 
 The compiler picks the DOM property from the control, so the same directive works across input types.
 
+### Resetting a form
+
+A `<button type="reset">` or `form.reset()` restores the initial values of
+bound controls. Avenx reads the controls on the next task, after the browser
+has reset them, and updates state and `$validation`. Calling `preventDefault()`
+on the reset event keeps the current edits.
+
+The `value` and `checked` attributes of bound inputs in a form hold the
+defaults. To read current values, use the corresponding DOM properties or
+the bound state. Use `:checked` to style a checked box or radio button.
+
 ### Text inputs, textareas and selects
 
 These bind through `value`. Text inputs and textareas listen for `input`; selects listen for `change`:

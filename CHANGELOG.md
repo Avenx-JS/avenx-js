@@ -44,6 +44,13 @@ was dropped. Behaviour changes are listed with their migration.
 - A slower language load can no longer undo a later choice. The i18n plugin
   keeps the messages for reuse without changing the active locale (#2500).
 
+### Fixed — native form reset with two-way bindings
+
+- Reset buttons and `form.reset()` restore the initial values of form controls
+  with `data-ax-bind` and update their state and validation. Canceling the reset
+  keeps edits intact. For these inputs, `[value]` and `[checked]` now reflect
+  the initial defaults. Read the live `.value` or `.checked` property in code
+  and use `:checked` for styling the current selection.
 ### Fixed — validation follows the active form controls
 
 - Removing or disabling a field now clears its automatic `$validation` entries.
