@@ -16,6 +16,18 @@ rest of that directory, and nothing replaced it, so the reference was dead.)
 Production-readiness cycle. No public API was removed and no documented feature
 was dropped. Behaviour changes are listed with their migration.
 
+### Fixed — `&` in a quoted attribute value in `<@css>`
+
+- The scope class replaced every `&` in a selector, including one inside a
+  quoted attribute value or an escaped `\&`, so `& a[href*="&y="]` and
+  `.R\&D` compiled to selectors that matched nothing. Only an `&` outside
+  strings and escapes is now replaced. A selector whose only `&` is quoted or
+  escaped, such as `a[title="Tom & Jerry"]`, was emitted without the scope class
+  and applied to the whole application; it is now scoped like any other
+  selector. (#2525)
+- **Migration:** styles that relied on that leak to reach other components
+  belong in `<@global>`.
+
 ### Fixed — focus moves into the new page after a navigation
 
 - After a navigation, the router looked for the page as
