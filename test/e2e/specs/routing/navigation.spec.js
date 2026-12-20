@@ -112,6 +112,33 @@ test.describe('hash routing', () => {
   });
 });
 
+/**
+ * A plain click on a `data-ax-link` is the router's; a Ctrl+click is the
+ * browser's, so it opens a new tab and this one stays where it was (#2495).
+ */
+test.describe('data-ax-link', () => {
+  test.beforeEach(async ({ app }) => {
+    await app.open('routing');
+  });
+
+  test('navigates through the router on a plain click', async ({ page }) => {
+    await page.getByTestId('nav-ax-link-profile-7').click();
+
+    await expect(page.getByTestId('profile-id')).toHaveText('7');
+    await expect(page).toHaveURL(/#\/profile\/7$/);
+  });
+
+  test('leaves a Ctrl+click to the browser, which opens a new tab', async ({ page, context }) => {
+    const opened = context.waitForEvent('page');
+    await page.getByTestId('nav-ax-link-profile-7').click({ modifiers: ['ControlOrMeta'] });
+    const tab = await opened;
+
+    await expect(tab).toHaveURL(/#\/profile\/7$/);
+    await expect(page.getByTestId('page-home')).toBeVisible();
+    await expect(page).not.toHaveURL(/profile/);
+  });
+});
+
 test.describe('browser history', () => {
   test('restores earlier routes on back and replays them on forward', async ({ page, app }) => {
     await app.open('routing');

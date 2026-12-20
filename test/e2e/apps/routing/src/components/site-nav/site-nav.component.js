@@ -13,6 +13,7 @@ import session from '../../bridges/session.bridge.js';
   <a href="#/admin?token=valid" data-testid="nav-admin-with-token">Admin (with token)</a>
   <a href="#/admin-layout/dashboard" data-testid="nav-layout-dashboard">Layout dashboard</a>
   <a href="#/admin-layout/users" data-testid="nav-layout-users">Layout users</a>
+  <a href="#/profile/7" data-ax-link="/profile/7" data-testid="nav-ax-link-profile-7">Profile 7 (data-ax-link)</a>
 
   <span data-testid="session-status">{{ session.signedIn }}</span>
   <button data-testid="sign-in" @click="signIn()">Sign in</button>
