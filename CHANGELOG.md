@@ -16,6 +16,12 @@ rest of that directory, and nothing replaced it, so the reference was dead.)
 Production-readiness cycle. No public API was removed and no documented feature
 was dropped. Behaviour changes are listed with their migration.
 
+### Fixed — validation follows the active form controls
+
+- Removing or disabling a field now clears its automatic `$validation` entries.
+  Adding it back or enabling it validates the current value again. If you read
+  a field that can disappear, use `$validation.fields[name]?.isValid`. (#2498)
+
 ### Added — `app.unmount()` tears down a mounted application
 
 - `app.unmount()` is the inverse of `mount()` and `mountPage()`. It destroys
