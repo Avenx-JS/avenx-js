@@ -13,7 +13,7 @@ import fs from 'fs';
 import path from 'path';
 import os from 'node:os';
 import assert from 'assert';
-import { execSync, spawnSync, spawn } from 'child_process';
+import { spawnSync, spawn } from 'child_process';
 
 const scratchDir = fs.mkdtempSync(path.join(os.tmpdir(), 'avenx-cli-'));
 const TEST_DIR = path.join(scratchDir, 'test-project');
@@ -23,13 +23,27 @@ const BIN_PATH = path.join(__dirname, '../../bin/avenx.js');
 /**
  *
  * @param {string[]} args
+ * @param {string} [cwd] - Directory to run the CLI in.
  * @returns {object}
  */
-function runCli(args) {
+function runCli(args, cwd = TEST_DIR) {
   return spawnSync(process.execPath, [BIN_PATH, ...args], {
-    cwd: TEST_DIR,
+    cwd,
     encoding: 'utf8',
   });
+}
+
+/**
+ * Run a command expected to succeed without passing the checkout path through a shell.
+ * @param {string[]} args - CLI arguments.
+ * @param {string} [cwd] - Directory to run the CLI in.
+ * @returns {object} The completed CLI process.
+ */
+function runCliSuccessfully(args, cwd) {
+  const result = runCli(args, cwd);
+  if (result.error) throw result.error;
+  assert.strictEqual(result.status, 0, result.stdout + result.stderr);
+  return result;
 }
 
 /**
@@ -59,10 +73,7 @@ function resetTestProject() {
 
   fs.mkdirSync(TEST_DIR);
 
-  execSync(`node ${BIN_PATH} init`, {
-    cwd: TEST_DIR,
-    encoding: 'utf8',
-  });
+  runCliSuccessfully(['init']);
 }
 
 /**
@@ -100,7 +111,7 @@ async function runTest() {
     console.log('✅ --version / -v tests passed!');
 
     // Run the init command in the test directory and capture output
-    const init1Output = execSync(`node ${BIN_PATH} init`, { cwd: TEST_DIR, encoding: 'utf8' });
+    const init1Output = runCliSuccessfully(['init']).stdout;
 
     // Assert that the first run logs the Created: lines
     assert.match(init1Output, /Created: src\/components/, 'first init run should log folder creation');
@@ -164,10 +175,8 @@ async function runTest() {
 
     console.log('🧪 Testing avenx build...');
 
-    const buildOutput = execSync(`node ${BIN_PATH} build 2>&1`, {
-      cwd: TEST_DIR,
-      encoding: 'utf8',
-    });
+    const buildResult = runCliSuccessfully(['build']);
+    const buildOutput = buildResult.stdout + buildResult.stderr;
 
     const bundleJsPath = path.join(TEST_DIR, 'dist/bundle.js');
 
@@ -232,10 +241,8 @@ async function runTest() {
 
     fs.writeFileSync(path.join(TEST_DIR, 'avenx.config.json'), JSON.stringify({ outputName: 'app' }));
 
-    const customBuildOutput = execSync(`node ${BIN_PATH} build 2>&1`, {
-      cwd: TEST_DIR,
-      encoding: 'utf8',
-    });
+    const customBuildResult = runCliSuccessfully(['build']);
+    const customBuildOutput = customBuildResult.stdout + customBuildResult.stderr;
 
     const customJsPath = path.join(TEST_DIR, 'dist/app.js');
 
@@ -258,7 +265,7 @@ async function runTest() {
 
     console.log('🧪 Testing avenx generate component with global template...');
 
-    execSync(`node ${BIN_PATH} generate component default-box`, { cwd: TEST_DIR });
+    runCliSuccessfully(['generate', 'component', 'default-box']);
 
     const defaultBoxJsPath = path.join(
       TEST_DIR,
@@ -327,7 +334,7 @@ async function runTest() {
 
     console.log('🧪 Testing avenx generate page --force...');
 
-    execSync(`node ${BIN_PATH} generate page force-dashboard`, { cwd: TEST_DIR });
+    runCliSuccessfully(['generate', 'page', 'force-dashboard']);
 
     const forcePageJsPath = path.join(TEST_DIR, 'src/pages/force-dashboard.page.js');
 
@@ -414,7 +421,7 @@ async function runTest() {
 
     console.log('🧪 Testing avenx generate bridge --force...');
 
-    execSync(`node ${BIN_PATH} generate bridge force-auth`, { cwd: TEST_DIR });
+    runCliSuccessfully(['generate', 'bridge', 'force-auth']);
 
     const forceBridgePath = path.join(
       TEST_DIR,
@@ -460,7 +467,7 @@ async function runTest() {
 
     console.log('🧪 Testing avenx generate guard --force...');
 
-    execSync(`node ${BIN_PATH} generate guard force-auth`, { cwd: TEST_DIR });
+    runCliSuccessfully(['generate', 'guard', 'force-auth']);
 
     const forceGuardPath = path.join(
       TEST_DIR,
@@ -507,7 +514,7 @@ async function runTest() {
 
     console.log('🧪 Testing avenx generate component with camelCase name...');
 
-    execSync(`node ${BIN_PATH} generate component UserProfile`, { cwd: TEST_DIR });
+    runCliSuccessfully(['generate', 'component', 'UserProfile']);
 
     const userProfileJs = fs.readFileSync(
       path.join(TEST_DIR, 'src/components/user-profile/user-profile.component.js'),
@@ -517,7 +524,7 @@ async function runTest() {
     assert.ok(userProfileJs.includes('UserProfile Component'), 'Should replace template name with camelCase preserved');
 
     // Run build to verify compiling works and produces the correct class name
-    execSync(`node ${BIN_PATH} build`, { cwd: TEST_DIR });
+    runCliSuccessfully(['build']);
 
     const newBundleContent = fs.readFileSync(path.join(TEST_DIR, 'dist/bundle.js'), 'utf-8');
 
@@ -528,7 +535,7 @@ async function runTest() {
 
     console.log('🧪 Testing avenx generate component MyButton (acceptance criteria)...');
 
-    execSync(`node ${BIN_PATH} generate component MyButton`, { cwd: TEST_DIR });
+    runCliSuccessfully(['generate', 'component', 'MyButton']);
 
     const myButtonJsPath = path.join(TEST_DIR, 'src/components/my-button/my-button.component.js');
     const myButtonCssPath = path.join(TEST_DIR, 'src/components/my-button/my-button.component.css');
@@ -545,7 +552,7 @@ async function runTest() {
 
     console.log('🧪 Testing avenx g c ShortAliasButton...');
 
-    execSync(`node ${BIN_PATH} g c ShortAliasButton`, { cwd: TEST_DIR });
+    runCliSuccessfully(['g', 'c', 'ShortAliasButton']);
 
     const shortAliasJsPath = path.join(TEST_DIR, 'src/components/short-alias-button/short-alias-button.component.js');
     assert.ok(fs.existsSync(shortAliasJsPath), 'ShortAliasButton component should be generated using g c alias');
@@ -567,7 +574,7 @@ async function runTest() {
 
     fs.writeFileSync(path.join(localTemplatesDir, 'component.css.template'), '/* CUSTOM FLAT CSS */');
 
-    execSync(`node ${BIN_PATH} generate component custom-flat-box`, { cwd: TEST_DIR });
+    runCliSuccessfully(['generate', 'component', 'custom-flat-box']);
 
     const customFlatBoxJs = fs.readFileSync(
       path.join(TEST_DIR, 'src/components/custom-flat-box/custom-flat-box.component.js'),
@@ -602,7 +609,7 @@ async function runTest() {
 
     fs.writeFileSync(path.join(structuredCompDir, 'component.css.template'), '/* CUSTOM STRUCTURED CSS */');
 
-    execSync(`node ${BIN_PATH} generate component custom-struct-box`, { cwd: TEST_DIR });
+    runCliSuccessfully(['generate', 'component', 'custom-struct-box']);
 
     const customStructBoxJs = fs.readFileSync(
       path.join(TEST_DIR, 'src/components/custom-struct-box/custom-struct-box.component.js'),
@@ -671,7 +678,7 @@ async function runTest() {
     );
     fs.writeFileSync(path.join(crudPageDir, 'page.css.template'), '/* CRUD PAGE CSS */');
 
-    execSync(`node ${BIN_PATH} generate page UserProfile --template crud`, { cwd: TEST_DIR });
+    runCliSuccessfully(['generate', 'page', 'UserProfile', '--template', 'crud']);
 
     const templateUserProfileJs = fs.readFileSync(
       path.join(TEST_DIR, 'src/pages/user-profile.page.js'),
@@ -702,7 +709,7 @@ async function runTest() {
     );
     fs.writeFileSync(path.join(modalCompDir, 'component.css.template'), '/* MODAL COMPONENT CSS */');
 
-    execSync(`node ${BIN_PATH} g component Dialog -t modal`, { cwd: TEST_DIR });
+    runCliSuccessfully(['g', 'component', 'Dialog', '-t', 'modal']);
 
     const templateDialogJs = fs.readFileSync(
       path.join(TEST_DIR, 'src/components/dialog/dialog.component.js'),
@@ -724,7 +731,7 @@ async function runTest() {
     assert.strictEqual(templateDialogCss.trim(), '/* MODAL COMPONENT CSS */', 'Should use custom modal CSS template');
 
     // Test 3: Inline flag syntax --template=crud and -t=modal
-    execSync(`node ${BIN_PATH} generate page Settings --template=crud`, { cwd: TEST_DIR });
+    runCliSuccessfully(['generate', 'page', 'Settings', '--template=crud']);
     const templateSettingsJs = fs.readFileSync(
       path.join(TEST_DIR, 'src/pages/settings.page.js'),
       'utf-8',
@@ -742,7 +749,7 @@ async function runTest() {
     const srcSubdir = path.join(TEST_DIR, 'src');
 
     // Run CLI generate component command from nested src directory
-    execSync(`node ${BIN_PATH} generate component sub-box`, { cwd: srcSubdir });
+    runCliSuccessfully(['generate', 'component', 'sub-box'], srcSubdir);
 
     const subBoxJsPath = path.join(TEST_DIR, 'src/components/sub-box/sub-box.component.js');
 
@@ -777,20 +784,14 @@ async function runTest() {
     assert.ok(fs.existsSync(distPath), 'dist directory should exist before clean');
 
     // Run avenx clean
-    const cleanOutput = execSync(`node ${BIN_PATH} clean`, {
-      cwd: TEST_DIR,
-      encoding: 'utf8',
-    });
+    const cleanOutput = runCliSuccessfully(['clean']).stdout;
 
     assert.ok(!fs.existsSync(distPath), 'dist directory should be deleted after clean');
     assert.match(cleanOutput, /🧹 Cleaning build output directory/, 'should print cleaning message');
     assert.match(cleanOutput, /✅ Clean complete/, 'should print clean complete message');
 
     // Run clean again when dist directory does not exist
-    const cleanAgainOutput = execSync(`node ${BIN_PATH} clean`, {
-      cwd: TEST_DIR,
-      encoding: 'utf8',
-    });
+    const cleanAgainOutput = runCliSuccessfully(['clean']).stdout;
 
     assert.match(cleanAgainOutput, /does not exist\. Nothing to clean/, 'should handle non-existent directory');
 
@@ -803,28 +804,19 @@ async function runTest() {
     // Reset the fixture because earlier --force tests modify the shared project.
     resetTestProject();
 
-    execSync(
-      `node ${BIN_PATH} generate component default-box`,
-      { cwd: TEST_DIR }
-    );
+    runCliSuccessfully(['generate', 'component', 'default-box']);
 
     const defaultBoxDir = path.join(TEST_DIR, 'src/components/default-box');
     assert.ok(fs.existsSync(defaultBoxDir), 'default-box dir should exist before destroy test');
 
-    const destroyDryRunOutput = execSync(`node ${BIN_PATH} destroy component default-box --dry-run`, {
-      cwd: TEST_DIR,
-      encoding: 'utf8',
-    });
+    const destroyDryRunOutput = runCliSuccessfully(['destroy', 'component', 'default-box', '--dry-run']).stdout;
 
     assert.ok(fs.existsSync(defaultBoxDir), 'default-box dir should still exist after dry-run');
     assert.match(destroyDryRunOutput, /🧪 \[Dry Run\] Component 'default-box' files would be deleted/, 'should print dry run message');
     assert.match(destroyDryRunOutput, /\[DRY-RUN\] Would delete: src\/components\/default-box\/default-box\.component\.js/, 'should print [DRY-RUN] Would delete: path');
     assert.match(destroyDryRunOutput, /No files were deleted or modified/, 'should report no modifications');
 
-    const destroyDryRunShortOutput = execSync(`node ${BIN_PATH} destroy component default-box -d`, {
-      cwd: TEST_DIR,
-      encoding: 'utf8',
-    });
+    const destroyDryRunShortOutput = runCliSuccessfully(['destroy', 'component', 'default-box', '-d']).stdout;
     assert.ok(fs.existsSync(defaultBoxDir), 'default-box dir should still exist after -d dry-run');
     assert.match(destroyDryRunShortOutput, /\[DRY-RUN\] Would delete: src\/components\/default-box\/default-box\.component\.js/, 'should print [DRY-RUN] Would delete: path with -d flag');
 
@@ -833,10 +825,7 @@ async function runTest() {
     assert.ok(mainAppJsContent.includes('DefaultBox'), 'DefaultBox registration should still exist in main.app.js');
 
     // 2. Actual destroy
-    const destroyOutput = execSync(`node ${BIN_PATH} destroy component default-box`, {
-      cwd: TEST_DIR,
-      encoding: 'utf8',
-    });
+    const destroyOutput = runCliSuccessfully(['destroy', 'component', 'default-box']).stdout;
 
     assert.ok(!fs.existsSync(defaultBoxDir), 'default-box dir should be deleted');
     assert.match(destroyOutput, /✅ Component 'default-box' directory deleted/, 'should log deletion message');
@@ -846,16 +835,13 @@ async function runTest() {
     assert.ok(!mainAppJsContent.includes('DefaultBox'), 'DefaultBox registration should be removed from main.app.js');
 
     // 3. Test destroying non-existent component handles gracefully
-    const destroyNonExistentOutput = execSync(`node ${BIN_PATH} d component default-box`, {
-      cwd: TEST_DIR,
-      encoding: 'utf8',
-    });
+    const destroyNonExistentOutput = runCliSuccessfully(['d', 'component', 'default-box']).stdout;
     assert.match(destroyNonExistentOutput, /ℹ️ Component 'default-box' directory was not found/, 'should handle gracefully');
 
     // 4. Test page generation & destroy
     console.log('🧪 Testing avenx destroy page...');
     // Create page first
-    execSync(`node ${BIN_PATH} generate page reports-test`, { cwd: TEST_DIR });
+    runCliSuccessfully(['generate', 'page', 'reports-test']);
     const reportsPageJs = path.join(TEST_DIR, 'src/pages/reports-test.page.js');
     const reportsPageCss = path.join(TEST_DIR, 'src/pages/reports-test.page.css');
     assert.ok(fs.existsSync(reportsPageJs), 'reports-test JS page should exist');
@@ -868,10 +854,7 @@ async function runTest() {
     );
 
     // Destroy page
-    const pageDestroyOutput = execSync(`node ${BIN_PATH} d p reports-test`, {
-      cwd: TEST_DIR,
-      encoding: 'utf8',
-    });
+    const pageDestroyOutput = runCliSuccessfully(['d', 'p', 'reports-test']).stdout;
     assert.ok(!fs.existsSync(reportsPageJs), 'reports-test JS page should be deleted');
     assert.ok(!fs.existsSync(reportsPageCss), 'reports-test CSS page should be deleted');
     assert.match(pageDestroyOutput, /✅ Page 'ReportsTest' files deleted/, 'should log page deletion');
@@ -881,20 +864,17 @@ async function runTest() {
 
     // 5. Test bridge generation & destroy
     console.log('🧪 Testing avenx destroy bridge...');
-    execSync(`node ${BIN_PATH} generate bridge auth-test`, { cwd: TEST_DIR });
+    runCliSuccessfully(['generate', 'bridge', 'auth-test']);
     const authBridgePath = path.join(TEST_DIR, 'src/global/auth-test.bridge.js');
     assert.ok(fs.existsSync(authBridgePath), 'auth-test bridge should exist');
 
-    const bridgeDestroyOutput = execSync(`node ${BIN_PATH} d bridge auth-test`, {
-      cwd: TEST_DIR,
-      encoding: 'utf8',
-    });
+    const bridgeDestroyOutput = runCliSuccessfully(['d', 'bridge', 'auth-test']).stdout;
     assert.ok(!fs.existsSync(authBridgePath), 'auth-test bridge should be deleted');
     assert.match(bridgeDestroyOutput, /✅ Bridge 'AuthTestBridge' file deleted/, 'should log bridge deletion');
 
     // 6. Test guard generation & destroy
     console.log('🧪 Testing avenx destroy guard...');
-    execSync(`node ${BIN_PATH} generate guard auth-test`, { cwd: TEST_DIR });
+    runCliSuccessfully(['generate', 'guard', 'auth-test']);
     const authGuardPath = path.join(TEST_DIR, 'src/guards/auth-test.guard.js');
     assert.ok(fs.existsSync(authGuardPath), 'auth-test guard should exist');
     const guardContent = fs.readFileSync(authGuardPath, 'utf8');
@@ -902,10 +882,7 @@ async function runTest() {
     assert.ok(guardContent.includes("return '#/login'"), 'guard template should redirect unauthorized users to login page');
 
 
-    const guardDestroyOutput = execSync(`node ${BIN_PATH} d guard auth-test`, {
-      cwd: TEST_DIR,
-      encoding: 'utf8',
-    });
+    const guardDestroyOutput = runCliSuccessfully(['d', 'guard', 'auth-test']).stdout;
     assert.ok(!fs.existsSync(authGuardPath), 'auth-test guard should be deleted');
     assert.match(guardDestroyOutput, /✅ Guard 'AuthTestGuard' file deleted/, 'should log guard deletion');
 
@@ -913,7 +890,7 @@ async function runTest() {
 
     // 6b. Test inspect command (and alias i)
     console.log('🧪 Testing avenx inspect & avenx i...');
-    execSync(`node ${BIN_PATH} generate component unused-inspect-btn`, { cwd: TEST_DIR });
+    runCliSuccessfully(['generate', 'component', 'unused-inspect-btn']);
 
     // The generator automatically registers and mounts generated components.
     // Remove those references so this fixture is genuinely unused.
@@ -936,9 +913,9 @@ async function runTest() {
 
     fs.writeFileSync(inspectMainAppPath, inspectMainAppContent);
 
-    execSync(`node ${BIN_PATH} generate bridge inspect-auth`, { cwd: TEST_DIR });
+    runCliSuccessfully(['generate', 'bridge', 'inspect-auth']);
 
-    const inspectOutput = execSync(`node ${BIN_PATH} inspect`, { cwd: TEST_DIR, encoding: 'utf8' });
+    const inspectOutput = runCliSuccessfully(['inspect']).stdout;
     assert.match(inspectOutput, /📦 Avenx Project Hierarchy \(src\/\)/, 'inspect should display header');
     assert.match(inspectOutput, /📄 Pages/, 'inspect should display Pages category');
     assert.match(inspectOutput, /🧩 Components/, 'inspect should display Components category');
@@ -949,12 +926,12 @@ async function runTest() {
     // the compiler registered rather than a class name scraped from the source.
     assert.match(inspectOutput, /inspectAuth -> src\/global\/inspect-auth\.bridge\.js/, 'should list bridge under its registered name');
 
-    const inspectAliasOutput = execSync(`node ${BIN_PATH} i`, { cwd: TEST_DIR, encoding: 'utf8' });
+    const inspectAliasOutput = runCliSuccessfully(['i']).stdout;
     assert.strictEqual(inspectAliasOutput, inspectOutput, 'avenx i should produce identical output to avenx inspect');
     console.log('✅ Inspect command tests passed!');
 
-    execSync(`node ${BIN_PATH} destroy component unused-inspect-btn`, { cwd: TEST_DIR });
-    execSync(`node ${BIN_PATH} destroy bridge inspect-auth`, { cwd: TEST_DIR });
+    runCliSuccessfully(['destroy', 'component', 'unused-inspect-btn']);
+    runCliSuccessfully(['destroy', 'bridge', 'inspect-auth']);
 
     // 7. Test watch command
     console.log('🧪 Testing avenx watch...');
