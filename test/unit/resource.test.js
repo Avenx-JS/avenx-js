@@ -151,6 +151,32 @@ async function testTeardown() {
   console.log('  ✅ Teardown cleanup passed!');
 }
 
+async function testSynchronousThrow() {
+  const failure = new Error('No user selected');
+  let poll;
+  const original = globalThis.setInterval;
+  let resource;
+  try {
+    globalThis.setInterval = (callback) => { poll = callback; };
+    resource = new Resource('user', () => { throw failure; }, null, { pollInterval: 50 });
+  } finally {
+    globalThis.setInterval = original;
+  }
+
+  try {
+    for (const trigger of [() => {}, () => resource.refetch(), () => poll()]) {
+      trigger();
+      await resource.promise;
+      assert.strictEqual(resource.status, 'rejected');
+      assert.strictEqual(resource.error, failure);
+      assert.throws(() => resource.read(), (error) => error === failure);
+      resource.mutate('recovered');
+    }
+  } finally {
+    resource.teardown();
+  }
+}
+
 async function runTests() {
   try {
     await testCancelledBeforeUnloadKeepsResourceAlive();
@@ -158,6 +184,7 @@ async function runTests() {
     testAbortSignal();
     testMutateAPI();
     await testNonThrowingAccessors();
+    await testSynchronousThrow();
     await testTeardown();
     console.log('✅ All Resource tests passed successfully!');
   } catch (error) {
