@@ -16,6 +16,16 @@ rest of that directory, and nothing replaced it, so the reference was dead.)
 Production-readiness cycle. No public API was removed and no documented feature
 was dropped. Behaviour changes are listed with their migration.
 
+### Fixed — focus moves into the new page after a navigation
+
+- After a navigation, the router looked for the page as
+  `app.currentPageInstance.$el`, which no application has, and then for
+  `[data-ax-page]`, which nothing writes. Focus therefore landed on `<main>`,
+  or on `<body>` with a `tabindex="-1"`, and a `data-ax-page-heading` outside
+  the page could be focused instead of one inside it. Focus now goes to the
+  active page's container (`app.activePage.$element`), which is the layout
+  outlet for a page in a layout, so `data-ax-page-heading` and
+  `a11y.focusTarget` are only searched inside the new page. (#2494)
 ### Fixed — Ctrl+click on a `data-ax-link` opens a new tab
 
 - The router took every click on a `data-ax-link` element, so Ctrl+click,
@@ -41,6 +51,11 @@ was dropped. Behaviour changes are listed with their migration.
   keeps edits intact. For these inputs, `[value]` and `[checked]` now reflect
   the initial defaults. Read the live `.value` or `.checked` property in code
   and use `:checked` for styling the current selection.
+### Fixed — validation follows the active form controls
+
+- Removing or disabling a field now clears its automatic `$validation` entries.
+  Adding it back or enabling it validates the current value again. If you read
+  a field that can disappear, use `$validation.fields[name]?.isValid`. (#2498)
 
 ### Added — `app.unmount()` tears down a mounted application
 
