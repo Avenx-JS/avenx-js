@@ -136,6 +136,13 @@ controls, including controls disabled by a `<fieldset>`, are also excluded.
 If the remaining fields are valid, `isValid` becomes `true`. Adding the row back
 or enabling the control validates its current value again.
 
+Avoid disabling a validated control or its fieldset based on the whole form's
+`isValid`. Clearing the field's error can enable it again, bringing back the
+same error. If this repeats during one update, Avenx keeps the error so the
+form stays invalid and the rest of the component can still render. Depend on
+the prerequisite field instead, for example
+`disabled="{{ !state.$validation?.fields?.name?.isValid }}"`.
+
 The automatic pass only removes fields it previously validated. An external
 field registered separately with `$validateElement` keeps its entry.
 

@@ -76,6 +76,32 @@ try {
   assert.ok(!('company' in form.state.$validation.fields));
   assert.ok(!('company' in form.state.$validation.errors));
   assert.equal(form.state.$validation.isValid, true);
+  wrapper.unmount();
+
+  // A field whose own error disables it must not stop unrelated renders.
+  const cyclicFile = path.join(root, 'cyclic.component.js');
+  fs.writeFileSync(cyclicFile, `<state name="" address="" n="0" />
+<action name="tick"> state.n = state.n + 1; </action>
+<form>
+  <label>Name <input name="name" data-ax-bind="name" data-ax-validate="required" /></label>
+  <label>Address <input name="address" data-ax-bind="address" disabled="{{ !state.$validation?.isValid }}" data-ax-validate="required" /></label>
+  <button type="button" @click="tick()">{{ n }}</button>
+</form>`);
+  wrapper = await mountTestComponent(loadComponent(cyclicFile));
+  const cyclic = wrapper.instance;
+  const name = wrapper.element.querySelector('[name="name"]');
+  name.value = 'Ada';
+  name.dispatchEvent(new Event('input', { bubbles: true }));
+  await cyclic.$nextTick();
+  assert.equal(cyclic.state.$validation.isValid, false);
+  const counter = wrapper.element.querySelector('button');
+  counter.click();
+  await cyclic.$nextTick();
+  assert.equal(counter.textContent, '1');
+  cyclic.state.address = 'Main Street';
+  await cyclic.$nextTick();
+  assert.equal(cyclic.state.$validation.isValid, true);
+  assert.equal(wrapper.element.querySelector('[name="address"]').disabled, false);
 } finally {
   wrapper?.unmount();
   fs.rmSync(root, { recursive: true, force: true });
