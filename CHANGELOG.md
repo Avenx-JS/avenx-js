@@ -16,6 +16,18 @@ rest of that directory, and nothing replaced it, so the reference was dead.)
 Production-readiness cycle. No public API was removed and no documented feature
 was dropped. Behaviour changes are listed with their migration.
 
+### Fixed — Ctrl+click on a `data-ax-link` opens a new tab
+
+- The router took every click on a `data-ax-link` element, so Ctrl+click,
+  Cmd+click and Shift+click on a link navigated in the current tab, and so did a
+  link with `target="_blank"` or `download`. On a link with an `href`, those
+  clicks are now left to the browser. A click with a button other than the
+  primary one, or one that another handler has already prevented, no longer
+  navigates. A modified click on a `<button data-ax-link>` still does. (#2495)
+- **Migration:** code that calls `preventDefault()` on a click and still expects
+  the `data-ax-link` around it to navigate should call
+  `this.$router.navigate()` itself.
+
 ### Added — `app.unmount()` tears down a mounted application
 
 - `app.unmount()` is the inverse of `mount()` and `mountPage()`. It destroys
