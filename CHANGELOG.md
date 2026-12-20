@@ -16,6 +16,49 @@ rest of that directory, and nothing replaced it, so the reference was dead.)
 Production-readiness cycle. No public API was removed and no documented feature
 was dropped. Behaviour changes are listed with their migration.
 
+### Fixed — focus moves into the new page after a navigation
+
+- After a navigation, the router looked for the page as
+  `app.currentPageInstance.$el`, which no application has, and then for
+  `[data-ax-page]`, which nothing writes. Focus therefore landed on `<main>`,
+  or on `<body>` with a `tabindex="-1"`, and a `data-ax-page-heading` outside
+  the page could be focused instead of one inside it. Focus now goes to the
+  active page's container (`app.activePage.$element`), which is the layout
+  outlet for a page in a layout, so `data-ax-page-heading` and
+  `a11y.focusTarget` are only searched inside the new page. (#2494)
+### Fixed — Ctrl+click on a `data-ax-link` opens a new tab
+
+- The router took every click on a `data-ax-link` element, so Ctrl+click,
+  Cmd+click and Shift+click on a link navigated in the current tab, and so did a
+  link with `target="_blank"` or `download`. On a link with an `href`, those
+  clicks are now left to the browser. A click with a button other than the
+  primary one, or one that another handler has already prevented, no longer
+  navigates. A modified click on a `<button data-ax-link>` still does. (#2495)
+- **Migration:** code that calls `preventDefault()` on a click and still expects
+  the `data-ax-link` around it to navigate should call
+  `this.$router.navigate()` itself.
+### Fixed
+
+- Resource handlers that throw synchronously now reach the error boundary
+  just like handlers that return rejected promises (#2499).
+- A slower language load can no longer undo a later choice. The i18n plugin
+  keeps the messages for reuse without changing the active locale (#2500).
+- Sorting and filtering in `VirtualList` keep measured heights with their rows. Replacing
+  rows no longer leaves empty space from the previous list or server page (#2496).
+
+### Fixed — native form reset with two-way bindings
+
+- Reset buttons and `form.reset()` restore the initial values of form controls
+  with `data-ax-bind` and update their state and validation. Canceling the reset
+  keeps edits intact. For these inputs, `[value]` and `[checked]` now reflect
+  the initial defaults. Read the live `.value` or `.checked` property in code
+  and use `:checked` for styling the current selection.
+### Fixed — validation follows the active form controls
+
+- Removing or disabling a field now clears its automatic `$validation` entries.
+  Adding it back or enabling it validates the current value again. If you read
+  a field that can disappear, use `$validation.fields[name]?.isValid`. (#2498)
+
 ### Added — `app.unmount()` tears down a mounted application
 
 - `app.unmount()` is the inverse of `mount()` and `mountPage()`. It destroys
@@ -57,6 +100,16 @@ was dropped. Behaviour changes are listed with their migration.
 - Production bundles no longer contain the codes and messages of diagnostics
   that only the compiler reports, which takes about 8 KB gzipped off a Hello
   World build. Development builds and the CLI keep the complete tables. (#2417)
+
+### Fixed — guard redirects left the refused URL in the history
+
+- When a route guard or a global `beforeEach` hook redirected with a string or
+  a `{ redirect }` object, or a timed-out guard went to
+  `guardTimeoutRedirect`, the router pushed the target on top of the refused
+  URL. Pressing Back returned to the refused URL, which was refused again, so
+  the user could not leave. These redirects now replace the refused history
+  entry, as a route-level `redirect` already did. Guards that deny a
+  navigation (`false` or `{ cancel: true }`) are unchanged. (#2492)
 
 ### Fixed — `|` inside a `pattern` validation rule
 

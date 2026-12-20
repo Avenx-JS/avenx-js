@@ -415,11 +415,11 @@ test('router/presentation: applyA11y does not move focus on the initial load', (
   }
 });
 
-test('router/presentation: applyA11y focuses focusTarget in the page instance root first', () => {
+test('router/presentation: applyA11y focuses focusTarget in the active page container first', () => {
   const instanceHeading = fakeElement('instance-heading');
   const domHeading = fakeElement('dom-heading');
-  const app = { currentPageInstance: { $el: fakeElement('instance', { '[data-ax-page-heading]': instanceHeading }) } };
-  const dom = installA11yDom({ '[data-ax-page]': fakeElement('page', { '[data-ax-page-heading]': domHeading }) });
+  const app = { activePage: { $element: fakeElement('instance', { '[data-ax-page-heading]': instanceHeading }) } };
+  const dom = installA11yDom({ main: fakeElement('main', { '[data-ax-page-heading]': domHeading }) });
   try {
     assert.equal(applyA11y({ a11y: a11yFocusOnly, app }, false), false);
     assert.equal(instanceHeading.focused, false, 'focus waits for the next frame');
@@ -432,9 +432,8 @@ test('router/presentation: applyA11y focuses focusTarget in the page instance ro
   }
 });
 
-test('router/presentation: applyA11y falls back to [data-ax-page], then main, then body', () => {
+test('router/presentation: applyA11y falls back to main, then body', () => {
   const cases = [
-    ['[data-ax-page]', { '[data-ax-page]': null, main: null, body: null }],
     ['main', { main: null, body: null }],
     ['body', { body: null }],
   ];
@@ -443,7 +442,7 @@ test('router/presentation: applyA11y falls back to [data-ax-page], then main, th
     const roots = { ...base, [expected]: fakeElement(expected, { '[data-ax-page-heading]': heading }) };
     const dom = installA11yDom(roots);
     try {
-      applyA11y({ a11y: a11yFocusOnly, app: { currentPageInstance: null } }, false);
+      applyA11y({ a11y: a11yFocusOnly, app: { activePage: null } }, false);
       dom.flush();
       assert.equal(heading.focused, true, `focus lands in ${expected}`);
     } finally {
@@ -573,13 +572,13 @@ test('router/presentation: applyA11y reads env.app and env.a11y when focus moves
   const liveTarget = fakeElement('live-target');
   const env = {
     a11y: { ...a11yFocusOnly },
-    app: { currentPageInstance: { $el: fakeElement('stale', { '[data-ax-page-heading]': staleHeading }) } },
+    app: { activePage: { $element: fakeElement('stale', { '[data-ax-page-heading]': staleHeading }) } },
   };
   const dom = installA11yDom({});
   try {
     applyA11y(env, false);
     env.a11y = { ...a11yFocusOnly, focusTarget: '#skip' };
-    env.app = { currentPageInstance: { $el: fakeElement('live', { '#skip': liveTarget }) } };
+    env.app = { activePage: { $element: fakeElement('live', { '#skip': liveTarget }) } };
     dom.flush();
     assert.equal(liveTarget.focused, true);
     assert.equal(staleHeading.focused, false);

@@ -116,8 +116,8 @@ async function runTests() {
 
   // 4. Test Router integration & initial load protection
   const mockApp = {
-    currentPageInstance: {
-      $el: pageContainer,
+    activePage: {
+      $element: pageContainer,
     },
     mountPage: () => {},
   };

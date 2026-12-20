@@ -89,3 +89,22 @@ test.describe('bridge state shared across the application', () => {
     await expect(page.getByTestId('session-status')).toHaveText('false');
   });
 });
+
+test.describe('browser history after a guard redirect', () => {
+  // #2492: a guard redirect used to push its target on top of the refused URL,
+  // so Back returned to the refused URL and the guard redirected again.
+  test('replaces the refused entry, so one Back returns to the page before it', async ({ page, app }) => {
+    await app.open('routing');
+
+    await page.getByTestId('nav-dashboard').click();
+    await expect(page.getByTestId('page-dashboard')).toBeVisible();
+
+    await page.getByTestId('nav-admin').click();
+    await expect(page.getByTestId('page-home')).toBeVisible();
+    await expect(page).toHaveURL(/#\/$/);
+
+    await page.goBack();
+    await expect(page.getByTestId('page-dashboard')).toBeVisible();
+    await expect(page).toHaveURL(/#\/dashboard/);
+  });
+});

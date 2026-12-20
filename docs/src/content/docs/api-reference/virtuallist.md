@@ -172,7 +172,7 @@ Set a conservative default with `item-height`, then let the `ResizeObserver` rep
 }
 ```
 
-The default height is used only until the row is measured. A row that grows or shrinks is re-measured and the spacer offsets are updated.
+The default height is used only until the row is measured. When you sort or filter the list, measurements follow the same row objects. New objects start with the default height. A row that grows or shrinks is re-measured and the spacer offsets are updated.
 
 ### Infinite scrolling with a load-more action
 

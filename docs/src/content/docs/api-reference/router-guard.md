@@ -365,6 +365,8 @@ This lifecycle method is executed prior to entering a route.
   - `false`: Cancels the navigation.
   - `string`: Redirects the user to the specified hash path (e.g., `'#/login'`).
 
+A redirect returned by a guard replaces the history entry of the refused URL, so pressing Back returns to the page the user came from instead of the refused URL.
+
 :::caution
 Redirect paths returned from `canActivate` must start with `#`. `AvenxRouter.navigate` only applies the configured `prefix` and namespace settings to hash paths — a path without the `#` prefix bypasses this resolution and can break navigation in apps served with a custom `prefix`.
 :::

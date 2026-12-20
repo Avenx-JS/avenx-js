@@ -385,6 +385,8 @@ const CONSTRUCTS = {
       await section.getByTestId('agreed').check();
       await section.getByTestId('fruit-pear').check();
       await section.getByTestId('plan-pro').check();
+      await section.getByLabel('Yearly').check();
+      await expect(section.getByTestId('period')).toHaveText('"year"');
 
       // Numbers stay numbers, the multiple select and the checkbox group are
       // arrays, and the date input writes its string.
@@ -402,6 +404,33 @@ const CONSTRUCTS = {
           plan: 'pro',
         }),
       );
+
+      const reset = section.getByRole('button', { name: 'Reset', exact: true });
+      await expect(section.getByTestId('text')).toHaveAttribute('value', 'Ada');
+      await expect(section.getByTestId('agreed')).not.toHaveAttribute('checked');
+      await section.evaluate((form) => form.addEventListener('reset', (event) => event.preventDefault(), { once: true }));
+      await reset.click();
+      await expect(section.getByTestId('text')).toHaveValue('Grace');
+      await expect(bound).toContainText('"text":"Grace"');
+      await reset.click();
+      await expect(bound).toHaveText(JSON.stringify(initial));
+      await expect(section.getByTestId('text')).toHaveValue('Ada');
+      await expect(section.getByTestId('bio')).toHaveValue('hello');
+      await expect(section.getByTestId('age')).toHaveValue('7');
+      await expect(section.getByTestId('city')).toHaveValue('lisbon');
+      await expect(section.getByTestId('cities')).toHaveValues(['oslo']);
+      await expect(section.getByTestId('agreed')).not.toBeChecked();
+      await expect(section.getByTestId('fruit-pear')).not.toBeChecked();
+      await expect(section.getByTestId('plan-free')).toBeChecked();
+      await expect(section.getByTestId('period')).toHaveText('""');
+      await expect(section.getByLabel('Yearly')).not.toBeChecked();
+
+      await section.getByTestId('text').fill('edited again');
+      await section.getByRole('button', { name: 'Write' }).click();
+      await expect(section.getByTestId('text')).toHaveValue('from code');
+      await section.getByRole('button', { name: 'Reset in code' }).click();
+      await expect(bound).toHaveText(JSON.stringify(initial));
+      await expect(section.getByTestId('text')).toHaveValue('Ada');
     },
   },
 
@@ -589,6 +618,23 @@ const CONSTRUCTS = {
       await section.getByTestId('username').fill('abcd');
       await expect(section.getByTestId('username-error')).toHaveText('no error');
       await expect(section.getByTestId('form-valid')).toHaveText('valid');
+      await section.getByLabel('Details').fill('edited');
+      await section.getByLabel('Opt in').uncheck();
+      await section.getByLabel('Location').selectOption('a');
+      await section.getByLabel('Monthly').check();
+      await expect(section.getByTestId('period')).toHaveText('"month"');
+      await expect(section.getByTestId('more-state')).toHaveText('edited/false/a');
+      await section.getByRole('button', { name: 'Reset' }).click();
+      await expect(section.getByTestId('username')).toHaveValue('');
+      await expect(section.getByTestId('name-state')).toBeEmpty();
+      await expect(section.getByTestId('more-state')).toHaveText('typed before mount/true/b');
+      await expect(section.getByLabel('Details')).toHaveValue('typed before mount');
+      await expect(section.getByLabel('Opt in')).toBeChecked();
+      await expect(section.getByLabel('Location')).toHaveValue('b');
+      await expect(section.getByTestId('period')).toHaveText('null');
+      await expect(section.getByLabel('Monthly')).not.toBeChecked();
+      await expect(section.getByTestId('username-error')).not.toHaveText('no error');
+      await expect(section.getByTestId('form-valid')).toHaveText('invalid');
     },
   },
   'scoped-slot': {
