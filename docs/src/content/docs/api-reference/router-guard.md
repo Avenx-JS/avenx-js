@@ -479,7 +479,7 @@ When a guard returns a redirect path:
 - Any resolvers associated with the original route are **not executed** because that navigation never completes.
 - Resolvers for the redirected route execute normally as part of the new navigation lifecycle.
 
-The router waits for a promise returned by `canActivate` to resolve before acting on its value. When the resolved value is a string or redirect control object, the router stops the current guard chain and starts a new navigation to that hash. Avoid redirecting to a route protected by the same guard unless that route can pass the guard, or the redirects will loop indefinitely.
+The router waits for a promise returned by `canActivate` to resolve before acting on its value. When the resolved value is a string or redirect control object, the router stops the current guard chain and starts a new navigation to that hash. A guard's redirect counts towards the same redirect chain as a route-level `redirect`. If it leads back to a hash that is already in the chain, or the chain exceeds the maximum of 10 redirects, the router logs `Redirect loop detected` with the chain (for example `#/a → #/b → #/a`) or `Maximum redirect limit exceeded`, and returns to the route it was on, as it does after a denied navigation (a loop on the entry route has no route to return to, so it stays where it stopped). Still avoid redirecting to a route protected by the same guard unless that route can pass the guard: the router stops the loop, but the user does not reach the page they asked for.
 
 ## Guard Modules
 

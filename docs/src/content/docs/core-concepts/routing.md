@@ -155,7 +155,7 @@ app.initRouter({
 Navigating to `#/old` updates `location.hash` to `#/second` (replacing the current history entry) and renders `Second`. `redirect` can also be a function `(params) => targetHash` that computes the target from matched route parameters.
 
 - **Order relative to guards:** Route-level `redirect` runs **before** any route guards (`beforeEach` or `guards`), `afterEach` hooks, or page mounting on the source route. Guards run on the target route after the redirect resolves.
-- **Loop and chain protection:** `AvenxRouter` tracks the redirect chain for each navigation. It aborts with an error if a target appears twice in the chain (redirect loop) or if the chain exceeds the maximum of **10** redirects (`MAX_REDIRECT`).
+- **Loop and chain protection:** `AvenxRouter` tracks the redirect chain for each navigation. It aborts with an error if a target appears twice in the chain (redirect loop) or if the chain exceeds the maximum of **10** redirects (`MAX_REDIRECT`). Redirects returned by [route guards](#10-route-guards) count towards the same chain, so a loop between two guards, or between a guard and a route-level `redirect`, is stopped too; when a guard took part, the router then returns to the route it was on.
 
 For conditional redirects based on runtime state, return a redirect path from a [route guard](#10-route-guards) instead.
 
