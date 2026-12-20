@@ -45,6 +45,8 @@ was dropped. Behaviour changes are listed with their migration.
   keeps the messages for reuse without changing the active locale (#2500).
 - Sorting and filtering in `VirtualList` keep measured heights with their rows. Replacing
   rows no longer leaves empty space from the previous list or server page (#2496).
+- A multiple select with `data-ax-bind` keeps options selected when their values
+  contain commas (#2523).
 
 ### Fixed — native form reset with two-way bindings
 
