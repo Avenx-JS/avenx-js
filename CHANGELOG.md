@@ -34,6 +34,12 @@ was dropped. Behaviour changes are listed with their migration.
 - A slower language load can no longer undo a later choice. The i18n plugin
   keeps the messages for reuse without changing the active locale (#2500).
 
+### Fixed — validation follows the active form controls
+
+- Removing or disabling a field now clears its automatic `$validation` entries.
+  Adding it back or enabling it validates the current value again. If you read
+  a field that can disappear, use `$validation.fields[name]?.isValid`. (#2498)
+
 ### Added — `app.unmount()` tears down a mounted application
 
 - `app.unmount()` is the inverse of `mount()` and `mountPage()`. It destroys
