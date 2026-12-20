@@ -43,6 +43,7 @@ was dropped. Behaviour changes are listed with their migration.
   just like handlers that return rejected promises (#2499).
 - A slower language load can no longer undo a later choice. The i18n plugin
   keeps the messages for reuse without changing the active locale (#2500).
+- `ChartLine` keeps points, axis labels and tooltips in row order when x labels repeat (#2527).
 - Sorting and filtering in `VirtualList` keep measured heights with their rows. Replacing
   rows no longer leaves empty space from the previous list or server page (#2496).
 
