@@ -20,6 +20,7 @@ app.register('AsyncChild', AsyncChild);
 app.initRouter({
   '': 'Suspense',
   '#/error-boundary': 'ErrorBoundary',
+  '#/throwing': 'Throwing',
   '#/dependencies': 'Dependencies',
   '#/race': 'Race',
   '#/mutate': 'Mutate',

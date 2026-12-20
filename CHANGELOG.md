@@ -18,6 +18,8 @@ was dropped. Behaviour changes are listed with their migration.
 
 ### Fixed
 
+- Resource handlers that throw synchronously now reach the error boundary
+  just like handlers that return rejected promises (#2499).
 - A slower language load can no longer undo a later choice. The i18n plugin
   keeps the messages for reuse without changing the active locale (#2500).
 
