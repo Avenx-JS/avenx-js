@@ -2093,6 +2093,15 @@
       "contributions": [
         "code"
       ]
+    },
+    {
+      "login": "Tips4tripsapp",
+      "name": "Alla Babyak",
+      "avatar_url": "https://avatars.githubusercontent.com/u/185671501?v=4",
+      "profile": "https://tips4trips.app/",
+      "contributions": [
+        "code"
+      ]
     }
   ],
   "commitType": "docs",
