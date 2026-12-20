@@ -16,6 +16,14 @@ rest of that directory, and nothing replaced it, so the reference was dead.)
 Production-readiness cycle. No public API was removed and no documented feature
 was dropped. Behaviour changes are listed with their migration.
 
+### Fixed — native form reset with two-way bindings
+
+- Reset buttons and `form.reset()` restore the initial values of form controls
+  with `data-ax-bind` and update their state and validation. Canceling the reset
+  keeps edits intact. For these inputs, `[value]` and `[checked]` now reflect
+  the initial defaults. Read the live `.value` or `.checked` property in code
+  and use `:checked` for styling the current selection.
+
 ### Added — `app.unmount()` tears down a mounted application
 
 - `app.unmount()` is the inverse of `mount()` and `mountPage()`. It destroys
