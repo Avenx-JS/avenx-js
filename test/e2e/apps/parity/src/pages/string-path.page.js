@@ -14,7 +14,7 @@
   drives them under test.fail(), so a fix turns the run red until the pin is
   removed.
 -->
-<state attrName="'data-tone'" attrValue="'warm'" color="'rgb(255, 0, 0)'" refReport="'unread'" username="''" currentView="ProfileCard" owner="'Ada'" note="'typed before mount'" />
+<state attrName="'data-tone'" attrValue="'warm'" color="'rgb(255, 0, 0)'" refReport="'unread'" username="''" currentView="ProfileCard" owner="'Ada'" note="'typed before mount'" optIn="true" cityCode="'b'" period="null" />
 
 <action name="change">attrValue = 'cool'; color = 'rgb(0, 0, 255)';</action>
 <action name="readRef">refReport = this.$refs.probe.dataset.mark + '/' + this.$refs.probe.tagName.toLowerCase();</action>
@@ -37,11 +37,23 @@
     <p data-testid="ref-report">{{ refReport }}</p>
   </section>
 
-  <section data-construct="validate">
+  <form data-construct="validate">
     <input name="username" data-ax-bind="username" data-ax-validate="required|min:4" data-testid="username" aria-label="username" />
+    <textarea data-ax-bind="note" aria-label="Details"></textarea>
+    <input type="checkbox" data-ax-bind="optIn" aria-label="Opt in" />
+    <input type="radio" name="period" value="month" data-ax-bind="period" aria-label="Monthly" />
+    <input type="radio" name="period" value="year" data-ax-bind="period" aria-label="Yearly" />
+    <p data-testid="period">{{ JSON.stringify(period) }}</p>
+    <select data-ax-bind="cityCode" aria-label="Location">
+      <option value="a">A</option>
+      <option value="b">B</option>
+    </select>
+    <button type="reset">Reset</button>
+    <p data-testid="name-state">{{ username }}</p>
+    <p data-testid="more-state">{{ note }}/{{ optIn }}/{{ cityCode }}</p>
     <p data-testid="username-error">{{ state.$validation?.errors?.username?.[0] || 'no error' }}</p>
     <p data-testid="form-valid">{{ state.$validation?.isValid ? 'valid' : 'invalid' }}</p>
-  </section>
+  </form>
 
   <section data-construct="scoped-slot">
     <ScopedList>

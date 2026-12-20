@@ -578,6 +578,44 @@ async function testLazyLoading() {
 }
 
 /**
+ * Resolve loaders explicitly so the order never depends on the clock.
+ */
+async function testLocaleRaces() {
+  reset();
+  for (const choice of ['es', 'fr', 'en', 'it', 'nope!']) {
+    let finish;
+    let calls = 0;
+    const pending = new Promise((resolve) => {
+      finish = resolve;
+    });
+    const i18n = createI18n({
+      locale: 'en',
+      messages: { en: { title: 'Home' }, fr: { title: 'Accueil' } },
+      loaders: {
+        de: () => {
+          calls++;
+          return pending;
+        },
+        es: () => Promise.resolve({ title: 'Inicio' }),
+        it: () => Promise.reject(new Error('offline')),
+      },
+    });
+    const changes = [];
+    i18n.on('change', ({ locale }) => changes.push(locale));
+    const german = i18n.locale.set('de');
+    await i18n.locale.set(choice);
+    finish({ title: 'Startseite' });
+    const expected = { es: 'es', fr: 'fr', en: 'en', it: 'en', 'nope!': 'de' }[choice];
+    assert.strictEqual(await german, expected, `active locale after choosing ${choice}`);
+    assert.strictEqual(i18n.locale.current, expected);
+    assert.deepStrictEqual(changes, expected === 'en' ? [] : [expected]);
+    await i18n.locale.set('de');
+    assert.strictEqual(i18n.t('title'), 'Startseite');
+    assert.strictEqual(calls, 1, 'the superseded loader still populated the cache');
+  }
+}
+
+/**
  * Runs the suite.
  */
 async function runTests() {
@@ -594,6 +632,7 @@ async function runTests() {
   await testLocaleManagement();
   await testAddMessages();
   await testLazyLoading();
+  await testLocaleRaces();
 
   console.log('\n🎉 ALL AVENX I18N PLUGIN TESTS PASSED SUCCESSFULLY!\n');
 }

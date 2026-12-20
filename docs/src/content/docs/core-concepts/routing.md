@@ -366,6 +366,8 @@ Use `<a href="#/about">About</a>` for a standard link. The browser follows the h
 
 The default browser delegate catches clicks on any element with `data-ax-link`, including clicks on its children and on elements added after mount. It prevents the default click action and passes the attribute value to `router.navigate()`. Both `/about` and `#/about` target the `/about` route.
 
+Some clicks are left to the browser. On a link with an `href`, a click with Ctrl, Cmd, Shift or Alt held, and any click on a link with `download` or a `target` other than `_self`, behaves as it does on any other link: Ctrl+click opens the `href` in a new tab, and the current page stays where it was. The browser follows `href`, not `data-ax-link`, so give the `href` the full hash, prefix included. A click with a button other than the primary one is left alone too, and so is a click that an earlier handler has already prevented, such as `@click.prevent` on a button inside a clickable card. A `<button data-ax-link>` has no browser default, so it navigates on a modified click as well.
+
 With a single browser router configured with `prefix: '/widget'`, both About targets produce `#/widget/about`. Leave the prefix out of `data-ax-link` because the router adds it. A plain `href` needs the full hash, such as `#/widget/about`. When several browser routers share a page, they all receive delegated clicks. Use a plain hash link with the full destination or call `this.$router.navigate('/about')` from a component action to select a router explicitly.
 
 The `MemoryNavigationDelegate` has no DOM click listener. Call `router.navigate('/')` to exercise the Home transition in memory-mode tests.

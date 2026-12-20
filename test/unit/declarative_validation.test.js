@@ -357,6 +357,102 @@ function testRuleParsingAndValidation() {
   console.log('  ✅ Rule parsing and validation tests passed!');
 }
 
+function testRadioGroupAndMultiSelectValidation() {
+  console.log('🧪 Testing radio group and <select multiple> validation...');
+
+  class ChoiceComponent extends AvenxComponent {
+    constructor() {
+      super(
+        { plan: '', tags: [], singleChoice: '', agree: false },
+        {},
+        {},
+        `<div>
+          <form id="form-a">
+            <input id="plan-free" type="radio" name="plan" value="free"
+              data-ax-bind="plan" data-ax-validate="required" />
+            <input id="plan-pro" type="radio" name="plan" value="pro"
+              data-ax-bind="plan" />
+
+            <select id="tags" multiple name="tags"
+              data-ax-bind="tags" data-ax-validate="required|min:2|max:3">
+              <option value="news">News</option>
+              <option value="jobs">Jobs</option>
+              <option value="tech">Tech</option>
+              <option value="art">Art</option>
+            </select>
+
+            <select id="single" name="singleChoice"
+              data-ax-bind="singleChoice" data-ax-validate="required">
+              <option value="">Choose...</option>
+              <option value="a">A</option>
+            </select>
+
+            <input id="agree" type="checkbox" name="agree"
+              data-ax-bind="agree" data-ax-validate="required" />
+          </form>
+
+          <form id="form-b">
+            <input id="other-plan-free" type="radio" name="plan" value="free" checked />
+          </form>
+        </div>`
+      );
+    }
+  }
+
+  const container = document.createElement('div');
+  document.body.appendChild(container);
+
+  const comp = new ChoiceComponent();
+  comp.__setMountTarget(container);
+  comp.runUpdate();
+
+  // Before interaction: form-b's checked radio named "plan" must NOT satisfy form-a's group
+  assert.deepStrictEqual(Array.from(comp.state.$validation.errors.plan), ['Field is required']);
+  assert.deepStrictEqual(Array.from(comp.state.$validation.errors.tags), [
+    'Field is required',
+    'Minimum length/value is 2',
+  ]);
+  assert.deepStrictEqual(Array.from(comp.state.$validation.errors.singleChoice), ['Field is required']);
+  assert.deepStrictEqual(Array.from(comp.state.$validation.errors.agree), ['Field is required']);
+
+  // Picking the second radio (which itself does not carry data-ax-validate) validates the group
+  const proRadio = container.querySelector('#plan-pro');
+  proRadio.checked = true;
+  proRadio.dispatchEvent(new Event('change', { bubbles: true }));
+  assert.deepStrictEqual(Array.from(comp.state.$validation.errors.plan), []);
+
+  // Multi-select: 1 selected option ("news" has 4 chars, but only 1 item -> min:2 must fail)
+  const tagsSelect = container.querySelector('#tags');
+  tagsSelect.options[0].selected = true;
+  tagsSelect.dispatchEvent(new Event('change', { bubbles: true }));
+  assert.deepStrictEqual(Array.from(comp.state.$validation.errors.tags), ['Minimum length/value is 2']);
+
+  // Multi-select: 2 selected options -> valid
+  tagsSelect.options[1].selected = true;
+  tagsSelect.dispatchEvent(new Event('change', { bubbles: true }));
+  assert.deepStrictEqual(Array.from(comp.state.$validation.errors.tags), []);
+
+  // Multi-select: 4 selected options -> max:3 fails
+  tagsSelect.options[2].selected = true;
+  tagsSelect.options[3].selected = true;
+  tagsSelect.dispatchEvent(new Event('change', { bubbles: true }));
+  assert.deepStrictEqual(Array.from(comp.state.$validation.errors.tags), ['Maximum length/value is 3']);
+
+  // Single select and checkbox continue working as before
+  const singleSelect = container.querySelector('#single');
+  singleSelect.value = 'a';
+  singleSelect.dispatchEvent(new Event('change', { bubbles: true }));
+  assert.deepStrictEqual(Array.from(comp.state.$validation.errors.singleChoice), []);
+
+  const agreeCheckbox = container.querySelector('#agree');
+  agreeCheckbox.checked = true;
+  agreeCheckbox.dispatchEvent(new Event('change', { bubbles: true }));
+  assert.deepStrictEqual(Array.from(comp.state.$validation.errors.agree), []);
+
+  document.body.removeChild(container);
+  console.log('  ✅ Radio group and <select multiple> validation tests passed!');
+}
+
 (async () => {
   try {
     testRuleParsingAndValidation();
@@ -366,6 +462,7 @@ function testRuleParsingAndValidation() {
     testComponentValidationDirective();
     testCustomMessagesAndMultiFields();
     testNumberInputValidation();
+    testRadioGroupAndMultiSelectValidation();
     console.log('🎉 All declarative validation tests passed successfully!');
     process.exit(0);
   } catch (error) {
