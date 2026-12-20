@@ -114,6 +114,7 @@ export function createI18n(options = {}) {
    * @type {number}
    */
   let cacheGeneration = 0;
+  let localeRequest = 0;
 
   /**
    * Registers messages for one locale, creating its catalogue if needed.
@@ -362,6 +363,8 @@ export function createI18n(options = {}) {
       report('locale', `"${String(tag)}" is not a valid locale tag; the locale was not changed`);
       return Promise.resolve(store.locale);
     }
+    // Choosing the current locale also cancels an earlier switch.
+    const request = ++localeRequest;
     if (canonical === store.locale) {
       return Promise.resolve(canonical);
     }
@@ -392,7 +395,7 @@ export function createI18n(options = {}) {
     // Activating it anyway would drop the user into a language the application
     // has no messages for, over one it does — a worse outcome than staying put,
     // and one the caller can see because the resolved locale is unchanged.
-    return load(canonical).then((loaded) => (loaded ? activate() : store.locale));
+    return load(canonical).then((loaded) => (loaded && request === localeRequest ? activate() : store.locale));
   };
 
   /**
