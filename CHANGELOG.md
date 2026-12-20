@@ -16,6 +16,13 @@ rest of that directory, and nothing replaced it, so the reference was dead.)
 Production-readiness cycle. No public API was removed and no documented feature
 was dropped. Behaviour changes are listed with their migration.
 
+### Fixed — a click checks a required checkbox or radio
+
+- A checkbox or radio with `data-ax-bind` and `data-ax-validate` was validated
+  on `click` and `input`, before its binding wrote state on `change`. The
+  re-render that followed put the old state back into `checked`, so a click
+  could not check a required box or pick a required radio while its error was
+  shown. These controls are now validated on `change` only. (#2531)
 ### Fixed — focus moves into the new page after a navigation
 
 - After a navigation, the router looked for the page as
