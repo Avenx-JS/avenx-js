@@ -47,6 +47,11 @@ function setupWindowMock() {
         this._hash = val;
         hashListeners.forEach((listener) => listener());
       },
+      replace(val) {
+        // location.replace() updates the hash like the setter; the mock keeps no history.
+        this._hash = val;
+        hashListeners.forEach((listener) => listener());
+      },
     },
   };
 }

@@ -58,6 +58,16 @@ was dropped. Behaviour changes are listed with their migration.
   that only the compiler reports, which takes about 8 KB gzipped off a Hello
   World build. Development builds and the CLI keep the complete tables. (#2417)
 
+### Fixed — guard redirects left the refused URL in the history
+
+- When a route guard or a global `beforeEach` hook redirected with a string or
+  a `{ redirect }` object, or a timed-out guard went to
+  `guardTimeoutRedirect`, the router pushed the target on top of the refused
+  URL. Pressing Back returned to the refused URL, which was refused again, so
+  the user could not leave. These redirects now replace the refused history
+  entry, as a route-level `redirect` already did. Guards that deny a
+  navigation (`false` or `{ cancel: true }`) are unchanged. (#2492)
+
 ### Fixed — `|` inside a `pattern` validation rule
 
 - `data-ax-validate` split the rule list on every `|`, so
