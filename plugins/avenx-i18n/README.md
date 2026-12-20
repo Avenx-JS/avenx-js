@@ -44,7 +44,7 @@ component's template scope.
 
 | | |
 | --- | --- |
-| **Reactive locale** | `locale.set('de')` re-renders the components that translate, and only those |
+| **Reactive locale** | `locale.set('de')` re-renders the components that translate, and only those. The last valid choice wins even if an earlier load finishes later. |
 | **Nested keys** | `t('errors.network.timeout')` |
 | **Fallback chains** | `de-CH → de → en`, walked per key |
 | **Interpolation** | `t('welcome.user', { name })` — string substitution, never evaluation |

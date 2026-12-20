@@ -26,6 +26,29 @@ was dropped. Behaviour changes are listed with their migration.
   active page's container (`app.activePage.$element`), which is the layout
   outlet for a page in a layout, so `data-ax-page-heading` and
   `a11y.focusTarget` are only searched inside the new page. (#2494)
+### Fixed — Ctrl+click on a `data-ax-link` opens a new tab
+
+- The router took every click on a `data-ax-link` element, so Ctrl+click,
+  Cmd+click and Shift+click on a link navigated in the current tab, and so did a
+  link with `target="_blank"` or `download`. On a link with an `href`, those
+  clicks are now left to the browser. A click with a button other than the
+  primary one, or one that another handler has already prevented, no longer
+  navigates. A modified click on a `<button data-ax-link>` still does. (#2495)
+- **Migration:** code that calls `preventDefault()` on a click and still expects
+  the `data-ax-link` around it to navigate should call
+  `this.$router.navigate()` itself.
+### Fixed
+
+- Resource handlers that throw synchronously now reach the error boundary
+  just like handlers that return rejected promises (#2499).
+- A slower language load can no longer undo a later choice. The i18n plugin
+  keeps the messages for reuse without changing the active locale (#2500).
+
+### Fixed — validation follows the active form controls
+
+- Removing or disabling a field now clears its automatic `$validation` entries.
+  Adding it back or enabling it validates the current value again. If you read
+  a field that can disappear, use `$validation.fields[name]?.isValid`. (#2498)
 
 ### Added — `app.unmount()` tears down a mounted application
 
