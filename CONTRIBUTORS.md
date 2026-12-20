@@ -21,7 +21,7 @@ If you have questions or want to contribute, feel free to reach out.
 ## 🌟 Contributors
 
 <!-- ALL-CONTRIBUTORS-BADGE:START - Do not remove or modify this section -->
-[![All Contributors](https://img.shields.io/badge/all_contributors-232-orange.svg?style=flat-square)](#contributors-)
+[![All Contributors](https://img.shields.io/badge/all_contributors-233-orange.svg?style=flat-square)](#contributors-)
 <!-- ALL-CONTRIBUTORS-BADGE:END -->
 
 <!-- ALL-CONTRIBUTORS-LIST:START - Do not remove or modify this section -->
@@ -328,6 +328,7 @@ If you have questions or want to contribute, feel free to reach out.
     </tr>
     <tr>
       <td align="center" valign="top" width="14.28%"><a href="https://github.com/Hiue259"><img src="https://avatars.githubusercontent.com/u/210203052?v=4&size=100" width="100px" height="100px" alt="Hiue259"/><br /><sub><b>Hiue259</b></sub></a><br /><a href="https://github.com/Avenx-JS/avenx-js/commits?author=Hiue259" title="Code">💻</a></td>
+      <td align="center" valign="top" width="14.28%"><a href="https://github.com/namanraii"><img src="https://avatars.githubusercontent.com/u/172734224?v=4&size=100" width="100px" height="100px" alt="Naman Rai"/><br /><sub><b>Naman Rai</b></sub></a><br /><a href="https://github.com/Avenx-JS/avenx-js/commits?author=namanraii" title="Code">💻</a></td>
     </tr>
   </tbody>
 </table>
