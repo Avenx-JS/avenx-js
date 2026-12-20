@@ -16,6 +16,11 @@ rest of that directory, and nothing replaced it, so the reference was dead.)
 Production-readiness cycle. No public API was removed and no documented feature
 was dropped. Behaviour changes are listed with their migration.
 
+### Fixed - `VirtualList` row heights after item changes
+
+Sorting and filtering keep measured heights with their rows. Replacing rows
+no longer leaves empty space from the previous list or server page.
+
 ### Added — `app.unmount()` tears down a mounted application
 
 - `app.unmount()` is the inverse of `mount()` and `mountPage()`. It destroys

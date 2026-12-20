@@ -52,4 +52,30 @@ test.describe('VirtualList windowing', () => {
       return Math.abs(rowBottom - viewportBottom) <= 1;
     })).toBe(true);
   });
+
+  test('fills the viewport after replacing tall rows at the end of the list', async ({ page, app }) => {
+    await app.open('virtual-list');
+    const viewport = page.locator('.virtual-list-viewport');
+    const rows = page.getByTestId('virtual-row');
+    await page.getByRole('button', { name: 'Tall rows' }).click();
+    await expect(rows.first()).toHaveCSS('height', '200px');
+    await expect.poll(() => viewport.evaluate((el) => el.scrollHeight)).toBeGreaterThan(2000);
+    await expect.poll(async () => {
+      await viewport.evaluate((el) => { el.scrollTop = el.scrollHeight; });
+      return rows.last().getAttribute('data-index');
+    }).toBe('49');
+
+    await page.getByRole('button', { name: 'Short rows' }).click();
+    await expect(rows.first()).toHaveCSS('height', '20px');
+    await expect.poll(() => rows.evaluateAll((elements) => {
+      const viewport = elements[0].closest('.virtual-list-viewport').getBoundingClientRect();
+      return elements.filter((el) => {
+        const rect = el.getBoundingClientRect();
+        return rect.bottom > viewport.top && rect.top < viewport.bottom;
+      }).length;
+    })).toBeGreaterThanOrEqual(20);
+    await viewport.evaluate((el) => { el.scrollTop = 0; });
+    await expect(rows.first()).toHaveText('Row 0');
+    await expect.poll(() => viewport.evaluate((el) => el.scrollHeight)).toBe(1000);
+  });
 });
