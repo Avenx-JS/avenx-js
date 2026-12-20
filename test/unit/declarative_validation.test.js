@@ -68,6 +68,63 @@ function testRuleValidation() {
   console.log('  ✅ Rule evaluation tests passed!');
 }
 
+function testUrlRule() {
+  console.log('🧪 Testing the url rule (#2529)...');
+
+  const url = [{ name: 'url', arg: null, customMsg: null }];
+  const invalid = ['Invalid URL format'];
+
+  // Every row of the table in #2529.
+  assert.deepStrictEqual(validateValue('https://example.com', url), []);
+  assert.deepStrictEqual(validateValue('javascript:alert(1)', url), invalid);
+  assert.deepStrictEqual(validateValue('localhost:3000', url), invalid);
+  assert.deepStrictEqual(validateValue('hello:world', url), invalid);
+  assert.deepStrictEqual(validateValue('mailto:a@b.c', url), invalid);
+  assert.deepStrictEqual(validateValue('www.example.com', url), []);
+
+  // Acceptance criteria: http(s) addresses with a host pass.
+  for (const value of ['http://localhost:3000', 'https://example.com/a?b=c#d', 'HTTPS://EXAMPLE.COM', 'http://127.0.0.1:8080/x']) {
+    assert.deepStrictEqual(validateValue(value, url), [], value);
+  }
+
+  // A bare host passes when it names a domain; the value is not rewritten.
+  for (const value of ['example.com', 'www.example.com/path?q=1', 'sub.example.co.uk']) {
+    assert.deepStrictEqual(validateValue(value, url), [], value);
+  }
+
+  // Other schemes and things that are not web addresses fail.
+  for (const value of [
+    'JavaScript:alert(1)',
+    ' javascript:alert(1)',
+    'data:text/html,<script>alert(1)</script>',
+    'vbscript:msgbox(1)',
+    'ftp://example.com',
+    'file:///etc/passwd',
+    'tel:+123',
+    'http://',
+    'https:',
+    'localhost',
+    'hello',
+    'not a url',
+    'www.exa mple.com',
+    'user@example.com',
+    '//example.com',
+    '/relative/path',
+  ]) {
+    assert.deepStrictEqual(validateValue(value, url), invalid, value);
+  }
+
+  // An empty value still passes; required covers that.
+  assert.deepStrictEqual(validateValue('', url), []);
+  assert.deepStrictEqual(validateValue('   ', url), []);
+  assert.deepStrictEqual(validateValue('', [{ name: 'required', arg: null, customMsg: null }, ...url]), ['Field is required']);
+
+  // A custom message still replaces the default.
+  assert.deepStrictEqual(validateValue('hello:world', [{ name: 'url', arg: null, customMsg: 'Enter a website' }]), ['Enter a website']);
+
+  console.log('  ✅ url rule tests passed!');
+}
+
 function testValidationStateUpdate() {
   console.log('🧪 Testing validation state helper...');
 
@@ -458,6 +515,7 @@ function testRadioGroupAndMultiSelectValidation() {
     testRuleParsingAndValidation();
     testRuleParsing();
     testRuleValidation();
+    testUrlRule();
     testValidationStateUpdate();
     testComponentValidationDirective();
     testCustomMessagesAndMultiFields();

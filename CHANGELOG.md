@@ -16,6 +16,17 @@ rest of that directory, and nothing replaced it, so the reference was dead.)
 Production-readiness cycle. No public API was removed and no documented feature
 was dropped. Behaviour changes are listed with their migration.
 
+### Fixed — the `url` validation rule accepts only web addresses
+
+- `data-ax-validate="url"` passed any value the `URL` constructor could parse,
+  so `javascript:alert(1)`, `mailto:a@b.c`, `hello:world` and `localhost:3000`
+  were valid, while `www.example.com` was not. The rule now passes an `http:` or
+  `https:` address with a host, and a bare host with a dot such as
+  `www.example.com`; the value itself is not changed. Empty values still pass.
+  (#2529)
+- **Migration:** a field that should accept other schemes, such as `mailto:`
+  or `ftp:`, needs a `pattern` rule instead of `url`. A host with a port, such
+  as `localhost:3000`, must be written with its scheme (`http://localhost:3000`).
 ### Fixed — focus moves into the new page after a navigation
 
 - After a navigation, the router looked for the page as
