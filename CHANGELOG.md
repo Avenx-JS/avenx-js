@@ -153,6 +153,28 @@ was dropped. Behaviour changes are listed with their migration.
 - Static `data-ax-validate` attributes now warn about unknown rule names and
   suggest a supported name when possible. Runtime validation is unchanged. (#2476)
 
+### Fixed - a redirect loop between route guards is stopped
+
+- Two route guards that redirected to each other ran forever and logged
+  nothing. In a browser the loop pushed the user's earlier history out; with the
+  memory delegate it never yielded, so a test hung until the process was
+  killed. A guard's redirect now counts towards the same chain as a route-level
+  `redirect`: a target already in the chain is reported as
+  `Redirect loop detected` with the chain, a chain over 10 redirects as
+  `Maximum redirect limit exceeded`, and the router returns to the route it was
+  on, as after a denied navigation, in place of the loop's last history entry
+  (a loop on the entry route stays where it stopped). A loop that mixes the two
+  kinds is reported with its real chain, and
+  a navigation the chain did not start (a link, Back, a typed URL) begins a new
+  chain, so an interrupted chain no longer counts towards the next one. A chain
+  of only route-level redirects still stops where it did. (#2493)
+- With the memory delegate, the first navigation back to a route the router
+  had restored after a refused navigation was ignored; it now goes through. A
+  route-level `redirect` whose function was still resolving when a newer
+  navigation started could log a `TypeError` or override that navigation; it
+  is now dropped.
+- **Migration:** none for redirects that settle within 10 steps.
+
 ### Fixed - router decode-after-parse for encoded hashes
 
 - The router no longer decodes the whole hash before parsing. Query strings are
