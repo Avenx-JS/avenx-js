@@ -16,6 +16,17 @@ rest of that directory, and nothing replaced it, so the reference was dead.)
 Production-readiness cycle. No public API was removed and no documented feature
 was dropped. Behaviour changes are listed with their migration.
 
+### Fixed — focus moves into the new page after a navigation
+
+- After a navigation, the router looked for the page as
+  `app.currentPageInstance.$el`, which no application has, and then for
+  `[data-ax-page]`, which nothing writes. Focus therefore landed on `<main>`,
+  or on `<body>` with a `tabindex="-1"`, and a `data-ax-page-heading` outside
+  the page could be focused instead of one inside it. Focus now goes to the
+  active page's container (`app.activePage.$element`), which is the layout
+  outlet for a page in a layout, so `data-ax-page-heading` and
+  `a11y.focusTarget` are only searched inside the new page. (#2494)
+
 ### Added — `app.unmount()` tears down a mounted application
 
 - `app.unmount()` is the inverse of `mount()` and `mountPage()`. It destroys
