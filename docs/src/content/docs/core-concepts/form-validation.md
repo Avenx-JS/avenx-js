@@ -15,6 +15,14 @@ rule when possible. Interpolated values are not checked by this warning.
 
 The `data-ax-validate` directive is applied directly to `<input>`, `<textarea>`, and `<select>` elements.
 
+Control values passed into validation rules depend on the control type:
+
+- **Radio groups (`<input type="radio">`)**: validates the value of the checked radio button sharing the same `name` in the same `<form>` (or within the component host when outside a `<form>`), or `''` if none is checked.
+- **Multiple selects (`<select multiple>`)**: validates an `Array` of selected option values, so `required`, `min`, and `max` check the number of selected options rather than character length.
+- **Checkboxes (`<input type="checkbox">`)**: validates the boolean `checked` state.
+- **Numeric inputs (`type="number"` / `type="range"`)**: validates `valueAsNumber` when non-empty and numeric.
+- **Text inputs, `<textarea>`, and single `<select>`**: validates `el.value`.
+
 ### 1. Pipe-Delimited Rule Definitions
 
 Combine multiple validation rules using the pipe (`|`) delimiter:
