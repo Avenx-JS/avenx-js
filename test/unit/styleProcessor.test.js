@@ -2,6 +2,7 @@ import assert from 'assert';
 import StyleProcessor from '../../lib/compiler/StyleProcessor.js';
 import { scanCssBlocks, absorbCssBlocks } from '../../lib/compiler/parser/extract/cssBlocks.js';
 import { NESTING_AT_RULES, isNestingAtRuleHeader } from '../../lib/compiler/style/atRules.js';
+import { scopeSelectorList } from '../../lib/compiler/style/selectors.js';
 
 try {
   console.log('🧪 Testing StyleProcessor...');
@@ -15,6 +16,31 @@ try {
 
   const processed = sp.process('<div @css my-class></div>', { 'my-class': 'color: red;' }, 'MyComp');
   assert.ok(processed.includes('class="avenx-'));
+
+  // Issue #2525: only unescaped ampersands outside quoted strings are nesting operators.
+  {
+    const selectorHash = 'avenx-selector-test';
+    assert.strictEqual(
+      scopeSelectorList('& a[href*="&y="]', selectorHash),
+      `.${selectorHash} a[href*="&y="]`,
+      'Should replace the nesting ampersand but preserve ampersands in double-quoted attribute values',
+    );
+    assert.strictEqual(
+      scopeSelectorList("a[title='Tom & Jerry']", selectorHash),
+      `.${selectorHash}a[title='Tom & Jerry']`,
+      'Should scope selectors with ampersands in single-quoted attribute values without treating them as nesting',
+    );
+    assert.strictEqual(
+      scopeSelectorList('a[title="Tom & Jerry"]', selectorHash),
+      `.${selectorHash}a[title="Tom & Jerry"]`,
+      'Should scope selectors with ampersands in double-quoted attribute values without changing the value',
+    );
+    assert.strictEqual(
+      scopeSelectorList('a.foo\\&bar', selectorHash),
+      `.${selectorHash}a.foo\\&bar`,
+      'Should preserve an escaped ampersand in a class name',
+    );
+  }
 
   // Test media queries and keyframes scoping
   const complexCss = `
