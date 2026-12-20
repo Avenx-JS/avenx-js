@@ -52,6 +52,18 @@ test.describe('declarative async data (<resource>, <@suspense>, <@errorBoundary>
     await expect(page.getByTestId('error-fallback')).toHaveCount(0);
   });
 
+  test('a synchronous throw reaches the boundary on mount and after a state change', async ({ page, app }) => {
+    await app.open('async', { hash: '#/throwing' });
+    const error = page.getByText('No user selected');
+    await expect(error).toBeVisible();
+    await page.getByRole('button', { name: 'Select user' }).click();
+    await expect(page.getByText('User 1')).toBeVisible();
+    await expect(error).toHaveCount(0);
+    await page.getByRole('button', { name: 'Clear user' }).click();
+    await expect(page.getByText('cleared')).toBeVisible();
+    await expect(error).toBeVisible();
+  });
+
   test('a resource whose handler reads reactive state re-fetches when that state changes', async ({ page, app }) => {
     await app.open('async', { hash: '#/dependencies' });
 

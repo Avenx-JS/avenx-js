@@ -21,7 +21,7 @@ If you have questions or want to contribute, feel free to reach out.
 ## 🌟 Contributors
 
 <!-- ALL-CONTRIBUTORS-BADGE:START - Do not remove or modify this section -->
-[![All Contributors](https://img.shields.io/badge/all_contributors-228-orange.svg?style=flat-square)](#contributors-)
+[![All Contributors](https://img.shields.io/badge/all_contributors-230-orange.svg?style=flat-square)](#contributors-)
 <!-- ALL-CONTRIBUTORS-BADGE:END -->
 
 <!-- ALL-CONTRIBUTORS-LIST:START - Do not remove or modify this section -->
@@ -322,6 +322,8 @@ If you have questions or want to contribute, feel free to reach out.
       <td align="center" valign="top" width="14.28%"><a href="https://github.com/musaaak"><img src="https://avatars.githubusercontent.com/u/35663834?v=4&size=100" width="100px" height="100px" alt="musaaak"/><br /><sub><b>musaaak</b></sub></a><br /><a href="https://github.com/Avenx-JS/avenx-js/commits?author=musaaak" title="Code">💻</a></td>
       <td align="center" valign="top" width="14.28%"><a href="https://github.com/diregoblin"><img src="https://avatars.githubusercontent.com/u/1689633?v=4&size=100" width="100px" height="100px" alt="Pavel Zun"/><br /><sub><b>Pavel Zun</b></sub></a><br /><a href="https://github.com/Avenx-JS/avenx-js/commits?author=diregoblin" title="Code">💻</a></td>
       <td align="center" valign="top" width="14.28%"><a href="https://orionwills.com"><img src="https://avatars.githubusercontent.com/u/320263894?v=4&size=100" width="100px" height="100px" alt="Orion Wills"/><br /><sub><b>Orion Wills</b></sub></a><br /><a href="https://github.com/Avenx-JS/avenx-js/commits?author=brevitywithorion" title="Code">💻</a></td>
+      <td align="center" valign="top" width="14.28%"><a href="https://github.com/Valexander7"><img src="https://avatars.githubusercontent.com/u/156557593?v=4&size=100" width="100px" height="100px" alt="Valexander7"/><br /><sub><b>Valexander7</b></sub></a><br /><a href="https://github.com/Avenx-JS/avenx-js/commits?author=Valexander7" title="Code">💻</a></td>
+      <td align="center" valign="top" width="14.28%"><a href="https://tips4trips.app/"><img src="https://avatars.githubusercontent.com/u/185671501?v=4&size=100" width="100px" height="100px" alt="Alla Babyak"/><br /><sub><b>Alla Babyak</b></sub></a><br /><a href="https://github.com/Avenx-JS/avenx-js/commits?author=Tips4tripsapp" title="Code">💻</a></td>
     </tr>
   </tbody>
 </table>

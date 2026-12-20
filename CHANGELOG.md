@@ -16,10 +16,14 @@ rest of that directory, and nothing replaced it, so the reference was dead.)
 Production-readiness cycle. No public API was removed and no documented feature
 was dropped. Behaviour changes are listed with their migration.
 
-### Fixed - `VirtualList` row heights after item changes
+### Fixed
 
-Sorting and filtering keep measured heights with their rows. Replacing rows
-no longer leaves empty space from the previous list or server page.
+- Resource handlers that throw synchronously now reach the error boundary
+  just like handlers that return rejected promises (#2499).
+- A slower language load can no longer undo a later choice. The i18n plugin
+  keeps the messages for reuse without changing the active locale (#2500).
+- Sorting and filtering in `VirtualList` keep measured heights with their rows. Replacing
+  rows no longer leaves empty space from the previous list or server page (#2496).
 
 ### Added — `app.unmount()` tears down a mounted application
 
