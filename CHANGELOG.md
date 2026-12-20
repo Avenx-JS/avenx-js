@@ -16,6 +16,11 @@ rest of that directory, and nothing replaced it, so the reference was dead.)
 Production-readiness cycle. No public API was removed and no documented feature
 was dropped. Behaviour changes are listed with their migration.
 
+### Fixed
+
+- A slower language load can no longer undo a later choice. The i18n plugin
+  keeps the messages for reuse without changing the active locale (#2500).
+
 ### Added — `app.unmount()` tears down a mounted application
 
 - `app.unmount()` is the inverse of `mount()` and `mountPage()`. It destroys
