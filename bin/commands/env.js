@@ -58,7 +58,7 @@ function readEnvFileMeta(rootDir) {
  * With `--json` (or `-j`) it prints the same resolved environment as JSON.
  * System values stay masked in both forms; public values are inlined into the
  * build, so they are shown as-is.
- * @param {{ baseDir: string, config?: { mode?: string }, preloadedEnvKeys?: Set<string> }} cli
+ * @param {{ baseDir: string, config: ({ mode: (string|undefined)}|undefined), preloadedEnvKeys: (Set<string>|undefined)}} cli
  * @param {string[]} [args] - Command arguments.
  */
 export function runEnv(cli, args = []) {

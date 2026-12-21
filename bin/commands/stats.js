@@ -363,7 +363,7 @@ export function parseStatsDisplay(args = []) {
  * Ranks the units largest first by one column and keeps the requested slice.
  * Ties fall back to the file path so the order is stable across runs.
  * @param {object[]} items - Units reported by {@link analyzeStats}.
- * @param {{top?: number, sort?: string}} options - Requested slice and sort key.
+ * @param {{top: (number|undefined), sort: (string|undefined)}} options - Requested slice and sort key.
  * @returns {{shown: object[], omitted: number}} Rows to print and how many were left out.
  */
 export function orderStatsItems(items, { top, sort = 'file' } = {}) {

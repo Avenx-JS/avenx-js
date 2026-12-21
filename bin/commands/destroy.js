@@ -25,7 +25,7 @@ function isOwnedOrCleanedUp(file, ownPathSuffixes) {
  * @param {object} cli
  * @param {string} symbolName
  * @param {string[]} ownPathSuffixes
- * @returns {{name: string, location: string}[]}
+ * @returns {Array<{name: string, location: string}>}
  */
 function pathMatchesOwn(file, ownPathSuffixes) {
   const normalized = String(file || '').replace(/\\/g, '/');
@@ -100,8 +100,8 @@ function findRemainingReferences(cli, symbolName, ownPathSuffixes) {
  * delete the symbol.
  * @param {string} kind
  * @param {string} name
- * @param {{name: string, location: string}[]} refs
- * @param {{dryRun?: boolean, force?: boolean}} options
+ * @param {Array<{name: string, location: string}>} refs
+ * @param {{dryRun: (boolean|undefined), force: (boolean|undefined)}} options
  * @returns {boolean} True when destruction should stop.
  */
 function reportAndMaybeRefuse(kind, name, refs, { dryRun = false, force = false } = {}) {

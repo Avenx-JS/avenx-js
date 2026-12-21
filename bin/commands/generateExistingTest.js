@@ -202,7 +202,7 @@ function scanDelimitedBlock(source, openIndex) {
 /**
  * Classifies a state key's initializer expression into a literal form when statically known.
  * @param {string} rawExpr - The raw initializer text after `:`.
- * @returns {{ kind: string, value?: *, literal?: string }} The parsed literal info.
+ * @returns {{ kind: string, value: *, literal: (string|undefined)}} The parsed literal info.
  */
 function classifyInitializer(rawExpr) {
   const expr = rawExpr
@@ -240,7 +240,7 @@ function classifyInitializer(rawExpr) {
  * Extracts initializers for each key inside a bridge's `state: { ... }` literal.
  * @param {string} source - The bridge source text.
  * @param {object} descriptor - The bridge descriptor from `analyzeBridge`.
- * @returns {Map<string, { kind: string, value?: *, literal?: string }>} Initializers keyed by state key.
+ * @returns {Map<string, { kind: string, value: *, literal: (string|undefined)}>} Initializers keyed by state key.
  */
 function extractStateInitializers(source, descriptor) {
   const result = new Map();
@@ -298,7 +298,7 @@ function countParams(paramsText) {
 
 /**
  * Picks a sample argument literal that differs from the target state's initial value.
- * @param {{ kind: string, value?: * }|undefined} initial - Initializer classification.
+ * @param {{ kind: string, value: *}|undefined} initial - Initializer classification.
  * @returns {string} JavaScript argument literal.
  */
 function sampleArgFor(initial) {

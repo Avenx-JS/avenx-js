@@ -26,7 +26,7 @@ const BRIDGE_FOLDERS = Object.freeze(['global', 'bridges']);
  * folder itself is fine but that kind cannot live in it.
  * @param {string} message - What to tell the user.
  * @param {ScaffoldKind|null} [refusedKind] - The kind the refusal applies to.
- * @returns {Error & {code: string, refusedKind: ScaffoldKind|null}} The error.
+ * @returns {Error} The error.
  */
 function scaffoldDirError(message, refusedKind = null) {
   return Object.assign(new Error(message), { code: 'AVENX_SCAFFOLD_DIR', refusedKind });
@@ -51,7 +51,7 @@ function isWithin(parent, target) {
  * from the project root and has to stay inside srcDir. Pages refuse it, because
  * the compiler finds pages in `<srcDir>/pages` only, and a bridge has to stay in
  * a folder bridges are found in.
- * @param {{baseDir: string, config: {srcDir: string, scaffold?: {componentsDir?: string|null}}}} cli - Project paths.
+ * @param {{baseDir: string, config: {srcDir: string, scaffold: ({componentsDir: (string|null|undefined)}|undefined)}}} cli - Project paths.
  * @param {ScaffoldKind} kind - Scaffold kind.
  * @param {string|null} [dir] - The `--dir` value, if one was given.
  * @returns {{directory: string, display: string, custom: boolean}} The absolute folder, the

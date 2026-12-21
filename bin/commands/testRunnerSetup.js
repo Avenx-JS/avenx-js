@@ -33,14 +33,7 @@ const REQUIRED_DEV_DEPS = {
 /**
  * Inspects the project and determines what test-runner setup is missing.
  * @param {string} baseDir - Project root directory.
- * @returns {{
- *   needsConfig: boolean,
- *   configPath: string,
- *   pkgPath: string,
- *   pkg: object|null,
- *   addedTestScript: boolean,
- *   addedDevDeps: string[],
- * }}
+ * @returns {{ needsConfig: boolean, configPath: string, pkgPath: string, pkg: object|null, addedTestScript: boolean, addedDevDeps: string[] }}
  */
 function planTestRunnerSetup(baseDir) {
   const hasExistingConfig = VITEST_CONFIG_NAMES.some((name) => fs.existsSync(path.join(baseDir, name)));
@@ -91,7 +84,7 @@ function planTestRunnerSetup(baseDir) {
  * the first time the CLI generates a test file. Never overwrites existing config
  * or scripts, and never runs `npm install`.
  * @param {object} cli - The CLI instance.
- * @param {{ dryRun?: boolean }} [options]
+ * @param {{ dryRun: (boolean|undefined)}} [options]
  * @returns {{ createdConfig: boolean, addedTestScript: boolean, addedDevDeps: string[] }}
  */
 export function ensureTestRunnerSetup(cli, { dryRun = false } = {}) {

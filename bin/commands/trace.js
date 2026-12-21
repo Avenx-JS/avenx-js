@@ -135,7 +135,7 @@ function positionalArgs(args) {
  * counts, as with `--roots=`.
  * @param {string[]} args - Command arguments.
  * @param {string} name - The flag, e.g. `--filter`.
- * @returns {{value?: string, missing?: boolean}} The value, or `missing` when the flag has none.
+ * @returns {{value: (string|undefined), missing: (boolean|undefined)}} The value, or `missing` when the flag has none.
  */
 function readValueFlag(args, name) {
   const index = args.findIndex((arg) => arg === name || arg.startsWith(`${name}=`));

@@ -602,7 +602,7 @@ export function generateComponent(
  * @param {boolean} [dryRun] - Preview the test without writing it.
  * @param {boolean} [force] - Replace an existing test.
  * @param {string|null} [templateName] - A named test template override.
- * @param {import('../scaffoldPaths.js').ScaffoldKind|null} [kind] - Explicit kind, or automatic resolution.
+ * @param {ScaffoldKind|null} [kind] - Explicit kind, or automatic resolution.
  * @param {string|null} [dir] - Folder the scaffold was generated in (`--dir`).
  * @returns {void}
  */

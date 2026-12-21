@@ -237,7 +237,7 @@ function logCheckSummary(reporter, report, timestamp = null) {
 /**
  * Parses `avenx check` arguments into flags and positional target paths.
  * @param {string[]} [args] - CLI arguments.
- * @returns {{ isJson: boolean, isWatch: boolean, isSarif: boolean, isStrict: boolean, maxWarnings: number|null, output: string|undefined, rawPaths: string[], gitScope: import('../gitScope.js').GitScope|null }}
+ * @returns {{ isJson: boolean, isWatch: boolean, isSarif: boolean, isStrict: boolean, maxWarnings: number|null, output: string|undefined, rawPaths: string[], gitScope: GitScope|null }}
  */
 function parseCheckArgs(args = []) {
   const BOOLEAN_FLAGS = new Set([
@@ -399,7 +399,7 @@ function resolveCheckTargets(baseDir, rawPaths) {
  * touches none of them selects nothing.
  * @param {object} cli - AvenxCLI instance containing config.
  * @param {string} baseDir - Project root directory.
- * @param {import('../gitScope.js').GitScope} scope - The parsed flag.
+ * @param {GitScope} scope - The parsed flag.
  * @returns {{ targetFiles: Set<string>, summary: string }} The files, and a
  *   line saying what is checked.
  */

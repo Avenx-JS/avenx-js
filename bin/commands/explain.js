@@ -77,7 +77,7 @@ export function explainDiagnostic(cli, rawCode, asJson = false) {
  * with or without the AVX_ prefix), `--category <name>` and `--search <text>`
  * (flag values also accept `=`).
  * @param {string[]} args
- * @returns {{severity: string|null, usedSeverityFlag: boolean, configurable: boolean, prefix: string|null, category: string|null, search: string|null, error?: string}}
+ * @returns {{severity: string|null, usedSeverityFlag: boolean, configurable: boolean, prefix: string|null, category: string|null, search: string|null, error: (string|undefined)}}
  */
 function parseListFilters(args) {
   const filters = {

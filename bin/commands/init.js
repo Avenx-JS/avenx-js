@@ -111,7 +111,7 @@ function gitWorkTreeState(cwd) {
  * note rather than an error: scaffolding has already succeeded. `--dry-run`
  * reports the commands and runs none of them.
  * @param {string} cwd - Project directory.
- * @param {(message: string) => void} report - Writes a progress line, including dry-run labels.
+ * @param {function(string): void} report - Writes a progress line, including dry-run labels.
  * @param {boolean} dryRun - Preview without running git.
  * @returns {void}
  */

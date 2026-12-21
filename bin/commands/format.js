@@ -85,7 +85,7 @@ function canResolveFrom(baseDir, specifier) {
  * when `avenx-core` is not installed in `baseDir`, writing a temporary config
  * so Prettier does not fail while `--plugin` already supplies the framework copy.
  * @param {string} baseDir - Project directory Prettier runs against.
- * @returns {{ configPath: string|null, cleanup: () => void }} Temp config path and cleanup callback.
+ * @returns {{ configPath: string|null, cleanup: function(): void}} Temp config path and cleanup callback.
  */
 function resolvePrettierConfigOverride(baseDir) {
   const noop = { configPath: null, cleanup: () => {} };
