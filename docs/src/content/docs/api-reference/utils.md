@@ -1566,7 +1566,7 @@ Evaluates a value against an array of parsed validation rules and returns an arr
 | `numeric` / `number` | — | Validates if string contains a valid number. |
 | `alpha` | — | Validates that string contains only alphabetic letters (`a-z`, `A-Z`). |
 | `alphanumeric` | — | Validates that string contains only letters and numbers. |
-| `url` | — | Validates URL format using Web `URL` constructor. |
+| `url` | — | Accepts `http:` and `https:` addresses with a host, and a bare host such as `www.example.com`. Other schemes fail. |
 | `pattern` / `regex` | `regexPattern` | Validates string against custom regular expression pattern. |
 | `same` | `targetProp` | Compares value to `context.state[targetProp]`. |
 

@@ -68,6 +68,70 @@ function testRuleValidation() {
   console.log('  ✅ Rule evaluation tests passed!');
 }
 
+function testUrlRule() {
+  console.log('🧪 Testing the url rule (#2529)...');
+
+  const url = [{ name: 'url', arg: null, customMsg: null }];
+  const invalid = ['Invalid URL format'];
+
+  // Every row of the table in #2529.
+  assert.deepStrictEqual(validateValue('https://example.com', url), []);
+  assert.deepStrictEqual(validateValue('javascript:alert(1)', url), invalid);
+  assert.deepStrictEqual(validateValue('localhost:3000', url), invalid);
+  assert.deepStrictEqual(validateValue('hello:world', url), invalid);
+  assert.deepStrictEqual(validateValue('mailto:a@b.c', url), invalid);
+  assert.deepStrictEqual(validateValue('www.example.com', url), []);
+
+  // Acceptance criteria: http(s) addresses with a host pass.
+  for (const value of ['http://localhost:3000', 'https://example.com/a?b=c#d', 'HTTPS://EXAMPLE.COM', 'http://127.0.0.1:8080/x']) {
+    assert.deepStrictEqual(validateValue(value, url), [], value);
+  }
+
+  // A bare host passes when it names a domain; the value is not rewritten.
+  for (const value of ['example.com', 'www.example.com/path?q=1', 'sub.example.co.uk', 'example.com.', 'münchen.de', '例え.テスト']) {
+    assert.deepStrictEqual(validateValue(value, url), [], value);
+  }
+
+  // Other schemes and things that are not web addresses fail.
+  for (const value of [
+    'JavaScript:alert(1)',
+    ' javascript:alert(1)',
+    'data:text/html,<script>alert(1)</script>',
+    'vbscript:msgbox(1)',
+    'ftp://example.com',
+    'file:///etc/passwd',
+    'tel:+123',
+    'http://',
+    'https:',
+    'localhost',
+    'hello',
+    'not a url',
+    'www.exa mple.com',
+    'user@example.com',
+    '//example.com',
+    '/relative/path',
+    // The URL parser reads a numeric host as an IPv4 address (42 is 0.0.0.42).
+    '42',
+    '2125551234',
+    '3.14',
+    '192.168.0.1',
+    'hello.',
+    '...',
+  ]) {
+    assert.deepStrictEqual(validateValue(value, url), invalid, value);
+  }
+
+  // An empty value still passes; required covers that.
+  assert.deepStrictEqual(validateValue('', url), []);
+  assert.deepStrictEqual(validateValue('   ', url), []);
+  assert.deepStrictEqual(validateValue('', [{ name: 'required', arg: null, customMsg: null }, ...url]), ['Field is required']);
+
+  // A custom message still replaces the default.
+  assert.deepStrictEqual(validateValue('hello:world', [{ name: 'url', arg: null, customMsg: 'Enter a website' }]), ['Enter a website']);
+
+  console.log('  ✅ url rule tests passed!');
+}
+
 function testValidationStateUpdate() {
   console.log('🧪 Testing validation state helper...');
 
@@ -453,16 +517,80 @@ function testRadioGroupAndMultiSelectValidation() {
   console.log('  ✅ Radio group and <select multiple> validation tests passed!');
 }
 
+async function testCheckableControlsSurviveTheClickSequence() {
+  console.log('🧪 Testing a checkbox and a radio toggled by a real click...');
+
+  class TermsComponent extends AvenxComponent {
+    constructor() {
+      super(
+        { agree: false, plan: '' },
+        {},
+        {},
+        `<div>
+          <input id="agree" type="checkbox" name="agree" data-ax-bind="agree" data-ax-validate="required" />
+          <span id="agree-error">{{ state.$validation?.errors?.agree?.[0] }}</span>
+          <input id="plan-free" type="radio" name="plan" value="free" data-ax-bind="plan" data-ax-validate="required" />
+          <input id="plan-pro" type="radio" name="plan" value="pro" data-ax-bind="plan" />
+          <span id="plan-error">{{ state.$validation?.errors?.plan?.[0] }}</span>
+        </div>`
+      );
+    }
+  }
+
+  const container = document.createElement('div');
+  document.body.appendChild(container);
+
+  const comp = new TermsComponent();
+  comp.__setMountTarget(container);
+  comp.runUpdate();
+
+  const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
+  // A browser toggles the control first, then fires click, input and change as
+  // separate dispatches, with a microtask checkpoint after each.
+  const userToggle = async (control) => {
+    control.checked = !control.checked;
+    for (const type of ['click', 'input', 'change']) {
+      control.dispatchEvent(new Event(type, { bubbles: true }));
+      await flush();
+    }
+  };
+
+  // Let the render from the first validation pass finish.
+  await flush();
+
+  const agree = container.querySelector('#agree');
+  await userToggle(agree);
+  assert.strictEqual(agree.checked, true);
+  assert.strictEqual(comp.state.agree, true);
+  assert.deepStrictEqual(Array.from(comp.state.$validation.errors.agree), []);
+
+  await userToggle(agree);
+  assert.strictEqual(agree.checked, false);
+  assert.strictEqual(comp.state.agree, false);
+  assert.deepStrictEqual(Array.from(comp.state.$validation.errors.agree), ['Field is required']);
+
+  const pro = container.querySelector('#plan-pro');
+  await userToggle(pro);
+  assert.strictEqual(pro.checked, true);
+  assert.strictEqual(comp.state.plan, 'pro');
+  assert.deepStrictEqual(Array.from(comp.state.$validation.errors.plan), []);
+
+  document.body.removeChild(container);
+  console.log('  ✅ Checkbox and radio click sequence tests passed!');
+}
+
 (async () => {
   try {
     testRuleParsingAndValidation();
     testRuleParsing();
     testRuleValidation();
+    testUrlRule();
     testValidationStateUpdate();
     testComponentValidationDirective();
     testCustomMessagesAndMultiFields();
     testNumberInputValidation();
     testRadioGroupAndMultiSelectValidation();
+    await testCheckableControlsSurviveTheClickSequence();
     console.log('🎉 All declarative validation tests passed successfully!');
     process.exit(0);
   } catch (error) {
