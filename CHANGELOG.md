@@ -16,6 +16,13 @@ rest of that directory, and nothing replaced it, so the reference was dead.)
 Production-readiness cycle. No public API was removed and no documented feature
 was dropped. Behaviour changes are listed with their migration.
 
+### Fixed - ambiguous template expressions
+
+- As in JavaScript, an unparenthesized unary expression before `**` and an
+  unparenthesized mix of `??` with `&&` or `||` are now build errors.
+  Choose `(-2) ** 2` or `-(2 ** 2)` for the intended sign, and group logical
+  operands explicitly, for example `a ?? (b || c)` or `(a ?? b) || c`.
+
 ### Fixed — focus moves into the new page after a navigation
 
 - After a navigation, the router looked for the page as
