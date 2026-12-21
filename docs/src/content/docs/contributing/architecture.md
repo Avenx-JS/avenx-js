@@ -112,6 +112,11 @@ avenx build reports success
   => every import resolved, and every name it imported is exported
 ```
 
+For a package with an `exports` map, an exact subpath takes precedence.
+Among matching patterns, the longest prefix wins, then the longest suffix.
+A `null` entry excludes that subpath even if a broader pattern or a file on
+disk would otherwise match. A missing target is reported with its subpath.
+
 There is no path through `lib/bundler/graph.js` that drops an edge. This
 replaced `rewriteRuntimeImports`, which deleted every import that was not the
 runtime entry — the reason a component could import an npm package, build green,

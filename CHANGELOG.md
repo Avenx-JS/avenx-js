@@ -16,6 +16,12 @@ rest of that directory, and nothing replaced it, so the reference was dead.)
 Production-readiness cycle. No public API was removed and no documented feature
 was dropped. Behaviour changes are listed with their migration.
 
+### Fixed package exports in the bundler
+
+- The most specific export pattern now wins, including explicit exclusions.
+  Repeated wildcards in a target use the same match. A missing target now
+  names the subpath and file instead of reporting a missing package. (#2524)
+
 ### Fixed — focus moves into the new page after a navigation
 
 - After a navigation, the router looked for the page as

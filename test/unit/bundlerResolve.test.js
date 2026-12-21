@@ -69,6 +69,31 @@ try {
   write('node_modules/patterned/package.json', JSON.stringify({ name: 'patterned', exports: { './*': './dist/*.js' } }));
   write('node_modules/patterned/dist/thing.js', 'export default 6;');
 
+  write(
+    'node_modules/pkg/package.json',
+    JSON.stringify({
+      name: 'pkg',
+      exports: {
+        '.': './dist/index.js',
+        './*': './dist/*.js',
+        './features/*': './features/*.js',
+        './features/*.js': './esm/features/*.js',
+        './internal/*': null,
+        './internal/public': './dist/public.js',
+        './twice/*': './*/index-*.js',
+      },
+    }),
+  );
+  write('node_modules/pkg/dist/index.js', '');
+  write('node_modules/pkg/dist/a.js', '');
+  write('node_modules/pkg/dist/features/x.js.js', '');
+  write('node_modules/pkg/features/x.js.js', '');
+  write('node_modules/pkg/esm/features/x.js', '');
+  write('node_modules/pkg/dist/internal/secret.js', '');
+  write('node_modules/pkg/internal/secret.js', '');
+  write('node_modules/pkg/dist/public.js', '');
+  write('node_modules/pkg/item/index-item.js', '');
+
   const importer = path.join(root, 'src/main.js');
   const resolver = new Resolver();
 
@@ -105,6 +130,38 @@ try {
     assert.equal(resolver.resolve('@scope/pkg', importer), path.join(root, 'node_modules/@scope/pkg/index.mjs'), 'scoped, module field');
     assert.equal(resolver.resolve('patterned/thing', importer), path.join(root, 'node_modules/patterned/dist/thing.js'), 'pattern exports');
     console.log('  ✅ Package resolution honours exports, browser, module and main');
+  }
+
+  {
+    const pkg = path.join(root, 'node_modules/pkg');
+    assert.equal(resolver.resolve('pkg', importer), path.join(pkg, 'dist/index.js'));
+    assert.equal(resolver.resolve('pkg/a', importer), path.join(pkg, 'dist/a.js'));
+    assert.equal(resolver.resolve('pkg/features/x.js', importer), path.join(pkg, 'esm/features/x.js'));
+    assert.equal(resolver.resolve('pkg/internal/public', importer), path.join(pkg, 'dist/public.js'));
+    assert.equal(resolver.resolve('pkg/twice/item', importer), path.join(pkg, 'item/index-item.js'));
+
+    for (const specifier of ['pkg/internal/secret', 'modern/esm/sub.js']) {
+      assert.throws(
+        () => resolver.resolve(specifier, importer),
+        (error) =>
+          error instanceof ResolveError &&
+          error.importer === importer &&
+          error.specifier === specifier &&
+          error.reason.includes('does not export') &&
+          error.reason.includes(specifier.slice(specifier.indexOf('/'))),
+        'a blocked or unlisted subpath must not fall back to a file on disk',
+      );
+    }
+    assert.throws(
+      () => resolver.resolve('pkg/nope', importer),
+      (error) =>
+        error instanceof ResolveError &&
+        error.reason.includes('./nope') &&
+        error.reason.includes('./dist/nope.js') &&
+        error.reason.includes('does not exist'),
+    );
+    assert.equal(resolver.resolve('plain/lib/main', importer), path.join(root, 'node_modules/plain/lib/main.js'));
+    console.log('  ✅ Package exports use the most specific match and explain missing targets');
   }
 
   {
