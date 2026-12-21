@@ -315,7 +315,7 @@ function testTypedInputCompilation() {
 
   const multipleHandler = 'picked = Array.from(event.target.selectedOptions, (option) => option.value)';
   const multiple = cp.processBindDirectives('<select multiple data-ax-bind="picked"></select>');
-  assert.ok(multiple.includes('value="{{ picked }}"'), 'a multiple select still binds through value');
+  assert.ok(multiple.includes('value="{{ JSON.stringify(picked) }}"'), 'a multiple select renders its array as JSON');
   assert.ok(multiple.includes(`@change="${multipleHandler}"`), 'a multiple select writes back every selected value');
   assert.ok(multiple.includes('<select multiple '), 'the multiple attribute is kept');
 

@@ -64,6 +64,8 @@ export class PersistenceController {
   #stopWatcher = null;
   /** @type {string|null} */
   #lastWritten = null;
+  // A queued job, flush or teardown must not recreate a cleared key before the next change.
+  #cleared = false;
   /**
    * True while the tracking effect is being created. The first run exists to
    * register dependencies, not to report a change, so it must not write.
@@ -199,6 +201,7 @@ export class PersistenceController {
    * after `debounce` ms of quiet.
    */
   #scheduleSave() {
+    this.#cleared = false;
     const { debounce } = this.#resolve();
     if (debounce > 0) {
       this.#clearDebounceTimer();
@@ -375,6 +378,9 @@ export class PersistenceController {
    * data is not a reason for the application to stop.
    */
   save() {
+    if (this.#cleared) {
+      return;
+    }
     this.#clearDebounceTimer();
     if (!this.#stopWatcher) {
       // Not watching: either persistence has not started, or the bridge was
@@ -550,6 +556,8 @@ export class PersistenceController {
    * about what a reload will find, not about what the application is showing.
    */
   clear() {
+    this.#clearDebounceTimer();
+    this.#cleared = true;
     const config = this.#resolve();
     try {
       config.storage.removeItem(config.storageKey);

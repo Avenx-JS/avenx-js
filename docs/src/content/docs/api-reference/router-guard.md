@@ -771,17 +771,18 @@ When `RouteMatcher.matchRoute()` encounters URL search params in the hash (e.g. 
 
 - `"true"` → `true` (boolean)
 - `"false"` → `false` (boolean)
-- Numeric strings (e.g. `"42"`) → `42` (number)
-- String values remain strings.
+- A number that reads back the same (`String(Number(value)) === value`, e.g. `"42"`, `"-1"`, `"1.5"`) → number
+- Anything else remains a string, including `"01234"`, `"1.50"` and integers a JavaScript number cannot hold exactly (e.g. `"9007199254740993"`).
+- A key that appears more than once → an array of its values, in URL order.
 
 ```javascript
 const routes = {
   '/search': { page: 'SearchPage' },
 };
 
-const result = RouteMatcher.matchRoute(routes, '#/search?page=2&active=true&q=js');
+const result = RouteMatcher.matchRoute(routes, '#/search?page=2&active=true&q=js&zip=01234&tag=a&tag=b');
 console.log(result.params.query);
-// { page: 2, active: true, q: 'js' }
+// { page: 2, active: true, q: 'js', zip: '01234', tag: ['a', 'b'] }
 ```
 
 ```
