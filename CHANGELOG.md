@@ -23,9 +23,9 @@ the language server) and every tag/attribute link in the language metadata
 pointed at `avenx-js.com`, where the documentation does not live (404). They
 now point at `docs.avenx-js.com`, and each diagnostic at its own anchor on the
 error reference: `https://docs.avenx-js.com/troubleshooting/errors/#avx_w41`.
-The docs site gives every code that anchor (a rehype plugin), on its section
-or, for codes documented only in a table, on its row; existing heading anchors
-keep working. The error reference also gained the missing entries for
+The error reference carries that anchor for every code, on its section or, for
+codes documented only in a table, on its row, and `npm run test:diagnostic-docs`
+fails when a catalogue code has none; existing heading anchors keep working. The error reference also gained the missing entries for
 `AVX_R32`, `AVX_W32` and `AVX_W55`, and a stray blank line no longer splits the
 runtime table (`AVX_R12`–`AVX_R34` rendered as plain text).
 
