@@ -51,17 +51,17 @@ export function renderTooltipContent(info, theme = {}) {
         <div style="display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-top: 4px;">
           <div style="display: flex; align-items: center; gap: 6px;">
             <span style="width: 8px; height: 8px; border-radius: 50%; background: ${escapeHtml(item.color)}; flex-shrink: 0;"></span>
-            <span style="font-size: 11px; color: ${textMuted}; font-weight: 500;">${escapeHtml(item.name)}:</span>
+            <span style="font-size: 11px; color: ${escapeHtml(textMuted)}; font-weight: 500;">${escapeHtml(item.name)}:</span>
           </div>
-          <span style="font-size: 12px; color: ${textColor}; font-weight: 600; font-variant-numeric: tabular-nums;">${formatted}</span>
+          <span style="font-size: 12px; color: ${escapeHtml(textColor)}; font-weight: 600; font-variant-numeric: tabular-nums;">${formatted}</span>
         </div>
       `;
     })
     .join('');
 
   return `
-    <div style="font-family: ${fontFamily};">
-      <div style="font-size: 11px; font-weight: 600; color: ${textColor}; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 2px; border-bottom: 1px solid rgba(148, 163, 184, 0.2); padding-bottom: 3px;">
+    <div style="font-family: ${escapeHtml(fontFamily)};">
+      <div style="font-size: 11px; font-weight: 600; color: ${escapeHtml(textColor)}; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 2px; border-bottom: 1px solid rgba(148, 163, 184, 0.2); padding-bottom: 3px;">
         ${escapeHtml(title)}
       </div>
       ${rowsHtml}
