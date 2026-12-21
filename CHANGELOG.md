@@ -16,6 +16,11 @@ rest of that directory, and nothing replaced it, so the reference was dead.)
 Production-readiness cycle. No public API was removed and no documented feature
 was dropped. Behaviour changes are listed with their migration.
 
+### Fixed - pending writes after clearing persisted state
+
+- `app.$persistence.clear()` now cancels queued and debounced writes for the
+  cleared keys. A pending save can no longer restore data removed on sign-out.
+  The next change to the live state is still persisted. No migration is needed.
 ### Fixed — the `url` validation rule accepts only web addresses
 
 - `data-ax-validate="url"` passed any value the `URL` constructor could parse,

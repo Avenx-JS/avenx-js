@@ -749,6 +749,44 @@ async function testPersistenceHandle() {
     'an unknown key is named, not ignored',
   );
 
+  for (const debounce of [0, 50]) {
+    reset();
+    const store = countingStorage();
+    const instance = createApp();
+    instance.use(avenxPersistence, { storage: store, debounce });
+    const first = counterBridge({ key: 'first' });
+    const second = counterBridge({ key: 'second' });
+    const settle = async () => {
+      await nextTick();
+      if (debounce) await new Promise((resolve) => setTimeout(resolve, debounce + 30));
+    };
+
+    first.increment();
+    second.increment();
+    instance.$persistence.clear('first');
+    await settle();
+    assert.strictEqual(store.getItem('avenx:first'), null, 'clear cancels the pending save');
+    assert.strictEqual(JSON.parse(store.getItem('avenx:second')).state.count, 1);
+
+    first.increment();
+    second.increment();
+    instance.$persistence.clear();
+    await settle();
+    assert.strictEqual(store.getItem('avenx:first'), null);
+    assert.strictEqual(store.getItem('avenx:second'), null);
+    instance.$persistence.flush();
+    assert.strictEqual(store.getItem('avenx:second'), null, 'flush respects clear');
+
+    first.increment();
+    instance.$persistence.clear('first');
+    first.increment();
+    await settle();
+    assert.strictEqual(JSON.parse(store.getItem('avenx:first')).state.count, 4, 'later edits still save');
+    first.$dispose();
+    second.$dispose();
+    assert.strictEqual(store.getItem('avenx:second'), null, 'teardown respects clear');
+  }
+
   console.log('  ✅ app.$persistence passed!');
 }
 
