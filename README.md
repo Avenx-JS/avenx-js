@@ -607,7 +607,8 @@ is compiled entirely or not at all.
 | State, computed values, actions | watchers, lifecycle hooks |
 | `<@if>` / `<@elseif>` / `<@else>` | keyed `<@for>` / `<@empty>` |
 | Events and modifiers | two-way binding, boolean attributes |
-| `data-ax-show` / `-class` / `-style` / `-html` | `<@defer>`, `<resource>` declarations |
+| `data-ax-show` / `-class` / `-style` / `-html` | `data-ax-validate` (form validation) |
+| `<@defer>`, `<resource>` declarations | template refs (`data-ax-ref`) |
 
 **🧱 No rendering cost of their own** — these are not template constructs.
 
@@ -623,7 +624,7 @@ is compiled entirely or not at all.
 | | |
 | :--- | :--- |
 | `<@suspense>` and `<@errorBoundary>` | transitions |
-| Virtualised lists, form validation | dynamic component tags |
+| Virtualised lists | dynamic component tags |
 | Dynamic attribute names, router view | `<@deadlock>` boundary |
 
 > [!NOTE]
