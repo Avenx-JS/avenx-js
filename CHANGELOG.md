@@ -16,6 +16,12 @@ rest of that directory, and nothing replaced it, so the reference was dead.)
 Production-readiness cycle. No public API was removed and no documented feature
 was dropped. Behaviour changes are listed with their migration.
 
+### Fixed - ambiguous template expressions
+
+- As in JavaScript, an unparenthesized unary expression before `**` and an
+  unparenthesized mix of `??` with `&&` or `||` are now build errors.
+  Choose `(-2) ** 2` or `-(2 ** 2)` for the intended sign, and group logical
+  operands explicitly, for example `a ?? (b || c)` or `(a ?? b) || c`.
 ### Fixed - pending writes after clearing persisted state
 
 - `app.$persistence.clear()` now cancels queued and debounced writes for the
