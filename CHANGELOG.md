@@ -16,6 +16,12 @@ rest of that directory, and nothing replaced it, so the reference was dead.)
 Production-readiness cycle. No public API was removed and no documented feature
 was dropped. Behaviour changes are listed with their migration.
 
+### Fixed package exports in the bundler
+
+- The most specific export pattern now wins, including explicit exclusions.
+  Repeated wildcards in a target use the same match. A missing target now
+  names the subpath and file instead of reporting a missing package. (#2524)
+
 ### Security — `@avenx/charts` escapes category labels, series names and tooltip titles
 
 - `ChartLine` and `ChartBar` built the axis labels, legend and tooltip as HTML
