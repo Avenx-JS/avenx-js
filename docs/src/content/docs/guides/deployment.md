@@ -41,7 +41,8 @@ Your `import` statements are resolved, not rewritten. That means:
 - **npm packages work**, from components, pages, bridges and guards alike. Both
   ES modules and CommonJS packages are supported; a package's `exports`,
   `browser`, `module` and `main` fields are honoured, preferring its browser and
-  ES builds.
+  ES builds. `exports` subpath patterns follow Node's rules: the most specific
+  pattern wins, and a `null` entry keeps a subpath private.
 - **Local modules work** — by path, by extension-less path, or through a
   directory `index.js`.
 - **An import that cannot be resolved fails the build**, with the specifier and
