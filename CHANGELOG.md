@@ -16,11 +16,23 @@ rest of that directory, and nothing replaced it, so the reference was dead.)
 Production-readiness cycle. No public API was removed and no documented feature
 was dropped. Behaviour changes are listed with their migration.
 
-### Added
+### Fixed - pending writes after clearing persisted state
 
-- Use `.exact` on event bindings to reject extra system keys. For example,
-  `@keydown.enter.exact` leaves Shift+Enter available for a newline.
+- `app.$persistence.clear()` now cancels queued and debounced writes for the
+  cleared keys. A pending save can no longer restore data removed on sign-out.
+  The next change to the live state is still persisted. No migration is needed.
+### Fixed — the `url` validation rule accepts only web addresses
 
+- `data-ax-validate="url"` passed any value the `URL` constructor could parse,
+  so `javascript:alert(1)`, `mailto:a@b.c`, `hello:world` and `localhost:3000`
+  were valid, while `www.example.com` was not. The rule now passes an `http:` or
+  `https:` address with a host, and a bare domain with a dot such as
+  `www.example.com`; the value itself is not changed. Plain numbers such as `42`
+  and a bare IP address do not pass. Empty values still pass.
+  (#2529)
+- **Migration:** a field that should accept other schemes, such as `mailto:`
+  or `ftp:`, needs a `pattern` rule instead of `url`. A host with a port, such
+  as `localhost:3000`, must be written with its scheme (`http://localhost:3000`).
 ### Fixed — `&` in a quoted attribute value in `<@css>`
 
 - The scope class replaced every `&` in a selector, including one inside a
@@ -167,6 +179,11 @@ was dropped. Behaviour changes are listed with their migration.
 - An event rejected by `.self`, a key modifier or a system modifier used to
   consume `.once`, so `@keydown.enter.once` never ran if another key was
   pressed first. Only an event that passes the filters counts now. (#2471)
+
+### Added
+
+- Use `.exact` on event bindings to reject extra system keys. For example,
+  `@keydown.enter.exact` leaves Shift+Enter available for a newline.
 
 ### Fixed — key modifiers behave the same in both renderers
 
