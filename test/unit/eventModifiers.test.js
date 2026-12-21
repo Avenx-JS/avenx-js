@@ -644,6 +644,165 @@ try {
   compiledRedispatch.target.dispatch({ type: 'click' });
   assert.strictEqual(compiledRedispatch.calls.length, 1, 'compiled .once handler re-dispatching synchronously runs only once');
 
+  // 24. .exact: every system key not listed on the binding must be released.
+  // Each case runs through both the string renderer (EventBinder) and the
+  // compiled renderer (attachEvent) and both must agree.
+  const runExactOnBothRenderers = (eventName, modifiers, events) => {
+    const strEl = createMockElement('INPUT', { [`@${eventName}.${modifiers.join('.')}`]: 'handleExact' });
+    const strCalls = [];
+    binder.bind(strEl, {
+      execute(_source, event) {
+        strCalls.push(event.label);
+      },
+    });
+    for (const ev of events) {
+      strEl.trigger(eventName, keyEvent(ev.key, { type: eventName, ...ev }));
+    }
+
+    let compiled = null;
+    const compCalls = [];
+    attachEvent(
+      {
+        addEventListener(_name, callback) {
+          compiled = callback;
+        },
+      },
+      { n: eventName, m: modifiers },
+      (event) => compCalls.push(event.label),
+    );
+    for (const ev of events) {
+      compiled(keyEvent(ev.key, { type: eventName, ...ev }));
+    }
+    return { strCalls, compCalls };
+  };
+  const assertExactBoth = (eventName, modifiers, events, expected, message) => {
+    const { strCalls, compCalls } = runExactOnBothRenderers(eventName, modifiers, events);
+    assert.deepStrictEqual(strCalls, expected, `string renderer: ${message}`);
+    assert.deepStrictEqual(compCalls, expected, `compiled renderer: ${message}`);
+  };
+
+  // .enter.exact: plain Enter only.
+  assertExactBoth(
+    'keydown',
+    ['enter', 'exact'],
+    [
+      { label: 'shift+enter', key: 'Enter', shiftKey: true },
+      { label: 'ctrl+enter', key: 'Enter', ctrlKey: true },
+      { label: 'alt+enter', key: 'Enter', altKey: true },
+      { label: 'meta+enter', key: 'Enter', metaKey: true },
+      { label: 'a', key: 'a' },
+      { label: 'enter', key: 'Enter', shiftKey: false, ctrlKey: false, altKey: false, metaKey: false },
+    ],
+    ['enter'],
+    '.enter.exact runs for Enter alone and not with any system key held',
+  );
+
+  // .shift.enter alongside .enter.exact: the chat pattern from the issue.
+  assertExactBoth(
+    'keydown',
+    ['shift', 'enter', 'exact'],
+    [
+      { label: 'enter', key: 'Enter' },
+      { label: 'ctrl+shift+enter', key: 'Enter', shiftKey: true, ctrlKey: true },
+      { label: 'shift+enter', key: 'Enter', shiftKey: true },
+    ],
+    ['shift+enter'],
+    '.shift.enter.exact runs for Shift+Enter only',
+  );
+
+  // .ctrl.exact: Ctrl and nothing else.
+  assertExactBoth(
+    'click',
+    ['ctrl', 'exact'],
+    [
+      { label: 'plain' },
+      { label: 'ctrl+shift', ctrlKey: true, shiftKey: true },
+      { label: 'ctrl+meta', ctrlKey: true, metaKey: true },
+      { label: 'ctrl', ctrlKey: true },
+    ],
+    ['ctrl'],
+    '.ctrl.exact runs for Ctrl+click and not for Ctrl+Shift+click',
+  );
+
+  // .exact alone: no system key at all.
+  assertExactBoth(
+    'click',
+    ['exact'],
+    [
+      { label: 'ctrl', ctrlKey: true },
+      { label: 'alt', altKey: true },
+      { label: 'shift', shiftKey: true },
+      { label: 'meta', metaKey: true },
+      { label: 'plain' },
+    ],
+    ['plain'],
+    '.exact alone runs only for an unmodified click',
+  );
+
+  // .cmd and .meta name the same key, so either one listed allows metaKey.
+  for (const alias of ['cmd', 'meta']) {
+    assertExactBoth(
+      'keydown',
+      [alias, 'enter', 'exact'],
+      [
+        { label: 'meta+shift+enter', key: 'Enter', metaKey: true, shiftKey: true },
+        { label: 'meta+enter', key: 'Enter', metaKey: true },
+      ],
+      ['meta+enter'],
+      `.${alias}.enter.exact accepts metaKey and rejects an extra Shift`,
+    );
+  }
+
+  // Multiple listed system keys: both held, nothing else.
+  assertExactBoth(
+    'click',
+    ['shift', 'alt', 'exact'],
+    [
+      { label: 'shift', shiftKey: true },
+      { label: 'shift+alt+ctrl', shiftKey: true, altKey: true, ctrlKey: true },
+      { label: 'shift+alt', shiftKey: true, altKey: true },
+    ],
+    ['shift+alt'],
+    '.shift.alt.exact requires exactly Shift and Alt',
+  );
+
+  // .exact is a filter: a rejected event is neither prevented nor stopped.
+  const exactPrevent = compiledListener(['enter', 'exact', 'prevent', 'stop']);
+  const shiftedEnter = keyEvent('Enter', { shiftKey: true });
+  exactPrevent.listener(shiftedEnter);
+  assert.strictEqual(shiftedEnter.prevented, false, 'compiled .enter.exact.prevent must not prevent Shift+Enter');
+  assert.strictEqual(shiftedEnter.stopped, false, 'compiled .enter.exact.stop must not stop Shift+Enter');
+  const strExactPreventEl = createMockElement('TEXTAREA', { '@keydown.enter.exact.prevent': 'send' });
+  binder.bind(strExactPreventEl, dispatcher);
+  resetDispatcher();
+  const strShiftedEnter = keyEvent('Enter', { type: 'keydown', shiftKey: true });
+  strExactPreventEl.trigger('keydown', strShiftedEnter);
+  assert.strictEqual(executionCount, 0, 'string .enter.exact must not run on Shift+Enter');
+  assert.strictEqual(strShiftedEnter.prevented, false, 'string .enter.exact.prevent must not prevent Shift+Enter');
+  const strPlainEnter = keyEvent('Enter', { type: 'keydown' });
+  strExactPreventEl.trigger('keydown', strPlainEnter);
+  assert.strictEqual(executionCount, 1, 'string .enter.exact runs on plain Enter');
+  assert.strictEqual(strPlainEnter.prevented, true, 'string .enter.exact.prevent prevents plain Enter');
+
+  // Without .exact, behaviour is unchanged: extra system keys are still allowed.
+  assertExactBoth(
+    'keydown',
+    ['enter'],
+    [
+      { label: 'shift+enter', key: 'Enter', shiftKey: true },
+      { label: 'enter', key: 'Enter' },
+    ],
+    ['shift+enter', 'enter'],
+    '.enter without .exact still runs for Shift+Enter',
+  );
+  assertExactBoth(
+    'click',
+    ['ctrl'],
+    [{ label: 'ctrl+shift', ctrlKey: true, shiftKey: true }],
+    ['ctrl+shift'],
+    '.ctrl without .exact still runs for Ctrl+Shift+click',
+  );
+
   console.log('  ✅ Event Modifiers tests passed!');
 } catch (error) {
   console.error('❌ Event Modifiers tests failed!');

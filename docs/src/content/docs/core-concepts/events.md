@@ -112,6 +112,7 @@ Event bindings support dot-suffixed **modifiers** that adjust how the underlying
 | `.shift` | Mouse & Keyboard events | Only invokes handler if the `Shift` key (`event.shiftKey`) is held down. |
 | `.meta` | Mouse & Keyboard events | Only invokes handler if the `Meta` / `Command ⌘` / `Windows` key (`event.metaKey`) is held down. |
 | `.cmd` | Mouse & Keyboard events | Alias for `.meta`. Only invokes handler if `event.metaKey` is `true`. |
+| `.exact` | Mouse & Keyboard events | Only invokes handler if no system key (`Control`, `Alt`, `Shift`, `Meta`) is held other than those listed on the binding. |
 | `.enter` | Keyboard events | Only invokes the handler if the pressed key is `Enter`. |
 | `.esc` / `.escape` | Keyboard events | Only invokes the handler if the pressed key is `Escape` (`.esc` is an alias for `.escape`). |
 | `.space` | Keyboard events | Only invokes the handler if the pressed key is Space (`' '`). |
@@ -187,6 +188,23 @@ System key modifiers filter mouse and keyboard event execution based on whether 
 **Cross-Platform Command Key:** `.cmd` is a built-in alias for `.meta`. Use `.cmd` for clean macOS Command key syntax (e.g. `@keydown.cmd.enter`).
 :::
 
+### Exact Matching (`.exact`)
+
+A system key modifier only checks that its key is held, and a key filter only checks the key. Neither checks that the other system keys are released, so `@keydown.enter` also runs for Shift+Enter and Ctrl+Enter. Add `.exact` to require that every system key not listed on the binding is released:
+
+- `@keydown.enter.exact` runs for Enter, but not for Shift+Enter, Ctrl+Enter, Alt+Enter or Cmd+Enter.
+- `@click.ctrl.exact` runs for Ctrl+click, but not for Ctrl+Shift+click.
+- `@click.exact` runs only for a click with no system key held.
+
+The common chat pattern, where Enter sends and Shift+Enter adds a line break, needs no `event.shiftKey` check in the handler:
+
+```html
+<!-- Enter sends; Shift+Enter falls through and inserts a line break -->
+<textarea aria-label="Message" @keydown.enter.exact.prevent="send()"></textarea>
+```
+
+Without `.exact`, modifiers behave as before. `.meta` and `.cmd` name the same key, so `@keydown.cmd.enter.exact` accepts Cmd+Enter.
+
 ### Key Filters (`.enter`, `.esc`, `.escape`, `.space`, `.tab`, `.delete`, `.backspace`, `.up`, `.down`, `.left`, `.right`)
 
 Key modifiers act as key filters on keyboard events, so the handler only runs when the matching key is pressed:
@@ -232,7 +250,7 @@ When multiple modifiers are chained together, they execute in the following orde
 
 1. `.self` (filters out events originating from child elements)
 2. `.once` (checks and sets execution flags)
-3. System key modifiers (`.ctrl`, `.alt`, `.shift`, `.meta`, `.cmd`)
+3. System key modifiers (`.ctrl`, `.alt`, `.shift`, `.meta`, `.cmd`), then `.exact`
 4. Key modifiers (`.enter`, `.esc`, `.escape`, `.space`, `.tab`, `.delete`, `.backspace`, `.up`, `.down`, `.left`, `.right`)
 5. `.prevent` (`event.preventDefault()`)
 6. `.stop` (`event.stopPropagation()`)

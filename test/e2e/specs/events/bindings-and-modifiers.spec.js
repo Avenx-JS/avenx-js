@@ -91,4 +91,19 @@ test.describe('event modifiers', () => {
     await input.press('Enter');
     await expect(page.getByTestId('enter-count')).toHaveText('1');
   });
+
+  test('.exact runs Enter alone and ignores Shift+Enter and Ctrl+Enter', async ({ page }) => {
+    const input = page.getByTestId('chat-input');
+
+    await input.press('Shift+Enter');
+    await expect(page.getByTestId('lines-count')).toHaveText('1');
+    await expect(page.getByTestId('sent-count')).toHaveText('0');
+
+    await input.press('Control+Enter');
+    await expect(page.getByTestId('sent-count')).toHaveText('0');
+
+    await input.press('Enter');
+    await expect(page.getByTestId('sent-count')).toHaveText('1');
+    await expect(page.getByTestId('lines-count')).toHaveText('1');
+  });
 });

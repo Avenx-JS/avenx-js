@@ -1,4 +1,4 @@
-<state submits="0" parentClicks="0" childClicks="0" onceClicks="0" backdropClicks="0" enterPresses="0"
+<state submits="0" parentClicks="0" childClicks="0" onceClicks="0" backdropClicks="0" enterPresses="0" sent="0" lines="0"
        picked="'none'" pickedIndex="-1" cell="'none'"
        rows='[{ "id": "alpha" }, { "id": "beta" }, { "id": "gamma" }]'
        groups='[{ "id": "g1", "cells": [{ "id": "c1" }, { "id": "c2" }] }, { "id": "g2", "cells": [{ "id": "c3" }] }]' />
@@ -14,6 +14,10 @@
 <action name="recordBackdropClick"> state.backdropClicks = state.backdropClicks + 1; </action>
 
 <action name="recordEnter"> state.enterPresses = state.enterPresses + 1; </action>
+
+<action name="recordSend"> state.sent = state.sent + 1; </action>
+
+<action name="recordLineBreak"> state.lines = state.lines + 1; </action>
 
 <action name="pick"> state.picked = args[0]; </action>
 
@@ -77,4 +81,11 @@
   <!-- Key modifier: only Enter counts. -->
   <input type="text" data-testid="enter-input" @keydown.enter="recordEnter()" />
   <p data-testid="enter-count">{{ enterPresses }}</p>
+
+  <!-- .exact: Enter sends, Shift+Enter is a line break, Ctrl+Enter is neither. -->
+  <textarea aria-label="Message" data-testid="chat-input"
+            @keydown.enter.exact="recordSend()"
+            @keydown.shift.enter="recordLineBreak()"></textarea>
+  <p data-testid="sent-count">{{ sent }}</p>
+  <p data-testid="lines-count">{{ lines }}</p>
 </main>

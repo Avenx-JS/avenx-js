@@ -521,6 +521,10 @@
     {
       "name": "cmd",
       "description": "Alias for `meta`."
+    },
+    {
+      "name": "exact",
+      "description": "Runs only when no system key (Ctrl, Alt, Shift, Meta) is held other than those listed."
     }
   ],
   "styleBlocks": [

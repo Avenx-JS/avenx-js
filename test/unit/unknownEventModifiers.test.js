@@ -56,10 +56,13 @@ for (const modifier of [
   'left',
   'right',
   'backspace',
+  'exact',
 ]) {
   assert.deepStrictEqual(warningsFor(`<button @keydown.${modifier}="bump()">Go</button>`), []);
 }
 assert.deepStrictEqual(warningsFor('<button @touchstart.passive.capture="bump()">Go</button>'), []);
+assert.deepStrictEqual(warningsFor('<textarea aria-label="Message" @keydown.enter.exact.prevent="bump()"></textarea>'), []);
+assert.deepStrictEqual(warningsFor('<button @click.ctrl.exact="bump()">Go</button>'), []);
 assert.deepStrictEqual(warningsFor('<button @click="bump()">Go</button>'), []);
 assert.deepStrictEqual(warningsFor('<button @click.prevnt="bump()">Go</button>', { warnings: { AVX_W61: 'off' } }), []);
 assert.throws(
