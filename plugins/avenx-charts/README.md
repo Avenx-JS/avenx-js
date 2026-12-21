@@ -143,6 +143,7 @@ All charts inherit from `BaseChart` (`AvenxComponent`), which manages:
 - Responsive `ResizeObserver` container sizing.
 - Reactive `this.props` change detection and lifecycle teardown.
 - Coordinate transformation (`createLinearScale`, `createPointScale`, `createBandScale`).
+  Use `pointScale.positionAt(index)` to get a pixel coordinate by zero-based row index when labels repeat.
 - Interactive overlay rendering and DOM tooltip positioning.
 
 To create a new chart type (e.g. `ChartBar`):

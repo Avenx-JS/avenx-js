@@ -31,6 +31,13 @@ was dropped. Behaviour changes are listed with their migration.
   should convert it itself. Code that reads a key that can repeat should accept
   an array, for example `[].concat(query.tag)`.
 
+### Fixed — a click checks a required checkbox or radio
+
+- A checkbox or radio with `data-ax-bind` and `data-ax-validate` was validated
+  on `click` and `input`, before its binding wrote state on `change`. The
+  re-render that followed put the old state back into `checked`, so a click
+  could not check a required box or pick a required radio while its error was
+  shown. These controls are now validated on `change` only. (#2531)
 ### Fixed — focus moves into the new page after a navigation
 
 - After a navigation, the router looked for the page as
@@ -58,8 +65,11 @@ was dropped. Behaviour changes are listed with their migration.
   just like handlers that return rejected promises (#2499).
 - A slower language load can no longer undo a later choice. The i18n plugin
   keeps the messages for reuse without changing the active locale (#2500).
+- `ChartLine` keeps points, axis labels and tooltips in row order when x labels repeat (#2527).
 - Sorting and filtering in `VirtualList` keep measured heights with their rows. Replacing
   rows no longer leaves empty space from the previous list or server page (#2496).
+- A multiple select with `data-ax-bind` keeps options selected when their values
+  contain commas (#2523).
 
 ### Fixed — native form reset with two-way bindings
 
