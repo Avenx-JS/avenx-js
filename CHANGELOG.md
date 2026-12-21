@@ -194,6 +194,11 @@ was dropped. Behaviour changes are listed with their migration.
   consume `.once`, so `@keydown.enter.once` never ran if another key was
   pressed first. Only an event that passes the filters counts now. (#2471)
 
+### Added
+
+- Use `.exact` on event bindings to reject extra system keys. For example,
+  `@keydown.enter.exact` leaves Shift+Enter available for a newline.
+
 ### Fixed — key modifiers behave the same in both renderers
 
 - In components on the string renderer, `.up`, `.down`, `.left`, `.right` and

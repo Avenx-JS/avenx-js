@@ -18,6 +18,8 @@
 <action name="pick"> state.picked = args[0]; </action>
 
 <main>
+  <textarea aria-label="Message" @keydown.enter.exact.prevent="recordEnter()"></textarea>
+  <button data-testid="ctrl-click" @click.ctrl.exact="recordEnter()">Ctrl click</button>
   <h1 data-testid="heading">Events</h1>
 
   <!-- A handler inside a loop has to resolve the row it is attached to, not
