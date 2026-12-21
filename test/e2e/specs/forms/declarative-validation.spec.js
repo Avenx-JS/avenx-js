@@ -71,3 +71,40 @@ test.describe('Declarative Form Validation', () => {
     expect(errorMessage.length).toBeGreaterThan(0);
   });
 });
+
+test.describe('Declarative validation of checkable controls', () => {
+  test.beforeEach(async ({ app }) => {
+    await app.open('forms', { hash: '#/checkable-validation' });
+  });
+
+  test('a click ticks a required checkbox and clears its error', async ({ page }) => {
+    const box = page.getByTestId('terms-input');
+    await expect(page.getByTestId('terms-error')).toBeVisible();
+
+    await box.click();
+    await expect(box).toBeChecked();
+    await expect(page.getByTestId('terms-output')).toHaveText('true');
+    await expect(page.getByTestId('terms-error')).toBeHidden();
+
+    await box.click();
+    await expect(box).not.toBeChecked();
+    await expect(page.getByTestId('terms-output')).toHaveText('false');
+    await expect(page.getByTestId('terms-error')).toBeVisible();
+  });
+
+  test('the space key ticks a required checkbox', async ({ page }) => {
+    await page.getByTestId('terms-input').focus();
+    await page.keyboard.press('Space');
+    await expect(page.getByTestId('terms-input')).toBeChecked();
+    await expect(page.getByTestId('terms-error')).toBeHidden();
+  });
+
+  test('a click picks an option of a required radio group and clears its error', async ({ page }) => {
+    await expect(page.getByTestId('tier-error')).toBeVisible();
+
+    await page.getByTestId('tier-gold').click();
+    await expect(page.getByTestId('tier-gold')).toBeChecked();
+    await expect(page.getByTestId('tier-output')).toHaveText('gold');
+    await expect(page.getByTestId('tier-error')).toBeHidden();
+  });
+});

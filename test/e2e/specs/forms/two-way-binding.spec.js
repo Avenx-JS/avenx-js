@@ -128,7 +128,7 @@ test.describe('two-way binding', () => {
   test('writes every selected value of a multiple select as an array', async ({ page }) => {
     const select = page.getByTestId('cities-input');
 
-    await expect(page.getByTestId('cities-output')).toHaveText('[]');
+    await expect(page.getByTestId('cities-output')).toHaveText('["Paris, France"]');
 
     // event.target.value on a multiple select is only the first selected
     // option; the binding has to read the whole selection.
@@ -144,5 +144,15 @@ test.describe('two-way binding', () => {
     await page.getByTestId('cities-from-code').click();
     await expect(select).toHaveValues(['lisbon']);
     await expect(page.getByTestId('cities-output')).toHaveText('["lisbon"]');
+  });
+
+  test('keeps comma-containing multiple select values selected after binding updates', async ({ page }) => {
+    const select = page.getByTestId('cities-input');
+
+    await expect(select).toHaveValues(['Paris, France']);
+
+    await select.selectOption(['oslo', 'Paris, France']);
+    await expect(page.getByTestId('cities-output')).toHaveText('["oslo","Paris, France"]');
+    await expect(select).toHaveValues(['oslo', 'Paris, France']);
   });
 });

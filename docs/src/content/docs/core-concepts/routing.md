@@ -274,19 +274,25 @@ onMount() {
 
 While dynamic route parameters are always strings, query parameter values on the other hand are coerced based on their content:
 
-| Raw value                      | Parsed as            |
-| ------------------------------ | -------------------- |
-| `"true"`                       | Boolean `true`       |
-| `"false"`                      | Boolean `false`      |
-| A numeric string(e.g. `"123"`) | `Number` (e.g.`123`) |
-| Anything else                  | `String`             |
+| Raw value                                                        | Parsed as            |
+| ---------------------------------------------------------------- | -------------------- |
+| `"true"`                                                         | Boolean `true`       |
+| `"false"`                                                        | Boolean `false`      |
+| A number that reads back the same (e.g. `"16"`, `"-1"`, `"1.5"`) | `Number` (e.g. `16`) |
+| Anything else (e.g. `"01234"`, `"1.50"`, `"9007199254740993"`)   | `String`             |
+
+A value becomes a number only when `String(Number(value))` gives the same text back, so nothing in the URL is lost. A postcode such as `01234`, an order number such as `0042` and an ID that a JavaScript number cannot hold exactly stay strings. The rule is per value, so `?id=42` still gives the number `42`: read a parameter with `String(query.id)` when the page needs it as text.
+
+A key that appears more than once maps to an array of its values, in URL order. A key that appears once is never wrapped in an array.
 
 ```javascript
-//#/settings?darkMode=true&fontSize=16&theme=blue
+//#/settings?darkMode=true&fontSize=16&theme=blue&zip=01234&tag=a&tag=b
 state.query = {
   darkMode: true, //boolean
   fontSize: 16, //number
   theme: 'blue', //string
+  zip: '01234', //string, the leading zero is kept
+  tag: ['a', 'b'], //repeated key
 };
 ```
 

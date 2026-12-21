@@ -714,6 +714,55 @@ try {
     assert.ok(!bundle.includes('card {'), 'Named block identifier `card` must not leak into CSS output');
   }
 
+  // `&` inside a quoted attribute value or escaped as `\&` is not the nesting selector (#2525)
+  {
+    const ampCss = [
+      'color: red;',
+      '& a[href*="&y="] { color: green; }',
+      "& a[href*='&page='] { color: blue; }",
+      'a[title="Tom & Jerry"] { font-weight: bold; }',
+      "a[data-label='R&D'] { font-style: italic; }",
+      '& .R\\&D { color: teal; }',
+      '.R\\&D { color: navy; }',
+      '&:hover, a[title*="&"] { color: purple; }',
+    ].join('\n');
+    const spAmp = new StyleProcessor();
+    const ampHash = spAmp.getHash(ampCss, 'AmpersandComponent');
+    spAmp.extractRules(ampCss, ampHash);
+    const ampOut = spAmp.scopedStyles;
+
+    assert.ok(
+      ampOut.includes(`.${ampHash} a[href*="&y="] { color: green; }`),
+      '`&` inside a double-quoted attribute value must not be replaced',
+    );
+    assert.ok(
+      ampOut.includes(`.${ampHash} a[href*='&page='] { color: blue; }`),
+      '`&` inside a single-quoted attribute value must not be replaced',
+    );
+    assert.ok(
+      ampOut.includes(`.${ampHash}a[title="Tom & Jerry"] { font-weight: bold; }`),
+      'A selector whose only `&` is quoted must be scoped like any other selector',
+    );
+    assert.ok(
+      ampOut.includes(`.${ampHash}a[data-label='R&D'] { font-style: italic; }`),
+      'A selector whose only `&` is single-quoted must be scoped like any other selector',
+    );
+    assert.ok(
+      ampOut.includes(`.${ampHash} .R\\&D { color: teal; }`),
+      'An escaped `\\&` must be left alone while the nesting `&` is replaced',
+    );
+    assert.ok(
+      ampOut.includes(`.${ampHash}.R\\&D { color: navy; }`),
+      'A selector whose only `&` is escaped must be scoped like any other selector',
+    );
+    assert.ok(
+      ampOut.includes(`.${ampHash}:hover, .${ampHash}a[title*="&"] { color: purple; }`),
+      'Each selector in a list must treat a quoted `&` independently',
+    );
+    assert.ok(!ampOut.includes(`".${ampHash}`), 'The scope class must never be written inside a quoted value');
+    assert.ok(!ampOut.includes(`\\.${ampHash}`), 'The scope class must never replace an escaped `&`');
+  }
+
   console.log('  ✅ StyleProcessor tests passed!');
 } catch (error) {
   console.error('❌ StyleProcessor tests failed!');

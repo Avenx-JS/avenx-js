@@ -23,6 +23,7 @@ import {
 } from '../../lib/compiler/codegen/expression.js';
 import { compileExpression, compileStatements } from '../../lib/core/expression/compile.js';
 import { evaluate as evaluateAst } from '../../lib/core/expression/evaluator.js';
+import { ExpressionParseError, parseExpression } from '../../lib/core/expression/parser.js';
 import * as ops from '../../lib/core/expression/ops.js';
 
 const RUNTIME = {
@@ -106,6 +107,46 @@ function bothWays(source) {
   }
 
   return { interpreted, compiled };
+}
+
+for (const source of [
+  '-2 ** 2',
+  '+x ** 2',
+  '!x ** 2',
+  '~x ** 2',
+  'typeof x ** 2',
+  'void x ** 2',
+  'a ?? b || c',
+  'a || b ?? c',
+  'a ?? b && c',
+  'a && b ?? c',
+]) {
+  const operator = source.includes('**') ? '**' : '??';
+  const hint =
+    operator === '**'
+      ? /\(-2\) \*\* 2.*-\(2 \*\* 2\)/
+      : source.startsWith('a ??')
+        ? /a \?\? \(b (?:\|\||&&) c\)/
+        : /\(a (?:\|\||&&) b\) \?\? c/;
+  assert.throws(
+    () => parseExpression(source),
+    { name: ExpressionParseError.name, position: source.indexOf(operator), message: hint },
+    source,
+  );
+  assert.throws(() => compileExpressionToSource(source), { name: ExpressionCodegenError.name, message: hint }, source);
+}
+
+for (const [source, value] of [
+  ['(-2) ** 2', 4],
+  ['-(2 ** 2)', -4],
+  ['2 ** -1', 0.5],
+  ['(total ?? count) || 1', 1],
+  ['total ?? (count || 1)', 0],
+  ['(nothing ?? count) && 1', 1],
+  ['nothing ?? (count && 1)', 1],
+  ['nothing ?? total ?? count', 0],
+]) {
+  assert.deepStrictEqual(bothWays(source), { interpreted: { value }, compiled: { value } }, source);
 }
 
 console.log('🧪 Testing expression codegen agrees with the interpreter...');
