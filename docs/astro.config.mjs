@@ -1,6 +1,7 @@
 // @ts-check
 import { defineConfig } from 'astro/config';
 import starlight from '@astrojs/starlight';
+import rehypeErrorCodeAnchors from './src/plugins/rehype-error-code-anchors.mjs';
 
 export default defineConfig({
 	site: 'https://docs.avenx-js.com',
@@ -8,9 +9,13 @@ export default defineConfig({
 	redirects: {
 		'/': '/getting-started/intro',
 	},
+	markdown: {
+		rehypePlugins: [rehypeErrorCodeAnchors],
+	},
 	integrations: [
 		starlight({
 			title: 'Avenx-JS',
+			customCss: ['./src/styles/error-codes.css'],
 			social: [
 				{ icon: 'github', label: 'GitHub', href: 'https://github.com/avenx-js/avenx-js' }
 			],

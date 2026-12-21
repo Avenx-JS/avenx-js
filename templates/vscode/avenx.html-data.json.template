@@ -8,7 +8,7 @@
       "references": [
         {
           "name": "Avenx documentation",
-          "url": "https://avenx-js.com/core-concepts/state-management"
+          "url": "https://docs.avenx-js.com/core-concepts/state-management"
         }
       ]
     },
@@ -28,7 +28,7 @@
       "references": [
         {
           "name": "Avenx documentation",
-          "url": "https://avenx-js.com/core-concepts/computed"
+          "url": "https://docs.avenx-js.com/core-concepts/computed"
         }
       ]
     },
@@ -67,7 +67,7 @@
       "references": [
         {
           "name": "Avenx documentation",
-          "url": "https://avenx-js.com/core-concepts/events"
+          "url": "https://docs.avenx-js.com/core-concepts/events"
         }
       ]
     },
@@ -91,7 +91,7 @@
       "references": [
         {
           "name": "Avenx documentation",
-          "url": "https://avenx-js.com/core-concepts/resources"
+          "url": "https://docs.avenx-js.com/core-concepts/resources"
         }
       ]
     },
@@ -133,7 +133,7 @@
       "references": [
         {
           "name": "Avenx documentation",
-          "url": "https://avenx-js.com/core-concepts/compiler-contracts"
+          "url": "https://docs.avenx-js.com/core-concepts/compiler-contracts"
         }
       ]
     },
@@ -149,7 +149,7 @@
       "references": [
         {
           "name": "Avenx documentation",
-          "url": "https://avenx-js.com/core-concepts/provide-inject"
+          "url": "https://docs.avenx-js.com/core-concepts/provide-inject"
         }
       ]
     },
@@ -165,7 +165,7 @@
       "references": [
         {
           "name": "Avenx documentation",
-          "url": "https://avenx-js.com/core-concepts/provide-inject"
+          "url": "https://docs.avenx-js.com/core-concepts/provide-inject"
         }
       ]
     },
@@ -175,7 +175,7 @@
       "references": [
         {
           "name": "Avenx documentation",
-          "url": "https://avenx-js.com/core-concepts/templates"
+          "url": "https://docs.avenx-js.com/core-concepts/templates"
         }
       ]
     },
@@ -185,7 +185,7 @@
       "references": [
         {
           "name": "Avenx documentation",
-          "url": "https://avenx-js.com/core-concepts/templates"
+          "url": "https://docs.avenx-js.com/core-concepts/templates"
         }
       ]
     },
@@ -195,7 +195,7 @@
       "references": [
         {
           "name": "Avenx documentation",
-          "url": "https://avenx-js.com/core-concepts/templates"
+          "url": "https://docs.avenx-js.com/core-concepts/templates"
         }
       ]
     },
@@ -205,7 +205,7 @@
       "references": [
         {
           "name": "Avenx documentation",
-          "url": "https://avenx-js.com/core-concepts/templates"
+          "url": "https://docs.avenx-js.com/core-concepts/templates"
         }
       ]
     },
@@ -215,7 +215,7 @@
       "references": [
         {
           "name": "Avenx documentation",
-          "url": "https://avenx-js.com/core-concepts/templates"
+          "url": "https://docs.avenx-js.com/core-concepts/templates"
         }
       ]
     },
@@ -225,7 +225,7 @@
       "references": [
         {
           "name": "Avenx documentation",
-          "url": "https://avenx-js.com/core-concepts/templates"
+          "url": "https://docs.avenx-js.com/core-concepts/templates"
         }
       ]
     },
@@ -241,7 +241,7 @@
       "references": [
         {
           "name": "Avenx documentation",
-          "url": "https://avenx-js.com/core-concepts/defer"
+          "url": "https://docs.avenx-js.com/core-concepts/defer"
         }
       ]
     },
@@ -251,7 +251,7 @@
       "references": [
         {
           "name": "Avenx documentation",
-          "url": "https://avenx-js.com/core-concepts/defer"
+          "url": "https://docs.avenx-js.com/core-concepts/defer"
         }
       ]
     },
@@ -261,7 +261,7 @@
       "references": [
         {
           "name": "Avenx documentation",
-          "url": "https://avenx-js.com/core-concepts/defer"
+          "url": "https://docs.avenx-js.com/core-concepts/defer"
         }
       ]
     },
@@ -281,7 +281,7 @@
       "references": [
         {
           "name": "Avenx documentation",
-          "url": "https://avenx-js.com/core-concepts/resources"
+          "url": "https://docs.avenx-js.com/core-concepts/resources"
         }
       ]
     },
@@ -291,7 +291,7 @@
       "references": [
         {
           "name": "Avenx documentation",
-          "url": "https://avenx-js.com/core-concepts/rendering"
+          "url": "https://docs.avenx-js.com/core-concepts/rendering"
         }
       ]
     },
@@ -301,7 +301,7 @@
       "references": [
         {
           "name": "Avenx documentation",
-          "url": "https://avenx-js.com/core-concepts/deadlock"
+          "url": "https://docs.avenx-js.com/core-concepts/deadlock"
         }
       ]
     },
@@ -317,7 +317,7 @@
       "references": [
         {
           "name": "Avenx documentation",
-          "url": "https://avenx-js.com/core-concepts/rendering"
+          "url": "https://docs.avenx-js.com/core-concepts/rendering"
         }
       ]
     },
@@ -327,7 +327,7 @@
       "references": [
         {
           "name": "Avenx documentation",
-          "url": "https://avenx-js.com/core-concepts/compiler-contracts"
+          "url": "https://docs.avenx-js.com/core-concepts/compiler-contracts"
         }
       ]
     },
@@ -337,7 +337,7 @@
       "references": [
         {
           "name": "Avenx documentation",
-          "url": "https://avenx-js.com/core-concepts/compiler-contracts"
+          "url": "https://docs.avenx-js.com/core-concepts/compiler-contracts"
         }
       ]
     },
@@ -347,7 +347,7 @@
       "references": [
         {
           "name": "Avenx documentation",
-          "url": "https://avenx-js.com/core-concepts/compiler-contracts"
+          "url": "https://docs.avenx-js.com/core-concepts/compiler-contracts"
         }
       ]
     },
@@ -357,7 +357,7 @@
       "references": [
         {
           "name": "Avenx documentation",
-          "url": "https://avenx-js.com/core-concepts/compiler-contracts"
+          "url": "https://docs.avenx-js.com/core-concepts/compiler-contracts"
         }
       ]
     },
@@ -377,7 +377,7 @@
       "references": [
         {
           "name": "Avenx documentation",
-          "url": "https://avenx-js.com/core-concepts/templates"
+          "url": "https://docs.avenx-js.com/core-concepts/templates"
         }
       ]
     },
@@ -387,7 +387,7 @@
       "references": [
         {
           "name": "Avenx documentation",
-          "url": "https://avenx-js.com/core-concepts/styling"
+          "url": "https://docs.avenx-js.com/core-concepts/styling"
         }
       ]
     },
@@ -397,7 +397,7 @@
       "references": [
         {
           "name": "Avenx documentation",
-          "url": "https://avenx-js.com/core-concepts/components"
+          "url": "https://docs.avenx-js.com/core-concepts/components"
         }
       ]
     }
@@ -409,7 +409,7 @@
       "references": [
         {
           "name": "Avenx documentation",
-          "url": "https://avenx-js.com/core-concepts/events"
+          "url": "https://docs.avenx-js.com/core-concepts/events"
         }
       ]
     },
@@ -419,7 +419,7 @@
       "references": [
         {
           "name": "Avenx documentation",
-          "url": "https://avenx-js.com/core-concepts/events"
+          "url": "https://docs.avenx-js.com/core-concepts/events"
         }
       ]
     },
@@ -429,7 +429,7 @@
       "references": [
         {
           "name": "Avenx documentation",
-          "url": "https://avenx-js.com/core-concepts/events"
+          "url": "https://docs.avenx-js.com/core-concepts/events"
         }
       ]
     },
@@ -439,7 +439,7 @@
       "references": [
         {
           "name": "Avenx documentation",
-          "url": "https://avenx-js.com/core-concepts/events"
+          "url": "https://docs.avenx-js.com/core-concepts/events"
         }
       ]
     },
@@ -449,7 +449,7 @@
       "references": [
         {
           "name": "Avenx documentation",
-          "url": "https://avenx-js.com/core-concepts/events"
+          "url": "https://docs.avenx-js.com/core-concepts/events"
         }
       ]
     },
@@ -459,7 +459,7 @@
       "references": [
         {
           "name": "Avenx documentation",
-          "url": "https://avenx-js.com/core-concepts/events"
+          "url": "https://docs.avenx-js.com/core-concepts/events"
         }
       ]
     },
@@ -469,7 +469,7 @@
       "references": [
         {
           "name": "Avenx documentation",
-          "url": "https://avenx-js.com/core-concepts/events"
+          "url": "https://docs.avenx-js.com/core-concepts/events"
         }
       ]
     },
@@ -479,7 +479,7 @@
       "references": [
         {
           "name": "Avenx documentation",
-          "url": "https://avenx-js.com/core-concepts/events"
+          "url": "https://docs.avenx-js.com/core-concepts/events"
         }
       ]
     },
@@ -489,7 +489,7 @@
       "references": [
         {
           "name": "Avenx documentation",
-          "url": "https://avenx-js.com/core-concepts/events"
+          "url": "https://docs.avenx-js.com/core-concepts/events"
         }
       ]
     },
@@ -499,7 +499,7 @@
       "references": [
         {
           "name": "Avenx documentation",
-          "url": "https://avenx-js.com/core-concepts/directives"
+          "url": "https://docs.avenx-js.com/core-concepts/directives"
         }
       ]
     },
@@ -509,7 +509,7 @@
       "references": [
         {
           "name": "Avenx documentation",
-          "url": "https://avenx-js.com/core-concepts/directives"
+          "url": "https://docs.avenx-js.com/core-concepts/directives"
         }
       ]
     },
@@ -519,7 +519,7 @@
       "references": [
         {
           "name": "Avenx documentation",
-          "url": "https://avenx-js.com/core-concepts/directives"
+          "url": "https://docs.avenx-js.com/core-concepts/directives"
         }
       ]
     },
@@ -529,7 +529,7 @@
       "references": [
         {
           "name": "Avenx documentation",
-          "url": "https://avenx-js.com/core-concepts/directives"
+          "url": "https://docs.avenx-js.com/core-concepts/directives"
         }
       ]
     },
@@ -539,7 +539,7 @@
       "references": [
         {
           "name": "Avenx documentation",
-          "url": "https://avenx-js.com/core-concepts/directives"
+          "url": "https://docs.avenx-js.com/core-concepts/directives"
         }
       ]
     },
@@ -549,7 +549,7 @@
       "references": [
         {
           "name": "Avenx documentation",
-          "url": "https://avenx-js.com/core-concepts/directives"
+          "url": "https://docs.avenx-js.com/core-concepts/directives"
         }
       ]
     },
@@ -559,7 +559,7 @@
       "references": [
         {
           "name": "Avenx documentation",
-          "url": "https://avenx-js.com/core-concepts/directives"
+          "url": "https://docs.avenx-js.com/core-concepts/directives"
         }
       ]
     },
@@ -569,7 +569,7 @@
       "references": [
         {
           "name": "Avenx documentation",
-          "url": "https://avenx-js.com/core-concepts/directives"
+          "url": "https://docs.avenx-js.com/core-concepts/directives"
         }
       ]
     }

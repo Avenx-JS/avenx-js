@@ -153,7 +153,7 @@ function testExplainCommand() {
   assert.ok(result.stdout.includes('Common Causes:'));
   assert.ok(result.stdout.includes('How to Fix:'));
   assert.ok(result.stdout.includes('Object.assign(this.state, values)'));
-  assert.ok(result.stdout.includes('https://avenx-js.com/troubleshooting/errors'));
+  assert.ok(result.stdout.includes('https://docs.avenx-js.com/troubleshooting/errors/#avx_r16'));
 }
 
 try {

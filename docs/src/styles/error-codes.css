@@ -1,0 +1,9 @@
+/* Anchors of the error reference (src/plugins/rehype-error-code-anchors.mjs). */
+.avx-code-anchor,
+tr[data-avx-code] {
+	scroll-margin-top: calc(var(--sl-nav-height, 3.5rem) + 2rem);
+}
+
+tr[data-avx-code]:target > td {
+	background-color: var(--sl-color-accent-low);
+}

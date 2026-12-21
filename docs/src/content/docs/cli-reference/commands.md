@@ -1303,7 +1303,7 @@ How to Fix:
   • Remove imports that close a cycle, or extract shared code into a separate module.
 
 Documentation:
-  https://avenx-js.com/troubleshooting/errors#avx-w29-compiler-circular-dependency
+  https://docs.avenx-js.com/troubleshooting/errors/#avx_w29
 ```
 
 **Sample Output (`--json`):**
@@ -1317,7 +1317,7 @@ Documentation:
   "summary": "A circular reactive update loop exceeded the maximum update depth limit.",
   "causes": ["An action or effect synchronously mutates state that triggers itself continuously."],
   "remedies": ["Break recursive mutations or add termination conditions to reactive watchers."],
-  "docsUrl": "https://avenx-js.com/troubleshooting/errors#avx-r18-reactive-deadlock-detected"
+  "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_r18"
 }
 ```
 
