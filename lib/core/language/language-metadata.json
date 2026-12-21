@@ -777,7 +777,8 @@
       "category": "compiler",
       "summary": "An import could not be resolved to any module.",
       "causes": [
-        "The imported path does not match a file, package export, or alias the bundler can resolve."
+        "The imported path does not match a file, package export, or alias the bundler can resolve.",
+        "The package is installed, but its exports field keeps the imported subpath private, or the file the subpath maps to does not exist."
       ],
       "remedies": [
         "Fix the import path or install the missing package. The build stops rather than dropping the import, because a bundle missing a module fails later at run time."
