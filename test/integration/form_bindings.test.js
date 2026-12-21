@@ -1,5 +1,6 @@
 import assert from 'assert';
 import { AvenxComponent } from '../../lib/core/runtime/AvenxComponent.js';
+import { unescapeHtml } from '../../lib/core/security/escapeHtml.js';
 
 // ==========================================
 // 1. Lightweight Mock DOM & HTML Parser
@@ -351,7 +352,7 @@ function parseHTML(htmlStr) {
         const attrRegex = /([\w\d@:-]+)="([^"]*)"/g;
         let attrMatch;
         while ((attrMatch = attrRegex.exec(attrStr)) !== null) {
-          attrs[attrMatch[1]] = attrMatch[2];
+          attrs[attrMatch[1]] = unescapeHtml(attrMatch[2]);
         }
       }
 
