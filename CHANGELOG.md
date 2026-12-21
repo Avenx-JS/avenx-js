@@ -16,6 +16,21 @@ rest of that directory, and nothing replaced it, so the reference was dead.)
 Production-readiness cycle. No public API was removed and no documented feature
 was dropped. Behaviour changes are listed with their migration.
 
+### Fixed — router query values keep their text
+
+- The router turned every query value made of digits into a number, so
+  `?zip=01234` gave `1234`, `?code=00` gave `0` and `?id=9007199254740993`
+  gave `9007199254740992`, while `-1` and `1.5` stayed strings. A value now
+  becomes a number only when `String(Number(value))` gives the same text back:
+  `16`, `-1` and `1.5` are numbers, and `01234`, `0042`, `1.50` and integers a
+  JavaScript number cannot hold exactly stay strings. `true` and `false` are
+  booleans as before. A key that appears more than once, such as
+  `?tag=a&tag=b`, now gives an array of its values instead of only the last
+  one. `AvenxMock.createMockRouter()` parses queries the same way. (#2522)
+- **Migration:** code that relied on `query.zip` or a long ID being a number
+  should convert it itself. Code that reads a key that can repeat should accept
+  an array, for example `[].concat(query.tag)`.
+
 ### Fixed — a click checks a required checkbox or radio
 
 - A checkbox or radio with `data-ax-bind` and `data-ax-validate` was validated

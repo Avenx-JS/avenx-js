@@ -247,7 +247,7 @@ export class AvenxComponent<S extends Record<string, any> = Record<string, any>>
     path: string;
     page: string;
     params: Record<string, any>;
-    query: Record<string, string | boolean | number>;
+    query: Record<string, string | boolean | number | Array<string | boolean | number>>;
     meta: Record<string, any>;
   };
 
@@ -799,7 +799,7 @@ export class AvenxRouter {
     path?: string;
     page: string;
     params: Record<string, any>;
-    query?: Record<string, string | boolean | number>;
+    query?: Record<string, string | boolean | number | Array<string | boolean | number>>;
     meta?: Record<string, any>;
   } | null;
 
@@ -827,7 +827,7 @@ export class AvenxRouter {
         path?: string;
         page: string;
         params: Record<string, any>;
-        query?: Record<string, string | boolean | number>;
+        query?: Record<string, string | boolean | number | Array<string | boolean | number>>;
         meta?: Record<string, any>;
       },
       from: {
@@ -835,7 +835,7 @@ export class AvenxRouter {
         path?: string;
         page: string;
         params: Record<string, any>;
-        query?: Record<string, string | boolean | number>;
+        query?: Record<string, string | boolean | number | Array<string | boolean | number>>;
         meta?: Record<string, any>;
       } | null,
     ) => boolean | string | object | void | Promise<boolean | string | object | void> | typeof AvenxGuard | AvenxGuard,
@@ -855,7 +855,7 @@ export class AvenxRouter {
         path?: string;
         page: string;
         params: Record<string, any>;
-        query?: Record<string, string | boolean | number>;
+        query?: Record<string, string | boolean | number | Array<string | boolean | number>>;
         meta?: Record<string, any>;
       },
       from: {
@@ -863,7 +863,7 @@ export class AvenxRouter {
         path?: string;
         page: string;
         params: Record<string, any>;
-        query?: Record<string, string | boolean | number>;
+        query?: Record<string, string | boolean | number | Array<string | boolean | number>>;
         meta?: Record<string, any>;
       } | null,
     ) => void | Promise<void>,
@@ -881,7 +881,7 @@ export class AvenxRouter {
         path?: string;
         page: string;
         params: Record<string, any>;
-        query?: Record<string, string | boolean | number>;
+        query?: Record<string, string | boolean | number | Array<string | boolean | number>>;
         meta?: Record<string, any>;
       },
       from: {
@@ -889,7 +889,7 @@ export class AvenxRouter {
         path?: string;
         page: string;
         params: Record<string, any>;
-        query?: Record<string, string | boolean | number>;
+        query?: Record<string, string | boolean | number | Array<string | boolean | number>>;
         meta?: Record<string, any>;
       } | null,
     ) => void,
