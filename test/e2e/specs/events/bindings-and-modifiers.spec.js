@@ -13,6 +13,23 @@ test.describe('event bindings', () => {
     await app.open('events');
   });
 
+  test('.exact leaves Shift+Enter free for a newline and rejects extra click modifiers', async ({ page }) => {
+    const message = page.getByLabel('Message');
+    const count = page.getByTestId('enter-count');
+    await message.press('Shift+Enter');
+    await expect(message).toHaveValue('\n');
+    await message.press('Control+Enter');
+    await expect(count).toHaveText('0');
+    await message.press('Enter');
+    await expect(count).toHaveText('1');
+
+    const button = page.getByTestId('ctrl-click');
+    await button.click({ modifiers: ['Control', 'Shift'] });
+    await expect(count).toHaveText('1');
+    await button.click({ modifiers: ['Control'] });
+    await expect(count).toHaveText('2');
+  });
+
   test('runs the bound action when a control is clicked', async ({ page }) => {
     await expect(page.getByTestId('child-count')).toHaveText('0');
 
