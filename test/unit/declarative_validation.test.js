@@ -54,6 +54,16 @@ function testRuleValidation() {
   assert.deepStrictEqual(validateValue('abc', [{ name: 'numeric', arg: null, customMsg: null }]), ['Must be a number']);
   assert.deepStrictEqual(validateValue('123a', [{ name: 'alpha', arg: null, customMsg: null }]), ['Must contain only letters']);
 
+  // url
+  assert.deepStrictEqual(validateValue('javascript:alert(1)', [{ name: 'url', arg: null, customMsg: null }]), ['Invalid URL format']);
+  assert.deepStrictEqual(validateValue('hello:world', [{ name: 'url', arg: null, customMsg: null }]), ['Invalid URL format']);
+  assert.deepStrictEqual(validateValue('localhost:3000', [{ name: 'url', arg: null, customMsg: null }]), ['Invalid URL format']);
+  assert.deepStrictEqual(validateValue('mailto:a@b.c', [{ name: 'url', arg: null, customMsg: null }]), ['Invalid URL format']);
+  assert.deepStrictEqual(validateValue('', [{ name: 'url', arg: null, customMsg: null }]), []);
+  assert.deepStrictEqual(validateValue('https://example.com', [{ name: 'url', arg: null, customMsg: null }]), []);
+  assert.deepStrictEqual(validateValue('http://localhost:3000', [{ name: 'url', arg: null, customMsg: null }]), []);
+  assert.deepStrictEqual(validateValue('https://example.com/a?b=c#d', [{ name: 'url', arg: null, customMsg: null }]), []);
+
   // same
   const context = { state: { password: 'secret123' } };
   assert.deepStrictEqual(
