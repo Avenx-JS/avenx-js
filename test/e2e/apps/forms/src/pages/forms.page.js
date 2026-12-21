@@ -1,4 +1,4 @@
-<state name="Ada" bio="" subscribed="false" fruits="['apple']" plan="free" city="berlin" age="7" volume="50" cities="[]" ticker="0" username="" email="" password="" submittedData="null" />
+<state name="Ada" bio="" subscribed="false" fruits="['apple']" plan="free" city="berlin" age="7" volume="50" cities="['Paris, France']" ticker="0" username="" email="" password="" submittedData="null" />
 
 <action name="bumpTicker"> state.ticker = state.ticker + 1; </action>
 
@@ -70,6 +70,7 @@
     <option value="berlin">Berlin</option>
     <option value="lisbon">Lisbon</option>
     <option value="oslo">Oslo</option>
+    <option value="Paris, France">Paris</option>
   </select>
   <p data-testid="cities-output">{{ JSON.stringify(cities) }}</p>
   <button data-testid="cities-from-code" @click="citiesFromCode()">Cities from code</button>

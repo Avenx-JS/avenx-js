@@ -453,6 +453,68 @@ function testRadioGroupAndMultiSelectValidation() {
   console.log('  ✅ Radio group and <select multiple> validation tests passed!');
 }
 
+async function testCheckableControlsSurviveTheClickSequence() {
+  console.log('🧪 Testing a checkbox and a radio toggled by a real click...');
+
+  class TermsComponent extends AvenxComponent {
+    constructor() {
+      super(
+        { agree: false, plan: '' },
+        {},
+        {},
+        `<div>
+          <input id="agree" type="checkbox" name="agree" data-ax-bind="agree" data-ax-validate="required" />
+          <span id="agree-error">{{ state.$validation?.errors?.agree?.[0] }}</span>
+          <input id="plan-free" type="radio" name="plan" value="free" data-ax-bind="plan" data-ax-validate="required" />
+          <input id="plan-pro" type="radio" name="plan" value="pro" data-ax-bind="plan" />
+          <span id="plan-error">{{ state.$validation?.errors?.plan?.[0] }}</span>
+        </div>`
+      );
+    }
+  }
+
+  const container = document.createElement('div');
+  document.body.appendChild(container);
+
+  const comp = new TermsComponent();
+  comp.__setMountTarget(container);
+  comp.runUpdate();
+
+  const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
+  // A browser toggles the control first, then fires click, input and change as
+  // separate dispatches, with a microtask checkpoint after each.
+  const userToggle = async (control) => {
+    control.checked = !control.checked;
+    for (const type of ['click', 'input', 'change']) {
+      control.dispatchEvent(new Event(type, { bubbles: true }));
+      await flush();
+    }
+  };
+
+  // Let the render from the first validation pass finish.
+  await flush();
+
+  const agree = container.querySelector('#agree');
+  await userToggle(agree);
+  assert.strictEqual(agree.checked, true);
+  assert.strictEqual(comp.state.agree, true);
+  assert.deepStrictEqual(Array.from(comp.state.$validation.errors.agree), []);
+
+  await userToggle(agree);
+  assert.strictEqual(agree.checked, false);
+  assert.strictEqual(comp.state.agree, false);
+  assert.deepStrictEqual(Array.from(comp.state.$validation.errors.agree), ['Field is required']);
+
+  const pro = container.querySelector('#plan-pro');
+  await userToggle(pro);
+  assert.strictEqual(pro.checked, true);
+  assert.strictEqual(comp.state.plan, 'pro');
+  assert.deepStrictEqual(Array.from(comp.state.$validation.errors.plan), []);
+
+  document.body.removeChild(container);
+  console.log('  ✅ Checkbox and radio click sequence tests passed!');
+}
+
 (async () => {
   try {
     testRuleParsingAndValidation();
@@ -463,6 +525,7 @@ function testRadioGroupAndMultiSelectValidation() {
     testCustomMessagesAndMultiFields();
     testNumberInputValidation();
     testRadioGroupAndMultiSelectValidation();
+    await testCheckableControlsSurviveTheClickSequence();
     console.log('🎉 All declarative validation tests passed successfully!');
     process.exit(0);
   } catch (error) {

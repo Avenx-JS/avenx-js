@@ -21,6 +21,40 @@ was dropped. Behaviour changes are listed with their migration.
 - Use `.exact` on event bindings to reject extra system keys. For example,
   `@keydown.enter.exact` leaves Shift+Enter available for a newline.
 
+### Fixed — `&` in a quoted attribute value in `<@css>`
+
+- The scope class replaced every `&` in a selector, including one inside a
+  quoted attribute value or an escaped `\&`, so `& a[href*="&y="]` and
+  `.R\&D` compiled to selectors that matched nothing. Only an `&` outside
+  strings and escapes is now replaced. A selector whose only `&` is quoted or
+  escaped, such as `a[title="Tom & Jerry"]`, was emitted without the scope class
+  and applied to the whole application; it is now scoped like any other
+  selector. (#2525)
+- **Migration:** styles that relied on that leak to reach other components
+  belong in `<@global>`.
+### Fixed — router query values keep their text
+
+- The router turned every query value made of digits into a number, so
+  `?zip=01234` gave `1234`, `?code=00` gave `0` and `?id=9007199254740993`
+  gave `9007199254740992`, while `-1` and `1.5` stayed strings. A value now
+  becomes a number only when `String(Number(value))` gives the same text back:
+  `16`, `-1` and `1.5` are numbers, and `01234`, `0042`, `1.50` and integers a
+  JavaScript number cannot hold exactly stay strings. `true` and `false` are
+  booleans as before. A key that appears more than once, such as
+  `?tag=a&tag=b`, now gives an array of its values instead of only the last
+  one. `AvenxMock.createMockRouter()` parses queries the same way. (#2522)
+- **Migration:** code that relied on `query.zip` or a long ID being a number
+  should convert it itself. Code that reads a key that can repeat should accept
+  an array, for example `[].concat(query.tag)`.
+
+### Fixed — a click checks a required checkbox or radio
+
+- A checkbox or radio with `data-ax-bind` and `data-ax-validate` was validated
+  on `click` and `input`, before its binding wrote state on `change`. The
+  re-render that followed put the old state back into `checked`, so a click
+  could not check a required box or pick a required radio while its error was
+  shown. These controls are now validated on `change` only. (#2531)
+
 ### Fixed — focus moves into the new page after a navigation
 
 - After a navigation, the router looked for the page as
@@ -48,8 +82,11 @@ was dropped. Behaviour changes are listed with their migration.
   just like handlers that return rejected promises (#2499).
 - A slower language load can no longer undo a later choice. The i18n plugin
   keeps the messages for reuse without changing the active locale (#2500).
+- `ChartLine` keeps points, axis labels and tooltips in row order when x labels repeat (#2527).
 - Sorting and filtering in `VirtualList` keep measured heights with their rows. Replacing
   rows no longer leaves empty space from the previous list or server page (#2496).
+- A multiple select with `data-ax-bind` keeps options selected when their values
+  contain commas (#2523).
 
 ### Fixed — native form reset with two-way bindings
 
