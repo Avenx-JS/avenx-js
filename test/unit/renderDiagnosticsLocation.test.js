@@ -489,6 +489,47 @@ try {
     }
   }
 
+  // 10. Long single-line templates clip loc.lineText cleanly and keep caret alignment
+  console.log('  10. Verifying long single-line templates clip lineText without blowing up emitted size...');
+  {
+    const cells = [];
+    const decls = [];
+    for (let i = 0; i < 400; i++) {
+      decls.push(`v${i}="${i}"`);
+      cells.push(`<span class="cell">{{ v${i} }}</span>`);
+    }
+    const longSource = `<state ${decls.join(' ')} />\n<div>${cells.join('')}</div>`;
+    const locs = extractTemplateLocations(longSource, 'src/LargeGrid.component.js');
+    const mid = locs.findLocation('v200', 0, 'interpolation');
+    assert.ok(mid, 'should find location on long line');
+    assert.ok(mid.lineText.length <= 240, `lineText should stay bounded, got ${mid.lineText.length}`);
+    assert.ok(mid.lineText.includes('{{ v200 }}'), 'clipped lineText should contain the target expression');
+    assert.strictEqual(typeof mid.lineOffset, 'number', 'clipped lineText records lineOffset for caret alignment');
+
+    const warnings = [];
+    const origWarn = console.warn;
+    console.warn = (msg) => warnings.push(String(msg));
+    try {
+      reportBindingError(
+        { k: 'text', t: 200, x: 200, loc: mid },
+        new Error('boom'),
+        { component: { $logContext: { componentName: 'LargeGrid' } }, describeExpression: () => 'v200' },
+      );
+      assert.strictEqual(warnings.length, 1);
+      const frameLines = warnings[0].split('\n');
+      const codeLine = frameLines.find((l) => l.startsWith(' 2 | '));
+      const caretLine = frameLines.find((l) => l.startsWith('   | '));
+      assert.ok(codeLine && caretLine, 'should render clipped code frame');
+      assert.strictEqual(
+        codeLine.indexOf('v200'),
+        caretLine.indexOf('^^^^'),
+        'carets must align with the expression in the clipped lineText',
+      );
+    } finally {
+      console.warn = origWarn;
+    }
+  }
+
   console.log('✅ All Issue #1178 render diagnostic location tests passed!');
 } catch (err) {
   console.error('❌ Tests failed with error:', err);
