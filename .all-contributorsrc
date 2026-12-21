@@ -2147,6 +2147,15 @@
       "contributions": [
         "code"
       ]
+    },
+    {
+      "login": "Aman-Jangid",
+      "name": "Aman Jangid",
+      "avatar_url": "https://avatars.githubusercontent.com/u/104433100?v=4",
+      "profile": "http://amanjangid.vercel.app",
+      "contributions": [
+        "code"
+      ]
     }
   ],
   "commitType": "docs",
