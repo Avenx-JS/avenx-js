@@ -6,6 +6,7 @@
 import { AvenxComponent } from '../runtime.js';
 import { createLinearScale, createPointScale, getExtent } from '../core/scales.js';
 import { generateGridLines } from '../core/shapes.js';
+import { escapeHtml } from '../core/escape.js';
 import { resolveTheme, formatValue } from '../core/theme.js';
 import { normalizeSeries, renderLegendHtml } from '../core/legend.js';
 import { findNearestIndex, renderTooltipContent, calculateTooltipPosition } from '../core/tooltip.js';
@@ -491,7 +492,7 @@ export class BaseChart extends AvenxComponent {
         const xPos = xScale.positionAt(idx);
         markup += `
           <text x="${xPos}" y="${layout.plotBottom + 18}" text-anchor="middle" fill="${textMuted}" font-family="${fontFamily}" font-size="${fontSize}">
-            ${cat}
+            ${escapeHtml(cat)}
           </text>
         `;
       }

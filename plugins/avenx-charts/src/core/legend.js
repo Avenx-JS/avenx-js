@@ -1,3 +1,5 @@
+import { escapeHtml } from './escape.js';
+
 /**
  * Legend Generator and Interaction Module for Avenx Charts
  * @module plugins/avenx-charts/src/core/legend
@@ -83,8 +85,8 @@ export function renderLegendHtml(seriesList, theme = {}) {
       const textCol = s.hidden ? textMuted : textColor;
       return `
         <div class="ax-chart-legend-item" data-series-idx="${idx}" style="display: inline-flex; align-items: center; gap: 6px; cursor: pointer; user-select: none; font-family: ${fontFamily}; font-size: 12px; color: ${textCol}; opacity: ${opacity}; transition: opacity 0.2s ease;">
-          <span class="ax-chart-legend-dot" style="display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: ${s.color};"></span>
-          <span class="ax-chart-legend-label">${s.name}</span>
+          <span class="ax-chart-legend-dot" style="display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: ${escapeHtml(s.color)};"></span>
+          <span class="ax-chart-legend-label">${escapeHtml(s.name)}</span>
         </div>
       `;
     })
