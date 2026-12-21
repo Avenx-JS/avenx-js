@@ -16,6 +16,12 @@ rest of that directory, and nothing replaced it, so the reference was dead.)
 Production-readiness cycle. No public API was removed and no documented feature
 was dropped. Behaviour changes are listed with their migration.
 
+### Fixed - pending writes after clearing persisted state
+
+- `app.$persistence.clear()` now cancels queued and debounced writes for the
+  cleared keys. A pending save can no longer restore data removed on sign-out.
+  The next change to the live state is still persisted. No migration is needed.
+
 ### Fixed — focus moves into the new page after a navigation
 
 - After a navigation, the router looked for the page as
