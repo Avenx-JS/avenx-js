@@ -16,6 +16,15 @@ rest of that directory, and nothing replaced it, so the reference was dead.)
 Production-readiness cycle. No public API was removed and no documented feature
 was dropped. Behaviour changes are listed with their migration.
 
+### Security — `@avenx/charts` escapes category labels, series names and tooltip titles
+
+- `ChartLine` and `ChartBar` built the axis labels, legend and tooltip as HTML
+  strings, so a category label or series name containing markup was parsed and
+  its scripts ran. These values are now escaped, and `ChartLine`'s theme colours
+  in attributes are escaped too. `ChartBar` and `ChartLine` share one escape
+  helper (`core/escape.js`), and `ChartBar` no longer escapes the tooltip title
+  before the tooltip does, so ordinary labels such as `R&D` still show as `R&D`.
+
 ### Fixed — focus moves into the new page after a navigation
 
 - After a navigation, the router looked for the page as

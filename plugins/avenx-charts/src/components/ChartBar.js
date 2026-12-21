@@ -6,17 +6,7 @@ import { BaseChart } from './BaseChart.js';
 import { buildBarLayout } from '../core/barLayout.js';
 import { generateGridLines } from '../core/shapes.js';
 import { formatValue } from '../core/theme.js';
-
-const ENTITIES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
-
-/**
- * Text appearing inside assembled SVG or tooltip markup.
- * @param {unknown} value - The text value.
- * @returns {string} Escaped markup text.
- */
-function text(value) {
-  return String(value).replace(/[&<>"']/g, (ch) => ENTITIES[ch]);
-}
+import { escapeHtml } from '../core/escape.js';
 
 /**
  * Declarative continuous-value, categorical bar chart.
@@ -136,7 +126,7 @@ export class ChartBar extends BaseChart {
       '<g class="ax-chart-grid"><path d="' +
       grid +
       '" stroke="' +
-      text(this.activeTheme.gridColor) +
+      escapeHtml(this.activeTheme.gridColor) +
       '" stroke-width="1" stroke-dasharray="3,3" fill="none" shape-rendering="crispEdges" /></g>'
     );
   }
@@ -149,7 +139,7 @@ export class ChartBar extends BaseChart {
     const { valueScale, horizontal } = this.barModel;
     const { plotLeft, plotTop, plotRight, plotBottom } = layout;
     const label = (x, y, anchor, value) =>
-      '<text x="' + x + '" y="' + y + '" text-anchor="' + anchor + '">' + text(value) + '</text>';
+      '<text x="' + x + '" y="' + y + '" text-anchor="' + anchor + '">' + escapeHtml(value) + '</text>';
     const theme = this.activeTheme;
     const maxLabels = Math.max(1, Math.floor(horizontal ? layout.plotHeight / 18 : layout.plotWidth / 55));
     const step = Math.max(1, Math.ceil(this.plotData.length / maxLabels));
@@ -172,18 +162,18 @@ export class ChartBar extends BaseChart {
       : 'x1="' + plotLeft + '" y1="' + zero + '" x2="' + plotRight + '" y2="' + zero + '"';
     return (
       '<g class="ax-chart-axes" fill="' +
-      text(theme.textMuted) +
+      escapeHtml(theme.textMuted) +
       '" font-family="' +
-      text(theme.fontFamily) +
+      escapeHtml(theme.fontFamily) +
       '" font-size="' +
-      text(theme.fontSize) +
+      escapeHtml(theme.fontSize) +
       '">' +
       categories.join('') +
       values.join('') +
       '<line ' +
       line +
       ' stroke="' +
-      text(theme.axisColor) +
+      escapeHtml(theme.axisColor) +
       '" stroke-width="1" shape-rendering="crispEdges" /></g>'
     );
   }
@@ -204,7 +194,7 @@ export class ChartBar extends BaseChart {
           '" height="' +
           bar.height +
           '" fill="' +
-          text(bar.color) +
+          escapeHtml(bar.color) +
           '" />',
       ),
     );
@@ -250,7 +240,7 @@ export class ChartBar extends BaseChart {
       '<line ' +
       segment +
       ' stroke="' +
-      text(this.activeTheme.crosshairColor) +
+      escapeHtml(this.activeTheme.crosshairColor) +
       '" stroke-width="1.5" stroke-dasharray="3,3" shape-rendering="crispEdges" />'
     );
   }
@@ -261,7 +251,7 @@ export class ChartBar extends BaseChart {
    * @param {number} mouseY - Local pointer position.
    */
   updateTooltipDOM(activeItem, mouseX, mouseY) {
-    super.updateTooltipDOM({ ...activeItem, xVal: text(activeItem.xVal) }, mouseX, mouseY);
+    super.updateTooltipDOM(activeItem, mouseX, mouseY);
   }
 
   /**

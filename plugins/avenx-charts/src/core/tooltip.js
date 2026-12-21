@@ -4,6 +4,7 @@
  */
 
 import { formatValue } from './theme.js';
+import { escapeHtml } from './escape.js';
 
 /**
  * Finds the index of the closest data point to the given X pixel coordinate.
@@ -49,8 +50,8 @@ export function renderTooltipContent(info, theme = {}) {
       return `
         <div style="display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-top: 4px;">
           <div style="display: flex; align-items: center; gap: 6px;">
-            <span style="width: 8px; height: 8px; border-radius: 50%; background: ${item.color}; flex-shrink: 0;"></span>
-            <span style="font-size: 11px; color: ${textMuted}; font-weight: 500;">${item.name}:</span>
+            <span style="width: 8px; height: 8px; border-radius: 50%; background: ${escapeHtml(item.color)}; flex-shrink: 0;"></span>
+            <span style="font-size: 11px; color: ${textMuted}; font-weight: 500;">${escapeHtml(item.name)}:</span>
           </div>
           <span style="font-size: 12px; color: ${textColor}; font-weight: 600; font-variant-numeric: tabular-nums;">${formatted}</span>
         </div>
@@ -61,7 +62,7 @@ export function renderTooltipContent(info, theme = {}) {
   return `
     <div style="font-family: ${fontFamily};">
       <div style="font-size: 11px; font-weight: 600; color: ${textColor}; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 2px; border-bottom: 1px solid rgba(148, 163, 184, 0.2); padding-bottom: 3px;">
-        ${title}
+        ${escapeHtml(title)}
       </div>
       ${rowsHtml}
     </div>
