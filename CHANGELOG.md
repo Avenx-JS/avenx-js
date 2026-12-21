@@ -21,8 +21,9 @@ was dropped. Behaviour changes are listed with their migration.
 - `data-ax-validate="url"` passed any value the `URL` constructor could parse,
   so `javascript:alert(1)`, `mailto:a@b.c`, `hello:world` and `localhost:3000`
   were valid, while `www.example.com` was not. The rule now passes an `http:` or
-  `https:` address with a host, and a bare host with a dot such as
-  `www.example.com`; the value itself is not changed. Empty values still pass.
+  `https:` address with a host, and a bare domain with a dot such as
+  `www.example.com`; the value itself is not changed. Plain numbers such as `42`
+  and a bare IP address do not pass. Empty values still pass.
   (#2529)
 - **Migration:** a field that should accept other schemes, such as `mailto:`
   or `ftp:`, needs a `pattern` rule instead of `url`. A host with a port, such

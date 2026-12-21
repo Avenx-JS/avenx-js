@@ -88,7 +88,7 @@ function testUrlRule() {
   }
 
   // A bare host passes when it names a domain; the value is not rewritten.
-  for (const value of ['example.com', 'www.example.com/path?q=1', 'sub.example.co.uk']) {
+  for (const value of ['example.com', 'www.example.com/path?q=1', 'sub.example.co.uk', 'example.com.', 'münchen.de', '例え.テスト']) {
     assert.deepStrictEqual(validateValue(value, url), [], value);
   }
 
@@ -110,6 +110,13 @@ function testUrlRule() {
     'user@example.com',
     '//example.com',
     '/relative/path',
+    // The URL parser reads a numeric host as an IPv4 address (42 is 0.0.0.42).
+    '42',
+    '2125551234',
+    '3.14',
+    '192.168.0.1',
+    'hello.',
+    '...',
   ]) {
     assert.deepStrictEqual(validateValue(value, url), invalid, value);
   }
