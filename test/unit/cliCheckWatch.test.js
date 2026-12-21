@@ -5,13 +5,18 @@ import path from 'path';
 import { checkProject } from '../../bin/commands/build.js';
 import { isColorEnabled, setColorEnabled } from '../../bin/colors.js';
 
-const FIXTURE_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'avenx-check-watch-'));
+const FIXTURE_DIR = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'avenx-check-watch-')));
 
-async function waitFor(predicate, message, timeoutMs = 3000) {
+async function waitFor(predicate, message, timeoutMs = 6000, onRetry = null) {
   const start = Date.now();
+  let lastRetry = start;
   while (Date.now() - start < timeoutMs) {
     if (predicate()) return;
-    await new Promise((resolve) => setTimeout(resolve, 20));
+    if (onRetry && Date.now() - lastRetry >= 750) {
+      lastRetry = Date.now();
+      onRetry();
+    }
+    await new Promise((resolve) => setTimeout(resolve, 25));
   }
   assert.ok(predicate(), message);
 }
@@ -62,18 +67,21 @@ async function waitFor(predicate, message, timeoutMs = 3000) {
     assert.ok(logs.some((l) => l.includes('Watching for template changes')), 'Should log watch startup message');
     assert.ok(logs.some((l) => l.includes('\x1b[32m') && l.includes('No template validation issues found')), 'Should log green initial check result');
 
+    // Allow macOS FSEvents to finish attaching the recursive watcher before writing.
+    await new Promise((resolve) => setTimeout(resolve, 150));
+
     // 2. Modify component file to emit a warning without --max-warnings -> yellow summary line
     logs = [];
     const testCompPath = path.join(FIXTURE_DIR, 'src', 'components', 'card.component.js');
-    fs.writeFileSync(
-      testCompPath,
-      '<div>{{ invalidVar }}</div>'
-    );
+    const writeInvalid = () => fs.writeFileSync(testCompPath, '<div>{{ invalidVar }}</div>');
+    writeInvalid();
 
     // Wait for watch debounce and change detection
     await waitFor(
       () => logs.some((l) => l.includes('Change detected in')),
       'Should log change detection event',
+      6000,
+      writeInvalid,
     );
     assert.ok(
       logs.some((l) => l.includes('\x1b[33m') && l.includes('1 warning(s)')),
@@ -86,15 +94,19 @@ async function waitFor(predicate, message, timeoutMs = 3000) {
 
     // 3. Fix component file to verify recovery
     logs = [];
-    fs.writeFileSync(
-      testCompPath,
-      `<state validVar="OK" />
-<div>{{ validVar }}</div>`
-    );
+    const writeValid = () =>
+      fs.writeFileSync(
+        testCompPath,
+        `<state validVar="OK" />
+<div>{{ validVar }}</div>`,
+      );
+    writeValid();
 
     await waitFor(
       () => logs.some((l) => l.includes('Change detected in')),
       'Should log second change event',
+      6000,
+      writeValid,
     );
     assert.ok(logs.some((l) => l.includes('\x1b[32m') && l.includes('No template validation issues found')), 'Should report green zero issues on fixed template');
 
