@@ -108,3 +108,52 @@ test.describe('browser history after a guard redirect', () => {
     await expect(page).toHaveURL(/#\/dashboard/);
   });
 });
+
+test.describe('browser history after a guard denies', () => {
+  // #2492: a denial used to set the previous hash again, on top of the refused
+  // URL. Back then returned to the refused URL, and after a denied Back the
+  // entries ahead of the page were gone.
+  test('returns to the page it left, so one Back goes to the page before it', async ({ page, app }) => {
+    await app.open('routing');
+
+    await page.getByTestId('nav-dashboard').click();
+    await expect(page).toHaveURL(/#\/dashboard/);
+    await page.evaluate(() => {
+      window.location.hash = '#/editor';
+    });
+    await expect(page).toHaveURL(/#\/editor$/);
+
+    // The guard refuses the drafts list from the editor.
+    await page.evaluate(() => {
+      window.location.hash = '#/drafts';
+    });
+    await expect(page).toHaveURL(/#\/editor$/);
+    await expect(page.getByTestId('page-dashboard')).toBeVisible();
+
+    await page.goBack();
+    await expect(page).toHaveURL(/#\/dashboard/);
+  });
+
+  test('keeps the entries ahead when it refuses a Back', async ({ page, app }) => {
+    await app.open('routing');
+
+    for (const hash of ['#/drafts', '#/editor', '#/']) {
+      await page.evaluate((target) => {
+        window.location.hash = target;
+      }, hash);
+      await expect(page).toHaveURL(new RegExp(`${hash.replace('/', '\\/')}$`));
+    }
+
+    await page.goBack();
+    await expect(page).toHaveURL(/#\/editor$/);
+
+    // Back to the drafts list is refused: the user stays on the editor.
+    await page.goBack();
+    await expect(page.getByTestId('page-admin')).toHaveCount(0);
+    await expect(page).toHaveURL(/#\/editor$/);
+
+    await page.goForward();
+    await expect(page).toHaveURL(/#\/$/);
+    await expect(page.getByTestId('page-home')).toBeVisible();
+  });
+});

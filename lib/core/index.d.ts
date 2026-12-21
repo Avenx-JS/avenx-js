@@ -733,6 +733,11 @@ export class NavigationDelegate {
   back(): void;
   forward(): void;
   go(delta: number): void;
+  /**
+   * Position of the current history entry, or `null` when the delegate cannot
+   * tell. Only differences between positions are meaningful.
+   */
+  getHistoryIndex(): number | null;
   onHashChange(callback: (hash: string) => void): () => void;
   onLinkClick(callback: (route: string) => void): () => void;
   setTitle(title: string): void;

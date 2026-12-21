@@ -179,6 +179,22 @@ was dropped. Behaviour changes are listed with their migration.
   entry, as a route-level `redirect` already did. Guards that deny a
   navigation (`false` or `{ cancel: true }`) are unchanged. (#2492)
 
+### Fixed — a denied navigation left the refused URL in the history
+
+- When a guard denied a navigation (`false` or `{ cancel: true }`), or a
+  navigation failed after its guards without a `guardTimeoutRedirect`, the
+  router set the previous hash again on top of the refused URL. Back then
+  returned to the refused URL and the guard refused it again, and a denied
+  Back or Forward deleted the history entries ahead of the page. The router
+  now moves back to the entry it left with `history.go()`, so Back leaves the
+  page and a denied Back or Forward keeps every entry. A denied navigation
+  made with `{ replace: true }` puts the previous hash back in place.
+- To tell a Back from a new navigation, `BrowserNavigationDelegate` stores
+  each entry's position in `history.state` under `__avenxHistoryIndex`,
+  keeping any object the application stored there. Navigation delegates have
+  a new optional method, `getHistoryIndex()`; a custom delegate that does not
+  implement it keeps the previous behaviour. (#2492)
+
 ### Fixed — `|` inside a `pattern` validation rule
 
 - `data-ax-validate` split the rule list on every `|`, so

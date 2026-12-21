@@ -367,6 +367,8 @@ This lifecycle method is executed prior to entering a route.
 
 A redirect returned by a guard replaces the history entry of the refused URL, so pressing Back returns to the page the user came from instead of the refused URL.
 
+A denied navigation (`false` or `{ cancel: true }`) returns to the history entry the user left instead of adding a new one. After a denied link, Back goes to the page before the current one. When the guard denies a Back or Forward, for example to keep unsaved changes, the router steps back to the page the user was on, and the entries before and after it stay in place.
+
 :::caution
 Redirect paths returned from `canActivate` must start with `#`. `AvenxRouter.navigate` only applies the configured `prefix` and namespace settings to hash paths — a path without the `#` prefix bypasses this resolution and can break navigation in apps served with a custom `prefix`.
 :::
@@ -583,6 +585,7 @@ The base `NavigationDelegate` class defines the contract for all navigation adap
 | `back()`                                         | `void`        | Navigates backward one step in history.                                                  |
 | `forward()`                                      | `void`        | Navigates forward one step in history.                                                   |
 | `go(delta: number)`                              | `void`        | Moves to a history position `delta` steps relative to the current one.                   |
+| `getHistoryIndex()`                              | `number \| null` | Returns the position of the current history entry, or `null` when unknown. The router uses the difference between two positions to undo a denied navigation with `go()`. The base class returns `null`, and the router then sets the previous hash again. |
 | `onHashChange(callback: (hash: string) => void)` | `Function`    | Subscribes to location hash change events. Returns an unregister function.               |
 | `onLinkClick(callback: (route: string) => void)` | `Function`    | Subscribes to link click events (e.g. `[data-ax-link]`). Returns an unregister function. |
 | `setTitle(title: string)`                        | `void`        | Updates document or in-memory page title.                                                |
@@ -595,7 +598,7 @@ The base `NavigationDelegate` class defines the contract for all navigation adap
 
 Avenx-JS provides two built-in navigation delegates:
 
-1. **`BrowserNavigationDelegate`**: The default delegate in browser environments. Binds directly to `window.location.hash`, `hashchange` events, document link clicks (`[data-ax-link]`), and `document.title`. Its `back()`, `forward()`, and `go(delta)` methods forward directly to `window.history.back()`, `window.history.forward()`, and `window.history.go(delta)`, so history traversal is driven by the real browser history stack.
+1. **`BrowserNavigationDelegate`**: The default delegate in browser environments. Binds directly to `window.location.hash`, `hashchange` events, document link clicks (`[data-ax-link]`), and `document.title`. Its `back()`, `forward()`, and `go(delta)` methods forward directly to `window.history.back()`, `window.history.forward()`, and `window.history.go(delta)`, so history traversal is driven by the real browser history stack. It stores the position of each history entry in `history.state` under the `__avenxHistoryIndex` key, alongside any object the application stored there, so that `getHistoryIndex()` can tell a Back or Forward from a new navigation.
 2. **`MemoryNavigationDelegate`**: An in-memory delegate for Node.js, SSR, and headless test environments. Manages route location state, active subscriptions, and page titles purely in memory without DOM or window dependencies. It tracks its own `history` array and a `cursorIndex` pointer rather than delegating to `window.history`; `back()` and `forward()` are implemented as `go(-1)` / `go(1)`, and `go(delta)` moves `cursorIndex` by `delta` (clamped to the array bounds, a no-op past either end) and re-emits the resulting hash to subscribers. This gives predictable, synchronous back/forward simulation for unit and integration tests.
 
 ### Configuring Navigation Delegates
@@ -655,6 +658,9 @@ class MemoryNavigationDelegate extends NavigationDelegate {
 
   /** Moves cursorIndex by delta steps (no-op if out of bounds) */
   go(delta: number): void;
+
+  /** Returns cursorIndex */
+  getHistoryIndex(): number;
 
   /** Registers a hash listener; returns unsubscribe function */
   onHashChange(callback: (hash: string) => void): Function;
