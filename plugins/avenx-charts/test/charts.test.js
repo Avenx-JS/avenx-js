@@ -60,6 +60,10 @@ async function runChartTests() {
   assert(pointScale('Jan') < pointScale('Feb'), 'Jan x position is before Feb');
   assert(pointScale('Feb') < pointScale('Mar'), 'Feb x position is before Mar');
 
+  const repeatedScale = createPointScale(['Mon', 'Tue', 'Mon'], [0, 100], { padding: 0 });
+  assert.strictEqual(repeatedScale.positionAt(0), 0);
+  assert.strictEqual(repeatedScale.positionAt(2), 100);
+
   const bandScale = createBandScale(['A', 'B', 'C'], [0, 300]);
   assert(bandScale.bandwidth() > 0, 'Bandwidth must be positive');
   console.log('  ✅ Scales and extent calculations passed!');
@@ -231,6 +235,19 @@ async function runChartTests() {
   const nearest = findNearestIndex(chartInstance.plotData[2].xCoord + 2, chartInstance.plotData);
   assert.strictEqual(nearest, 2, 'Finds closest data point index');
   console.log('  ✅ Tooltip hit-testing passed!');
+
+  // Repeated categories must not move points or their axis labels.
+  const positions = chartInstance.plotData.map((point) => point.xCoord);
+  const repeated = updatedSales.map((row, i) => ({ ...row, month: i % 2 ? 'Tue' : 'Mon' }));
+  chartInstance.setProps({ data: repeated, x: 'month', y: 'value', tooltip: true });
+  await chartInstance.nextTick();
+  assert.deepStrictEqual(chartInstance.plotData.map((point) => point.xCoord), positions);
+  const labels = svg.querySelectorAll('.ax-chart-axes text[text-anchor="middle"]');
+  assert.deepStrictEqual(Array.from(labels, (label) => Number(label.getAttribute('x'))), positions);
+
+  svg.getBoundingClientRect = () => ({ left: 0, top: 0, width: chartInstance.viewBoxWidth, height: 320 });
+  svg.dispatchEvent(new MouseEvent('mousemove', { bubbles: true, clientX: positions[2], clientY: 100 }));
+  assert.match(chartContainer.querySelector('.ax-chart-tooltip').textContent, /180/);
 
   // ChartBar uses the same component lifecycle with categorical value bands.
   for (const alias of ['chart.bar', 'ChartBar', 'chart-bar']) {

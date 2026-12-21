@@ -126,6 +126,7 @@ export interface LinearScale {
 }
 
 export interface PointScale<T = string | number> {
+  positionAt(index: number): number;
   (value: T): number;
   domain: T[];
   range: number[];

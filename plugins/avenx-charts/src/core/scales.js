@@ -116,7 +116,7 @@ export function createLinearScale(domain, range, options = {}) {
  * @param {number[]} range - [start, end] output pixel range.
  * @param {object} [options]
  * @param {number} [options.padding] - Relative outer padding (0 to 1).
- * @returns {((val: any) => number) & { domain: any[], range: number[], step: () => number, ticks: () => any[] }}
+ * @returns {((val: any) => number) & { domain: any[], range: number[], positionAt: (index: number) => number, step: () => number, ticks: () => any[] }}
  */
 export function createPointScale(domain, range, options = {}) {
   const [r0, r1] = range;
@@ -128,9 +128,11 @@ export function createPointScale(domain, range, options = {}) {
   const step = totalLength / denominator;
   const start = r0 + step * padding;
 
+  // Repeated labels share a lookup key but still occupy separate positions.
+  const positionAt = (index) => start + index * step;
   const mapping = new Map();
   domain.forEach((d, i) => {
-    mapping.set(String(d), start + i * step);
+    mapping.set(String(d), positionAt(i));
   });
 
   const scale = function (val) {
@@ -143,6 +145,7 @@ export function createPointScale(domain, range, options = {}) {
 
   scale.domain = [...domain];
   scale.range = [r0, r1];
+  scale.positionAt = positionAt;
   scale.step = () => step;
   scale.ticks = () => [...domain];
 
