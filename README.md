@@ -662,7 +662,7 @@ with `avenx init -y`, `avenx generate component hello`, and `avenx build`
 
 | Asset | Raw | Gzipped |
 | :--- | ---: | ---: |
-| `bundle.js` | 447.11 KB | 103.54 KB |
+| `bundle.js` | 457.52 KB | 103.54 KB |
 | `bundle.css` | 0.46 KB | 0.30 KB |
 
 That number is honest rather than flattering, and worth understanding: Avenx's
@@ -855,7 +855,7 @@ The repository's own verification, as it stands on the default branch
 
 | Suite | Count | How to run |
 | :--- | ---: | --- |
-| Unit | 388 files | `npm run test:unit` |
+| Unit | 389 files | `npm run test:unit` |
 | Integration | 27 files | `npm run test:integration` |
 | System / CLI | 102 files | `npm run test:system` |
 | Browser (E2E, Chromium) | ~230 test declarations | `npm run test:e2e` |
