@@ -21,7 +21,7 @@ If you have questions or want to contribute, feel free to reach out.
 ## 🌟 Contributors
 
 <!-- ALL-CONTRIBUTORS-BADGE:START - Do not remove or modify this section -->
-[![All Contributors](https://img.shields.io/badge/all_contributors-235-orange.svg?style=flat-square)](#contributors-)
+[![All Contributors](https://img.shields.io/badge/all_contributors-236-orange.svg?style=flat-square)](#contributors-)
 <!-- ALL-CONTRIBUTORS-BADGE:END -->
 
 <!-- ALL-CONTRIBUTORS-LIST:START - Do not remove or modify this section -->
@@ -331,6 +331,7 @@ If you have questions or want to contribute, feel free to reach out.
       <td align="center" valign="top" width="14.28%"><a href="https://github.com/namanraii"><img src="https://avatars.githubusercontent.com/u/172734224?v=4&size=100" width="100px" height="100px" alt="Naman Rai"/><br /><sub><b>Naman Rai</b></sub></a><br /><a href="https://github.com/Avenx-JS/avenx-js/commits?author=namanraii" title="Code">💻</a></td>
       <td align="center" valign="top" width="14.28%"><a href="https://github.com/rajvveer"><img src="https://avatars.githubusercontent.com/u/121601167?v=4&size=100" width="100px" height="100px" alt="Rajveer (Chiranjeev) Shekhawat"/><br /><sub><b>Rajveer (Chiranjeev) Shekhawat</b></sub></a><br /><a href="https://github.com/Avenx-JS/avenx-js/commits?author=rajvveer" title="Code">💻</a></td>
       <td align="center" valign="top" width="14.28%"><a href="https://github.com/ezherulutas"><img src="https://avatars.githubusercontent.com/u/113838177?v=4&size=100" width="100px" height="100px" alt="ezherulutas"/><br /><sub><b>ezherulutas</b></sub></a><br /><a href="https://github.com/Avenx-JS/avenx-js/commits?author=ezherulutas" title="Code">💻</a></td>
+      <td align="center" valign="top" width="14.28%"><a href="http://amanjangid.vercel.app"><img src="https://avatars.githubusercontent.com/u/104433100?v=4&size=100" width="100px" height="100px" alt="Aman Jangid"/><br /><sub><b>Aman Jangid</b></sub></a><br /><a href="https://github.com/Avenx-JS/avenx-js/commits?author=Aman-Jangid" title="Code">💻</a></td>
     </tr>
   </tbody>
 </table>

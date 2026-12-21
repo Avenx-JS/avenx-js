@@ -488,6 +488,28 @@ try {
   assert.deepStrictEqual(cmdEnterBoth.strCalls, ['Enter'], 'string .cmd.enter requires both metaKey and Enter');
   assert.deepStrictEqual(cmdEnterBoth.compCalls, ['Enter'], 'compiled .cmd.enter requires both metaKey and Enter');
   // 22. .once with filter modifiers in the string renderer (EventBinder)
+  const shortcuts = [
+    { key: 'Enter' },
+    { key: 'Enter', shiftKey: true },
+    { key: 'Enter', ctrlKey: true },
+    { key: 'Enter', ctrlKey: true, shiftKey: true },
+    { key: 'Enter', metaKey: true },
+    { key: 'Enter', altKey: true },
+    { key: 'a' },
+  ];
+  for (const [mods, expected] of [
+    [['exact'], ['Enter', 'a']],
+    [['enter', 'exact'], ['Enter']],
+    [['ctrl', 'exact'], ['Enter']],
+    [['cmd', 'exact'], ['Enter']],
+    [['meta', 'exact'], ['Enter']],
+    [['ctrl', 'enter'], ['Enter', 'Enter']],
+  ]) {
+    const { strCalls, compCalls } = runBothRenderers(mods, shortcuts);
+    assert.deepStrictEqual(strCalls, expected, 'string ' + mods.join('.'));
+    assert.deepStrictEqual(compCalls, expected, 'compiled ' + mods.join('.'));
+  }
+
   const strKeyOnceEl = createMockElement('INPUT', { '@keydown.enter.once.prevent': 'onEnterOnce' });
   binder.bind(strKeyOnceEl, dispatcher);
   resetDispatcher();

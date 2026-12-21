@@ -317,16 +317,15 @@ async function runTests() {
     }
     toggled.unmount();
 
-    // 8. Fallback propagation when row template contains an unmodelled construct
-    const validationFallback = compilePage(
+    // 8. Validated VirtualList rows compile; unmodelled constructs still propagate fallback
+    const validationCompiled = compilePage(
       `<state rows="['a']" />
 <VirtualList :items="rows">
   <template data-ax-as="row"><input aria-label="Row" data-ax-validate="required" /></template>
 </VirtualList>`,
       '/tmp/repro.page.js',
     );
-    assert.strictEqual(validationFallback.parser.renderFallbacks.length, 1);
-    assert.strictEqual(validationFallback.parser.renderFallbacks[0].reason, 'declarative form validation');
+    assert.strictEqual(validationCompiled.parser.renderFallbacks.length, 0);
 
     const dynAttrFallback = compilePage(
       `<state rows="['a']" attr="'x'" />

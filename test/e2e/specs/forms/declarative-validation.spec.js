@@ -108,3 +108,39 @@ test.describe('Declarative validation of checkable controls', () => {
     await expect(page.getByTestId('tier-error')).toBeHidden();
   });
 });
+
+test.describe('Compiled validation inside conditional and list blocks', () => {
+  test.beforeEach(async ({ app }) => {
+    await app.open('forms', { hash: '#/block-validation' });
+  });
+
+  test('conditional and list inputs validate reactively and drop state on unmount', async ({ page }) => {
+    await expect(page.getByTestId('form-valid')).toHaveText('invalid');
+    await expect(page.getByTestId('extra-error')).toHaveText('Extra is required!');
+    await expect(page.getByTestId('guest-error-1')).toHaveText('Field is required');
+    await expect(page.getByTestId('guest-error-2')).toHaveText('Field is required');
+
+    await page.getByTestId('extra-input').fill('ab');
+    await expect(page.getByTestId('extra-error')).toHaveText('Extra needs 3 chars');
+
+    await page.getByTestId('guest-input-2').fill('Ada');
+    await expect(page.getByTestId('guest-error-2')).toHaveText('');
+    await expect(page.getByTestId('form-valid')).toHaveText('invalid');
+
+    // Removing the invalid list row and hiding the conditional input leaves only valid fields.
+    await page.getByTestId('remove-first').click();
+    await expect(page.getByTestId('form-valid')).toHaveText('invalid');
+
+    await page.getByTestId('toggle-extra').click();
+    await expect(page.getByTestId('form-valid')).toHaveText('valid');
+
+    // Showing the conditional input again re-validates it immediately.
+    await page.getByTestId('toggle-extra').click();
+    await expect(page.getByTestId('extra-error')).toHaveText('Extra is required!');
+    await expect(page.getByTestId('form-valid')).toHaveText('invalid');
+
+    await page.getByTestId('extra-input').fill('ready');
+    await expect(page.getByTestId('extra-error')).toHaveText('');
+    await expect(page.getByTestId('form-valid')).toHaveText('valid');
+  });
+});
