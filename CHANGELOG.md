@@ -28,6 +28,31 @@ was dropped. Behaviour changes are listed with their migration.
 - **Migration:** a field that should accept other schemes, such as `mailto:`
   or `ftp:`, needs a `pattern` rule instead of `url`. A host with a port, such
   as `localhost:3000`, must be written with its scheme (`http://localhost:3000`).
+### Fixed — `&` in a quoted attribute value in `<@css>`
+
+- The scope class replaced every `&` in a selector, including one inside a
+  quoted attribute value or an escaped `\&`, so `& a[href*="&y="]` and
+  `.R\&D` compiled to selectors that matched nothing. Only an `&` outside
+  strings and escapes is now replaced. A selector whose only `&` is quoted or
+  escaped, such as `a[title="Tom & Jerry"]`, was emitted without the scope class
+  and applied to the whole application; it is now scoped like any other
+  selector. (#2525)
+- **Migration:** styles that relied on that leak to reach other components
+  belong in `<@global>`.
+### Fixed — router query values keep their text
+
+- The router turned every query value made of digits into a number, so
+  `?zip=01234` gave `1234`, `?code=00` gave `0` and `?id=9007199254740993`
+  gave `9007199254740992`, while `-1` and `1.5` stayed strings. A value now
+  becomes a number only when `String(Number(value))` gives the same text back:
+  `16`, `-1` and `1.5` are numbers, and `01234`, `0042`, `1.50` and integers a
+  JavaScript number cannot hold exactly stay strings. `true` and `false` are
+  booleans as before. A key that appears more than once, such as
+  `?tag=a&tag=b`, now gives an array of its values instead of only the last
+  one. `AvenxMock.createMockRouter()` parses queries the same way. (#2522)
+- **Migration:** code that relied on `query.zip` or a long ID being a number
+  should convert it itself. Code that reads a key that can repeat should accept
+  an array, for example `[].concat(query.tag)`.
 
 ### Fixed — a click checks a required checkbox or radio
 
