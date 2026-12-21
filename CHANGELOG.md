@@ -16,11 +16,35 @@ rest of that directory, and nothing replaced it, so the reference was dead.)
 Production-readiness cycle. No public API was removed and no documented feature
 was dropped. Behaviour changes are listed with their migration.
 
-### Fixed package exports in the bundler
+### Performance — declarative form validation compiles to a render program
 
-- The most specific export pattern now wins, including explicit exclusions.
-  Repeated wildcards in a target use the same match. A missing target now
-  names the subpath and file instead of reporting a missing package. (#2524)
+- Templates using `data-ax-validate` and `data-ax-validate-messages` now
+  compile to a render program instead of falling back to the string renderer
+  (`AVX_W47`). Reactive `$validation` bindings update in place without
+  re-rendering the whole template, inputs inside `<@if>` and `<@for>` drop and
+  restore their validation state as blocks mount and unmount, event-handler
+  validation ordering matches the string path, and validated forms no longer
+  pull the string renderer into production bundles. (#1673)
+
+### Fixed — package exports in the bundler
+
+- The most specific export pattern now wins, including explicit `null`
+  exclusions (both direct and inside condition objects such as
+  `{ "browser": null, "default": ... }`). Unlisted subpaths in packages with
+  `exports` are rejected instead of falling back to disk, and repeated
+  wildcards in a target use the same match. A missing subpath in an installed
+  package — with or without `exports` — now names the package directory,
+  subpath and file instead of reporting a missing package (`AVX_C17`). (#2524)
+
+### Fixed — radio group and `<select multiple>` validation
+
+- Validating a radio group now reads the checked option across the entire
+  group (scoped to its `<form>` or form-less component root) instead of only
+  the single input carrying `data-ax-validate`, and picking a peer radio button
+  without `data-ax-validate` validates the group. `<select multiple>` now
+  validates against the array of selected option values so `required`, `min`
+  and `max` check the number of selected options rather than the length of the
+  first option's value. (#2497)
 
 ### Security — `@avenx/charts` escapes category labels, series names and tooltip titles
 
