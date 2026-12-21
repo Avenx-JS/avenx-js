@@ -415,18 +415,23 @@ test.describe('avenx serve development cycle', () => {
   }) => {
     await writeHotSwapFixture(projectDir);
     await waitForBundleMarker(projectDir, 'HotPanel');
-    await page.reload();
+    await Promise.all([
+      page.waitForResponse((response) =>
+        new URL(response.url()).pathname === '/__avenx_live_reload__' && response.ok(),
+      ),
+      page.reload(),
+    ]);
     await page.goto(`${page.url()}#/details`);
-    await expect(page.getByTestId('details-page')).toBeVisible();
+    const details = page.getByTestId('details-page');
+    await expect(details).toBeVisible();
+    const stylesheets = page.locator('link[rel="stylesheet"][href*="bundle.css"]');
+    const swapRequest = '**/bundle.css?t=*';
+    await expect(stylesheets).toHaveCount(1);
+    const originalHref = await stylesheets.getAttribute('href');
 
     let releaseStylesheet;
     const stylesheetReady = new Promise((resolve) => {
       releaseStylesheet = resolve;
-    });
-    await page.route('**/bundle.css?t=*', async (route) => {
-      const response = await route.fetch();
-      await stylesheetReady;
-      await route.fulfill({ response });
     });
 
     const original = await readProjectFile(
@@ -434,35 +439,37 @@ test.describe('avenx serve development cycle', () => {
       'src/pages/details.page.css',
     );
 
-    try {
-      await writeProjectFile(
-        projectDir,
-        'src/pages/details.page.css',
-        original.replace('rgb(1, 2, 3)', 'rgb(7, 8, 9)'),
-      );
+    await page.route(swapRequest, async (route) => {
+      await stylesheetReady;
+      await route.continue();
+    });
 
-      await expect.poll(
-        () => page.locator('link[rel="stylesheet"][href*="bundle.css"]').count(),
-        { timeout: 10_000 },
-      ).toBe(2);
-      await expect.poll(
-        () => page.getByTestId('details-page').evaluate((element) =>
-          getComputedStyle(element).color,
+    try {
+      const [request] = await Promise.all([
+        page.waitForRequest(swapRequest, { timeout: 10_000 }),
+        writeProjectFile(
+          projectDir,
+          'src/pages/details.page.css',
+          original.replace('rgb(1, 2, 3)', 'rgb(7, 8, 9)'),
         ),
-      ).toBe('rgb(1, 2, 3)');
+      ]);
+
+      await expect(stylesheets).toHaveCount(2);
+      const pendingHrefs = await stylesheets.evaluateAll((links) => links.map((link) => link.href));
+      expect(pendingHrefs).toEqual([
+        new URL(originalHref, page.url()).href,
+        request.url(),
+      ]);
+      await expect(details).toHaveCSS('color', 'rgb(1, 2, 3)');
 
       releaseStylesheet();
 
-      await expect(
-        page.locator('link[rel="stylesheet"][href*="bundle.css"]'),
-      ).toHaveCount(1, { timeout: 10_000 });
-      await expect.poll(
-        () => page.getByTestId('details-page').evaluate((element) =>
-          getComputedStyle(element).color,
-        ),
-      ).toBe('rgb(7, 8, 9)');
+      await expect(stylesheets).toHaveCount(1, { timeout: 10_000 });
+      await expect(stylesheets).toHaveAttribute('href', request.url());
+      await expect(details).toHaveCSS('color', 'rgb(7, 8, 9)');
     } finally {
-      await page.unroute('**/bundle.css?t=*');
+      releaseStylesheet();
+      await page.unrouteAll({ behavior: 'wait' });
       await writeProjectFile(
         projectDir,
         'src/pages/details.page.css',
