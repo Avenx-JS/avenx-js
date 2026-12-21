@@ -607,7 +607,8 @@ is compiled entirely or not at all.
 | State, computed values, actions | watchers, lifecycle hooks |
 | `<@if>` / `<@elseif>` / `<@else>` | keyed `<@for>` / `<@empty>` |
 | Events and modifiers | two-way binding, boolean attributes |
-| `data-ax-show` / `-class` / `-style` / `-html` | `<@defer>`, `<resource>` declarations |
+| `data-ax-show` / `-class` / `-style` / `-html` | `data-ax-validate` (form validation) |
+| `<@defer>`, `<resource>` declarations | template refs (`data-ax-ref`) |
 
 **🧱 No rendering cost of their own** — these are not template constructs.
 
@@ -623,7 +624,7 @@ is compiled entirely or not at all.
 | | |
 | :--- | :--- |
 | `<@suspense>` and `<@errorBoundary>` | transitions |
-| Virtualised lists, form validation | dynamic component tags |
+| Virtualised lists | dynamic component tags |
 | Dynamic attribute names, router view | `<@deadlock>` boundary |
 
 > [!NOTE]
@@ -657,11 +658,11 @@ that ships.
 
 A freshly scaffolded application with one component, production build, measured
 with `avenx init -y`, `avenx generate component hello`, and `avenx build`
-(verified 2026-12-20):
+(verified 2026-12-21):
 
 | Asset | Raw | Gzipped |
 | :--- | ---: | ---: |
-| `bundle.js` | 447.11 KB | 101.48 KB |
+| `bundle.js` | 447.11 KB | 103.54 KB |
 | `bundle.css` | 0.46 KB | 0.30 KB |
 
 That number is honest rather than flattering, and worth understanding: Avenx's

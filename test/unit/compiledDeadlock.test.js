@@ -408,10 +408,10 @@ try {
   {
     const bodyRefusal = await loadCompiledUnit(
       `
-<state v="" />
+<state attr="'data-x'" v="" />
 <div>
   <@deadlock name="inner-refusal">
-    <input data-ax-validate="required" />
+    <div :[attr]="v"></div>
   </@deadlock>
 </div>
 `,
@@ -419,11 +419,11 @@ try {
     );
     const fbRefusal = await loadCompiledUnit(
       `
-<state v="" />
+<state attr="'data-x'" v="" />
 <div>
   <@deadlock name="fb-refusal">
     <p>ok</p>
-    <@fallback><input data-ax-validate="required" /></@fallback>
+    <@fallback><div :[attr]="v"></div></@fallback>
   </@deadlock>
 </div>
 `,
@@ -431,11 +431,11 @@ try {
     );
     try {
       assert.strictEqual(bodyRefusal.fallbacks.length, 1);
-      assert.ok(bodyRefusal.fallbacks[0].reason.includes('validation'));
+      assert.ok(bodyRefusal.fallbacks[0].reason.includes('dynamic attribute'));
       assert.ok(!bodyRefusal.fallbacks[0].reason.includes('deadlock'));
 
       assert.strictEqual(fbRefusal.fallbacks.length, 1);
-      assert.ok(fbRefusal.fallbacks[0].reason.includes('validation'));
+      assert.ok(fbRefusal.fallbacks[0].reason.includes('dynamic attribute'));
       assert.ok(!fbRefusal.fallbacks[0].reason.includes('deadlock'));
     } finally {
       bodyRefusal.cleanup();

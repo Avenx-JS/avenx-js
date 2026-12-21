@@ -66,11 +66,12 @@ const COMPILED = {
     '<state n="1" />\n<div><@errorBoundary><@fallback as="e"><b>{{ e.message }}</b></@fallback><span>{{ n }}</span></@errorBoundary></div>',
   '<@deadlock>':
     '<state n="1" />\n<div><@deadlock name="b"><span>{{ n }}</span><@fallback as="e"><i>{{ e.message }}</i></@fallback></@deadlock></div>',
+  'form validation': '<state v="" />\n<div><input aria-label="Value" data-ax-validate="required" /></div>',
 };
 
 /** Templates the IR refuses, which must keep the string renderer. */
 const REFUSED = {
-  'form validation': '<state v="" />\n<div><input data-ax-validate="required" /></div>',
+  'dynamic attribute name': '<state k="\'data-x\'" v="1" />\n<div :[k]="v"></div>',
 };
 
 test('renderer selection', async (t) => {

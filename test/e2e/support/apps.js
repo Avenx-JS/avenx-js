@@ -100,7 +100,8 @@ export const APPS = [
   },
   {
     name: 'forms',
-    summary: 'Two-way binding across every input type, and focus retention across patches.',
+    summary: 'Two-way binding across every input type, declarative form validation, and focus retention across patches.',
+    forbiddenDiagnostics: ['AVX_W47'],
   },
   {
     name: 'defer',

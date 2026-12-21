@@ -198,6 +198,7 @@ function testComponentRefs() {
   const plain = lower('<Card data-ax-ref="card" />');
   assert.ok(plain.program.html.includes('data-ax-ref="card"'));
   assert.deepStrictEqual(plain.program.ops, []);
+  assert.strictEqual(plain.program.val, undefined);
   const bound = lower('<Card data-ax-ref="{{ name }}" />');
   assert.strictEqual(op(bound.program, OpKind.ATTR).a, 'data-ax-ref');
   assert.deepStrictEqual(bound.expressions, ['name']);
@@ -205,6 +206,34 @@ function testComponentRefs() {
   assert.strictEqual(op(parts.program, OpKind.ATTR_PARTS).a, 'data-ax-ref');
   assert.deepStrictEqual(op(parts.program, OpKind.ATTR_PARTS).p, ['card-', { x: 0 }]);
 }
+
+function testValidationLowering() {
+  const plain = lower(
+    `<input name="email" data-ax-validate="required|email" data-ax-validate-messages='{"required":"Required!"}' />`,
+  );
+  assert.strictEqual(plain.program.val, 1);
+  assert.ok(plain.program.html.includes('data-ax-validate="required|email"'));
+  assert.ok(plain.program.html.includes('data-ax-validate-messages='));
+  assert.deepStrictEqual(plain.program.ops, []);
+
+  const dynamic = lower('<input name="email" data-ax-validate="{{ rules }}" />');
+  assert.strictEqual(dynamic.program.val, 1);
+  assert.strictEqual(op(dynamic.program, OpKind.ATTR).a, 'data-ax-validate');
+
+  const staticSubtree = lower('<div data-ax-static="true"><input name="email" data-ax-validate="required" /></div>');
+  assert.strictEqual(staticSubtree.program.val, 1);
+  assert.ok(staticSubtree.program.html.includes('data-ax-validate="required"'));
+
+  const nestedInIf = lower('<@if show><input name="email" data-ax-validate="required" /></@if>');
+  assert.strictEqual(nestedInIf.program.val, 1);
+
+  const compHost = lower('<Field data-ax-validate="required" data-ax-validate-messages=\'{"required":"No"}\' />');
+  assert.strictEqual(compHost.program.val, 1);
+  assert.ok(compHost.program.html.includes('data-ax-validate="required"'));
+  assert.ok(compHost.program.html.includes('data-ax-validate-messages='));
+}
+
+testValidationLowering();
 
 function testVirtualListLowering() {
   console.log('🧪 <VirtualList> lowers to host props/attrs plus OpKind.VIRTUAL_LIST and row block');

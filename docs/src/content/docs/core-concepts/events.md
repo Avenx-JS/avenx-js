@@ -107,6 +107,7 @@ Event bindings support dot-suffixed **modifiers** that adjust how the underlying
 | `.once` | Any event | Automatically removes or deactivates the listener after it fires a single time. |
 | `.passive` | Any event | Registers the listener with `{ passive: true }`, improving scroll/touch performance. |
 | `.capture` | Any event | Runs the handler in the capture phase: before bubble-phase handlers, outermost ancestor first. |
+| `.exact` | Mouse & Keyboard events | Rejects any system key not listed on the binding. |
 | `.ctrl` | Mouse & Keyboard events | Only invokes handler if the `Control` key (`event.ctrlKey`) is held down. |
 | `.alt` | Mouse & Keyboard events | Only invokes handler if the `Alt` / `Option` key (`event.altKey`) is held down. |
 | `.shift` | Mouse & Keyboard events | Only invokes handler if the `Shift` key (`event.shiftKey`) is held down. |
@@ -165,6 +166,20 @@ Event bindings support dot-suffixed **modifiers** that adjust how the underlying
 <button @click.capture="onClickCapture()">Capture-phase click</button>
 <div @touchstart.passive.capture="onTouch()">Passive capture touch</div>
 ```
+
+### Exact shortcuts (`.exact`)
+
+Use `.exact` to reject extra Ctrl, Alt, Shift or Meta keys. For example, a chat
+box can send on Enter while leaving Shift+Enter free to insert a newline:
+
+```html avenx-build name=exact-shortcut
+<state sent="0" />
+<textarea aria-label="Message" @keydown.enter.exact.prevent="sent = sent + 1"></textarea>
+<p>Sent: {{ sent }}</p>
+```
+
+`@click.ctrl.exact` accepts Ctrl+click and rejects Ctrl+Shift+click. Without
+`.exact`, both clicks match `@click.ctrl`. The names `.cmd` and `.meta` refer to the same key.
 
 ### System Key Modifiers (`.ctrl`, `.alt`, `.shift`, `.meta`, `.cmd`)
 

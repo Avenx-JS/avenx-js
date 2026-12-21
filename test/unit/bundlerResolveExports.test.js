@@ -174,7 +174,14 @@ try {
     assert.equal(resolver.resolve('conditional', importer), path.join(root, 'node_modules/conditional/index.js'));
     const error = failure(resolver, 'conditional/server', importer);
     assert.match(error.reason, /does not export "\.\/server"/, 'a null browser condition is not exported');
-    console.log('  ✅ A null condition target is "not exported", not a fall-through');
+
+    const unlisted = failure(resolver, 'conditional/index.js', importer);
+    assert.match(unlisted.reason, /does not export "\.\/index\.js"/, 'an unlisted subpath does not fall back to disk');
+    assert.doesNotMatch(unlisted.reason, /no package named/);
+
+    const literalStar = failure(resolver, 'pkg/*', importer);
+    assert.match(literalStar.reason, /exports "\.\/\*" as \.\/dist\/\*\.js/, 'literal * is substituted, not exact-matched');
+    console.log('  ✅ A null condition target or unlisted subpath is "not exported", not a fall-through');
   }
 
   // ------------------------------------------------------------- several * ---

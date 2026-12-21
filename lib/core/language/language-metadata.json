@@ -459,6 +459,10 @@
       "description": "Listens in the capture phase."
     },
     {
+      "name": "exact",
+      "description": "Rejects any system key not listed on the binding."
+    },
+    {
       "name": "enter",
       "description": "Runs only for the Enter key."
     },
