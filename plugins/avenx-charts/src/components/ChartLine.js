@@ -4,6 +4,7 @@
  */
 
 import { BaseChart } from './BaseChart.js';
+import { escapeHtml } from '../core/escape.js';
 import {
   generateLinearPath,
   generateSmoothPath,
@@ -68,7 +69,7 @@ export class ChartLine extends BaseChart {
       }
 
       markup += `
-        <path d="${lineD}" fill="none" stroke="${s.color}" stroke-width="${strokeWidth}" stroke-linecap="round" stroke-linejoin="round" class="ax-chart-line-path" />
+        <path d="${lineD}" fill="none" stroke="${escapeHtml(s.color)}" stroke-width="${strokeWidth}" stroke-linecap="round" stroke-linejoin="round" class="ax-chart-line-path" />
       `;
 
       // 3. Optional point dots
@@ -76,7 +77,7 @@ export class ChartLine extends BaseChart {
         markup += '<g class="ax-chart-dots">';
         points.forEach(([px, py]) => {
           markup += `
-            <circle cx="${px.toFixed(2)}" cy="${py.toFixed(2)}" r="3.5" fill="${s.color}" stroke="${this.activeTheme.tooltipBg}" stroke-width="1.5" />
+            <circle cx="${px.toFixed(2)}" cy="${py.toFixed(2)}" r="3.5" fill="${escapeHtml(s.color)}" stroke="${escapeHtml(this.activeTheme.tooltipBg)}" stroke-width="1.5" />
           `;
         });
         markup += '</g>';

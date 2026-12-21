@@ -2138,6 +2138,24 @@
       "contributions": [
         "code"
       ]
+    },
+    {
+      "login": "ezherulutas",
+      "name": "ezherulutas",
+      "avatar_url": "https://avatars.githubusercontent.com/u/113838177?v=4",
+      "profile": "https://github.com/ezherulutas",
+      "contributions": [
+        "code"
+      ]
+    },
+    {
+      "login": "Aman-Jangid",
+      "name": "Aman Jangid",
+      "avatar_url": "https://avatars.githubusercontent.com/u/104433100?v=4",
+      "profile": "http://amanjangid.vercel.app",
+      "contributions": [
+        "code"
+      ]
     }
   ],
   "commitType": "docs",

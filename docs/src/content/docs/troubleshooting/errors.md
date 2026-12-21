@@ -3655,7 +3655,7 @@ suggests a supported name when possible and skips interpolated values.
 Run `avenx explain AVX_W90` for details. To suppress this warning intentionally,
 set `"warnings": { "AVX_W90": "off" }` in `avenx.config.json`.
 
-```html avenx-build expect=AVX_W47,AVX_W90
+```html avenx-build expect=AVX_W90
 <input type="email" aria-label="Email" data-ax-validate="requird|email" />
 ```
 

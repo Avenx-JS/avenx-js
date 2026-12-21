@@ -256,7 +256,6 @@ Falls back today:
 | Transitions | Enter/leave hooks are driven by the patcher. |
 | A dynamic component tag | Its class can change between renders, which means unmounting one instance and mounting another. |
 | A dynamic attribute name (`:[expr]`) | There is no attribute for the program to address until the name is evaluated. |
-| `data-ax-validate` | Declarative validation is driven by the same post-render scan. |
 | An expression the code generator cannot compile | The program is withdrawn rather than shipped with a hole in its expression table. |
 
 `avenx build` reports what did not compile, grouped by reason:
@@ -264,8 +263,8 @@ Falls back today:
 ```text
 [AVX_W47] 2 template(s) could not be compiled to a render program and will
 render through the string renderer:
-  a <@suspense> boundary: ProductList
-  declarative validation: SearchBox
+  a dynamic component tag: DynamicPanel
+  a dynamic attribute name: SearchBox
 ```
 
 Those components still work. They cost time proportional to their whole
@@ -277,6 +276,14 @@ Template refs (`data-ax-ref`) keep their render program. `$refs` collects them
 lazily from the current DOM after bindings change, including conditional and
 list ranges. Repeated names resolve to the last element in document order;
 refs on mounted child components resolve to the component instance.
+
+Declarative form validation (`data-ax-validate` and `data-ax-validate-messages`)
+also keeps its render program. Static rule and message attributes travel in the
+skeleton and reactive `$validation` bindings update in place without re-rendering
+the template. Validation runs on mount, before event handlers (matching the
+string renderer's ordering), and once per flush after fine-grained DOM updates
+so fields mounted, disabled, or unmounted inside `<@if>` and `<@for>` stay in
+step with `$validation`.
 
 You can ask a mounted component directly:
 

@@ -117,6 +117,8 @@ To target an element inside the scoped block, use the `&` nesting reference char
 
 The `&` refers to the generated scoped selector (`.avenx-hash`). Conceptually, this compiles to `.avenx-hash h1`, creating a descendant selector that correctly targets `h1` elements inside the scoped block.
 
+Only an `&` written as part of the selector is the nesting reference. An `&` inside a quoted string, such as the attribute value in `& a[href*="&page="]`, or an escaped `\&` in a class name stays as written.
+
 ```html avenx-build name=descendant
 <div @css card>
   <h1>Card title</h1>

@@ -54,8 +54,8 @@ assert.ok(
   'a scoped-slot refusal of a tree without a scoped slot must not be accepted',
 );
 
-// End to end: a validation template refused on a tree with no scoped slot fails.
-const refusedTemplate = '<div><input data-ax-validate="required" /></div>';
+// End to end: a refused construct on a tree with no scoped slot fails.
+const refusedTemplate = '<div><span :[attr]="x"></span></div>';
 assert.throws(() => assertResilientCase(refusedTemplate, plainRoot), /Unexpected refusal on valid syntax/);
 
 console.log('✅ Compiler resilience refusal handling tests passed.');

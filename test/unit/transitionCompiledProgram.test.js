@@ -276,13 +276,13 @@ test('<transition appear> works on the string renderer fallback path', async () 
   try {
     document.body.innerHTML = '<div id="app"></div>';
     const file = path.join(root, 'string-appear.page.js');
-    // `data-ax-validate` forces the string renderer fallback path
+    // A dynamic attribute name forces the string renderer fallback path
     fs.writeFileSync(
       file,
       `
-      <state visible="false" email="" />
+      <state visible="false" attr="'data-probe'" email="" />
       <div>
-        <input aria-label="Email" data-ax-validate="required" value="{{ email }}" />
+        <span :[attr]="email"></span>
         <transition name="fade" appear><p id="str-appear" style="transition-duration: 20ms">Appear</p></transition>
         <transition name="fade"><p id="str-plain" style="transition-duration: 20ms">Plain</p></transition>
         <transition name="fade" appear><p id="str-hidden" data-ax-show="visible" style="transition-duration: 20ms">Hidden</p></transition>

@@ -730,13 +730,13 @@ function testConditionalCannotFallBack() {
   assert.throws(
     () =>
       compileComponent(
-        `<state a="1" />\n<div><@if a><b>x</b></@if><input data-ax-validate="required" /></div>`,
+        `<state a="1" attr="'data-x'" />\n<div><@if a><b>x</b></@if><span :[attr]="a"></span></div>`,
         `ParityIfFallback${seq++}`,
       ),
     (error) => {
       assert.match(error.message, /AVX_C22/, 'the refusal is a coded build error');
       assert.match(error.message, /<@if>/, 'it names the construct that cannot fall back');
-      assert.match(error.message, /declarative form validation/, 'and the construct that caused the refusal');
+      assert.match(error.message, /a dynamic attribute name/, 'and the construct that caused the refusal');
       return true;
     },
     'a template mixing <@if> with an uncompilable construct must fail the build',
@@ -1237,9 +1237,155 @@ async function testDeadlockBoundaryParity() {
   );
 }
 
+async function testValidationParity() {
+  await parity(
+    'plain form validation with custom messages, same rule, and two-way binding',
+    `
+<state email="" password="" confirmPassword="" observed="" />
+<action name="record">observed = String(state.$validation.isValid);</action>
+<form>
+  <input
+    name="email"
+    aria-label="Email"
+    data-ax-bind="email"
+    data-ax-validate="required|email"
+    data-ax-validate-messages='{"required":"Email needed","email":"Bad email"}'
+  />
+  <input name="password" aria-label="Password" data-ax-bind="password" data-ax-validate="required" />
+  <input name="confirmPassword" aria-label="Confirm" data-ax-bind="confirmPassword" data-ax-validate="same:password" />
+  <input name="note" aria-label="Note" data-ax-validate="required" @input.stop="record()" />
+  <p data-testid="email-err">{{ state.$validation?.errors?.email?.[0] || '' }}</p>
+  <p data-testid="confirm-err">{{ state.$validation?.errors?.confirmPassword?.[0] || '' }}</p>
+  <p data-testid="valid">{{ state.$validation?.isValid ? 'yes' : 'no' }}</p>
+  <p data-testid="observed">{{ observed }}</p>
+  <span data-testid="static">unchanged</span>
+</form>`,
+    async (component, host) => {
+      await component.$nextTick();
+      const staticNode = host.querySelector('[data-testid="static"]');
+      assert.equal(host.querySelector('[data-testid="email-err"]').textContent, 'Email needed');
+      assert.equal(host.querySelector('[data-testid="valid"]').textContent, 'no');
+
+      const email = host.querySelector('[name="email"]');
+      email.value = 'bad';
+      email.dispatchEvent(new Event('input', { bubbles: true }));
+      await component.$nextTick();
+      assert.equal(component.state.email, 'bad');
+      assert.equal(host.querySelector('[data-testid="email-err"]').textContent, 'Bad email');
+
+      email.value = 'ada@example.com';
+      email.dispatchEvent(new Event('input', { bubbles: true }));
+      await component.$nextTick();
+      assert.equal(host.querySelector('[data-testid="email-err"]').textContent, '');
+
+      const password = host.querySelector('[name="password"]');
+      const confirmInput = host.querySelector('[name="confirmPassword"]');
+      password.value = 'secret';
+      password.dispatchEvent(new Event('input', { bubbles: true }));
+      await component.$nextTick();
+      assert.equal(host.querySelector('[data-testid="confirm-err"]').textContent, 'Must match password');
+
+      confirmInput.value = 'secret';
+      confirmInput.dispatchEvent(new Event('input', { bubbles: true }));
+      await component.$nextTick();
+      assert.equal(host.querySelector('[data-testid="confirm-err"]').textContent, '');
+
+      // `.stop` handler still validates first and sees fresh `$validation.isValid`.
+      const note = host.querySelector('[name="note"]');
+      note.value = 'hello';
+      note.dispatchEvent(new Event('input', { bubbles: true }));
+      await component.$nextTick();
+      assert.equal(host.querySelector('[data-testid="observed"]').textContent, 'true');
+      assert.equal(host.querySelector('[data-testid="valid"]').textContent, 'yes');
+      assert.equal(host.querySelector('[data-testid="static"]'), staticNode);
+    },
+  );
+
+  await parity(
+    'validated inputs inside a keyed list',
+    `
+<state rows="[{id: 1}, {id: 2}]" />
+<form>
+  <@for row in rows key="row.id">
+    <input name="item{{ row.id }}" aria-label="Item" data-ax-validate="required" />
+  </@for>
+  <p data-testid="valid">{{ state.$validation?.isValid ? 'yes' : 'no' }}</p>
+</form>`,
+    async (component, host) => {
+      await component.$nextTick();
+      assert.equal(host.querySelector('[data-testid="valid"]').textContent, 'no');
+      const second = host.querySelector('[name="item2"]');
+      second.value = 'ok';
+      second.dispatchEvent(new Event('input', { bubbles: true }));
+      await component.$nextTick();
+      assert.equal(component.state.$validation.fields.item1.isValid, false);
+      assert.equal(component.state.$validation.fields.item2.isValid, true);
+
+      // Removing row 1 drops its validation state so the form becomes valid.
+      component.state.rows = [{ id: 2 }];
+      await component.$nextTick();
+      assert.equal('item1' in component.state.$validation.fields, false);
+      assert.equal('item1' in component.state.$validation.errors, false);
+      assert.equal(host.querySelector('[data-testid="valid"]').textContent, 'yes');
+
+      // Re-adding row 1 validates the newly mounted input.
+      component.state.rows = [{ id: 1 }, { id: 2 }];
+      await component.$nextTick();
+      assert.equal(component.state.$validation.fields.item1.isValid, false);
+      assert.equal(host.querySelector('[data-testid="valid"]').textContent, 'no');
+    },
+  );
+
+  // <@if> is compiled-only: verify mounting/unmounting drops state and bare `$validation` updates reactively.
+  const Conditional = compileComponent(
+    `
+<state show="true" />
+<form>
+  <@if show>
+    <input name="secret" aria-label="Secret" data-ax-validate="required" />
+  </@if>
+  <p data-testid="valid">{{ $validation?.isValid ? 'yes' : 'no' }}</p>
+  <p data-testid="err">{{ $validation?.errors?.secret?.[0] || '' }}</p>
+</form>`,
+    `ValidationConditional${seq++}`,
+  );
+  assert.ok(Conditional.__axProgram, 'validated conditional template must compile to a render program');
+  const { component, host } = mount(Conditional, true);
+  try {
+    assert.equal(component.$compiled, true);
+    await component.$nextTick();
+    assert.equal(host.querySelector('[data-testid="valid"]').textContent, 'no');
+    assert.equal(host.querySelector('[data-testid="err"]').textContent, 'Field is required');
+
+    component.state.show = false;
+    await component.$nextTick();
+    assert.equal('secret' in component.state.$validation.fields, false);
+    assert.equal('secret' in component.state.$validation.errors, false);
+    assert.equal(host.querySelector('[data-testid="valid"]').textContent, 'yes');
+    assert.equal(host.querySelector('[data-testid="err"]').textContent, '');
+
+    component.state.show = true;
+    await component.$nextTick();
+    assert.equal(component.state.$validation.fields.secret.isValid, false);
+    assert.equal(host.querySelector('[data-testid="valid"]').textContent, 'no');
+    assert.equal(host.querySelector('[data-testid="err"]').textContent, 'Field is required');
+
+    const secret = host.querySelector('[name="secret"]');
+    secret.value = 'filled';
+    secret.dispatchEvent(new Event('input', { bubbles: true }));
+    await component.$nextTick();
+    assert.equal(host.querySelector('[data-testid="valid"]').textContent, 'yes');
+    assert.equal(host.querySelector('[data-testid="err"]').textContent, '');
+  } finally {
+    component.unmount();
+    host.remove();
+  }
+}
+
 testConditionalCannotFallBack();
 await testDeadlockBoundaryParity();
 await testRefParity();
+await testValidationParity();
 await testCustomDirectiveCompiledPath();
 await testCustomDirectiveExpressionWithoutDebugTable();
 await testListParity();

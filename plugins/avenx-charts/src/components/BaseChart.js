@@ -6,6 +6,7 @@
 import { AvenxComponent } from '../runtime.js';
 import { createLinearScale, createPointScale, getExtent } from '../core/scales.js';
 import { generateGridLines } from '../core/shapes.js';
+import { escapeHtml } from '../core/escape.js';
 import { resolveTheme, formatValue } from '../core/theme.js';
 import { normalizeSeries, renderLegendHtml } from '../core/legend.js';
 import { findNearestIndex, renderTooltipContent, calculateTooltipPosition } from '../core/tooltip.js';
@@ -387,8 +388,8 @@ export class BaseChart extends AvenxComponent {
 
     // Compute plot coordinates for all points
     const plotData = data.map((d, idx) => {
-      const xVal = d[xKey] !== undefined ? String(d[xKey]) : `Point ${idx + 1}`;
-      const xCoord = xScale(xVal);
+      const xVal = xCategories[idx];
+      const xCoord = xScale.positionAt(idx);
       const seriesCoords = {};
 
       for (const s of this.seriesList) {
@@ -488,10 +489,10 @@ export class BaseChart extends AvenxComponent {
 
     xCategories.forEach((cat, idx) => {
       if (idx % step === 0 || idx === xCategories.length - 1) {
-        const xPos = xScale(cat);
+        const xPos = xScale.positionAt(idx);
         markup += `
           <text x="${xPos}" y="${layout.plotBottom + 18}" text-anchor="middle" fill="${textMuted}" font-family="${fontFamily}" font-size="${fontSize}">
-            ${cat}
+            ${escapeHtml(cat)}
           </text>
         `;
       }

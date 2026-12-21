@@ -39,7 +39,10 @@ const COVERAGE = {
   },
   DYNAMIC_ATTR: { uncovered: 'No browser coverage yet.' },
   ROUTER_VIEW: { uncovered: 'Exercised indirectly by every routing fixture, which mounts pages through the router.' },
-  VALIDATION: { uncovered: 'Declarative form validation; covered on the string path by test/unit tests only.' },
+  VALIDATION: {
+    uncovered:
+      'data-ax-validate compiles to a render program and no longer refuses; covered by test/unit/renderPathParity.test.js and test/e2e/apps/forms.',
+  },
   REF: { uncovered: 'Template refs; no browser coverage yet.' },
   TEMPLATE: { covered: ['test/system/scopedSlotBuild.test.js'] },
   SCOPED_SLOT: { covered: ['test/system/scopedSlotBuild.test.js'] },
