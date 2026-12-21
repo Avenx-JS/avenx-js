@@ -858,7 +858,7 @@ The repository's own verification, as it stands on the default branch
 | Unit | 388 files | `npm run test:unit` |
 | Integration | 27 files | `npm run test:integration` |
 | System / CLI | 102 files | `npm run test:system` |
-| Browser (E2E, Chromium) | ~210 test declarations | `npm run test:e2e` |
+| Browser (E2E, Chromium) | ~230 test declarations | `npm run test:e2e` |
 | Plugins | 4 suites | `npm run test:plugins` |
 
 The file counts come from `ls test/unit/*.test.js | wc -l`,
