@@ -203,7 +203,7 @@ function testComponentsAndSlots() {
 function testRefusals() {
   console.log('🧪 unmodelled constructs are refused by name');
   const cases = [
-    ['<div data-ax-validate="x">y</div>', RefusalReason.VALIDATION],
+    ['<div data-ax-router-view="true">y</div>', RefusalReason.ROUTER_VIEW],
     ['<@else><p>x</p></@else>', RefusalReason.MALFORMED],
     ['<@empty><p>x</p></@empty>', RefusalReason.MALFORMED],
     ['<@placeholder><p>x</p></@placeholder>', RefusalReason.MALFORMED],
@@ -354,10 +354,15 @@ function testVirtualList() {
   assert.strictEqual(empty.body, null);
   assert.strictEqual(empty.attrs.style, 'height: 100%;');
 
-  const nestedValidation = refusal(
+  const validatedRow = ir(
     '<VirtualList :items="rows"><template data-ax-as="row"><input data-ax-validate="required" /></template></VirtualList>',
   );
-  assert.strictEqual(nestedValidation.reason, RefusalReason.VALIDATION);
+  assert.strictEqual(find(validatedRow, IRKind.VIRTUAL_LIST).body.children[0].attrs['data-ax-validate'], 'required');
+
+  const nestedDynAttr = refusal(
+    '<VirtualList :items="rows"><template data-ax-as="row"><div :[attrName]="row"></div></template></VirtualList>',
+  );
+  assert.strictEqual(nestedDynAttr.reason, RefusalReason.DYNAMIC_ATTR);
 
   const badAlias = refusal(
     '<VirtualList :items="rows"><template data-ax-as="1bad"><b>{{ row }}</b></template></VirtualList>',
