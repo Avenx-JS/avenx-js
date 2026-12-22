@@ -13,6 +13,7 @@ import {
   getExtent,
   generateSmoothPath,
   generateLinearPath,
+  generateStepPath,
   generateAreaPath,
   generateGridLines,
   chartsPreprocessor,
@@ -127,7 +128,7 @@ async function runChartTests() {
   const processed = chartsPreprocessor(rawTemplate);
   assert(
     processed.includes('data-avenx-comp="chart.line"'),
-    'Preprocessor converted tag to data-avenx-comp="chart.line"'
+    'Preprocessor converted tag to data-avenx-comp="chart.line"',
   );
   assert(processed.includes('data-props-data="sales"'), 'Preserved data={sales} binding');
   assert(processed.includes('data-props-x="\'month\'"'), 'Preserved x="month" prop');
@@ -174,16 +175,19 @@ async function runChartTests() {
     { month: 'Apr', value: 420 },
   ];
 
-  const chartInstance = new ChartLine({}, {
-    data: sampleSales,
-    x: 'month',
-    y: 'value',
-    grid: true,
-    legend: true,
-    tooltip: true,
-    dots: true,
-    fill: true,
-  });
+  const chartInstance = new ChartLine(
+    {},
+    {
+      data: sampleSales,
+      x: 'month',
+      y: 'value',
+      grid: true,
+      legend: true,
+      tooltip: true,
+      dots: true,
+      fill: true,
+    },
+  );
 
   chartInstance.mount(chartContainer);
 
@@ -241,9 +245,15 @@ async function runChartTests() {
   const repeated = updatedSales.map((row, i) => ({ ...row, month: i % 2 ? 'Tue' : 'Mon' }));
   chartInstance.setProps({ data: repeated, x: 'month', y: 'value', tooltip: true });
   await chartInstance.nextTick();
-  assert.deepStrictEqual(chartInstance.plotData.map((point) => point.xCoord), positions);
+  assert.deepStrictEqual(
+    chartInstance.plotData.map((point) => point.xCoord),
+    positions,
+  );
   const labels = svg.querySelectorAll('.ax-chart-axes text[text-anchor="middle"]');
-  assert.deepStrictEqual(Array.from(labels, (label) => Number(label.getAttribute('x'))), positions);
+  assert.deepStrictEqual(
+    Array.from(labels, (label) => Number(label.getAttribute('x'))),
+    positions,
+  );
 
   svg.getBoundingClientRect = () => ({ left: 0, top: 0, width: chartInstance.viewBoxWidth, height: 320 });
   svg.dispatchEvent(new MouseEvent('mousemove', { bubbles: true, clientX: positions[2], clientY: 100 }));
@@ -317,6 +327,82 @@ async function runChartTests() {
   assert.equal(bar.state.activePointIndex, 0);
   assert.match(bars.querySelector('.ax-chart-tooltip').textContent, /Repeat & one/);
   bar.unmount();
+
+  // -------------------------------------------------------------------------
+  // Missing values
+  // -------------------------------------------------------------------------
+  console.log('  Testing missing values...');
+  const start = [
+    [0, null],
+    [10, 5],
+    [20, 6],
+  ];
+  const middle = [
+    [0, 5],
+    [10, 6],
+    [20, null],
+    [30, 7],
+    [40, 8],
+  ];
+  const end = [
+    [0, 5],
+    [10, 6],
+    [20, null],
+  ];
+  assert.equal(generateLinearPath(start), 'M 10,5 L 20,6');
+  assert.equal(generateLinearPath(middle), 'M 0,5 L 10,6 M 30,7 L 40,8');
+  assert.equal(generateLinearPath(end), 'M 0,5 L 10,6');
+  assert.equal(
+    generateLinearPath([
+      [0, 5],
+      [10, null],
+    ]),
+    'M 0,5 L 0,5',
+  );
+  assert.equal(generateLinearPath([[0, null]]), '');
+  for (const generate of [generateSmoothPath, generateStepPath, (p) => generateAreaPath(p, 100)]) {
+    assert.equal(generate(start), generate(start.slice(1)));
+    assert.equal(generate(middle), generate(middle.slice(0, 2)) + ' ' + generate(middle.slice(3)));
+    assert.equal(generate(end), generate(end.slice(0, 2)));
+  }
+  assert.deepEqual(getExtent([{ v: null }, { v: 5 }, { v: 'N/A' }, {}, { v: 9 }], 'v', { includeZero: false }), [5, 9]);
+
+  const gapRows = [
+    { m: 'Jan', v: 12 },
+    { m: 'Feb', v: null },
+    { m: 'Mar', v: 0 },
+    { m: 'Apr' },
+    { m: 'May', v: 'N/A' },
+    { m: 'Jun', v: 15 },
+  ];
+  const renderGaps = (Chart, props) => {
+    const target = document.createElement('div');
+    document.body.appendChild(target);
+    const chart = new Chart({}, { data: gapRows, x: 'm', y: 'v', width: 600, height: 300, ...props });
+    chart.mount(target);
+    return { chart, target };
+  };
+  const lineStarts = ({ target }) => target.querySelector('.ax-chart-line-path').getAttribute('d').match(/M/g).length;
+
+  const gapLine = renderGaps(ChartLine, { dots: true, tooltip: true });
+  assert.equal(lineStarts(gapLine), 3);
+  assert.equal(gapLine.target.querySelectorAll('.ax-chart-dots circle').length, 3);
+  const zeroPoint = gapLine.chart.plotData[2].seriesCoords.v;
+  assert.equal(zeroPoint.value, 0);
+  assert.equal(zeroPoint.yCoord, gapLine.chart.getLayout().plotBottom);
+  gapLine.chart.state.activePointIndex = 1;
+  assert.doesNotMatch(gapLine.chart.renderInteractiveOverlayMarkup(gapLine.chart.getLayout()), /<circle/);
+  gapLine.chart.unmount();
+
+  const connected = renderGaps(ChartLine, { dots: true, 'connect-gaps': true });
+  assert.equal(lineStarts(connected), 1);
+  assert.equal(connected.target.querySelectorAll('.ax-chart-dots circle').length, 3);
+  connected.chart.unmount();
+
+  const gapBars = renderGaps(ChartBar, {});
+  assert.equal(gapBars.target.querySelectorAll('.ax-chart-bar').length, 3);
+  gapBars.chart.unmount();
+  console.log('  ✅ Missing values passed!');
 
   // -------------------------------------------------------------------------
   // 9. Unmount & Cleanup

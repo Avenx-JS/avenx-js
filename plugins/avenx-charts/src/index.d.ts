@@ -4,6 +4,9 @@
 
 export type Point = [number, number];
 
+/** A point whose y is null where the data has no value. */
+export type GapPoint = [number, number | null];
+
 export interface AvenxApp {
   register(name: string, component: typeof BaseChart): void;
   components: {
@@ -202,24 +205,24 @@ export function getExtent(
 
 /** @internal */
 export function generateLinearPath(
-  points: Point[]
+  points: GapPoint[]
 ): string;
 
 /** @internal */
 export function generateSmoothPath(
-  points: Point[],
+  points: GapPoint[],
   tension?: number
 ): string;
 
 /** @internal */
 export function generateStepPath(
-  points: Point[],
+  points: GapPoint[],
   stepPosition?: 'after' | 'before' | 'middle'
 ): string;
 
 /** @internal */
 export function generateAreaPath(
-  points: Point[],
+  points: GapPoint[],
   baselineY: number,
   curve?: 'smooth' | 'linear' | 'step'
 ): string;
