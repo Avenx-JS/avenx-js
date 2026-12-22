@@ -245,7 +245,6 @@ export function destroyComponent(cli, name, dryRun = false, force = false, dir =
     display,
     custom,
     sourcePath,
-    testPath,
   } = getScaffoldPaths(cli, 'component', name, dir);
   if (refuseImportedElsewhere(cli, 'component', lowerName, capitalizedName, compDir, sourcePath, display)) {
     return;
@@ -256,14 +255,34 @@ export function destroyComponent(cli, name, dryRun = false, force = false, dir =
     return;
   }
 
+  // Without --force, only the files `generate` creates are deleted, and the
+  // folder goes only when nothing else is left in it. With --force the whole
+  // folder is removed, as before.
+  const folderExists = fs.existsSync(compDir);
+  const entries = folderExists ? fs.readdirSync(compDir).sort() : [];
+  const generatedFiles = [
+    `${lowerName}.component.js`,
+    `${lowerName}.component.css`,
+    `${lowerName}.component.test.js`,
+  ].filter((file) => entries.includes(file));
+  const keptFiles = force ? [] : entries.filter((file) => !generatedFiles.includes(file));
+  const deletedFiles = force ? entries : generatedFiles;
+  const removeFolder = folderExists && keptFiles.length === 0;
+
   if (dryRun) {
     console.log(cyan(`🧪 [Dry Run] Component '${lowerName}' files would be deleted:`));
-    console.log(gray(`[DRY-RUN] Would delete: ${display}/${lowerName}.component.js`));
-    console.log(gray(`[DRY-RUN] Would delete: ${display}/${lowerName}.component.css`));
-    if (fs.existsSync(testPath)) {
-      console.log(gray(`[DRY-RUN] Would delete: ${display}/${lowerName}.component.test.js`));
+    for (const file of deletedFiles) {
+      console.log(gray(`[DRY-RUN] Would delete: ${display}/${file}`));
     }
-    console.log(gray(`[DRY-RUN] Would delete: ${display}/`));
+    if (removeFolder) {
+      console.log(gray(`[DRY-RUN] Would delete: ${display}/`));
+    }
+    for (const file of keptFiles) {
+      console.log(yellow(`[DRY-RUN] Would keep: ${display}/${file} (not created by generate; --force deletes it)`));
+    }
+    if (folderExists && !removeFolder) {
+      console.log(yellow(`[DRY-RUN] Would keep: ${display}/ (it still contains files)`));
+    }
     console.log(
       cyan(
         `🧪 [Dry Run] ${cli.config.srcDir}/main.app.js would be updated to remove registrations/imports for '${capitalizedName}'.`,
@@ -273,9 +292,24 @@ export function destroyComponent(cli, name, dryRun = false, force = false, dir =
     return;
   }
 
-  if (fs.existsSync(compDir)) {
+  if (removeFolder) {
     fs.rmSync(compDir, { recursive: true, force: true });
     console.log(green(`✅ Component '${lowerName}' directory deleted at ${display}/`));
+  } else if (folderExists) {
+    for (const file of generatedFiles) {
+      fs.rmSync(path.join(compDir, file), { force: true });
+    }
+    if (generatedFiles.length > 0) {
+      console.log(green(`✅ Component '${lowerName}' generated files deleted from ${display}/`));
+    } else {
+      console.log(gray(`ℹ️ Component '${lowerName}' has no generated files in ${display}/ to delete`));
+    }
+    for (const file of keptFiles) {
+      console.log(
+        yellow(`ℹ️ Kept ${display}/${file}: not created by generate (use --force to delete the whole folder)`),
+      );
+    }
+    console.log(yellow(`ℹ️ Kept ${display}/ because it still contains files`));
   } else {
     console.log(gray(`ℹ️ Component '${lowerName}' directory was not found.`));
   }

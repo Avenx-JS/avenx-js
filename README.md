@@ -857,7 +857,7 @@ The repository's own verification, as it stands on the default branch
 | :--- | ---: | --- |
 | Unit | 390 files | `npm run test:unit` |
 | Integration | 27 files | `npm run test:integration` |
-| System / CLI | 102 files | `npm run test:system` |
+| System / CLI | 103 files | `npm run test:system` |
 | Browser (E2E, Chromium) | ~230 test declarations | `npm run test:e2e` |
 | Plugins | 4 suites | `npm run test:plugins` |
 
