@@ -1,6 +1,75 @@
 import fs from 'node:fs';
+import net from 'node:net';
+import os from 'node:os';
 import path from 'node:path';
 import crypto from 'node:crypto';
+
+/**
+ * Whether an IP literal is a loopback address (127.0.0.0/8 or ::1).
+ * @param {string} address - A bare, lower-cased IPv4 or IPv6 address.
+ * @returns {boolean}
+ */
+function isLoopbackAddress(address) {
+  return address.startsWith('127.') || address === '::1';
+}
+
+/**
+ * The addresses this machine's interfaces currently hold, lower-cased.
+ * Read per request so an address added while the server runs is honoured.
+ * @returns {Set<string>}
+ */
+function localInterfaceAddresses() {
+  const addresses = new Set();
+  for (const entries of Object.values(os.networkInterfaces())) {
+    for (const entry of entries || []) {
+      addresses.add(entry.address.toLowerCase());
+    }
+  }
+  return addresses;
+}
+
+/**
+ * Whether a request's `Host` header names this dev server.
+ *
+ * DNS rebinding points an attacker's domain at 127.0.0.1, so the browser sends
+ * the attacker's name in `Host`. Only names that belong to this machine are
+ * accepted: `localhost` and its subdomains, loopback and this machine's own
+ * interface addresses, the host the server was started with, and this
+ * machine's own host name (bare or `.local`). Rebinding needs a domain the
+ * attacker controls, which none of these can be. Anything else is refused
+ * before a request reaches the file server.
+ * @param {string|undefined} hostHeader - The raw `Host` header.
+ * @param {string} configuredHost - The host the server was started with.
+ * @returns {boolean} True when the host may be served.
+ */
+export function isAllowedHostHeader(hostHeader, configuredHost) {
+  if (!hostHeader) {
+    return false;
+  }
+  let name;
+  try {
+    name = new URL(`http://${hostHeader}`).hostname;
+  } catch {
+    return false;
+  }
+  const bare = name.replace(/^\[(.*)\]$/, '$1');
+  const lower = bare.toLowerCase();
+  const configured = String(configuredHost || '').replace(/^\[(.*)\]$/, '$1').toLowerCase();
+  if (net.isIP(bare)) {
+    if (isLoopbackAddress(lower) || (configured !== '' && lower === configured)) {
+      return true;
+    }
+    return localInterfaceAddresses().has(lower);
+  }
+  if (lower === 'localhost' || lower.endsWith('.localhost')) {
+    return true;
+  }
+  if (configured !== '' && lower === configured) {
+    return true;
+  }
+  const machine = os.hostname().toLowerCase();
+  return machine !== '' && (lower === machine || lower === `${machine.split('.')[0]}.local`);
+}
 
 /**
  * Hashes the emitted JavaScript and CSS bundles for live-reload decisions.
