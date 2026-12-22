@@ -739,7 +739,7 @@ Tests whether a URL hash matches any explicit, non-wildcard route in a collectio
   - `routes: object` — Dictionary of route patterns mapped to route definitions.
   - `hash: string` — URL hash string to test.
   - `options?: object` — Optional configuration object (e.g. `{ prefix: '/app' }`).
-- **Returns:** `boolean` — `true` if an explicit route pattern matches; `false` if no match exists or if only a fallback wildcard (`'*'`) matches.
+- **Returns:** `boolean` — `true` if an explicit route pattern matches; `false` if no match exists or if only the top-level fallback (`'*'`) matches. A `*` among a parent route's children counts as an explicit route.
 
 ```javascript
 const routes = {
@@ -754,7 +754,7 @@ RouteMatcher.matches(routes, '#/unknown'); // false (wildcard only does not coun
 
 #### `matchRoute(routes, hash, options, activeRouters, currentRouter)`
 
-Matches a URL hash against route definitions, extracting path parameters and type-coerced query parameters.
+Matches a URL hash against route definitions, extracting path parameters and type-coerced query parameters. When several patterns match, the most specific one is returned (static segments over `:param` over `*`, ties in declaration order); see [How Routes Are Ranked](/core-concepts/routing/#how-routes-are-ranked). The top-level `'*'` is used only when nothing else matches and no other active router claims the hash.
 
 - **Signature:** `RouteMatcher.matchRoute(routes: object, hash: string, options?: object, activeRouters?: Iterable, currentRouter?: object): object`
 - **Parameters:**

@@ -28,6 +28,22 @@ A quoted `.env` value that spanned several lines was cut after its first line,
 and its inner lines could become variables of their own. A quoted value now runs
 to its closing quote, and backticks work as quotes, as in dotenv.
 
+### Fixed — the most specific route wins, not the first declared
+
+Routes were tried in declaration order and the first match won, so with
+`'/users/:id'` declared before `'/users/new'` the URL `#/users/new` opened the
+user page with `id: 'new'` and the static route could never be reached
+(#2559). Every matching pattern is now ranked segment by segment, a static
+segment above a `:param` and a `:param` above a `*`; patterns of equal rank
+keep declaration order. Nested routes are ranked the same way, by their full
+path. A `*` among a parent's `children`, which used to be ignored, is now that
+parent's fallback: it mounts inside the parent's layout and is tried before
+the router-wide `*`, and, like a `/parent/*` pattern, it counts as a match for
+other routers on the page. Migration: none for a table whose more specific
+routes were already declared first; a broad pattern such as `'/*'` or
+`'/:section/*'` no longer shadows the more specific routes declared after it.
+See "How Routes Are Ranked" in the routing guide.
+
 ### Fixed — documentation links point at docs.avenx-js.com
 
 Every catalogue `docsUrl` (`avenx explain`, `check --json`, SARIF `helpUri`,

@@ -321,6 +321,27 @@ The matched subpath is exposed as `state.wildcard`, just like a `:param` value:
 </div>
 ```
 
+### How Routes Are Ranked
+
+When more than one pattern matches a URL, the most specific one wins, wherever it is declared. Patterns are compared segment by segment, from the left:
+
+1. A static segment (`new`) ranks above a `:param` segment (`:id`).
+2. A `:param` segment ranks above a `*` wildcard.
+3. The first segment that differs decides. A pattern that ends where the other continues with a `*` ranks higher, so `/docs` wins over `/docs/*` for `#/docs`.
+4. Patterns that rank the same (for example `/users/:id` and `/users/:name`) keep declaration order: the one declared first wins.
+
+```javascript
+app.initRouter({
+  '/users/:id': 'UserDetail',
+  '/users/new': 'NewUser', // #/users/new opens NewUser, not UserDetail with id 'new'
+  '/:section/edit': 'SectionEdit', // #/users/edit opens UserDetail: `users` outranks `:section`
+  '/*': 'CatchAll', // only when nothing more specific matches
+  '*': 'NotFound', // router-wide fallback, see below
+});
+```
+
+Nested routes take part in the same ranking with their full path (the parent's pattern joined with the child's). The router-wide `*` is not ranked: it is used only when no pattern matches and no other router on the page claims the hash (see [Multi-Router Setup](#8-multi-router-setup--namespaces)).
+
 ## 4. Accessing Active Route Data
 
 Components can access information about the currently active route using the reactive `$route` getter provided by `AvenxComponent`.
@@ -514,7 +535,7 @@ Every `AvenxRouter` registers itself in a global `window.__avenx_routers` set wh
 When a router can't match the current hash against any of its own named routes, it does **not** immediately fall back to its `*` route. Instead, it first checks every _other_ router registered in `window.__avenx_routers` to see whether one of them owns that hash (respecting each router's own `prefix`). Only if **no other router claims the hash** does the local wildcard fire.
 This means, in the example above, if `hostApp`'s router doesn't have a matching route for `#/widget/home`, it won't incorrectly trigger its own `*` fallback — it detects that `widgetApp`'s router owns that hash and steps aside.
 :::note
-Only named routes count when checking whether another router "owns" a hash — wildcard routes are never considered a match by other routers, so two routers with `*` fallbacks never block each other.
+Only named routes count when checking whether another router "owns" a hash — a router's top-level `*` fallback is never considered a match by other routers, so two routers with `*` fallbacks never block each other. A pattern that contains a `*`, such as `/docs/*`, is a named route, and so is a `*` among a parent route's children (it matches like `/<parent>/*`).
 :::
 :::caution
 Because routers coordinate through a shared global registry, always call `router.destroy()` when tearing down a router instance (for example, when unmounting a micro-frontend). A router left in `window.__avenx_routers` after it's no longer in use keeps its `hashchange` listener attached and continues to be consulted by other routers' fallback checks.
@@ -710,6 +731,25 @@ When navigating to `#/org/acme-corp/members/42`:
 - Child parameter `:memberId` = `'42'`
 - Both parameters are merged and passed into `MemberDetail` page component props and `$route.params` (`{ orgId: 'acme-corp', memberId: '42' }`).
 
-#### 3. One Parent Layout Per Route Branch
+#### 3. Matching Children and the Child Fallback
+
+Children are ranked with every other route by their full path (see [How Routes Are Ranked](#how-routes-are-ranked)), so a static child such as `new` wins over a `:id` sibling whichever is declared first.
+
+A child whose path is `*` is that parent's fallback: it matches any path under the parent that no more specific route matches, and it mounts inside the parent's layout. The router-wide `*` is used only for paths that no route, including a child fallback, matches.
+
+```javascript
+app.initRouter({
+  '/admin': {
+    layout: AppLayout,
+    children: [
+      { path: '/users', page: 'AdminUsers' },
+      { path: '*', page: 'AdminNotFound' }, // #/admin/anything-else, inside AppLayout
+    ],
+  },
+  '*': { page: 'NotFound' }, // #/elsewhere
+});
+```
+
+#### 4. One Parent Layout Per Route Branch
 
 Use one parent route with child routes for a shared layout. For additional visual nesting, compose components inside that layout; nested layout wrappers are not currently supported.
