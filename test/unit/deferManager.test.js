@@ -338,4 +338,42 @@ test('DeferManager runtime deferred loading', async (t) => {
       window.matchMedia = savedMatchMedia;
     }
   });
+
+  await t.test('dispatches load event with name and trigger when @load is present and stays silent otherwise', () => {
+    const deferManager = new DeferManager(evaluator, renderer, eventBinder);
+    const root = document.createElement('div');
+    root.innerHTML = `
+      <div data-ax-defer="true" data-ax-defer-when="click" data-ax-defer-name="panel" @load="onLoad(event.detail)" id="with-load">
+        <template data-ax-defer-placeholder><button id="btn">Load</button></template>
+        <template data-ax-defer-content><span id="loaded">Done</span></template>
+      </div>
+      <div data-ax-defer="true" data-ax-defer-when="click" id="without-load">
+        <template data-ax-defer-placeholder><button id="btn2">Load 2</button></template>
+        <template data-ax-defer-content><span id="loaded2">Done 2</span></template>
+      </div>
+    `.trim();
+
+    deferManager.process(root, {}, {});
+    const withLoad = root.querySelector('#with-load');
+    const withoutLoad = root.querySelector('#without-load');
+    const received = [];
+    let silentCount = 0;
+
+    withLoad.addEventListener('load', (event) => {
+      received.push({
+        detail: event.detail,
+        contentPresent: withLoad.querySelector('#loaded') !== null,
+      });
+    });
+    withoutLoad.addEventListener('load', () => {
+      silentCount++;
+    });
+
+    withLoad.dispatchEvent(new Event('click'));
+    withLoad.dispatchEvent(new Event('click'));
+    withoutLoad.dispatchEvent(new Event('click'));
+
+    assert.deepStrictEqual(received, [{ detail: { name: 'panel', trigger: 'click' }, contentPresent: true }]);
+    assert.strictEqual(silentCount, 0);
+  });
 });
