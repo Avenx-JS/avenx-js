@@ -16,6 +16,12 @@ rest of that directory, and nothing replaced it, so the reference was dead.)
 Production-readiness cycle. No public API was removed and no documented feature
 was dropped. Behaviour changes are listed with their migration.
 
+### Fixed — `@avenx/charts` leaves a gap for a missing value
+
+A `null`, absent or non-numeric value was drawn as `0`. Line and area charts now
+leave a gap there, and bar charts draw no bar. The new `connect-gaps` prop joins
+the points on either side of a gap instead.
+
 ### Fixed — documentation links point at docs.avenx-js.com
 
 Every catalogue `docsUrl` (`avenx explain`, `check --json`, SARIF `helpUri`,

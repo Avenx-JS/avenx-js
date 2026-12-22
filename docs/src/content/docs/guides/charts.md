@@ -171,6 +171,7 @@ The shorthand is optional. The `ChartLine` tag above compiles under every build 
 | `strokeWidth` (or `stroke-width`) | `number` | `2.5` | Line thickness. |
 | `fill` | `boolean` | `false` | Fills the area under each line with a gradient. `gradient` and `area` are aliases. |
 | `dots` | `boolean` | `false` | Draws a dot on every data point. |
+| `connect-gaps` | `boolean` | `false` | Line charts only. Joins the points on either side of a [missing value](#missing-values). |
 | `grid` | `boolean` | `false` | Draws horizontal gridlines. |
 | `legend` | `boolean` | `false` | Shows a legend above the chart. Clicking an entry hides or shows that series. |
 | `tooltip` | `boolean` | `false` | Shows a tooltip and a crosshair while the pointer or finger is over the chart. |
@@ -180,7 +181,11 @@ The shorthand is optional. The `ChartLine` tag above compiles under every build 
 | `height` | `number` | `320` | Chart height in pixels. |
 | `margin` | `object` | `{ top: 24, right: 24, bottom: 38, left: 52 }` | Plot margins. You can override only some sides. |
 
-Boolean props (`fill`, `dots`, `grid`, `legend`, `tooltip`) are switched on by `true`, `'true'`, `1`, `'1'` or a bare attribute.
+Boolean props (`fill`, `dots`, `connect-gaps`, `grid`, `legend`, `tooltip`) are switched on by `true`, `'true'`, `1`, `'1'` or a bare attribute.
+
+### Missing values
+
+A value that is `null`, `undefined` or not a finite number, such as `"N/A"`, is missing. A line chart leaves a gap there and draws no dot, and a bar chart draws no bar. A real `0` is still drawn at zero. Add `connect-gaps` to a line chart to join the points on either side of a gap instead.
 
 ### Series
 

@@ -8,12 +8,45 @@
  */
 
 /**
+ * @typedef {[number, number|null]} GapPoint - [x, y] coordinates, with a null y for a missing value
+ */
+
+/**
+ * Splits points at missing values and joins the path drawn for each run.
+ * A lone point between gaps becomes a zero-length line, which round line caps
+ * show as a dot.
+ * @param {GapPoint[]} points - Points, possibly with missing values.
+ * @param {(run: Point[]) => string} draw - Draws one run without gaps.
+ * @returns {string} SVG path d attribute string.
+ */
+function drawRuns(points, draw) {
+  if (!points) return '';
+  const runs = [[]];
+  for (const point of points) {
+    if (point[1] === null) runs.push([]);
+    else runs[runs.length - 1].push(point);
+  }
+  return runs
+    .filter((run) => run.length > 0)
+    .map((run) => (run.length === 1 && points.length > 1 ? draw([run[0], run[0]]) : draw(run)))
+    .join(' ');
+}
+
+/**
  * Generates an SVG path string for a linear line connecting points.
- * @param {Point[]} points - Array of [x, y] coordinate pairs.
+ * @param {GapPoint[]} points - Array of [x, y] coordinate pairs. A null y leaves a gap.
  * @returns {string} SVG path d attribute string.
  */
 export function generateLinearPath(points) {
-  if (!points || points.length === 0) return '';
+  return drawRuns(points, linearRun);
+}
+
+/**
+ * Draws straight lines through one run of points.
+ * @param {Point[]} points - Points without gaps.
+ * @returns {string} SVG path d attribute string.
+ */
+function linearRun(points) {
   if (points.length === 1) {
     return `M ${points[0][0]},${points[0][1]}`;
   }
@@ -48,12 +81,21 @@ function getCatmullRomControlPoints(p0, p1, p2, p3, tension = 0.33) {
 /**
  * Generates a smooth cubic Bezier SVG path through the given points.
  * Uses Catmull-Rom interpolation for aesthetic, natural curve smoothing.
- * @param {Point[]} points - Array of [x, y] coordinate pairs.
+ * @param {GapPoint[]} points - Array of [x, y] coordinate pairs. A null y leaves a gap.
  * @param {number} [tension] - Curve tension parameter.
  * @returns {string} SVG path d attribute string.
  */
 export function generateSmoothPath(points, tension = 0.33) {
-  if (!points || points.length === 0) return '';
+  return drawRuns(points, (run) => smoothRun(run, tension));
+}
+
+/**
+ * Draws a smooth curve through one run of points.
+ * @param {Point[]} points - Points without gaps.
+ * @param {number} tension - Curve tension parameter.
+ * @returns {string} SVG path d attribute string.
+ */
+function smoothRun(points, tension) {
   if (points.length === 1) {
     return `M ${points[0][0]},${points[0][1]}`;
   }
@@ -78,12 +120,21 @@ export function generateSmoothPath(points, tension = 0.33) {
 
 /**
  * Generates a stepped SVG path between points.
- * @param {Point[]} points - Array of [x, y] coordinate pairs.
+ * @param {GapPoint[]} points - Array of [x, y] coordinate pairs. A null y leaves a gap.
  * @param {'after'|'before'|'middle'} [stepPosition] - Position where step occurs.
  * @returns {string} SVG path d attribute string.
  */
 export function generateStepPath(points, stepPosition = 'after') {
-  if (!points || points.length === 0) return '';
+  return drawRuns(points, (run) => stepRun(run, stepPosition));
+}
+
+/**
+ * Draws steps between one run of points.
+ * @param {Point[]} points - Points without gaps.
+ * @param {'after'|'before'|'middle'} stepPosition - Position where step occurs.
+ * @returns {string} SVG path d attribute string.
+ */
+function stepRun(points, stepPosition) {
   if (points.length === 1) {
     return `M ${points[0][0]},${points[0][1]}`;
   }
@@ -110,21 +161,30 @@ export function generateStepPath(points, stepPosition = 'after') {
 
 /**
  * Generates a closed area SVG path for gradient fills under the line.
- * @param {Point[]} points - Array of [x, y] points.
+ * @param {GapPoint[]} points - Array of [x, y] points. A null y leaves a gap.
  * @param {number} baselineY - Y coordinate of the baseline (e.g. bottom axis or 0 line).
  * @param {'smooth'|'linear'|'step'} [curve] - Curve style.
  * @returns {string} SVG path string closed to baseline.
  */
 export function generateAreaPath(points, baselineY, curve = 'smooth') {
-  if (!points || points.length === 0) return '';
+  return drawRuns(points, (run) => areaRun(run, baselineY, curve));
+}
 
+/**
+ * Draws the closed area under one run of points.
+ * @param {Point[]} points - Points without gaps.
+ * @param {number} baselineY - Y coordinate of the baseline.
+ * @param {'smooth'|'linear'|'step'} curve - Curve style.
+ * @returns {string} SVG path d attribute string.
+ */
+function areaRun(points, baselineY, curve) {
   let lineD;
   if (curve === 'smooth' && points.length > 2) {
-    lineD = generateSmoothPath(points);
+    lineD = smoothRun(points, 0.33);
   } else if (curve === 'step') {
-    lineD = generateStepPath(points);
+    lineD = stepRun(points, 'after');
   } else {
-    lineD = generateLinearPath(points);
+    lineD = linearRun(points);
   }
 
   const lastPoint = points[points.length - 1];

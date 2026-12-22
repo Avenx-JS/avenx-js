@@ -196,6 +196,18 @@ export function createBandScale(domain, range, options = {}) {
 }
 
 /**
+ * Reads a chart value. null, undefined and anything that is not a finite
+ * number count as missing, so they can be drawn as a gap instead of 0.
+ * @param {any} value - Raw value from a data row.
+ * @returns {number|null} The number, or null when the value is missing.
+ */
+export function toChartNumber(value) {
+  if (value === null || value === undefined) return null;
+  const number = Number(value);
+  return Number.isFinite(number) ? number : null;
+}
+
+/**
  * Extracts min and max numerical bounds from data for one or more property keys.
  * @param {object[]} data - Dataset array.
  * @param {string|string[]} keys - One or more property keys.
@@ -216,8 +228,8 @@ export function getExtent(data, keys, options = {}) {
   for (const item of data) {
     if (!item) continue;
     for (const key of keyList) {
-      const val = Number(item[key]);
-      if (!isNaN(val)) {
+      const val = toChartNumber(item[key]);
+      if (val !== null) {
         if (val < min) min = val;
         if (val > max) max = val;
       }

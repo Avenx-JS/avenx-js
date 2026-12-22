@@ -39,16 +39,16 @@ export class ChartLine extends BaseChart {
     const strokeWidth = Number(this.props.strokeWidth || this.props['stroke-width']) || 2.5;
     const showFill = this.isPropTrue('fill') || this.isPropTrue('gradient') || this.isPropTrue('area');
     const showDots = this.isPropTrue('dots');
+    const connectGaps = this.isPropTrue('connectGaps') || this.isPropTrue('connect-gaps');
 
     let markup = '<g class="ax-chart-lines">';
 
     this.seriesList.forEach((s, sIdx) => {
       if (s.hidden) return;
 
-      const points = this.plotData.map((d) => {
-        const seriesPoint = d.seriesCoords[s.key];
-        return [d.xCoord, seriesPoint ? seriesPoint.yCoord : layout.plotBottom];
-      });
+      const allPoints = this.plotData.map((d) => [d.xCoord, d.seriesCoords[s.key]?.yCoord ?? null]);
+      const present = allPoints.filter(([, y]) => y !== null);
+      const points = connectGaps ? present : allPoints;
 
       // 1. Area fill underneath the line
       if (showFill) {
@@ -75,7 +75,7 @@ export class ChartLine extends BaseChart {
       // 3. Optional point dots
       if (showDots) {
         markup += '<g class="ax-chart-dots">';
-        points.forEach(([px, py]) => {
+        present.forEach(([px, py]) => {
           markup += `
             <circle cx="${px.toFixed(2)}" cy="${py.toFixed(2)}" r="3.5" fill="${escapeHtml(s.color)}" stroke="${escapeHtml(this.activeTheme.tooltipBg)}" stroke-width="1.5" />
           `;

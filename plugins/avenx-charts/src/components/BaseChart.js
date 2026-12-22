@@ -4,7 +4,7 @@
  */
 
 import { AvenxComponent } from '../runtime.js';
-import { createLinearScale, createPointScale, getExtent } from '../core/scales.js';
+import { createLinearScale, createPointScale, getExtent, toChartNumber } from '../core/scales.js';
 import { generateGridLines } from '../core/shapes.js';
 import { escapeHtml } from '../core/escape.js';
 import { resolveTheme, formatValue } from '../core/theme.js';
@@ -393,10 +393,10 @@ export class BaseChart extends AvenxComponent {
       const seriesCoords = {};
 
       for (const s of this.seriesList) {
-        const val = d[s.key] !== undefined ? Number(d[s.key]) : 0;
+        const val = toChartNumber(d[s.key]);
         seriesCoords[s.key] = {
           value: val,
-          yCoord: yScale(val),
+          yCoord: val === null ? null : yScale(val),
         };
       }
 
@@ -534,7 +534,7 @@ export class BaseChart extends AvenxComponent {
     for (const s of this.seriesList) {
       if (s.hidden) continue;
       const point = activeItem.seriesCoords[s.key];
-      if (!point) continue;
+      if (!point || point.yCoord === null) continue;
 
       markup += `
         <circle cx="${x}" cy="${point.yCoord}" r="5.5" fill="${escapeHtml(s.color)}" stroke="${escapeHtml(this.activeTheme.tooltipBg)}" stroke-width="2.5" />

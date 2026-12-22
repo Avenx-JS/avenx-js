@@ -3,7 +3,7 @@
  * so repeated labels retain their bands.
  * @module plugins/avenx-charts/src/core/barLayout
  */
-import { createBandScale, createLinearScale } from './scales.js';
+import { createBandScale, createLinearScale, toChartNumber } from './scales.js';
 
 /**
  * @param {object[]} data - Chart rows.
@@ -32,8 +32,8 @@ export function buildBarLayout(data, series, layout, options) {
     let positive = 0;
     let negative = 0;
     const parts = visible.map(({ key, color }) => {
-      const numeric = Number(raw[key]);
-      const value = Number.isFinite(numeric) ? numeric : 0;
+      const value = toChartNumber(raw[key]);
+      if (value === null) return { key, value };
       const start = stacked ? (value < 0 ? negative : positive) : 0;
       const end = start + value;
       if (value < 0) negative = end;
@@ -53,13 +53,14 @@ export function buildBarLayout(data, series, layout, options) {
     const axisStart = categoryScale(point.index);
     const categoryCoord = axisStart + bandWidth / 2;
     const seriesCoords = Object.create(null);
-    const bars = parts.map((part, i) => {
+    const bars = parts.flatMap((part, i) => {
+      seriesCoords[part.key] = { value: part.value };
+      if (part.value === null) return [];
       const band = axisStart + (stacked ? 0 : i * thickness);
       const start = valueScale(part.start);
       const end = valueScale(part.end);
       const valuePos = Math.min(start, end);
       const valueSize = Math.abs(end - start);
-      seriesCoords[part.key] = { value: part.value };
       return horizontal
         ? { x: valuePos, y: band, width: valueSize, height: thickness, color: part.color }
         : { x: band, y: valuePos, width: thickness, height: valueSize, color: part.color };
