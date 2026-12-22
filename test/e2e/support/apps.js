@@ -114,6 +114,8 @@ export const APPS = [
   {
     name: 'async',
     summary: 'Declarative async data: <resource>, <@suspense>, <@errorBoundary>, refetch, mutate, polling and abort.',
+    // Revalidate fixture assets without making the page ineligible for BFCache.
+    headers: { 'Cache-Control': 'no-cache' },
   },
   {
     name: 'fallback',

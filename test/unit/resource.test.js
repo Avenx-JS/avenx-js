@@ -1,5 +1,6 @@
 import assert from 'assert';
 import { Resource } from '../../lib/core/reactive/Resource.js';
+import { StateFactory } from '../../lib/core/reactive/createState.js';
 
 async function testCancelledBeforeUnloadKeepsResourceAlive() {
   const originalWindow = globalThis.window;
@@ -28,10 +29,103 @@ async function testCancelledBeforeUnloadKeepsResourceAlive() {
     assert.ok(pollCalls.length > 0);
     const pagehide = listeners.get('pagehide');
     assert.ok(pagehide);
-    pagehide({ type: 'pagehide', persisted: true });
+    pagehide({ type: 'pagehide', persisted: false });
     assert.strictEqual(resource._isTornDown, true);
+    assert.strictEqual(listeners.has('pagehide'), false);
+    assert.strictEqual(listeners.has('pageshow'), false);
     resource.teardown();
   } finally {
+    if (originalWindow === undefined) delete globalThis.window;
+    else globalThis.window = originalWindow;
+  }
+}
+
+async function testBackForwardCacheRestoresResources() {
+  const originalWindow = globalThis.window;
+  const originalSetInterval = globalThis.setInterval;
+  const originalClearInterval = globalThis.clearInterval;
+  const BrowserEventTarget = originalWindow?.EventTarget ?? globalThis.EventTarget;
+  const browser = new BrowserEventTarget();
+  const timers = new Set();
+  const state = new StateFactory().create({ query: 'initial' });
+  const signals = [];
+  const updates = [];
+  let resolveInitial;
+  let resource;
+
+  const dispatch = (type, persisted) => {
+    browser.dispatchEvent(Object.assign(new Event(type), { persisted }));
+  };
+
+  globalThis.window = browser;
+  globalThis.setInterval = (callback) => {
+    timers.add(callback);
+    return callback;
+  };
+  globalThis.clearInterval = (callback) => { timers.delete(callback); };
+
+  try {
+    resource = new Resource('cached', (signal) => {
+      signals.push(signal);
+      const query = state.query;
+      if (signals.length === 1) {
+        return new Promise((resolve) => { resolveInitial = resolve; });
+      }
+      return Promise.resolve(query);
+    }, { update: () => updates.push(resource.value) }, { pollInterval: 50 });
+
+    assert.strictEqual(timers.size, 1);
+    dispatch('pagehide', true);
+    assert.strictEqual(resource._isTornDown, false);
+    assert.strictEqual(signals[0].aborted, true);
+    assert.strictEqual(timers.size, 0);
+    resolveInitial('stale');
+    await resource.promise;
+    assert.deepStrictEqual(updates, []);
+
+    state.query = 'cached change';
+    dispatch('pageshow', false);
+    assert.strictEqual(signals.length, 1);
+    dispatch('pageshow', true);
+    await resource.promise;
+    assert.strictEqual(signals.length, 2);
+    assert.deepStrictEqual(updates, ['cached change']);
+    assert.strictEqual(timers.size, 1);
+
+    dispatch('pageshow', true);
+    assert.strictEqual(signals.length, 2);
+    assert.strictEqual(timers.size, 1);
+    [...timers][0]();
+    await resource.promise;
+    assert.strictEqual(signals.length, 3);
+
+    state.query = 'restored change';
+    await resource.promise;
+    assert.strictEqual(signals.length, 4);
+    assert.strictEqual(updates.at(-1), 'restored change');
+    await resource.refetch();
+    assert.strictEqual(signals.length, 5);
+    assert.strictEqual(updates.length, 4);
+
+    dispatch('pagehide', true);
+    resource.teardown(); // Component unmount while the document is cached.
+    dispatch('pageshow', true);
+    state.query = 'unmounted';
+    assert.strictEqual(signals.length, 5);
+    assert.strictEqual(timers.size, 0);
+
+    resource = new Resource('sync', () => state.query);
+    dispatch('pagehide', true);
+    state.query = 'changed in cache';
+    dispatch('pageshow', true);
+    assert.strictEqual(resource.value, 'changed in cache');
+
+    state.query = 'unmounted'; // The same value the watcher saw before caching.
+    assert.strictEqual(resource.value, 'unmounted');
+  } finally {
+    resource?.teardown();
+    globalThis.setInterval = originalSetInterval;
+    globalThis.clearInterval = originalClearInterval;
     if (originalWindow === undefined) delete globalThis.window;
     else globalThis.window = originalWindow;
   }
@@ -180,6 +274,7 @@ async function testSynchronousThrow() {
 async function runTests() {
   try {
     await testCancelledBeforeUnloadKeepsResourceAlive();
+    await testBackForwardCacheRestoresResources();
     await testOutOfOrderRaceCondition();
     testAbortSignal();
     testMutateAPI();

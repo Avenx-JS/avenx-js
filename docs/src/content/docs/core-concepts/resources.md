@@ -55,6 +55,9 @@ Configure automated background polling by specifying the `pollInterval` attribut
 </resource>
 ```
 
+When a page enters the browser's back/forward cache, its resources pause.
+Returning to the cached page refreshes each resource once and restarts any polling.
+
 ---
 
 ## Runtime `Resource` Class API

@@ -16,6 +16,11 @@ rest of that directory, and nothing replaced it, so the reference was dead.)
 Production-readiness cycle. No public API was removed and no documented feature
 was dropped. Behaviour changes are listed with their migration.
 
+### Fixed — resources resume after Back or Forward restores a page
+
+Resources refresh when the browser restores a page from its back/forward cache.
+Polling resumes, and dependency changes and manual refetches update the UI again.
+
 ### Fixed — `@avenx/charts` leaves a gap for a missing value
 
 A `null`, absent or non-numeric value was drawn as `0`. Line and area charts now
