@@ -935,6 +935,18 @@ Environment variable expansion supports both basic variable replacement and fall
 | **Basic Syntax**<br>`${VAR_NAME}` or `$VAR_NAME`    | Expands to `process.env.VAR_NAME`. If the environment variable is not defined, it resolves to an empty string (`""`). | `"${HOST}"`       | `"localhost"` (or `""` if unset) |
 | **Fallback Syntax**<br>`${VAR_NAME:-default_value}` | Expands to `process.env.VAR_NAME` if set. If `VAR_NAME` is unset or empty, it uses `default_value`.                   | `"${PORT:-3000}"` | `"3000"` (if `PORT` is unset)    |
 
+### Quoted and Multi-line Values in `.env`
+
+A value in single quotes, double quotes or backticks can span several lines, which is how keys and certificates are usually stored:
+
+```dotenv
+PRIVATE_KEY="-----BEGIN KEY-----
+MIIB=abc
+-----END KEY-----"
+```
+
+The line breaks become part of the value. In double quotes, `\n` and `\r` are also expanded to line breaks. An unquoted value ends at the end of its line or at a `#`.
+
 ### Supported Configuration Fields & Type Conversion
 
 Environment variable expansion is recursively applied across string and numeric values in `avenx.config.json`, including:

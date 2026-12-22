@@ -73,6 +73,38 @@ try {
   assert.strictEqual(parsed4['KEY_SEVEN'], 'line1\nline2');
   assert.strictEqual(parsed4['KEY_EIGHT'], 'val with " escaped quote');
 
+  // Test Case 5: quoted values that span lines, and backtick quotes
+  const envContent5 = [
+    'PRIVATE_KEY="-----BEGIN KEY-----',
+    'MIIB=abc',
+    '-----END KEY-----"',
+    'NEXT=1',
+    'GREETING=`hello`',
+    "SINGLE='one",
+    "INNER=two' # comment",
+    'BACKTICK=`it\'s "one"',
+    'two`',
+    'LAST=end',
+  ];
+  for (const eol of ['\n', '\r\n']) {
+    assert.deepStrictEqual(parseEnv(envContent5.join(eol)), {
+      PRIVATE_KEY: '-----BEGIN KEY-----\nMIIB=abc\n-----END KEY-----',
+      NEXT: '1',
+      GREETING: 'hello',
+      SINGLE: 'one\nINNER=two',
+      BACKTICK: 'it\'s "one"\ntwo',
+      LAST: 'end',
+    });
+  }
+
+  // Test Case 6: entries that must stay on their own line
+  assert.deepStrictEqual(parseEnv('EMPTY=\nexport A=1\nB="open\nC=it\'s # note\n# D=4\n'), {
+    EMPTY: '',
+    A: '1',
+    B: '"open',
+    C: "it's",
+  });
+
   console.log('✅ parseEnv tests passed!');
 
   console.log('🧪 Testing loadEnv...');

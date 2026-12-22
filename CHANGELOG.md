@@ -22,6 +22,12 @@ A `null`, absent or non-numeric value was drawn as `0`. Line and area charts now
 leave a gap there, and bar charts draw no bar. The new `connect-gaps` prop joins
 the points on either side of a gap instead.
 
+### Fixed — multi-line and backtick-quoted values in `.env`
+
+A quoted `.env` value that spanned several lines was cut after its first line,
+and its inner lines could become variables of their own. A quoted value now runs
+to its closing quote, and backticks work as quotes, as in dotenv.
+
 ### Fixed — documentation links point at docs.avenx-js.com
 
 Every catalogue `docsUrl` (`avenx explain`, `check --json`, SARIF `helpUri`,
