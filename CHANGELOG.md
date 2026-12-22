@@ -16,6 +16,11 @@ rest of that directory, and nothing replaced it, so the reference was dead.)
 Production-readiness cycle. No public API was removed and no documented feature
 was dropped. Behaviour changes are listed with their migration.
 
+### Added — condition-based waits for component tests
+
+`avenx-core/testing` exports `waitFor`, `waitForElement`, and `waitForRemoval` for
+asynchronous assertions. A timeout includes the condition and relevant DOM.
+
 ### Fixed — resources resume after Back or Forward restores a page
 
 Resources refresh when the browser restores a page from its back/forward cache.

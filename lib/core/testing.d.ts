@@ -105,6 +105,31 @@ export function fireEvent(
 
 export function flushPromises(): Promise<void>;
 
+export interface WaitForOptions {
+    timeout?: number;
+    description?: string;
+    container?: ParentNode;
+}
+
+// The first branch keeps generic DOM and primitive callbacks inferable.
+// The second permits an unrelated, non-callable property named "then".
+type SynchronousResult<T> =
+    | (T & { then?: never })
+    | (T extends { then: (...args: never[]) => unknown } ? never : T);
+
+export function waitFor<T>(
+    predicate: () => SynchronousResult<T>,
+    options?: WaitForOptions
+): Promise<NonNullable<T>>;
+
+export function waitForElement<E extends Element = Element>(
+    container: ParentNode,
+    selector: string,
+    options?: Omit<WaitForOptions, 'container'>
+): Promise<E>;
+
+export function waitForRemoval(element: Element, options?: WaitForOptions): Promise<void>;
+
 export class AvenxSandbox {
     components: Map<string, typeof AvenxComponent>;
     bridges: Record<string, any>;
