@@ -108,7 +108,7 @@ Provide custom messages per rule using a JSON string in `data-ax-validate-messag
 
 ## Built-in Validation Rules Reference
 
-Avenx-JS includes 10 built-in validation rules:
+Avenx-JS includes these built-in validation rules:
 
 | Rule Name | Argument | Supported Types | Evaluation & Behavior | Default Error Message |
 | :--- | :--- | :--- | :--- | :--- |
@@ -122,6 +122,20 @@ Avenx-JS includes 10 built-in validation rules:
 | `alphanumeric` | None | `string` | Fails if non-empty string contains characters outside `/^[a-zA-Z0-9]+$/`. | `Must contain only letters and numbers` |
 | `url` | None | `string` | Passes an `http:` or `https:` address with a host, such as `https://example.com`, and a bare host such as `www.example.com` (a domain with a dot, no user name, no port; the value is not rewritten). Fails for other schemes (`javascript:`, `mailto:`, `ftp:`), for `localhost:3000`, for a bare number or IP address (`42`, `192.168.0.1`) and for text such as `hello:world`. Empty strings pass unless `required` is present. | `Invalid URL format` |
 | `same` | `stateProp` | `any` | Checks strict equality (`===`) against `this.state[stateProp]`. | `Must match <stateProp>` |
+
+| `minLength` | Non-negative integer | `string` | Fails if a non-blank string is shorter than the limit. | `Must be at least <arg> characters long` |
+| `maxLength` | Non-negative integer | `string` | Fails if a non-blank string is longer than the limit. | `Must be at most <arg> characters long` |
+| `integer` | None | `number`, `string` | Requires a whole number, such as `-3`, rather than a fraction such as `3.5`. | `Must be a whole number` |
+| `between` | `min,max` | `number`, `string` | Compares the number with the inclusive range. For example, `between:1, 10` includes 1 and 10. | `Must be between <min> and <max>` |
+| `in` | Comma-separated choices | `string` | Requires an exact match. Spaces around a comma are ignored; spaces inside an entry such as `extra large` are retained. | `Must be one of: <choices>` |
+| `different` | `stateProp` | `any` | Checks strict inequality (`!==`) against `this.state[stateProp]`, the same way `same` finds its target. | `Must differ from <stateProp>` |
+| `accepted` | None | Checkbox `boolean` | Only a checked checkbox passes. Other values such as the text string `"true"` do not pass. | `Must be accepted` |
+
+The explicit length rules, `integer`, `between`, and `in` allow a blank text field;
+add `required` to make it mandatory. `accepted` specifically requires a true
+checkbox value: in contrast, `required` also works on other controls and checks
+presence (including rejecting unchecked checkboxes). `min` and `max` still support
+numeric bounds, array length and text length as described above.
 
 ---
 
