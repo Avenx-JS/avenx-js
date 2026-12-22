@@ -83,6 +83,13 @@ let pollCounter = 0;
 const server = http.createServer((req, res) => {
   const { pathname, searchParams } = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
 
+  // Full Chromium requests an icon for fixture documents without one.
+  if (pathname === '/favicon.ico') {
+    res.writeHead(204);
+    res.end();
+    return;
+  }
+
   if (pathname === '/health') {
     send(res, 200, 'ok');
     return;
@@ -177,10 +184,8 @@ const server = http.createServer((req, res) => {
       'Content-Type': MIME_TYPES[path.extname(filePath)] || 'application/octet-stream',
       // Fixture bundles are rebuilt every run; a cached one would be a lie.
       'Cache-Control': 'no-store',
-      // Per-app headers, declared beside the app in apps.js. The CSP fixture
-      // is the only one that uses them, and it needs a real header: a <meta>
-      // CSP cannot express everything a deployment's policy does, and is not
-      // what a deployment sends.
+      // Per-app headers let fixtures exercise real response policies,
+      // including CSP and back/forward cache eligibility.
       ...headersFor(pathname),
     });
     res.end(data);
