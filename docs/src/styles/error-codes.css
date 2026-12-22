@@ -1,0 +1,9 @@
+/* Anchors of the error reference: <span id="avx_w41" class="avx-code-anchor">
+   (scripts/check-diagnostic-docs.js checks every code has one). */
+.avx-code-anchor {
+	scroll-margin-top: calc(var(--sl-nav-height, 3.5rem) + 2rem);
+}
+
+tr:has(.avx-code-anchor:target) > td {
+	background-color: var(--sl-color-accent-low);
+}

@@ -6,7 +6,7 @@
       "syntax": "<state count=\"0\" label=\"hits\" />",
       "description": "Declares the component's reactive state. One per component. Each attribute becomes a state key; values are coerced (numbers, booleans, null, JSON). May be written across several lines, with JSDoc annotations between attributes.",
       "attributes": [],
-      "docsUrl": "https://avenx-js.com/core-concepts/state-management"
+      "docsUrl": "https://docs.avenx-js.com/core-concepts/state-management"
     },
     {
       "name": "computed",
@@ -22,7 +22,7 @@
           "description": "The expression. Bare state keys are reactive; `state.` is optional."
         }
       ],
-      "docsUrl": "https://avenx-js.com/core-concepts/computed"
+      "docsUrl": "https://docs.avenx-js.com/core-concepts/computed"
     },
     {
       "name": "action",
@@ -57,7 +57,7 @@
           ]
         }
       ],
-      "docsUrl": "https://avenx-js.com/core-concepts/events"
+      "docsUrl": "https://docs.avenx-js.com/core-concepts/events"
     },
     {
       "name": "resource",
@@ -77,7 +77,7 @@
           "description": "Milliseconds between refetches."
         }
       ],
-      "docsUrl": "https://avenx-js.com/core-concepts/resources"
+      "docsUrl": "https://docs.avenx-js.com/core-concepts/resources"
     },
     {
       "name": "contract",
@@ -115,7 +115,7 @@
           "valueSet": "v"
         }
       ],
-      "docsUrl": "https://avenx-js.com/core-concepts/compiler-contracts"
+      "docsUrl": "https://docs.avenx-js.com/core-concepts/compiler-contracts"
     },
     {
       "name": "provide",
@@ -127,7 +127,7 @@
           "description": "Space- or comma-separated names to provide, instead of valueless attributes."
         }
       ],
-      "docsUrl": "https://avenx-js.com/core-concepts/provide-inject"
+      "docsUrl": "https://docs.avenx-js.com/core-concepts/provide-inject"
     },
     {
       "name": "inject",
@@ -139,7 +139,7 @@
           "description": "Space- or comma-separated names to inject, instead of valueless attributes."
         }
       ],
-      "docsUrl": "https://avenx-js.com/core-concepts/provide-inject"
+      "docsUrl": "https://docs.avenx-js.com/core-concepts/provide-inject"
     }
   ],
   "controlFlow": [
@@ -152,14 +152,14 @@
         "@elif",
         "@else"
       ],
-      "docsUrl": "https://avenx-js.com/core-concepts/templates"
+      "docsUrl": "https://docs.avenx-js.com/core-concepts/templates"
     },
     {
       "name": "@elseif",
       "syntax": "<@elseif (condition)>",
       "description": "Continues an <@if> chain with another condition. Ends the arm before it; the chain closes with </@if>.",
       "parent": "@if",
-      "docsUrl": "https://avenx-js.com/core-concepts/templates"
+      "docsUrl": "https://docs.avenx-js.com/core-concepts/templates"
     },
     {
       "name": "@elif",
@@ -167,14 +167,14 @@
       "description": "Alias for <@elseif> in a conditional chain.",
       "parent": "@if",
       "aliasOf": "@elseif",
-      "docsUrl": "https://avenx-js.com/core-concepts/templates"
+      "docsUrl": "https://docs.avenx-js.com/core-concepts/templates"
     },
     {
       "name": "@else",
       "syntax": "<@else>",
       "description": "The arm of an <@if> chain taken when no condition matched. Must be last.",
       "parent": "@if",
-      "docsUrl": "https://avenx-js.com/core-concepts/templates"
+      "docsUrl": "https://docs.avenx-js.com/core-concepts/templates"
     },
     {
       "name": "@for",
@@ -183,14 +183,14 @@
       "children": [
         "@empty"
       ],
-      "docsUrl": "https://avenx-js.com/core-concepts/templates"
+      "docsUrl": "https://docs.avenx-js.com/core-concepts/templates"
     },
     {
       "name": "@empty",
       "syntax": "<@empty>…</@empty>",
       "description": "Inside a <@for>, the content rendered when the list is empty.",
       "parent": "@for",
-      "docsUrl": "https://avenx-js.com/core-concepts/templates"
+      "docsUrl": "https://docs.avenx-js.com/core-concepts/templates"
     },
     {
       "name": "@defer",
@@ -206,14 +206,14 @@
         "@placeholder",
         "@loading"
       ],
-      "docsUrl": "https://avenx-js.com/core-concepts/defer"
+      "docsUrl": "https://docs.avenx-js.com/core-concepts/defer"
     },
     {
       "name": "@placeholder",
       "syntax": "<@placeholder>…</@placeholder>",
       "description": "Inside a <@defer>, the content shown until the trigger fires.",
       "parent": "@defer",
-      "docsUrl": "https://avenx-js.com/core-concepts/defer"
+      "docsUrl": "https://docs.avenx-js.com/core-concepts/defer"
     },
     {
       "name": "@loading",
@@ -221,7 +221,7 @@
       "description": "Alias for <@placeholder> inside a <@defer>.",
       "parent": "@defer",
       "aliasOf": "@placeholder",
-      "docsUrl": "https://avenx-js.com/core-concepts/defer"
+      "docsUrl": "https://docs.avenx-js.com/core-concepts/defer"
     },
     {
       "name": "@suspense",
@@ -240,7 +240,7 @@
       "children": [
         "@fallback"
       ],
-      "docsUrl": "https://avenx-js.com/core-concepts/resources"
+      "docsUrl": "https://docs.avenx-js.com/core-concepts/resources"
     },
     {
       "name": "@errorBoundary",
@@ -249,7 +249,7 @@
       "children": [
         "@fallback"
       ],
-      "docsUrl": "https://avenx-js.com/core-concepts/rendering"
+      "docsUrl": "https://docs.avenx-js.com/core-concepts/rendering"
     },
     {
       "name": "@deadlock",
@@ -258,7 +258,7 @@
       "children": [
         "@fallback"
       ],
-      "docsUrl": "https://avenx-js.com/core-concepts/deadlock"
+      "docsUrl": "https://docs.avenx-js.com/core-concepts/deadlock"
     },
     {
       "name": "@fallback",
@@ -270,31 +270,31 @@
           "description": "The name the error is bound to inside the fallback."
         }
       ],
-      "docsUrl": "https://avenx-js.com/core-concepts/rendering"
+      "docsUrl": "https://docs.avenx-js.com/core-concepts/rendering"
     },
     {
       "name": "@static",
       "syntax": "<@static>…</@static>",
       "description": "Compiler contract for a subtree: it renders no reactive bindings, so it is never diffed.",
-      "docsUrl": "https://avenx-js.com/core-concepts/compiler-contracts"
+      "docsUrl": "https://docs.avenx-js.com/core-concepts/compiler-contracts"
     },
     {
       "name": "@isolated",
       "syntax": "<@isolated>…</@isolated>",
       "description": "Compiler contract for a subtree: it reads no bridges.",
-      "docsUrl": "https://avenx-js.com/core-concepts/compiler-contracts"
+      "docsUrl": "https://docs.avenx-js.com/core-concepts/compiler-contracts"
     },
     {
       "name": "@pure",
       "syntax": "<@pure>…</@pure>",
       "description": "Compiler contract for a subtree: rendering it performs no side effects.",
-      "docsUrl": "https://avenx-js.com/core-concepts/compiler-contracts"
+      "docsUrl": "https://docs.avenx-js.com/core-concepts/compiler-contracts"
     },
     {
       "name": "@deterministic",
       "syntax": "<@deterministic>…</@deterministic>",
       "description": "Compiler contract for a subtree: rendering it reads no non-deterministic values.",
-      "docsUrl": "https://avenx-js.com/core-concepts/compiler-contracts"
+      "docsUrl": "https://docs.avenx-js.com/core-concepts/compiler-contracts"
     },
     {
       "name": "@portal",
@@ -310,7 +310,7 @@
           "description": "Reactive expression resolving to a target selector string."
         }
       ],
-      "docsUrl": "https://avenx-js.com/core-concepts/templates"
+      "docsUrl": "https://docs.avenx-js.com/core-concepts/templates"
     }
   ],
   "templateTags": [
@@ -318,13 +318,13 @@
       "name": "@css",
       "syntax": "<@css card />",
       "description": "Applies a scoped class from the component's stylesheet.",
-      "docsUrl": "https://avenx-js.com/core-concepts/styling"
+      "docsUrl": "https://docs.avenx-js.com/core-concepts/styling"
     },
     {
       "name": "slot",
       "syntax": "<slot />",
       "description": "Where transcluded child content renders.",
-      "docsUrl": "https://avenx-js.com/core-concepts/components"
+      "docsUrl": "https://docs.avenx-js.com/core-concepts/components"
     }
   ],
   "directives": [
@@ -332,49 +332,49 @@
       "name": "data-ax-show",
       "description": "Expression; toggles `display` without removing the element.",
       "valueKind": "expression",
-      "docsUrl": "https://avenx-js.com/core-concepts/directives"
+      "docsUrl": "https://docs.avenx-js.com/core-concepts/directives"
     },
     {
       "name": "data-ax-class",
       "description": "Expression producing a class map, e.g. `{ active: item.done }`.",
       "valueKind": "expression",
-      "docsUrl": "https://avenx-js.com/core-concepts/directives"
+      "docsUrl": "https://docs.avenx-js.com/core-concepts/directives"
     },
     {
       "name": "data-ax-style",
       "description": "Expression producing an inline style map.",
       "valueKind": "expression",
-      "docsUrl": "https://avenx-js.com/core-concepts/directives"
+      "docsUrl": "https://docs.avenx-js.com/core-concepts/directives"
     },
     {
       "name": "data-ax-html",
       "description": "Expression whose value is inserted as HTML. Escaped unless wrapped in html().",
       "valueKind": "expression",
-      "docsUrl": "https://avenx-js.com/core-concepts/directives"
+      "docsUrl": "https://docs.avenx-js.com/core-concepts/directives"
     },
     {
       "name": "data-ax-bind",
       "description": "Two-way binding between state and a form control or the plain text of a contenteditable element.",
       "valueKind": "identifier",
-      "docsUrl": "https://avenx-js.com/core-concepts/directives"
+      "docsUrl": "https://docs.avenx-js.com/core-concepts/directives"
     },
     {
       "name": "data-ax-key",
       "description": "Stable identity for a list item.",
       "valueKind": "expression",
-      "docsUrl": "https://avenx-js.com/core-concepts/directives"
+      "docsUrl": "https://docs.avenx-js.com/core-concepts/directives"
     },
     {
       "name": "data-ax-validate",
       "description": "Validation rules applied to a form control.",
       "valueKind": "text",
-      "docsUrl": "https://avenx-js.com/core-concepts/directives"
+      "docsUrl": "https://docs.avenx-js.com/core-concepts/directives"
     },
     {
       "name": "data-ax-ref",
       "description": "Names the element so actions and lifecycle hooks can reach it as `this.$refs.<name>`.",
       "valueKind": "identifier",
-      "docsUrl": "https://avenx-js.com/core-concepts/directives"
+      "docsUrl": "https://docs.avenx-js.com/core-concepts/directives"
     }
   ],
   "events": [
@@ -382,55 +382,55 @@
       "name": "@click",
       "description": "Click handler. The value is a statement, e.g. `count++` or `save()`.",
       "valueKind": "statement",
-      "docsUrl": "https://avenx-js.com/core-concepts/events"
+      "docsUrl": "https://docs.avenx-js.com/core-concepts/events"
     },
     {
       "name": "@input",
       "description": "Input handler. `event` is in scope.",
       "valueKind": "statement",
-      "docsUrl": "https://avenx-js.com/core-concepts/events"
+      "docsUrl": "https://docs.avenx-js.com/core-concepts/events"
     },
     {
       "name": "@submit",
       "description": "Submit handler.",
       "valueKind": "statement",
-      "docsUrl": "https://avenx-js.com/core-concepts/events"
+      "docsUrl": "https://docs.avenx-js.com/core-concepts/events"
     },
     {
       "name": "@change",
       "description": "Change handler.",
       "valueKind": "statement",
-      "docsUrl": "https://avenx-js.com/core-concepts/events"
+      "docsUrl": "https://docs.avenx-js.com/core-concepts/events"
     },
     {
       "name": "@keydown",
       "description": "Keydown handler. `event` is in scope.",
       "valueKind": "statement",
-      "docsUrl": "https://avenx-js.com/core-concepts/events"
+      "docsUrl": "https://docs.avenx-js.com/core-concepts/events"
     },
     {
       "name": "@keyup",
       "description": "Keyup handler. `event` is in scope.",
       "valueKind": "statement",
-      "docsUrl": "https://avenx-js.com/core-concepts/events"
+      "docsUrl": "https://docs.avenx-js.com/core-concepts/events"
     },
     {
       "name": "@focus",
       "description": "Focus handler. `event` is in scope.",
       "valueKind": "statement",
-      "docsUrl": "https://avenx-js.com/core-concepts/events"
+      "docsUrl": "https://docs.avenx-js.com/core-concepts/events"
     },
     {
       "name": "@blur",
       "description": "Blur handler. `event` is in scope.",
       "valueKind": "statement",
-      "docsUrl": "https://avenx-js.com/core-concepts/events"
+      "docsUrl": "https://docs.avenx-js.com/core-concepts/events"
     },
     {
       "name": "@mouseenter",
       "description": "Mouse enter handler. `event` is in scope.",
       "valueKind": "statement",
-      "docsUrl": "https://avenx-js.com/core-concepts/events"
+      "docsUrl": "https://docs.avenx-js.com/core-concepts/events"
     }
   ],
   "eventModifiers": [
@@ -532,13 +532,13 @@
       "name": "@css",
       "syntax": "<@css> card { … } </@css>",
       "description": "Scoped style blocks. Each named block inside becomes a hashed class applied with `@css name` or `<@css name />`.",
-      "docsUrl": "https://avenx-js.com/core-concepts/styling"
+      "docsUrl": "https://docs.avenx-js.com/core-concepts/styling"
     },
     {
       "name": "@global",
       "syntax": "<@global> … </@global>",
       "description": "Unscoped CSS added to the global stylesheet, and `@def` design tokens replaced at build time.",
-      "docsUrl": "https://avenx-js.com/core-concepts/styling"
+      "docsUrl": "https://docs.avenx-js.com/core-concepts/styling"
     }
   ],
   "diagnostics": [
@@ -556,7 +556,7 @@
         "Ensure the project directory is writable by the build process.",
         "Remove or rename any file blocking the dist path, then rebuild."
       ],
-      "docsUrl": "https://avenx-js.com/troubleshooting/errors#avx-c01-compiler-dist-creation-failed"
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_c01"
     },
     {
       "code": "AVX_C02",
@@ -572,7 +572,7 @@
         "Run avenx init to create a project skeleton.",
         "Create the configured source directory or correct srcDir."
       ],
-      "docsUrl": "https://avenx-js.com/troubleshooting/errors#src-directory-missing"
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_c02"
     },
     {
       "code": "AVX_C03",
@@ -586,7 +586,7 @@
       "remedies": [
         "Rename or move one of the conflicting files so each produces a distinct class name."
       ],
-      "docsUrl": "https://avenx-js.com/troubleshooting/errors#component-name-conflict"
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_c03"
     },
     {
       "code": "AVX_C04",
@@ -600,7 +600,7 @@
       "remedies": [
         "Remove the dynamic expression, or drop the static contract from that subtree."
       ],
-      "docsUrl": "https://avenx-js.com/troubleshooting/errors#avx-c04-static-contract-violation"
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_c04"
     },
     {
       "code": "AVX_C05",
@@ -614,7 +614,7 @@
       "remedies": [
         "Remove the external access, or stop declaring the isolated contract on that component."
       ],
-      "docsUrl": "https://avenx-js.com/troubleshooting/errors#avx-c05-isolated-contract-violation"
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_c05"
     },
     {
       "code": "AVX_C06",
@@ -628,7 +628,7 @@
       "remedies": [
         "Use a supported contract name and check the contract declaration syntax in the docs."
       ],
-      "docsUrl": "https://avenx-js.com/troubleshooting/errors#avx-c06-invalid-contract-declaration"
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_c06"
     },
     {
       "code": "AVX_C07",
@@ -642,7 +642,7 @@
       "remedies": [
         "Correct the import path, or create the bridge file. The message lists every bridge the project did discover."
       ],
-      "docsUrl": "https://avenx-js.com/troubleshooting/errors#avx-c07-compiler-bridge-not-found"
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_c07"
     },
     {
       "code": "AVX_C08",
@@ -656,7 +656,7 @@
       "remedies": [
         "Rename one of the files so each bridge name is unique, for example auth.bridge.js to admin-auth.bridge.js."
       ],
-      "docsUrl": "https://avenx-js.com/troubleshooting/errors#avx-c08-compiler-bridge-duplicate-name"
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_c08"
     },
     {
       "code": "AVX_C09",
@@ -670,7 +670,7 @@
       "remedies": [
         "Keep helpers inside the bridge file, or import only modules the bundler can resolve."
       ],
-      "docsUrl": "https://avenx-js.com/troubleshooting/errors#avx-c09-compiler-bridge-unsupported-import"
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_c09"
     },
     {
       "code": "AVX_C10",
@@ -684,7 +684,7 @@
       "remedies": [
         "Remove the bridge import and pass the value in as a prop, or drop the isolated contract."
       ],
-      "docsUrl": "https://avenx-js.com/troubleshooting/errors#avx-c10-compiler-bridge-isolated-import"
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_c10"
     },
     {
       "code": "AVX_C11",
@@ -698,7 +698,7 @@
       "remedies": [
         "Move the shared state into a third bridge that both import, or pass the value as an action argument instead of reaching across."
       ],
-      "docsUrl": "https://avenx-js.com/troubleshooting/errors#avx-c11-compiler-bridge-circular-import"
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_c11"
     },
     {
       "code": "AVX_C12",
@@ -712,7 +712,7 @@
       "remedies": [
         "Convert the module to export default bridge({ state: { } }), or rename the file if it is not meant to be a bridge."
       ],
-      "docsUrl": "https://avenx-js.com/troubleshooting/errors#avx-c12-compiler-bridge-invalid-module"
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_c12"
     },
     {
       "code": "AVX_C13",
@@ -726,7 +726,7 @@
       "remedies": [
         "Reinstall avenx-core, or run npm run build if you are working inside the framework repository."
       ],
-      "docsUrl": "https://avenx-js.com/troubleshooting/errors#avx-c13-compiler-runtime-missing"
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_c13"
     },
     {
       "code": "AVX_C14",
@@ -740,7 +740,7 @@
       "remedies": [
         "Run the hook command yourself to see its output and fix it, or remove it from hooks if it is not meant to gate the build."
       ],
-      "docsUrl": "https://avenx-js.com/troubleshooting/errors#avx-c14-compiler-hook-failed"
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_c14"
     },
     {
       "code": "AVX_C15",
@@ -754,7 +754,7 @@
       "remedies": [
         "Report the defect with the source that triggered it. The previous build is still in place."
       ],
-      "docsUrl": "https://avenx-js.com/troubleshooting/errors#avx-c15-compiler-invalid-output"
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_c15"
     },
     {
       "code": "AVX_C16",
@@ -768,7 +768,7 @@
       "remedies": [
         "Rename the class, the exported binding, or the file so the two no longer collide."
       ],
-      "docsUrl": "https://avenx-js.com/troubleshooting/errors#avx-c16-compiler-duplicate-bundle-binding"
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_c16"
     },
     {
       "code": "AVX_C17",
@@ -783,7 +783,7 @@
       "remedies": [
         "Fix the import path or install the missing package. The build stops rather than dropping the import, because a bundle missing a module fails later at run time."
       ],
-      "docsUrl": "https://avenx-js.com/troubleshooting/errors#avx-c17-compiler-unresolved-import"
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_c17"
     },
     {
       "code": "AVX_C18",
@@ -797,7 +797,7 @@
       "remedies": [
         "Use one of the names the module does export. The message lists them and suggests the closest match."
       ],
-      "docsUrl": "https://avenx-js.com/troubleshooting/errors#avx-c18-compiler-missing-export"
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_c18"
     },
     {
       "code": "AVX_C19",
@@ -811,7 +811,7 @@
       "remedies": [
         "Simplify the declaration. If the syntax is valid ES modules, report it: a gap in the reader is a bug."
       ],
-      "docsUrl": "https://avenx-js.com/troubleshooting/errors#avx-c19-compiler-module-unreadable"
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_c19"
     },
     {
       "code": "AVX_C20",
@@ -825,7 +825,7 @@
       "remedies": [
         "Break the cycle, or move the shared value behind a function that is called after both modules load."
       ],
-      "docsUrl": "https://avenx-js.com/troubleshooting/errors#avx-c20-compiler-bundle-cycle"
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_c20"
     },
     {
       "code": "AVX_C21",
@@ -841,7 +841,7 @@
         "In a template expression or inline handler, keep to supported expressions, or move the logic into an action if it genuinely needs a browser API.",
         "In an action or resource body, read the value another way (a component's name is $logContext.componentName), or move that code into a plain .js module and call it from the action."
       ],
-      "docsUrl": "https://avenx-js.com/troubleshooting/errors#avx-c21-compiler-expression-refused"
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_c21"
     },
     {
       "code": "AVX_C22",
@@ -855,7 +855,7 @@
       "remedies": [
         "Move the construct that refused to compile into a child component so this template compiles, or replace the conditional with data-ax-show."
       ],
-      "docsUrl": "https://avenx-js.com/troubleshooting/errors#avx-c22-compiler-compiled-only-construct"
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_c22"
     },
     {
       "code": "AVX_C23",
@@ -873,7 +873,7 @@
         "Reinstall dependencies so avenx-core resolves to a single location.",
         "This is a compiler defect rather than a mistake in your source. Nothing was written, so the previous build is intact; please report it with the template that triggered it."
       ],
-      "docsUrl": "https://avenx-js.com/troubleshooting/errors#avx-c23-compiler-missing-runtime-capability"
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_c23"
     },
     {
       "code": "AVX_C24",
@@ -890,7 +890,7 @@
         "Write the attribute as \"@css blockName\" and the tag as \"<@css blockName />\".",
         "Declare the block inside <@css> in the component stylesheet."
       ],
-      "docsUrl": "https://avenx-js.com/troubleshooting/errors#avx-c24-compiler-invalid-style-directive"
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_c24"
     },
     {
       "code": "AVX_C25",
@@ -904,7 +904,7 @@
       "remedies": [
         "This is a compiler defect rather than a mistake in your source. Nothing was written, so the previous build is intact; please report it with the template that triggered it."
       ],
-      "docsUrl": "https://avenx-js.com/troubleshooting/errors#avx-c25-compiler-template-rewrite-incomplete"
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_c25"
     },
     {
       "code": "AVX_C26",
@@ -921,7 +921,7 @@
         "Close the tag, the attribute quote or the comment at the location shown.",
         "Everything after an unterminated construct would be read as part of it, so the build stops rather than guessing."
       ],
-      "docsUrl": "https://avenx-js.com/troubleshooting/errors#avx-c26-compiler-malformed-template"
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_c26"
     },
     {
       "code": "AVX_C27",
@@ -939,7 +939,7 @@
         "Move the logic into an <action>, whose body is ordinary JavaScript apart from the sandbox's property restrictions, and call it from the template.",
         "Use \"avenx build --dev\" to keep building with AVX_W48 while you fix it. A production bundle has no interpreter, so the expression would throw AVX_R32 when evaluated."
       ],
-      "docsUrl": "https://avenx-js.com/troubleshooting/errors#avx-c27-compiler-expression-not-executable"
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_c27"
     },
     {
       "code": "AVX_C28",
@@ -954,7 +954,7 @@
         "Use the event directive: @click=\"handler\" or @click=\"handler()\".",
         "on* on a child component (PascalCase tag) is a prop, not a handler, and is not affected."
       ],
-      "docsUrl": "https://avenx-js.com/troubleshooting/errors#avx-c28-compiler-bound-event-attribute"
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_c28"
     },
     {
       "code": "AVX_C29",
@@ -969,7 +969,7 @@
         "Drop the braces: :[key]=\"value\".",
         "To interpolate into an attribute whose name is fixed, write an ordinary attribute instead: data-tone=\"{{ value }}\"."
       ],
-      "docsUrl": "https://avenx-js.com/troubleshooting/errors#avx-c29-compiler-interpolated-dynamic-attribute"
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_c29"
     },
     {
       "code": "AVX_C30",
@@ -985,7 +985,7 @@
         "Add an explicit branch for the reported node type to the pass named in the message.",
         "This is an internal invariant, not a template mistake: a node type with no branch would otherwise be mis-handled silently and emit output that looks valid, so the build stops instead."
       ],
-      "docsUrl": "https://avenx-js.com/troubleshooting/errors#avx-c30-compiler-unhandled-ast-node"
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_c30"
     },
     {
       "code": "AVX_C31",
@@ -1002,7 +1002,7 @@
         "Move the logic into an <action>, whose body is ordinary JavaScript apart from the sandbox's property restrictions, and call it from the template.",
         "Remove \"csp\": { \"strict\": true } from avenx.config.json to go back to AVX_W48 in development while you work on it."
       ],
-      "docsUrl": "https://avenx-js.com/troubleshooting/errors#avx-c31-compiler-csp-strict-expression"
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_c31"
     },
     {
       "code": "AVX_C32",
@@ -1020,7 +1020,7 @@
         "Keep the dependency out of the bundle, or replace it with one that does not evaluate source at run time.",
         "Report it if the construct is in framework code: a CSP-strict build is meant to be able to promise this."
       ],
-      "docsUrl": "https://avenx-js.com/troubleshooting/errors#avx-c32-compiler-csp-strict-dynamic-code"
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_c32"
     },
     {
       "code": "AVX_C33",
@@ -1038,7 +1038,7 @@
         "Use document.baseURI in place of import.meta.url for the page's own address.",
         "For a dependency, use a browser build of the package or a package that does not need import.meta."
       ],
-      "docsUrl": "https://avenx-js.com/troubleshooting/errors#avx-c33-compiler-import-meta"
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_c33"
     },
     {
       "code": "AVX_C34",
@@ -1054,7 +1054,7 @@
         "Combine only idle, visible, hover, click, interaction and literal millisecond timers.",
         "Keep a reactive condition as the only trigger, and remove duplicate or empty list entries."
       ],
-      "docsUrl": "https://avenx-js.com/troubleshooting/errors#avx-c34-invalid-defer-triggers"
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_c34"
     },
     {
       "code": "AVX_C35",
@@ -1075,7 +1075,7 @@
         "Name the action the template calls, for example <action name=\"clearStorage\">localStorage.clear();</action> for @click=\"clearStorage()\".",
         "Name the resource the template reads, for example <resource name=\"users\">return fetch('/api/users').then((r) => r.json());</resource>."
       ],
-      "docsUrl": "https://avenx-js.com/troubleshooting/errors#avx-c35-compiler-declaration-missing-attribute"
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_c35"
     },
     {
       "code": "AVX_C36",
@@ -1092,7 +1092,7 @@
         "For editable text, add contenteditable=\"true\" or contenteditable=\"plaintext-only\" to the bound element.",
         "For read-only text, use an interpolation instead."
       ],
-      "docsUrl": "https://avenx-js.com/troubleshooting/errors#avx-c36-compiler-invalid-bind-target"
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_c36"
     },
     {
       "code": "AVX_R01",
@@ -1106,7 +1106,7 @@
       "remedies": [
         "Ensure the selector exists in index.html before mounting or call after DOMContentLoaded."
       ],
-      "docsUrl": "https://avenx-js.com/troubleshooting/errors#avx-r01-mount-target-not-found"
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_r01"
     },
     {
       "code": "AVX_R02",
@@ -1120,7 +1120,7 @@
       "remedies": [
         "Check the page name spelling and verify the page file exists under src/pages and is registered."
       ],
-      "docsUrl": "https://avenx-js.com/troubleshooting/errors#avx-r02-page-not-found"
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_r02"
     },
     {
       "code": "AVX_R03",
@@ -1134,7 +1134,7 @@
       "remedies": [
         "Check the tag spelling against the component name, and register the component before rendering."
       ],
-      "docsUrl": "https://avenx-js.com/troubleshooting/errors#avx-r03-component-not-found"
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_r03"
     },
     {
       "code": "AVX_R04",
@@ -1148,7 +1148,7 @@
       "remedies": [
         "Refactor the computed expressions so none of them reference their own key, directly or through another computed."
       ],
-      "docsUrl": "https://avenx-js.com/troubleshooting/errors#avx-r04-computed-circular-dependency"
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_r04"
     },
     {
       "code": "AVX_R05",
@@ -1162,7 +1162,7 @@
       "remedies": [
         "Review the expression shown in the message and ensure every referenced state value is defined."
       ],
-      "docsUrl": "https://avenx-js.com/troubleshooting/errors#avx-r05-computed-evaluation-failed"
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_r05"
     },
     {
       "code": "AVX_R06",
@@ -1176,7 +1176,7 @@
       "remedies": [
         "If the denial is unexpected, check the guard logic and the condition it tests for that route."
       ],
-      "docsUrl": "https://avenx-js.com/troubleshooting/errors#avx-r06-router-guard-denied"
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_r06"
     },
     {
       "code": "AVX_R07",
@@ -1190,7 +1190,7 @@
       "remedies": [
         "Fix the error shown in the message, and wrap asynchronous guard work in try/catch where a failure should deny or redirect instead."
       ],
-      "docsUrl": "https://avenx-js.com/troubleshooting/errors#avx-r07-router-guard-error"
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_r07"
     },
     {
       "code": "AVX_R08",
@@ -1204,7 +1204,7 @@
       "remedies": [
         "Use optional chaining or default values for nullable reactive properties."
       ],
-      "docsUrl": "https://avenx-js.com/troubleshooting/errors#template-interpolation-failure"
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_r08"
     },
     {
       "code": "AVX_R09",
@@ -1218,7 +1218,7 @@
       "remedies": [
         "Verify the method declaration matches the event expression, and fix the error the handler reports."
       ],
-      "docsUrl": "https://avenx-js.com/troubleshooting/errors#avx-r09-event-handler-error"
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_r09"
     },
     {
       "code": "AVX_R10",
@@ -1232,7 +1232,7 @@
       "remedies": [
         "Remove the hand-written registerBridge call for an imported bridge, or assign a unique name and check `app.hasBridge(name)` before registering ad-hoc state."
       ],
-      "docsUrl": "https://avenx-js.com/troubleshooting/errors#avx-r10-bridge-already-exists"
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_r10"
     },
     {
       "code": "AVX_R11",
@@ -1246,7 +1246,7 @@
       "remedies": [
         "Move the mutation into an action or event handler, and keep templates, getters, and update hooks free of state writes."
       ],
-      "docsUrl": "https://avenx-js.com/troubleshooting/errors#avx-r11-state-mutation-in-update"
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_r11"
     },
     {
       "code": "AVX_R12",
@@ -1260,7 +1260,7 @@
       "remedies": [
         "Inspect the hook named in the message and fix the underlying error, handling rejected promises from asynchronous hook work."
       ],
-      "docsUrl": "https://avenx-js.com/troubleshooting/errors#avx-r12-lifecycle-hook-error"
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_r12"
     },
     {
       "code": "AVX_R13",
@@ -1274,7 +1274,7 @@
       "remedies": [
         "Verify the template HTML is well formed: every element properly nested and every tag closed."
       ],
-      "docsUrl": "https://avenx-js.com/troubleshooting/errors#avx-r13-dom-parsing-failed"
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_r13"
     },
     {
       "code": "AVX_R14",
@@ -1288,7 +1288,7 @@
       "remedies": [
         "Inspect the guard for unresolved or hanging promises and shorten or cache its asynchronous work."
       ],
-      "docsUrl": "https://avenx-js.com/troubleshooting/errors#avx-r14-router-guard-timeout"
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_r14"
     },
     {
       "code": "AVX_R15",
@@ -1302,7 +1302,7 @@
       "remedies": [
         "Remove the restricted access and pass the needed value into the component as state or a prop instead."
       ],
-      "docsUrl": "https://avenx-js.com/troubleshooting/errors#avx-r15-sandbox-violation"
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_r15"
     },
     {
       "code": "AVX_R16",
@@ -1316,7 +1316,7 @@
       "remedies": [
         "Mutate individual properties on this.state or use Object.assign(this.state, values)."
       ],
-      "docsUrl": "https://avenx-js.com/troubleshooting/errors"
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_r16"
     },
     {
       "code": "AVX_R17",
@@ -1331,7 +1331,7 @@
         "Inspect the reported cause, then fix the plugin installer before mounting the application.",
         "Name object plugins with a `name` property so the diagnostic identifies them."
       ],
-      "docsUrl": "https://avenx-js.com/troubleshooting/errors#avx-r17-plugin-install-failed"
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_r17"
     },
     {
       "code": "AVX_R18",
@@ -1345,7 +1345,7 @@
       "remedies": [
         "Break recursive mutations or add termination conditions to reactive watchers."
       ],
-      "docsUrl": "https://avenx-js.com/troubleshooting/errors#avx-r18-reactive-deadlock-detected"
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_r18"
     },
     {
       "code": "AVX_R19",
@@ -1359,7 +1359,7 @@
       "remedies": [
         "Pass a definition object, for example bridge({ state: { count: 0 } })."
       ],
-      "docsUrl": "https://avenx-js.com/troubleshooting/errors#avx-r19-bridge-invalid-definition"
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_r19"
     },
     {
       "code": "AVX_R20",
@@ -1373,7 +1373,7 @@
       "remedies": [
         "Rename the member so it does not collide with a reserved name or a state key."
       ],
-      "docsUrl": "https://avenx-js.com/troubleshooting/errors#avx-r20-bridge-reserved-key"
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_r20"
     },
     {
       "code": "AVX_R21",
@@ -1387,7 +1387,7 @@
       "remedies": [
         "Move the value into the state object: bridge({ state: { name: value } })."
       ],
-      "docsUrl": "https://avenx-js.com/troubleshooting/errors#avx-r21-bridge-invalid-member"
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_r21"
     },
     {
       "code": "AVX_R22",
@@ -1401,7 +1401,7 @@
       "remedies": [
         "Add an action to the bridge that performs the change, and call that action instead of assigning."
       ],
-      "docsUrl": "https://avenx-js.com/troubleshooting/errors#avx-r22-bridge-readonly-state"
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_r22"
     },
     {
       "code": "AVX_R23",
@@ -1415,7 +1415,7 @@
       "remedies": [
         "Pass a non-empty event name string and, for on(), a listener function."
       ],
-      "docsUrl": "https://avenx-js.com/troubleshooting/errors#avx-r23-bridge-invalid-event"
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_r23"
     },
     {
       "code": "AVX_R24",
@@ -1429,7 +1429,7 @@
       "remedies": [
         "Fix the underlying error shown in the message, or record the failure in state inside setup() instead of throwing."
       ],
-      "docsUrl": "https://avenx-js.com/troubleshooting/errors#avx-r24-bridge-setup-failed"
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_r24"
     },
     {
       "code": "AVX_R25",
@@ -1445,7 +1445,7 @@
         "Upgrade avenx-core to a version that understands this trace format version.",
         "Re-record the session with `avenx serve --trace`."
       ],
-      "docsUrl": "https://avenx-js.com/troubleshooting/errors#avx-r25-traceunreadable"
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_r25"
     },
     {
       "code": "AVX_R26",
@@ -1462,7 +1462,7 @@
         "Remove the source of non-determinism — move timer-driven state changes into an action, or drop pollInterval — and record again.",
         "Pass { allowBestEffort: true } to replay() to run it anyway; the result reports what diverged instead of claiming a pass."
       ],
-      "docsUrl": "https://avenx-js.com/troubleshooting/errors#avx-r26-tracenotdeterministic"
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_r26"
     },
     {
       "code": "AVX_R27",
@@ -1480,7 +1480,7 @@
         "If the change was intended, re-record the trace and re-export the test.",
         "If it was not, the divergence is the bug the trace was meant to catch."
       ],
-      "docsUrl": "https://avenx-js.com/troubleshooting/errors#avx-r27-tracereplaydiverged"
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_r27"
     },
     {
       "code": "AVX_R28",
@@ -1494,7 +1494,7 @@
       "remedies": [
         "Pass a mount() function that constructs and mounts the application, and returns the context your assertions need."
       ],
-      "docsUrl": "https://avenx-js.com/troubleshooting/errors#avx-r28-tracereplayfailed"
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_r28"
     },
     {
       "code": "AVX_R29",
@@ -1513,7 +1513,7 @@
         "Raise `rewind.maxSnapshotItems` in avenx.config.json if a large collection was the reason.",
         "Set onConflict=\"force\" on the action if this transaction should win regardless."
       ],
-      "docsUrl": "https://avenx-js.com/troubleshooting/errors#avx-r29-transaction-rewind-failed"
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_r29"
     },
     {
       "code": "AVX_R30",
@@ -1527,7 +1527,7 @@
       "remedies": [
         "Pass a non-empty string name when registering the component or page."
       ],
-      "docsUrl": "https://avenx-js.com/troubleshooting/errors#avx-r30-component-invalid-name"
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_r30"
     },
     {
       "code": "AVX_R31",
@@ -1541,7 +1541,7 @@
       "remedies": [
         "Register a class that extends AvenxComponent."
       ],
-      "docsUrl": "https://avenx-js.com/troubleshooting/errors#avx-r31-component-invalid-class"
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_r31"
     },
     {
       "code": "AVX_R32",
@@ -1555,7 +1555,7 @@
       "remedies": [
         "Move that logic into an action and call the action from the template."
       ],
-      "docsUrl": "https://avenx-js.com/troubleshooting/errors#avx-r32-expression-unsupported"
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_r32"
     },
     {
       "code": "AVX_R33",
@@ -1573,7 +1573,7 @@
         "Handle it where it belongs: an onErrorCaptured hook on the component or an ancestor, an <@errorBoundary> around the part that can fail, or app.onError() for the whole application.",
         "This message is what an unhandled render failure looks like. It is not raised once something claims the error, so adding a handler silences it by design."
       ],
-      "docsUrl": "https://avenx-js.com/troubleshooting/errors#avx-r33-component-render-aborted"
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_r33"
     },
     {
       "code": "AVX_R34",
@@ -1591,7 +1591,7 @@
         "Run \"avenx build\" and check that AVX_W47 is reported for the component named in the message -- that warning is what links the renderer.",
         "A build that reports AVX_W47 and still produces this is a compiler defect worth filing."
       ],
-      "docsUrl": "https://avenx-js.com/troubleshooting/errors#avx-r34-renderer-unavailable"
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_r34"
     },
     {
       "code": "AVX_R35",
@@ -1606,7 +1606,7 @@
         "Use the event directive @event=\"handler\" rather than assembling an on* attribute name.",
         "A bound on* attribute written literally is refused earlier, at build time, with AVX_C28."
       ],
-      "docsUrl": "https://avenx-js.com/troubleshooting/errors#avx-r35-security-blocked-event-attribute"
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_r35"
     },
     {
       "code": "AVX_R36",
@@ -1622,7 +1622,7 @@
         "Flatten the component tree, or render the deeper levels from a page instead.",
         "Check for a component whose template renders its own tag."
       ],
-      "docsUrl": "https://avenx-js.com/troubleshooting/errors#avx-r36-component-nesting-limit"
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_r36"
     },
     {
       "code": "AVX_R37",
@@ -1638,7 +1638,7 @@
         "Run the component in a browser, or configure a DOM environment in the test runner: install happy-dom or jsdom and set 'test: { environment: \"happy-dom\" }' in the Vitest config.",
         "Do not rebuild or file a compiler defect for this code -- the same bundle renders unchanged where a usable DOM exists."
       ],
-      "docsUrl": "https://avenx-js.com/troubleshooting/errors#avx-r37-compiled-template-environment-unsupported"
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_r37"
     },
     {
       "code": "AVX_R38",
@@ -1654,7 +1654,7 @@
         "Check the warnings for the owning component, which is reported separately, and fix why it did not mount.",
         "Register the owning component with the application so it can be mounted."
       ],
-      "docsUrl": "https://avenx-js.com/troubleshooting/errors#avx-r38-page-mount-point-owner-unmounted"
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_r38"
     },
     {
       "code": "AVX_R39",
@@ -1670,7 +1670,7 @@
         "Build with avenx build, which links routing when the application uses it.",
         "Explicitly import \"avenx-core/runtime/router\" before using router APIs."
       ],
-      "docsUrl": "https://avenx-js.com/troubleshooting/errors#avx-r39-router-unavailable"
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_r39"
     },
     {
       "code": "AVX_R40",
@@ -1686,7 +1686,7 @@
         "Ensure the target container (such as <div id=\"overlays\"></div>) is present in index.html or mounted before the portal becomes active.",
         "Use to=\"body\" to portal directly into document.body."
       ],
-      "docsUrl": "https://avenx-js.com/troubleshooting/errors#avx_r40--portal_target_not_found"
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_r40"
     },
     {
       "code": "AVX_W01",
@@ -1703,7 +1703,7 @@
         "Review generated assets and split or remove large dependencies.",
         "Raise bundleSizeWarningKb in avenx.config.json if the size is expected."
       ],
-      "docsUrl": "https://avenx-js.com/troubleshooting/errors#avx-w01-compiler-bundle-size-exceeded"
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_w01"
     },
     {
       "code": "AVX_W02",
@@ -1717,7 +1717,7 @@
       "remedies": [
         "Add the template markup, or remove the component if it is no longer used."
       ],
-      "docsUrl": "https://avenx-js.com/troubleshooting/errors#avx-w02-compiler-empty-template"
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_w02"
     },
     {
       "code": "AVX_W03",
@@ -1733,7 +1733,7 @@
         "Verify the identifier spelling against state, computed, actions, and bridges.",
         "Update the template after renaming a declaration."
       ],
-      "docsUrl": "https://avenx-js.com/troubleshooting/errors#avx-w03-compiler-undeclared-reference"
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_w03"
     },
     {
       "code": "AVX_W04",
@@ -1747,7 +1747,7 @@
       "remedies": [
         "Check the <@for> nesting in the template and close every opened block."
       ],
-      "docsUrl": "https://avenx-js.com/troubleshooting/errors#avx-w04-compiler-unmatched-for-tag"
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_w04"
     },
     {
       "code": "AVX_W05",
@@ -1761,7 +1761,7 @@
       "remedies": [
         "Fix the transition tag syntax in the template named in the message."
       ],
-      "docsUrl": "https://avenx-js.com/troubleshooting/errors#avx-w05-compiler-transition-parse-failed"
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_w05"
     },
     {
       "code": "AVX_W06",
@@ -1775,7 +1775,7 @@
       "remedies": [
         "Check the content named in the message for dynamic constructs inside a static subtree."
       ],
-      "docsUrl": "https://avenx-js.com/troubleshooting/errors#avx-w06-compiler-static-subtree-optimization-failed"
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_w06"
     },
     {
       "code": "AVX_W07",
@@ -1789,7 +1789,7 @@
       "remedies": [
         "Give each page a unique name and remove the duplicate registration."
       ],
-      "docsUrl": "https://avenx-js.com/troubleshooting/errors#avx-w07-page-already-registered"
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_w07"
     },
     {
       "code": "AVX_W08",
@@ -1803,7 +1803,7 @@
       "remedies": [
         "Start every route path with a slash."
       ],
-      "docsUrl": "https://avenx-js.com/troubleshooting/errors#avx-w08-route-path-missing-leading-slash"
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_w08"
     },
     {
       "code": "AVX_W09",
@@ -1817,7 +1817,7 @@
       "remedies": [
         "Encode route parameters when building links, for example with encodeURIComponent."
       ],
-      "docsUrl": "https://avenx-js.com/troubleshooting/errors#avx-w09-route-param-decode-failed"
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_w09"
     },
     {
       "code": "AVX_W10",
@@ -1831,7 +1831,7 @@
       "remedies": [
         "Add a route for the path, fix the link that points to it, or add a fallback route."
       ],
-      "docsUrl": "https://avenx-js.com/troubleshooting/errors#avx-w10-route-not-found"
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_w10"
     },
     {
       "code": "AVX_W11",
@@ -1845,7 +1845,7 @@
       "remedies": [
         "Fix the error inside title() and make sure every value it reads is defined."
       ],
-      "docsUrl": "https://avenx-js.com/troubleshooting/errors#avx-w11-route-title-evaluation-failed"
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_w11"
     },
     {
       "code": "AVX_W12",
@@ -1859,7 +1859,7 @@
       "remedies": [
         "Check the prop expression named in the message and define or guard the values it reads."
       ],
-      "docsUrl": "https://avenx-js.com/troubleshooting/errors#avx-w12-page-prop-evaluation-failed"
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_w12"
     },
     {
       "code": "AVX_W13",
@@ -1873,7 +1873,7 @@
       "remedies": [
         "Register the component, or correct the component name in the page."
       ],
-      "docsUrl": "https://avenx-js.com/troubleshooting/errors#avx-w13-page-component-not-registered"
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_w13"
     },
     {
       "code": "AVX_W14",
@@ -1887,7 +1887,7 @@
       "remedies": [
         "Check the slot usage and the error reported, and keep the default content inside the component tags."
       ],
-      "docsUrl": "https://avenx-js.com/troubleshooting/errors#avx-w14-component-restore-slot-content-failed"
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_w14"
     },
     {
       "code": "AVX_W15",
@@ -1901,7 +1901,7 @@
       "remedies": [
         "Provide the key from an ancestor component, or give the injection a default value."
       ],
-      "docsUrl": "https://avenx-js.com/troubleshooting/errors#avx-w15-component-inject-key-not-found"
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_w15"
     },
     {
       "code": "AVX_W16",
@@ -1915,7 +1915,7 @@
       "remedies": [
         "Remove the stripped tag from the content, or render trusted markup through the framework binding meant for it instead of raw HTML."
       ],
-      "docsUrl": "https://avenx-js.com/troubleshooting/errors#avx-w16-security-sanitized-tag"
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_w16"
     },
     {
       "code": "AVX_W17",
@@ -1929,7 +1929,7 @@
       "remedies": [
         "Remove the stripped attribute and use framework event bindings instead of inline handlers."
       ],
-      "docsUrl": "https://avenx-js.com/troubleshooting/errors#avx-w17-security-sanitized-attribute"
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_w17"
     },
     {
       "code": "AVX_W18",
@@ -1943,7 +1943,7 @@
       "remedies": [
         "Check the list expression named in the message and define or guard the values it reads."
       ],
-      "docsUrl": "https://avenx-js.com/troubleshooting/errors#avx-w18-render-list-evaluation-failed"
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_w18"
     },
     {
       "code": "AVX_W19",
@@ -1957,7 +1957,7 @@
       "remedies": [
         "Make the key expression safe for every item, including items with missing fields."
       ],
-      "docsUrl": "https://avenx-js.com/troubleshooting/errors#avx-w19-render-key-evaluation-failed"
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_w19"
     },
     {
       "code": "AVX_W20",
@@ -1971,7 +1971,7 @@
       "remedies": [
         "Use a key that is unique per item, such as a stable id, instead of a field that can repeat."
       ],
-      "docsUrl": "https://avenx-js.com/troubleshooting/errors#avx-w20-render-list-duplicate-key"
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_w20"
     },
     {
       "code": "AVX_W21",
@@ -1985,7 +1985,7 @@
       "remedies": [
         "Guard nullable values in the expression, or compute the HTML in an action and bind the result."
       ],
-      "docsUrl": "https://avenx-js.com/troubleshooting/errors#avx-w21-directive-html-evaluation-failed"
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_w21"
     },
     {
       "code": "AVX_W22",
@@ -1999,7 +1999,7 @@
       "remedies": [
         "Guard nullable values in the expression so it always returns a boolean."
       ],
-      "docsUrl": "https://avenx-js.com/troubleshooting/errors#avx-w22-directive-show-evaluation-failed"
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_w22"
     },
     {
       "code": "AVX_W23",
@@ -2013,7 +2013,7 @@
       "remedies": [
         "Guard nullable values in the expression so it always returns the class value."
       ],
-      "docsUrl": "https://avenx-js.com/troubleshooting/errors#avx-w23-directive-class-evaluation-failed"
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_w23"
     },
     {
       "code": "AVX_W24",
@@ -2027,7 +2027,7 @@
       "remedies": [
         "Install the package named in the message, for example npm install -D sass, or remove the preprocessor configuration."
       ],
-      "docsUrl": "https://avenx-js.com/troubleshooting/errors#avx-w24-compiler-preprocessor-missing"
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_w24"
     },
     {
       "code": "AVX_W25",
@@ -2041,7 +2041,7 @@
       "remedies": [
         "Fix the parse error reported in the message, then rebuild."
       ],
-      "docsUrl": "https://avenx-js.com/troubleshooting/errors#avx-w25-compiler-invalid-config"
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_w25"
     },
     {
       "code": "AVX_W26",
@@ -2055,7 +2055,7 @@
       "remedies": [
         "Rename the method. Declare lifecycle behaviour as a hook such as onMount instead of an action with a reserved name."
       ],
-      "docsUrl": "https://avenx-js.com/troubleshooting/errors#avx-w26-component-method-reserved-key-collision"
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_w26"
     },
     {
       "code": "AVX_W27",
@@ -2069,7 +2069,7 @@
       "remedies": [
         "Return true, false, a redirect string, or a control object explicitly from every guard branch."
       ],
-      "docsUrl": "https://avenx-js.com/troubleshooting/errors#avx-w27-router-guard-undefined-return"
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_w27"
     },
     {
       "code": "AVX_W28",
@@ -2083,7 +2083,7 @@
       "remedies": [
         "Merge every state field into a single <state> declaration."
       ],
-      "docsUrl": "https://avenx-js.com/troubleshooting/errors#avx-w28-compiler-multiple-state-tags"
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_w28"
     },
     {
       "code": "AVX_W29",
@@ -2099,7 +2099,7 @@
         "Remove imports that close a cycle.",
         "Extract shared code into a module both sides can import without looping."
       ],
-      "docsUrl": "https://avenx-js.com/troubleshooting/errors#avx-w29-compiler-circular-dependency"
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_w29"
     },
     {
       "code": "AVX_W30",
@@ -2113,7 +2113,7 @@
       "remedies": [
         "Give each element a distinct id, or use a class or data attribute for repeated elements."
       ],
-      "docsUrl": "https://avenx-js.com/troubleshooting/errors#avx-w30-compiler-duplicate-id-attribute"
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_w30"
     },
     {
       "code": "AVX_W31",
@@ -2127,7 +2127,7 @@
       "remedies": [
         "Fix the source error the preprocessor reports for the file named in the message."
       ],
-      "docsUrl": "https://avenx-js.com/troubleshooting/errors#avx-w31-compiler-preprocessor-failed"
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_w31"
     },
     {
       "code": "AVX_W32",
@@ -2141,7 +2141,7 @@
       "remedies": [
         "Remove the side effect from the pure component, or drop the pure contract."
       ],
-      "docsUrl": "https://avenx-js.com/troubleshooting/errors#avx-w32-compiler-contract-pure-violation"
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_w32"
     },
     {
       "code": "AVX_W33",
@@ -2155,7 +2155,7 @@
       "remedies": [
         "Pass the value in as a prop or state, or drop the deterministic contract."
       ],
-      "docsUrl": "https://avenx-js.com/troubleshooting/errors#avx-w33-compiler-contract-deterministic-violation"
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_w33"
     },
     {
       "code": "AVX_W34",
@@ -2169,7 +2169,7 @@
       "remedies": [
         "Remove the redundant inner contract declaration."
       ],
-      "docsUrl": "https://avenx-js.com/troubleshooting/errors#avx-w34-compiler-contract-redundant"
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_w34"
     },
     {
       "code": "AVX_W35",
@@ -2185,7 +2185,7 @@
         "Fix tag nesting and quoted attributes on the <@deadlock> block.",
         "Confirm nested <@fallback as=\"...\"> is closed with </@fallback>."
       ],
-      "docsUrl": "https://avenx-js.com/troubleshooting/errors#avx-w35-compiler-deadlock-parse-failed"
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_w35"
     },
     {
       "code": "AVX_W36",
@@ -2199,7 +2199,7 @@
       "remedies": [
         "Inspect the listener error reported in the message and fix the handler."
       ],
-      "docsUrl": "https://avenx-js.com/troubleshooting/errors#avx-w36-bridge-listener-error"
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_w36"
     },
     {
       "code": "AVX_W37",
@@ -2213,7 +2213,7 @@
       "remedies": [
         "Use one of the declared members listed in the message, or declare the member on the bridge."
       ],
-      "docsUrl": "https://avenx-js.com/troubleshooting/errors#avx-w37-compiler-bridge-unknown-member"
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_w37"
     },
     {
       "code": "AVX_W38",
@@ -2227,7 +2227,7 @@
       "remedies": [
         "Subscribe to one of the emitted events listed in the message, or emit the event you meant from the bridge."
       ],
-      "docsUrl": "https://avenx-js.com/troubleshooting/errors#avx-w38-compiler-bridge-unknown-event"
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_w38"
     },
     {
       "code": "AVX_W39",
@@ -2241,7 +2241,7 @@
       "remedies": [
         "Return an array or another iterable from the list expression."
       ],
-      "docsUrl": "https://avenx-js.com/troubleshooting/errors#avx-w39-render-list-invalid-source"
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_w39"
     },
     {
       "code": "AVX_W40",
@@ -2260,7 +2260,7 @@
         "Add the missing read if the warning has caught a half-finished change.",
         "Silence it for one project with `\"warnings\": { \"AVX_W40\": \"off\" }` in avenx.config.json."
       ],
-      "docsUrl": "https://avenx-js.com/core-concepts/atlas#avx-w40-unread-state"
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_w40"
     },
     {
       "code": "AVX_W41",
@@ -2279,7 +2279,7 @@
         "Delete the action if it really is unreachable.",
         "Lifecycle actions the runtime calls by name (onMount, onUnmount, and the rest) are already exempt; if yours is invoked another way, silence the code with `\"warnings\": { \"AVX_W41\": \"off\" }`."
       ],
-      "docsUrl": "https://avenx-js.com/core-concepts/atlas#avx-w41-unreachable-action"
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_w41"
     },
     {
       "code": "AVX_W42",
@@ -2298,7 +2298,7 @@
         "Run `avenx why <owner>.<action>` to see which relationships Atlas did resolve.",
         "Silence it for one project with `\"warnings\": { \"AVX_W42\": \"off\" }` in avenx.config.json."
       ],
-      "docsUrl": "https://avenx-js.com/core-concepts/rewind#avx-w42-the-write-set-is-incomplete"
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_w42"
     },
     {
       "code": "AVX_W43",
@@ -2316,7 +2316,7 @@
         "Accept it: state is still restored, and the listed effects are what a rewind will leave behind.",
         "Silence it for one project with `\"warnings\": { \"AVX_W43\": \"off\" }` in avenx.config.json."
       ],
-      "docsUrl": "https://avenx-js.com/core-concepts/rewind#avx-w43-an-effect-a-rewind-cannot-undo"
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_w43"
     },
     {
       "code": "AVX_W44",
@@ -2334,7 +2334,7 @@
         "Set onConflict=\"force\" on the action when the transaction really is the authority on that value.",
         "Silence it for one project with `\"warnings\": { \"AVX_W44\": \"off\" }` in avenx.config.json."
       ],
-      "docsUrl": "https://avenx-js.com/core-concepts/rewind#avx-w44-two-transactions-writing-the-same-state"
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_w44"
     },
     {
       "code": "AVX_W45",
@@ -2348,7 +2348,7 @@
       "remedies": [
         "Validate URLs where they enter the application and only allow schemes such as https: or relative paths."
       ],
-      "docsUrl": "https://avenx-js.com/troubleshooting/errors#avx-w45-security-blocked-url"
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_w45"
     },
     {
       "code": "AVX_W46",
@@ -2367,7 +2367,7 @@
         "Use a lowercase HTML element, or a dash-containing custom element (e.g. \"my-widget\") which is never flagged.",
         "If the component is registered at runtime via app.register(), silence the code with \"warnings\": { \"AVX_W46\": \"off\" } in avenx.config.json."
       ],
-      "docsUrl": "https://avenx-js.com/troubleshooting/errors#avx-w46-unresolved-component-reference"
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_w46"
     },
     {
       "code": "AVX_W47",
@@ -2381,7 +2381,7 @@
       "remedies": [
         "Simplify the constructs in the listed templates so they compile, or silence the class with \"warnings\": { \"AVX_W47\": \"off\" } in avenx.config.json."
       ],
-      "docsUrl": "https://avenx-js.com/troubleshooting/errors#avx-w47-compiler-render-not-compiled"
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_w47"
     },
     {
       "code": "AVX_W48",
@@ -2396,7 +2396,7 @@
         "Rewrite it in the supported expression language, or move the logic into an <action>.",
         "The expression fails with AVX_R32 when evaluated in development too; a production build refuses it with AVX_C27."
       ],
-      "docsUrl": "https://avenx-js.com/troubleshooting/errors#avx-w48-compiler-expression-not-compiled"
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_w48"
     },
     {
       "code": "AVX_W49",
@@ -2412,7 +2412,7 @@
         "Declare the block inside <@css> in the component stylesheet, or correct the name.",
         "The element still renders, without the scoped class."
       ],
-      "docsUrl": "https://avenx-js.com/troubleshooting/errors#avx-w49-compiler-unknown-style-block"
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_w49"
     },
     {
       "code": "AVX_W50",
@@ -2428,7 +2428,7 @@
         "Place <@css name /> as the first child of the element it styles, or immediately after that element.",
         "Use the attribute form, <div @css name>, on the element itself."
       ],
-      "docsUrl": "https://avenx-js.com/troubleshooting/errors#avx-w50-compiler-style-directive-no-target"
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_w50"
     },
     {
       "code": "AVX_W51",
@@ -2445,7 +2445,7 @@
         "Set the value in onMount, or declare a <computed>.",
         "If the text is meant to be a string, quote it: title=\"'{ literal }'\"."
       ],
-      "docsUrl": "https://avenx-js.com/troubleshooting/errors#avx-w51-compiler-state-not-literal"
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_w51"
     },
     {
       "code": "AVX_W52",
@@ -2460,7 +2460,7 @@
         "Prefer the event directive: @click=\"doThing()\".",
         "Kept as a capability; silence with \"warnings\": { \"AVX_W52\": \"off\" } if intentional."
       ],
-      "docsUrl": "https://avenx-js.com/troubleshooting/errors#avx-w52-compiler-inline-event-attribute"
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_w52"
     },
     {
       "code": "AVX_W53",
@@ -2477,7 +2477,7 @@
         "Or mount a page directly: app.mountPage('Home').",
         "Silence with \"warnings\": { \"AVX_W53\": \"off\" } if the application mounts pages some other way."
       ],
-      "docsUrl": "https://avenx-js.com/troubleshooting/errors#avx-w53-atlas-no-reachable-page"
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_w53"
     },
     {
       "code": "AVX_W54",
@@ -2494,7 +2494,7 @@
         "If the braces are meant as literal text, escape or restructure them.",
         "Silence with \"warnings\": { \"AVX_W54\": \"off\" } if a template legitimately contains literal \"{{\"."
       ],
-      "docsUrl": "https://avenx-js.com/troubleshooting/errors#avx-w54-compiler-unterminated-interpolation"
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_w54"
     },
     {
       "code": "AVX_W55",
@@ -2512,7 +2512,7 @@
         "Rename the block to a plain word, since @css only accepts [A-Za-z0-9_-].",
         "Delete the block if it is genuinely unused."
       ],
-      "docsUrl": "https://avenx-js.com/troubleshooting/errors#avx-w55-compiler-unused-style-block"
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_w55"
     },
     {
       "code": "AVX_W56",
@@ -2529,7 +2529,7 @@
         "Remove the tag from the template if the component is no longer wanted.",
         "Silence with \"warnings\": { \"AVX_W56\": \"off\" } if the component is registered some other way."
       ],
-      "docsUrl": "https://avenx-js.com/troubleshooting/errors#avx-w56-atlas-unregistered-component"
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_w56"
     },
     {
       "code": "AVX_W57",
@@ -2547,7 +2547,7 @@
         "If the property is intended as static, non-reactive instance state, initialize it inside the constructor.",
         "Use this.state.<property> = value for reactive mutations rather than assigning to this directly."
       ],
-      "docsUrl": "https://avenx-js.com/troubleshooting/errors#avx-w57-component-non-reactive-assignment"
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_w57"
     },
     {
       "code": "AVX_W58",
@@ -2565,7 +2565,7 @@
         "Ensure the corresponding @def variable is declared inside a <@global> or local stylesheet block.",
         "Fix any circular or self-referential @def variable declarations."
       ],
-      "docsUrl": "https://avenx-js.com/troubleshooting/errors#avx-w58-compiler-unresolved-def-reference"
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_w58"
     },
     {
       "code": "AVX_W59",
@@ -2582,7 +2582,7 @@
         "Remove or rename the duplicate route pattern in app.initRouter() (prefer the unprefixed \"/foo\" form over \"#/foo\").",
         "Ensure each route pattern points to a unique or intended target page class."
       ],
-      "docsUrl": "https://avenx-js.com/troubleshooting/errors#avx-w59-compiler-duplicate-route-pattern"
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_w59"
     },
     {
       "code": "AVX_W60",
@@ -2599,7 +2599,7 @@
         "Add the variable to .env or to the build environment.",
         "Silence with \"warnings\": { \"AVX_W60\": \"off\" } if undefined is intended."
       ],
-      "docsUrl": "https://avenx-js.com/troubleshooting/errors#avx-w60-compiler-undefined-public-env"
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_w60"
     },
     {
       "code": "AVX_W61",
@@ -2616,7 +2616,7 @@
         "Consult the event modifiers guide for supported names.",
         "Silence with \"warnings\": { \"AVX_W61\": \"off\" } if the name is intentional."
       ],
-      "docsUrl": "https://avenx-js.com/troubleshooting/errors#avx-w61-compiler-unknown-event-modifier"
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_w61"
     },
     {
       "code": "AVX_W62",
@@ -2634,7 +2634,7 @@
         "Update the caller template to match the component’s declared slots.",
         "If intentional, silence with `\"warnings\": { \"AVX_W62\": \"off\" }` in avenx.config.json."
       ],
-      "docsUrl": "https://avenx-js.com/troubleshooting/errors#avx-w62-compiler-undeclared-slot"
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_w62"
     },
     {
       "code": "AVX_W63",
@@ -2652,7 +2652,7 @@
         "Convert class-based components to single-file component template syntax, or use .js for class components registered manually.",
         "Ensure the .component.js file begins with template markup or Avenx declaration tags (<state>, <computed>, <action>, etc.)."
       ],
-      "docsUrl": "https://avenx-js.com/troubleshooting/errors#avx-w63-compiler-js-module-as-template"
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_w63"
     },
     {
       "code": "AVX_W64",
@@ -2670,7 +2670,7 @@
         "Run `avenx why <owner>.<computed>` to inspect the edges Atlas recorded.",
         "Silence it for one project with `\"warnings\": { \"AVX_W64\": \"off\" }` in avenx.config.json."
       ],
-      "docsUrl": "https://avenx-js.com/troubleshooting/errors#avx-w64-atlas-computed-circular-dependency"
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_w64"
     },
     {
       "code": "AVX_W65",
@@ -2685,7 +2685,7 @@
         "Provide an alt attribute describing the image, or alt=\"\" if the image is decorative.",
         "Silence with \"warnings\": { \"AVX_W65\": \"off\" } in avenx.config.json if intentional."
       ],
-      "docsUrl": "https://avenx-js.com/troubleshooting/errors#avx-w65-compiler-a11y-image-alt"
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_w65"
     },
     {
       "code": "AVX_W66",
@@ -2700,7 +2700,7 @@
         "Use a native <button> element, or add role=\"button\" and a keyboard event handler (@keydown).",
         "Silence with \"warnings\": { \"AVX_W66\": \"off\" } in avenx.config.json if intentional."
       ],
-      "docsUrl": "https://avenx-js.com/troubleshooting/errors#avx-w66-compiler-a11y-interactive-role"
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_w66"
     },
     {
       "code": "AVX_W67",
@@ -2715,7 +2715,7 @@
         "Provide a valid href attribute, or replace the anchor with a <button> element.",
         "Silence with \"warnings\": { \"AVX_W67\": \"off\" } in avenx.config.json if intentional."
       ],
-      "docsUrl": "https://avenx-js.com/troubleshooting/errors#avx-w67-compiler-a11y-anchor-href"
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_w67"
     },
     {
       "code": "AVX_W68",
@@ -2730,7 +2730,7 @@
         "Associate a <label for=\"...\"> with the control, wrap it in a <label>, or provide an aria-label attribute.",
         "Silence with \"warnings\": { \"AVX_W68\": \"off\" } in avenx.config.json if intentional."
       ],
-      "docsUrl": "https://avenx-js.com/troubleshooting/errors#avx-w68-compiler-a11y-form-label"
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_w68"
     },
     {
       "code": "AVX_W69",
@@ -2745,7 +2745,7 @@
         "Add visible text content inside the <button>, or provide an aria-label or aria-labelledby attribute.",
         "Silence with \"warnings\": { \"AVX_W69\": \"off\" } in avenx.config.json if intentional."
       ],
-      "docsUrl": "https://avenx-js.com/troubleshooting/errors#avx-w69-compiler-a11y-button-name"
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_w69"
     },
     {
       "code": "AVX_W70",
@@ -2760,7 +2760,7 @@
         "Use tabindex=\"0\" to place the element in natural tab order, or tabindex=\"-1\" for programmatic focus.",
         "Silence with \"warnings\": { \"AVX_W70\": \"off\" } in avenx.config.json if intentional."
       ],
-      "docsUrl": "https://avenx-js.com/troubleshooting/errors#avx-w70-compiler-a11y-positive-tabindex"
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_w70"
     },
     {
       "code": "AVX_W71",
@@ -2776,7 +2776,7 @@
         "Access component instance members via \"this.<member>\" (e.g. \"this.$destroy()\").",
         "Verify the spelling of injected helpers ($route, $router, $emit, $watch, $watchEffect, $nextTick, $refs, $element, $slots, $app)."
       ],
-      "docsUrl": "https://avenx-js.com/troubleshooting/errors#avx-w71-compiler-bare-dollar-member"
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_w71"
     },
     {
       "code": "AVX_W72",
@@ -2792,7 +2792,7 @@
         "Use a valid non-abstract WAI-ARIA role (such as role=\"button\", role=\"dialog\", role=\"status\").",
         "Silence with \"warnings\": { \"AVX_W72\": \"off\" } in avenx.config.json if intentional."
       ],
-      "docsUrl": "https://avenx-js.com/troubleshooting/errors#avx-w72-compiler-a11y-aria-unknown-role"
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_w72"
     },
     {
       "code": "AVX_W73",
@@ -2808,7 +2808,7 @@
         "Verify the spelling of the aria-* attribute against the WAI-ARIA 1.2 specification.",
         "Silence with \"warnings\": { \"AVX_W73\": \"off\" } in avenx.config.json if intentional."
       ],
-      "docsUrl": "https://avenx-js.com/troubleshooting/errors#avx-w73-compiler-a11y-aria-unknown-attribute"
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_w73"
     },
     {
       "code": "AVX_W74",
@@ -2825,7 +2825,7 @@
         "Provide a valid value matching the ARIA specification type requirements (e.g. aria-hidden=\"true\" or \"false\").",
         "Silence with \"warnings\": { \"AVX_W74\": \"off\" } in avenx.config.json if intentional."
       ],
-      "docsUrl": "https://avenx-js.com/troubleshooting/errors#avx-w74-compiler-a11y-aria-invalid-value"
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_w74"
     },
     {
       "code": "AVX_W75",
@@ -2840,7 +2840,7 @@
         "Remove aria-hidden=\"true\" or remove the element from the keyboard navigation flow using tabindex=\"-1\" or inert.",
         "Silence with \"warnings\": { \"AVX_W75\": \"off\" } in avenx.config.json if intentional."
       ],
-      "docsUrl": "https://avenx-js.com/troubleshooting/errors#avx-w75-compiler-a11y-aria-hidden-focusable"
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_w75"
     },
     {
       "code": "AVX_W76",
@@ -2855,7 +2855,7 @@
         "Pass the guard class itself (e.g. guards: [AuthGuard]) after importing it, or an object with a canActivate method.",
         "Silence with \"warnings\": { \"AVX_W76\": \"off\" } in avenx.config.json if intentional."
       ],
-      "docsUrl": "https://avenx-js.com/troubleshooting/errors#avx-w76-compiler-guard-as-string"
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_w76"
     },
     {
       "code": "AVX_W77",
@@ -2871,7 +2871,7 @@
         "Use the key expression on <@for> for list identity.",
         "Silence intentional usage with \"warnings\": { \"AVX_W77\": \"off\" } in avenx.config.json."
       ],
-      "docsUrl": "https://avenx-js.com/troubleshooting/errors#avx-w77-compiler-reconciliation-marker"
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_w77"
     },
     {
       "code": "AVX_W78",
@@ -2886,7 +2886,7 @@
         "Call app.mount(), app.mountPage() or app.initRouter().",
         "For an intentionally unmounted library bundle, set warnings.AVX_W78 to \"off\"."
       ],
-      "docsUrl": "https://avenx-js.com/troubleshooting/errors#avx-w78-atlas-no-entry-point"
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_w78"
     },
     {
       "code": "AVX_W79",
@@ -2901,7 +2901,7 @@
         "Use one of idle, visible, hover, click, interaction, timer(ms), <n>ms, media(query), or a valid expression referencing declared state/computed/methods.",
         "Silence intentional forward-compatible triggers with \"warnings\": { \"AVX_W79\": \"off\" } in avenx.config.json."
       ],
-      "docsUrl": "https://avenx-js.com/troubleshooting/errors#avx-w79-compiler-unknown-defer-trigger"
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_w79"
     },
     {
       "code": "AVX_W80",
@@ -2919,7 +2919,7 @@
         "If the code runs in both Node and the browser, guard the access with `typeof process !== \"undefined\"`.",
         "Silence with \"warnings\": { \"AVX_W80\": \"off\" } if the reference is intentional."
       ],
-      "docsUrl": "https://avenx-js.com/troubleshooting/errors#avx-w80-compiler-non-public-env"
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_w80"
     },
     {
       "code": "AVX_W81",
@@ -2934,7 +2934,7 @@
         "Add the target container to index.html or a rendered component template.",
         "Silence intentional runtime-created targets with \"warnings\": { \"AVX_W81\": \"off\" } in avenx.config.json."
       ],
-      "docsUrl": "https://avenx-js.com/troubleshooting/errors#avx_w81--compiler_portal_target_missing"
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_w81"
     },
     {
       "code": "AVX_W82",
@@ -2953,7 +2953,7 @@
         "Remove the listener if the component no longer emits the event.",
         "If intentional, silence with `\"warnings\": { \"AVX_W82\": \"off\" }` in avenx.config.json."
       ],
-      "docsUrl": "https://avenx-js.com/troubleshooting/errors#avx-w82-compiler-component-unknown-event"
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_w82"
     },
     {
       "code": "AVX_W83",
@@ -2968,7 +2968,7 @@
         "Add a title describing the frame contents, or provide aria-label or aria-labelledby.",
         "Silence with \"warnings\": { \"AVX_W83\": \"off\" } in avenx.config.json if intentional."
       ],
-      "docsUrl": "https://avenx-js.com/troubleshooting/errors#avx-w83-compiler-a11y-iframe-name"
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_w83"
     },
     {
       "code": "AVX_W84",
@@ -2983,7 +2983,7 @@
         "Remove autofocus and manage focus explicitly in onMount or an action when appropriate.",
         "Silence with \"warnings\": { \"AVX_W84\": \"off\" } in avenx.config.json when intentional (such as a modal dialog)."
       ],
-      "docsUrl": "https://avenx-js.com/troubleshooting/errors#avx-w84-compiler-a11y-autofocus"
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_w84"
     },
     {
       "code": "AVX_W85",
@@ -2998,7 +2998,7 @@
         "Remove accesskey and prefer visible controls or an explicit @keydown handler.",
         "Silence with \"warnings\": { \"AVX_W85\": \"off\" } in avenx.config.json if intentional."
       ],
-      "docsUrl": "https://avenx-js.com/troubleshooting/errors#avx-w85-compiler-a11y-accesskey"
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_w85"
     },
     {
       "code": "AVX_W86",
@@ -3013,7 +3013,7 @@
         "Provide a non-negative number in milliseconds, such as delay=\"100\" min-duration=\"400\".",
         "Silence this warning with \"warnings\": { \"AVX_W86\": \"off\" } in avenx.config.json."
       ],
-      "docsUrl": "https://avenx-js.com/troubleshooting/errors#avx_w86--compiler_suspense_invalid_attribute"
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_w86"
     },
     {
       "code": "AVX_W87",
@@ -3028,7 +3028,7 @@
         "Replace the element attribute with <@for item in items>...</@for>.",
         "Silence intentional usage with \"warnings\": { \"AVX_W87\": \"off\" } in avenx.config.json."
       ],
-      "docsUrl": "https://avenx-js.com/troubleshooting/errors#avx_w87--compiler_misplaced_for_attribute"
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_w87"
     },
     {
       "code": "AVX_W88",
@@ -3044,7 +3044,7 @@
         "Use root-margin such as \"200px\" or \"200px 0\", and threshold such as \"0.25\".",
         "Use root-margin and threshold only with when=\"visible\", or remove them."
       ],
-      "docsUrl": "https://avenx-js.com/troubleshooting/errors#avx_w88--compiler_defer_option_invalid"
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_w88"
     },
     {
       "code": "AVX_W89",
@@ -3062,7 +3062,7 @@
         "For a dynamic reference, bind or interpolate it; interpolated references and templates with an interpolated id are not checked.",
         "Silence with \"warnings\": { \"AVX_W89\": \"off\" } (or the rule name \"idref-target\") in avenx.config.json when the id is rendered outside Avenx."
       ],
-      "docsUrl": "https://avenx-js.com/troubleshooting/errors#avx_w89--compiler_a11y_idref_missing"
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_w89"
     },
     {
       "code": "AVX_W90",
@@ -3077,7 +3077,7 @@
         "Correct the rule name or remove it. The warning suggests a supported name when possible.",
         "Silence this class with \"warnings\": { \"AVX_W90\": \"off\" } in avenx.config.json."
       ],
-      "docsUrl": "https://avenx-js.com/troubleshooting/errors#avx_w90--compiler_unknown_validation_rule"
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_w90"
     }
   ]
 }
