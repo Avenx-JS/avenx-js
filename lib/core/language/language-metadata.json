@@ -179,7 +179,7 @@
     {
       "name": "@for",
       "syntax": "<@for item in items key=\"item.id\">…</@for>",
-      "description": "Repeats its contents for each item: <@for item in items>. Use `key` for stable identity across reorders. `index` is bound in every loop.",
+      "description": "Repeats its contents for each item: <@for item in items>. Use `key` for stable identity across reorders. `transition` animates keyed row enter, leave, and move states. `index` is bound in every loop.",
       "children": [
         "@empty"
       ],
@@ -3078,6 +3078,21 @@
         "Silence this class with \"warnings\": { \"AVX_W90\": \"off\" } in avenx.config.json."
       ],
       "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_w90"
+    },
+    {
+      "code": "AVX_W91",
+      "name": "CompilerForTransitionRequiresKey",
+      "severity": "warning",
+      "category": "compiler",
+      "summary": "A <@for> loop declares transition=\"...\" without a stable key=\"...\" attribute.",
+      "causes": [
+        "Without a stable key (or when using key=\"index\"), row identity cannot be tracked across inserts, removals, and reorders, so list transitions are ignored."
+      ],
+      "remedies": [
+        "Add a stable key attribute such as key=\"item.id\" to the <@for> header.",
+        "Silence this class with \"warnings\": { \"AVX_W91\": \"off\" } in avenx.config.json."
+      ],
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_w91"
     }
   ]
 }

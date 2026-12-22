@@ -3824,6 +3824,27 @@ set `"warnings": { "AVX_W90": "off" }` in `avenx.config.json`.
 <input type="email" aria-label="Email" data-ax-validate="requird|email" />
 ```
 
+<span id="avx_w91" class="avx-code-anchor"></span>
+
+### AVX_W91 — COMPILER_FOR_TRANSITION_REQUIRES_KEY
+
+A `<@for>` loop declares `transition="..."` without a stable `key="..."`
+attribute (or with `key="index"`). Without a stable key, row identity cannot be
+tracked across inserts, removals, and reorders, so `transition` is ignored and
+the loop renders without list animations.
+
+Run `avenx explain AVX_W91` for details. To silence this warning intentionally,
+set `"warnings": { "AVX_W91": "off" }` in `avenx.config.json`.
+
+```html avenx-build expect=AVX_W91
+<state items="[{ id: 1, label: 'One' }]" />
+<ul>
+  <@for item in items transition="slide">
+    <li>{{ item.label }}</li>
+  </@for>
+</ul>
+```
+
 ## Runtime Codes (`AVX_R*`)
 
 
