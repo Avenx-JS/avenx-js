@@ -16,6 +16,14 @@ rest of that directory, and nothing replaced it, so the reference was dead.)
 Production-readiness cycle. No public API was removed and no documented feature
 was dropped. Behaviour changes are listed with their migration.
 
+### Fixed — Prettier preserves `@click` and `@css` in text
+
+`avenx format` and the Avenx Prettier plugin rewrote every `@click` and `@css`
+in a template, including prose, comments and attribute values, to
+`data-avenx-click` and `data-avenx-css`, because only those attribute names
+were restored after formatting. Directive attributes are now encoded by their
+markup spans, so only real `@click` and `@css` attributes are transformed.
+
 ### Added — explicit declarative validation rules
 
 `data-ax-validate` now supports `minLength`, `maxLength`, `integer`, `between`,
