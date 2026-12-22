@@ -391,6 +391,83 @@ async function testFormatting() {
   console.log('  ✅ Intl formatting passed!');
 }
 
+/**
+ * Runs a callback with the process in another time zone.
+ * @param {string} zone - An IANA time zone name.
+ * @param {Function} run - What to run there.
+ */
+function inTimeZone(zone, run) {
+  const previous = process.env.TZ;
+  process.env.TZ = zone;
+  reset(); // A cached formatter keeps the time zone it was created in.
+  try {
+    run();
+  } finally {
+    if (previous === undefined) {
+      delete process.env.TZ;
+    } else {
+      process.env.TZ = previous;
+    }
+    reset();
+  }
+}
+
+/**
+ * An ISO date with no time names a day, so every reader sees that day. A value
+ * with a time is a moment, and follows the reader's time zone.
+ */
+function testDateOnlyStrings() {
+  console.log('  Testing ISO dates with no time...');
+
+  // The day on which 2026-12-21T00:00Z falls in each zone: west of UTC it is still the 20th.
+  const zones = {
+    'America/Los_Angeles': '12/20/2026',
+    'America/New_York': '12/20/2026',
+    UTC: '12/21/2026',
+    'Europe/Berlin': '12/21/2026',
+    'Pacific/Kiritimati': '12/21/2026',
+  };
+  const formats = { date: { tokyo: { dateStyle: 'short', timeZone: 'Asia/Tokyo' } } };
+  const days = [
+    ['2026-12-21', undefined, '12/21/2026'],
+    ['2026-12-21', { dateStyle: 'full' }, 'Monday, December 21, 2026'],
+    ['2026-12-21', { dateStyle: 'short', timeStyle: 'short', hourCycle: 'h23' }, '12/21/26, 00:00'],
+    ['2026-12-21', { timeZone: 'UTC' }, '12/21/2026'],
+    ['2026-12-21', { timeZone: 'America/New_York' }, '12/21/2026'],
+    ['2026-12-21', 'tokyo', '12/21/26'],
+    ['2026-12', { month: 'long', year: 'numeric' }, 'December 2026'],
+    ['2026', { year: 'numeric' }, '2026'],
+    ['2024-02-29', undefined, '2/29/2024'],
+    ['0001-01-01', { dateStyle: 'long' }, 'January 1, 1'],
+  ];
+
+  for (const [zone, momentDay] of Object.entries(zones)) {
+    inTimeZone(zone, () => {
+      const i18n = i18nFor({ locale: 'en-US', formats });
+
+      for (const [value, options, expected] of days) {
+        assert.strictEqual(i18n.d(value, options), expected, `${value} shows the day it names in ${zone}`);
+      }
+      assert.strictEqual(loggedMatching('[avenx-i18n]').length, 0, 'and nothing is reported');
+
+      for (const value of ['2026-02-29', '2026-02-30', '2026-04-31', '2026-13-01', '2026-01-00']) {
+        assert.strictEqual(i18n.d(value), value, `${value} does not exist, so it is returned as text`);
+        assert.strictEqual(loggedMatching(`"${value}" is not a date`).length, 1, 'and reported');
+      }
+
+      const moment = new Date(Date.UTC(2026, 11, 21));
+      for (const value of [moment, moment.getTime(), '2026-12-21T00:00Z', '2026-12-21T01:00+01:00']) {
+        assert.strictEqual(i18n.d(value), momentDay, `a moment follows the reader's time zone in ${zone}`);
+        assert.strictEqual(i18n.d(value, { timeZone: 'America/New_York' }), '12/20/2026', 'or the one asked for');
+      }
+      assert.strictEqual(i18n.d('2026-12-21T10:00'), '12/21/2026', 'a time with no offset is still local');
+      assert.strictEqual(i18n.d(2026, { timeZone: 'UTC' }), '1/1/1970', 'a number is a timestamp, not a year');
+    });
+  }
+
+  console.log('  ✅ ISO dates with no time passed!');
+}
+
 // ---------------------------------------------------------------------------
 // 9. Locale management
 // ---------------------------------------------------------------------------
@@ -629,6 +706,7 @@ async function runTests() {
   await testPluralization();
   await testPluralEdges();
   await testFormatting();
+  testDateOnlyStrings();
   await testLocaleManagement();
   await testAddMessages();
   await testLazyLoading();

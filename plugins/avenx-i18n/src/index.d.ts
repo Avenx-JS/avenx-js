@@ -178,7 +178,10 @@ export interface I18n {
   tHtml(key: string, params?: TranslationParams): SafeHtmlValue;
   /** Formats a number in the active locale. */
   n(value: number | bigint, options?: string | Intl.NumberFormatOptions): string;
-  /** Formats a date in the active locale. */
+  /**
+   * Formats a date in the active locale. An ISO date with no time, such as
+   * `'2026-12-21'`, shows that day in every time zone; `timeZone` is ignored for it.
+   */
   d(value: Date | number | string, options?: string | Intl.DateTimeFormatOptions): string;
   /** Formats a relative time in the active locale. Negative is past, positive is future. */
   rel(value: number, unit: Intl.RelativeTimeFormatUnit, options?: string | Intl.RelativeTimeFormatOptions): string;

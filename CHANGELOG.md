@@ -29,6 +29,16 @@ fails when a catalogue code has none; existing heading anchors keep working. The
 `AVX_R32`, `AVX_W32` and `AVX_W55`, and a stray blank line no longer splits the
 runtime table (`AVX_R12`–`AVX_R34` rendered as plain text).
 
+### Fixed - ISO dates with no time in `@avenx/i18n`
+
+- `d('2026-12-21')` showed December 20 to every user west of UTC, because the
+  string was read as midnight UTC and then formatted in the reader's time zone.
+  An ISO date with no time (`YYYY-MM-DD`, `YYYY-MM` or `YYYY`) now shows the date
+  it names in every time zone, and a `timeZone` option does not change it. A day
+  that does not exist, such as `'2026-02-30'`, is reported as not a date instead
+  of rolling over into March. Strings with a time, `Date` objects and timestamps
+  format as before. (#2560)
+
 ### Performance — declarative form validation compiles to a render program
 
 - Templates using `data-ax-validate` and `data-ax-validate-messages` now

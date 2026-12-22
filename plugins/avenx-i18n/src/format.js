@@ -110,7 +110,23 @@ export function formatNumber(value, options, context) {
 }
 
 /**
- * Coerces a value into a Date.
+ * An ISO date with no time: a day (`2026-12-21`), a month (`2026-12`) or a year.
+ * @type {RegExp}
+ */
+const DATE_ONLY = /^\d{4}(?:-\d{2}){0,2}$/;
+
+/**
+ * Whether a value is an ISO date with no time. Such a string names a day, not a
+ * moment, so what it shows must not depend on the reader's time zone.
+ * @param {any} value - The value to format.
+ * @returns {boolean} True for a date-only string.
+ */
+function isDateOnly(value) {
+  return typeof value === 'string' && DATE_ONLY.test(value);
+}
+
+/**
+ * Coerces a value into a Date. A date-only string becomes midnight UTC.
  * @param {any} value - A Date, a timestamp, or a date string.
  * @returns {Date|null} The date, or null when the value is not one.
  */
@@ -119,7 +135,12 @@ function toDate(value) {
     return null;
   }
   const date = value instanceof Date ? value : new Date(value);
-  return Number.isNaN(date.getTime()) ? null : date;
+  if (Number.isNaN(date.getTime())) {
+    return null;
+  }
+  // V8 rolls a day the month does not have over to the next month: 2026-02-30
+  // becomes March 2.
+  return isDateOnly(value) && !date.toISOString().startsWith(value) ? null : date;
 }
 
 /**
@@ -136,7 +157,9 @@ export function formatDate(value, options, context) {
     return value === null || value === undefined ? '' : String(value);
   }
   const resolved = resolveOptions(context.formats.date, options, context, 'date');
-  const intl = formatter('date', context.locale, resolved);
+  // A date-only string is midnight UTC here, so it is formatted in UTC as well. That
+  // shows the day it names in every time zone, and under any `timeZone` option.
+  const intl = formatter('date', context.locale, isDateOnly(value) ? { ...resolved, timeZone: 'UTC' } : resolved);
   return intl ? intl.format(date) : date.toISOString();
 }
 
