@@ -320,7 +320,7 @@ Before deleting, `destroy` asks Atlas what still references the symbol (the same
 
 #### Subtypes
 
-- **Component (`component`, `c`)**: Deletes `src/components/<name>/` and cleans up `main.app.js`.
+- **Component (`component`, `c`)**: Deletes the files `generate` created in `src/components/<name>/` (`<name>.component.js`, `.component.css`, `.component.test.js`) and cleans up `main.app.js`. Any other file in the folder, such as an image or helper module added by hand, is kept, and `destroy` says which files it kept. The folder is removed only when it is empty afterwards. `--force` removes the whole folder, including those files.
 - **Page (`page`, `p`)**: Deletes `src/pages/<name>.page.js` and `.css`.
 - **Bridge (`bridge`)**: Deletes `src/global/<name>.bridge.js`.
 - **Guard (`guard`)**: Deletes `src/guards/<name>.guard.js`.
