@@ -2,8 +2,8 @@ import { connectLiveReload, getLiveReloadScript } from './serve/liveReload.js';
 export { formatSseMessage } from './serve/liveReload.js';
 import { watchProject } from './serve/watcher.js';
 export { watchProject } from './serve/watcher.js';
-import { getBundleHashes, isSameOriginRequest, serveStaticFile } from './serve/static.js';
-export { getBundleHashes, isSameOriginRequest, resolveRequestPath, isDeniedProjectPath } from './serve/static.js';
+import { getBundleHashes, isAllowedHostHeader, isSameOriginRequest, serveStaticFile } from './serve/static.js';
+export { getBundleHashes, isAllowedHostHeader, isSameOriginRequest, resolveRequestPath, isDeniedProjectPath } from './serve/static.js';
 import { isErrorOverlayEnabled, buildStatusFromPass, getErrorOverlayScript } from './serve/overlay/index.js';
 export { isErrorOverlayEnabled, buildStatusFromPass, overlayMessageFor, getErrorOverlayScript, relativeDiagnosticPath } from './serve/overlay/index.js';
 import { getInspectorHtml } from './serve/inspector/index.js';
@@ -403,6 +403,14 @@ export function serveProject(cli, port, host = 'localhost', open = false) {
   }
 
   const requestListener = (req, res) => {
+    // DNS rebinding: a page on a foreign domain reaches this port under its own
+    // name. Refuse any Host that is not this machine before anything is served.
+    if (!isAllowedHostHeader(req.headers.host, host)) {
+      console.warn(yellow(`Refused a request for host ${String(req.headers.host).slice(0, 120)}.`));
+      res.writeHead(403, { 'Content-Type': 'text/plain' });
+      res.end('Forbidden: host not allowed');
+      return;
+    }
     attachRequestLogger(req, res);
     applyCustomHeaders(res, cli.config.server.headers);
     if (cli.config.server.liveReload && req.url === '/__avenx_live_reload__') {
