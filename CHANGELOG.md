@@ -16,6 +16,12 @@ rest of that directory, and nothing replaced it, so the reference was dead.)
 Production-readiness cycle. No public API was removed and no documented feature
 was dropped. Behaviour changes are listed with their migration.
 
+### Fixed — public environment references in JavaScript strings and comments
+
+Public environment variables are inlined where JavaScript reads them. A
+message that names a variable keeps its text, and mentioning an unset variable
+in a comment does not trigger a warning.
+
 ### Fixed — `@avenx/charts` leaves a gap for a missing value
 
 A `null`, absent or non-numeric value was drawn as `0`. Line and area charts now

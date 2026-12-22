@@ -171,6 +171,59 @@ try {
   const replacedTemplate = replaceEnvVariables(templateStr);
   assert.strictEqual(replacedTemplate, `<div>{{ "https://api.example.com" }}</div>`);
 
+  // The public variable name is literal text in strings, comments and regexes.
+  // Only actual JavaScript references (including template substitutions) inline it.
+  const literalSource = [
+    'const help = "Set process.env.AVX_PUBLIC_API_URL before deploying";',
+    "const hint = 'Read from process.env.AVX_PUBLIC_API_URL';",
+    'const pattern = /process.env.AVX_PUBLIC_API_URL/;',
+    'const message = `process.env.AVX_PUBLIC_API_URL: ${`${process.env.AVX_PUBLIC_API_URL}`}`;',
+    'const quotient = 1 / Number(process.env.AVX_PUBLIC_PORT);',
+    '// Configure process.env.AVX_PUBLIC_ENV_TEST_UNSET first.',
+    '/* Set process.env.AVX_PUBLIC_ENV_TEST_UNSET before building. */',
+  ].join('\n');
+  let literalOutput;
+  const literalWarnings = warningsFrom(() => {
+    literalOutput = replaceEnvVariables(literalSource, 'src/main.app.js');
+  });
+  assert.deepStrictEqual(literalWarnings, []);
+  assert.strictEqual(
+    literalOutput,
+    literalSource
+      .replace('${process.env.AVX_PUBLIC_API_URL}', '${"https://api.example.com"}')
+      .replace('Number(process.env.AVX_PUBLIC_PORT)', 'Number("8080")'),
+  );
+
+  const componentSource = [
+    '<!-- Set process.env.AVX_PUBLIC_ENV_TEST_UNSET. -->',
+    '<state label="Mention process.env.AVX_PUBLIC_API_URL" />',
+    '<action name="report">',
+    '  // Set process.env.AVX_PUBLIC_ENV_TEST_UNSET.',
+    '  return ["Mention process.env.AVX_PUBLIC_API_URL", process.env.AVX_PUBLIC_API_URL];',
+    '</action>',
+    '<div title="Mention process.env.AVX_PUBLIC_API_URL">{{ process.env.AVX_PUBLIC_API_URL }}</div>',
+  ].join('\n');
+  const componentWarnings = warningsFrom(() => {
+    assert.strictEqual(
+      replaceEnvVariables(componentSource, 'src/notice.component.js'),
+      componentSource
+        .replace(', process.env.AVX_PUBLIC_API_URL];', ', "https://api.example.com"];')
+        .replace('{{ process.env.AVX_PUBLIC_API_URL }}', '{{ "https://api.example.com" }}'),
+    );
+  });
+  assert.deepStrictEqual(componentWarnings, []);
+
+  // The same spelling can appear more than once in a loop header. In the
+  // attribute form, key can precede in.
+  const loop =
+    "<@for key='process.env.AVX_PUBLIC_PORT' item='entry' in='[process.env.AVX_PUBLIC_PORT]'>{{ entry }}</@for>";
+  assert.strictEqual(replaceEnvVariables(loop), `<@for key='"8080"' item='entry' in='["8080"]'>{{ entry }}</@for>`);
+
+  assert.strictEqual(
+    replaceEnvVariables('<div {{ process.env.AVX_PUBLIC_API_URL }}></div>'),
+    '<div {{ "https://api.example.com" }}></div>',
+  );
+
   // Clean up
   delete process.env.AVX_PUBLIC_API_URL;
   delete process.env.AVX_PUBLIC_PORT;
