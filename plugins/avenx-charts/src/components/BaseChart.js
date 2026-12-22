@@ -319,7 +319,7 @@ export class BaseChart extends AvenxComponent {
     if (data.length === 0) {
       svgEl.setAttribute('viewBox', `0 0 ${layout.width} ${layout.height}`);
       svgEl.innerHTML = `
-        <text x="${layout.width / 2}" y="${layout.height / 2}" text-anchor="middle" fill="${this.activeTheme.textMuted}" font-family="${this.activeTheme.fontFamily}" font-size="13">
+        <text x="${layout.width / 2}" y="${layout.height / 2}" text-anchor="middle" fill="${escapeHtml(this.activeTheme.textMuted)}" font-family="${escapeHtml(this.activeTheme.fontFamily)}" font-size="13">
           No data available
         </text>
       `;
@@ -433,7 +433,7 @@ export class BaseChart extends AvenxComponent {
     );
     return `
         <g class="ax-chart-grid" opacity="1">
-          <path d="${gridD}" stroke="${this.activeTheme.gridColor}" stroke-width="1" stroke-dasharray="3,3" fill="none" shape-rendering="crispEdges" />
+          <path d="${gridD}" stroke="${escapeHtml(this.activeTheme.gridColor)}" stroke-width="1" stroke-dasharray="3,3" fill="none" shape-rendering="crispEdges" />
         </g>
       `;
   }
@@ -449,8 +449,8 @@ export class BaseChart extends AvenxComponent {
     seriesList.forEach((s, idx) => {
       defs += `
         <linearGradient id="ax-grad-${idx}" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stop-color="${s.color}" stop-opacity="0.35" />
-          <stop offset="100%" stop-color="${s.color}" stop-opacity="0.0" />
+          <stop offset="0%" stop-color="${escapeHtml(s.color)}" stop-opacity="0.35" />
+          <stop offset="100%" stop-color="${escapeHtml(s.color)}" stop-opacity="0.0" />
         </linearGradient>
       `;
     });
@@ -476,7 +476,7 @@ export class BaseChart extends AvenxComponent {
       const yPos = yScale(tickVal);
       const formatted = formatValue(tickVal);
       markup += `
-        <text x="${layout.plotLeft - 10}" y="${yPos + 4}" text-anchor="end" fill="${textMuted}" font-family="${fontFamily}" font-size="${fontSize}">
+        <text x="${layout.plotLeft - 10}" y="${yPos + 4}" text-anchor="end" fill="${escapeHtml(textMuted)}" font-family="${escapeHtml(fontFamily)}" font-size="${escapeHtml(fontSize)}">
           ${formatted}
         </text>
       `;
@@ -491,7 +491,7 @@ export class BaseChart extends AvenxComponent {
       if (idx % step === 0 || idx === xCategories.length - 1) {
         const xPos = xScale.positionAt(idx);
         markup += `
-          <text x="${xPos}" y="${layout.plotBottom + 18}" text-anchor="middle" fill="${textMuted}" font-family="${fontFamily}" font-size="${fontSize}">
+          <text x="${xPos}" y="${layout.plotBottom + 18}" text-anchor="middle" fill="${escapeHtml(textMuted)}" font-family="${escapeHtml(fontFamily)}" font-size="${escapeHtml(fontSize)}">
             ${escapeHtml(cat)}
           </text>
         `;
@@ -500,7 +500,7 @@ export class BaseChart extends AvenxComponent {
 
     // Bottom baseline axis line
     markup += `
-      <line x1="${layout.plotLeft}" y1="${layout.plotBottom}" x2="${layout.plotRight}" y2="${layout.plotBottom}" stroke="${axisColor}" stroke-width="1" shape-rendering="crispEdges" />
+      <line x1="${layout.plotLeft}" y1="${layout.plotBottom}" x2="${layout.plotRight}" y2="${layout.plotBottom}" stroke="${escapeHtml(axisColor)}" stroke-width="1" shape-rendering="crispEdges" />
     `;
 
     markup += '</g>';
@@ -528,7 +528,7 @@ export class BaseChart extends AvenxComponent {
     const activeItem = this.plotData[this.state.activePointIndex];
     const x = activeItem.xCoord;
     let markup = `
-      <line x1="${x}" y1="${layout.plotTop}" x2="${x}" y2="${layout.plotBottom}" stroke="${this.activeTheme.crosshairColor}" stroke-width="1.5" stroke-dasharray="3,3" shape-rendering="crispEdges" />
+      <line x1="${x}" y1="${layout.plotTop}" x2="${x}" y2="${layout.plotBottom}" stroke="${escapeHtml(this.activeTheme.crosshairColor)}" stroke-width="1.5" stroke-dasharray="3,3" shape-rendering="crispEdges" />
     `;
 
     for (const s of this.seriesList) {
@@ -537,7 +537,7 @@ export class BaseChart extends AvenxComponent {
       if (!point) continue;
 
       markup += `
-        <circle cx="${x}" cy="${point.yCoord}" r="5.5" fill="${s.color}" stroke="${this.activeTheme.tooltipBg}" stroke-width="2.5" />
+        <circle cx="${x}" cy="${point.yCoord}" r="5.5" fill="${escapeHtml(s.color)}" stroke="${escapeHtml(this.activeTheme.tooltipBg)}" stroke-width="2.5" />
       `;
     }
 
