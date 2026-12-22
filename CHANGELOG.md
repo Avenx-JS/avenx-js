@@ -88,6 +88,20 @@ runtime table (`AVX_R12`–`AVX_R34` rendered as plain text).
 - `app.$persistence.clear()` now cancels queued and debounced writes for the
   cleared keys. A pending save can no longer restore data removed on sign-out.
   The next change to the live state is still persisted. No migration is needed.
+
+### Fixed - `min` and `max` compare values in a `number` field
+
+- With `number` or `numeric` in the same `data-ax-validate` list, `min` and
+  `max` now compare a string as the number it holds instead of counting its
+  characters. In a text input, `number|min:18` refused `100` because it has three
+  characters, and `number|max:10` accepted `999999999`. They skip a string that
+  is not a number, so only the `number` rule reports it. Without `number` or
+  `numeric`, a string still counts characters. (#2562)
+- **Migration:** in a `number` field, `min` and `max` no longer limit how many
+  digits are typed: `number|max:5` now refuses `12345`, and `number|min:5`
+  accepts `7`. Check the number of digits with `pattern` instead, for example
+  `pattern:^\d{5}$` for exactly five.
+
 ### Fixed — the `url` validation rule accepts only web addresses
 
 - `data-ax-validate="url"` passed any value the `URL` constructor could parse,

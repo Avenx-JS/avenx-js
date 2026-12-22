@@ -132,6 +132,116 @@ function testUrlRule() {
   console.log('  ✅ url rule tests passed!');
 }
 
+function testMinMaxInNumberField() {
+  console.log('🧪 Testing min and max in a number field (#2562)...');
+
+  const check = (value, rules) => validateValue(value, parseValidationRules(rules));
+  const under18 = ['Minimum length/value is 18'];
+  const over10 = ['Maximum length/value is 10'];
+
+  // Every row of the table in #2562.
+  assert.deepStrictEqual(check('100', 'number|min:18'), []);
+  assert.deepStrictEqual(check('17', 'number|min:18'), under18);
+  assert.deepStrictEqual(check('12', 'number|max:10'), over10);
+  assert.deepStrictEqual(check('999999999', 'number|max:10'), over10);
+
+  // numeric does the same, and the rules can come in any order.
+  for (const name of ['number', 'numeric']) {
+    for (const [min, max] of [
+      [`${name}|min:18`, `${name}|max:10`],
+      [`min:18|${name}`, `max:10|${name}`],
+    ]) {
+      assert.deepStrictEqual(check('100', min), [], min);
+      assert.deepStrictEqual(check('17', min), under18, min);
+      assert.deepStrictEqual(check('9', max), [], max);
+      assert.deepStrictEqual(check('12', max), over10, max);
+    }
+  }
+
+  // The bounds themselves pass. Signs, decimals and outer spaces are part of the number.
+  for (const [value, rules, expected] of [
+    ['18', 'number|min:18', []],
+    ['10', 'number|max:10', []],
+    ['-5', 'number|min:0', ['Minimum length/value is 0']],
+    ['-50', 'number|max:-10', []],
+    ['0.5', 'number|min:0.5', []],
+    ['0.4', 'number|min:0.5', ['Minimum length/value is 0.5']],
+    ['10.5', 'number|max:10', over10],
+    [' 17 ', 'number|min:18', under18],
+    [' 12 ', 'number|max:10', over10],
+    ['007', 'number|max:6', ['Maximum length/value is 6']],
+  ]) {
+    assert.deepStrictEqual(check(value, rules), expected, `${value} with ${rules}`);
+  }
+
+  // A string that is not a number gets the number error and nothing else.
+  for (const value of ['abc', '1e3', '1,000', '12 345']) {
+    for (const rules of ['number|min:18', 'min:18|number', 'number|max:2', 'max:2|number']) {
+      assert.deepStrictEqual(check(value, rules), ['Must be a number'], `${value} with ${rules}`);
+    }
+  }
+
+  // An empty value still passes; required covers that. Only spaces is empty too, as for the number rule.
+  for (const value of ['', '   ', null, undefined]) {
+    assert.deepStrictEqual(check(value, 'number|min:18'), [], `${value} with min`);
+    assert.deepStrictEqual(check(value, 'number|max:2'), [], `${value} with max`);
+    assert.deepStrictEqual(check(value, 'required|number|min:18'), ['Field is required'], `${value} with required`);
+  }
+
+  // A custom message still replaces the default.
+  assert.deepStrictEqual(check('17', 'number|min:18:Adults only'), ['Adults only']);
+
+  // Without number or numeric a string still counts characters, digits included.
+  assert.deepStrictEqual(check('secret12', 'required|min:8'), []);
+  assert.deepStrictEqual(check('1234', 'required|min:8'), ['Minimum length/value is 8']);
+  assert.deepStrictEqual(check('999999999', 'max:10'), []);
+
+  // Numbers and arrays compare as before, with the number rule too.
+  assert.deepStrictEqual(check(100, 'number|min:18'), []);
+  assert.deepStrictEqual(check(17, 'number|min:18'), under18);
+  assert.deepStrictEqual(check(['7'], 'number|min:2'), ['Minimum length/value is 2']);
+  assert.deepStrictEqual(check(['7'], 'number|max:2'), []);
+
+  // The form from #2562: numeric entry in a text input.
+  class NumericTextForm extends AvenxComponent {
+    constructor() {
+      super(
+        { age: '', quantity: '' },
+        {},
+        {},
+        `<form>
+          <input type="text" inputmode="numeric" name="age" data-ax-bind="age" data-ax-validate="required|number|min:18" />
+          <input type="text" inputmode="numeric" name="quantity" data-ax-bind="quantity" data-ax-validate="number|max:10" />
+        </form>`,
+      );
+    }
+  }
+
+  const container = document.createElement('div');
+  document.body.appendChild(container);
+
+  const comp = new NumericTextForm();
+  comp.__setMountTarget(container);
+  comp.runUpdate();
+
+  const errorsAfterTyping = (name, text) => {
+    const input = container.querySelector(`input[name="${name}"]`);
+    input.value = text;
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    return Array.from(comp.state.$validation.errors[name]);
+  };
+
+  assert.deepStrictEqual(errorsAfterTyping('age', '17'), under18);
+  assert.deepStrictEqual(errorsAfterTyping('age', '100'), []);
+  assert.deepStrictEqual(errorsAfterTyping('quantity', '999999999'), over10);
+  assert.deepStrictEqual(errorsAfterTyping('quantity', '10'), []);
+  assert.strictEqual(comp.state.$validation.isValid, true);
+
+  comp.unmount();
+  document.body.removeChild(container);
+  console.log('  ✅ min and max in a number field tests passed!');
+}
+
 function testValidationStateUpdate() {
   console.log('🧪 Testing validation state helper...');
 
@@ -585,6 +695,7 @@ async function testCheckableControlsSurviveTheClickSequence() {
     testRuleParsing();
     testRuleValidation();
     testUrlRule();
+    testMinMaxInNumberField();
     testValidationStateUpdate();
     testComponentValidationDirective();
     testCustomMessagesAndMultiFields();
