@@ -244,4 +244,48 @@ function resolve(routes, hash) {
   console.log('  ok empty param segment does not match');
 }
 
+// --- trailing slashes match the same route (issue #2558) ------------------
+{
+  const routes = {
+    '/': 'Home',
+    '/about': 'About',
+    '/users/:id': 'User',
+    '/admin': { page: 'Admin', children: { settings: { page: 'AdminSettings' } } },
+    '/files/*': 'Files',
+    '*': 'NotFound',
+  };
+
+  assert.strictEqual(resolve(routes, '#/about'), 'About');
+  assert.strictEqual(resolve(routes, '#/about/'), 'About');
+  assert.strictEqual(RouteMatcher.matches(routes, '#/about/'), true);
+
+  const user = RouteMatcher.matchRoute(routes, '#/users/7/', {});
+  assert.strictEqual(user.matchedRoute?.definition, 'User');
+  assert.strictEqual(user.params.id, '7');
+
+  const nested = RouteMatcher.matchRoute(routes, '#/admin/settings/', {});
+  assert.strictEqual(nested.matchedRoute?.definition?.page, 'AdminSettings');
+
+  const withQuery = RouteMatcher.matchRoute(routes, '#/about/?tab=team', {});
+  assert.strictEqual(withQuery.matchedRoute?.definition, 'About');
+  assert.strictEqual(withQuery.query.tab, 'team');
+  assert.strictEqual(withQuery.params.query.tab, 'team');
+
+  // Declared pattern with a trailing slash matches hash without one
+  assert.strictEqual(resolve({ '/about/': 'About' }, '#/about'), 'About');
+  assert.strictEqual(resolve({ '/about/': 'About' }, '#/about/'), 'About');
+
+  // Root #/ still matches /, and #// does not collapse into #/
+  assert.strictEqual(resolve(routes, '#/'), 'Home');
+  assert.strictEqual(resolve(routes, '#//'), 'NotFound');
+  assert.strictEqual(RouteMatcher.matches({ '/': 'Home' }, '#//'), false);
+
+  // Wildcard route strips the single trailing slash before capturing wildcard
+  const wc = RouteMatcher.matchRoute(routes, '#/files/a/b/', {});
+  assert.strictEqual(wc.matchedRoute?.definition, 'Files');
+  assert.strictEqual(wc.params.wildcard, 'a/b');
+
+  console.log('  ✅ trailing slashes match the same route without collapsing #//');
+}
+
 console.log('✅ Route pattern normalization tests passed!');

@@ -25,7 +25,7 @@ app.initRouter({
 });
 ```
 
-Route keys are normalized by stripping any leading `#` (and treating `''` as `'/'`), so `'#/foo'` and `'/foo'` — or `'#/'`, `'/'`, and `''` — refer to the same route. Always write the canonical `'/'`-prefixed pattern in `initRouter()`.
+Route keys are normalized by stripping any leading `#` (and treating `''` as `'/'`), so `'#/foo'` and `'/foo'` — or `'#/'`, `'/'`, and `''` — refer to the same route. Always write the canonical `'/'`-prefixed pattern in `initRouter()`. A single trailing slash on a non-root URL or route pattern is ignored when matching (for example, `#/about/` matches `/about`, `#/users/7/` matches `/users/:id`, and `#/about/?tab=team` keeps its query parameters), while `#/` remains the root route and `#//` is not collapsed into `#/`. Wildcard routes such as `/files/*` match after that single trailing slash is stripped.
 
 ### Keep-Alive Page Caching
 
