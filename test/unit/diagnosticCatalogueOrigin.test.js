@@ -12,7 +12,9 @@ import { DIAGNOSTIC_CATALOGUE } from '../../lib/core/diagnostics/catalogue.js';
 
 console.log('🧪 Testing diagnostic catalogue docsUrl origin...');
 
-const EXPECTED_ORIGIN = 'https://avenx-js.com/';
+const EXPECTED_ORIGIN = 'https://docs.avenx-js.com/';
+// The anchor the docs give every code (docs/src/plugins/rehype-error-code-anchors.mjs).
+const errorAnchor = (code) => `${EXPECTED_ORIGIN}troubleshooting/errors/#${code.toLowerCase()}`;
 
 try {
   const codes = Object.keys(DIAGNOSTIC_CATALOGUE).sort();
@@ -29,6 +31,8 @@ try {
       `${code}: docsUrl "${url}" does not start with "${EXPECTED_ORIGIN}"` +
       ' — the catalogue points at the wrong host or path.'
     );
+
+    assert.equal(url, errorAnchor(code), `${code}: docsUrl must be the code's anchor on the error reference`);
 
     assert.ok(
       /^[a-z][a-z0-9+.-]*:\/\//i.test(url),

@@ -14,7 +14,7 @@ try {
   fs.mkdirSync(guides, { recursive: true });
 
   const referenceFile = path.join(troubleshooting, 'errors.md');
-  fs.writeFileSync(referenceFile, '# Diagnostics\n\nAVX_A01\n');
+  fs.writeFileSync(referenceFile, '# Diagnostics\n\n<span id="avx_a01" class="avx-code-anchor"></span>AVX_A01\n');
   fs.writeFileSync(path.join(guides, 'guide.mdx'), 'This guide mentions AVX_OLD01.\n');
   fs.writeFileSync(path.join(guides, 'not-markdown.txt'), 'AVX_OLD02\n');
 
@@ -25,6 +25,8 @@ try {
   });
 
   assert.deepStrictEqual(result.undocumented, ['AVX_B02']);
+  // Every catalogue code needs exactly one anchor, #avx_b02.
+  assert.deepStrictEqual(result.unanchored, ['AVX_B02']);
   assert.deepStrictEqual(result.stale, [{ code: 'AVX_OLD01', files: ['guides/guide.mdx'] }]);
 
   const messages = [];
@@ -40,6 +42,7 @@ try {
     duplicates: [],
     nameMismatches: [],
     duplicateNames: [],
+    unanchored: [],
   });
   assert.ok(messages.some((message) => message.includes('AVX_OLD01')));
 

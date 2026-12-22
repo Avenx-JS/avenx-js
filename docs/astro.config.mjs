@@ -11,6 +11,7 @@ export default defineConfig({
 	integrations: [
 		starlight({
 			title: 'Avenx-JS',
+			customCss: ['./src/styles/error-codes.css'],
 			social: [
 				{ icon: 'github', label: 'GitHub', href: 'https://github.com/avenx-js/avenx-js' }
 			],

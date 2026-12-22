@@ -133,7 +133,17 @@ export function compareDiagnosticDocs({
     .map(([name, codes]) => ({ name, codes: [...codes].sort() }))
     .sort((a, b) => a.name.localeCompare(b.name));
 
-  return { undocumented, stale, duplicates, nameMismatches, duplicateNames };
+  // Editors, the CLI and the language server link to #avx_w41: one anchor per
+  // catalogue code (docsUrl in lib/core/diagnostics/catalogue/).
+  const anchorCounts = new Map();
+  for (const match of referenceSource.matchAll(/\bid="(avx_[a-z]\d+)"/g)) {
+    anchorCounts.set(match[1], (anchorCounts.get(match[1]) ?? 0) + 1);
+  }
+  const unanchored = [...known]
+    .filter((code) => anchorCounts.get(code.toLowerCase()) !== 1)
+    .sort();
+
+  return { undocumented, stale, duplicates, nameMismatches, duplicateNames, unanchored };
 }
 
 /**
@@ -177,7 +187,13 @@ export function checkDiagnosticDocs({ report = console.log, ...options } = {}) {
     }
   }
 
+  if (result.unanchored.length) {
+    report(`Catalogue codes without exactly one <span id="avx_…" class="avx-code-anchor"> in ${reference}:`);
+    for (const code of result.unanchored) report(`  ${code}`);
+  }
+
   const hasErrors =
+    result.unanchored.length ||
     result.undocumented.length ||
     result.stale.length ||
     result.duplicates.length ||
