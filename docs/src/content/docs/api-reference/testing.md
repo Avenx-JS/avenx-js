@@ -262,7 +262,7 @@ console.log(mockUserBridge.$stateChanges);
 
 ## Component Unit Testing Helpers
 
-Avenx-JS exports its testing helpers (`AvenxMock`, `AvenxSandbox`, `mountTestComponent`, `fireEvent`, `flushPromises`) from `avenx-core/testing` to simplify isolated unit testing with test runners like Vitest, Jest, Node Test Runner, or Playwright.
+Avenx-JS exports its testing helpers (`AvenxMock`, `AvenxSandbox`, `mountTestComponent`, `fireEvent`, `flushPromises`, `waitFor`, `waitForElement`, `waitForRemoval`) from `avenx-core/testing` to simplify isolated unit testing with test runners like Vitest, Jest, Node Test Runner, or Playwright.
 
 These live behind their own entry point so they can never reach a production bundle. Importing them from `avenx-core/runtime` does not work — the runtime entry contains only what a browser needs at runtime.
 
@@ -404,6 +404,65 @@ function fireEvent(
 - `detail` (`object`, optional): Payload or options. If `detail.value` is provided, `element.value` is updated before firing `'input'`/`'change'`. If `detail.checked` is provided, `element.checked` is set.
 
 **Returns:** `Promise<void>` — Resolves after the event has dispatched and all queued microtask DOM updates have flushed.
+
+---
+
+### Waiting for asynchronous changes
+
+After changing component state directly, await the wrapper's `update()` to flush
+that render. Use these helpers when the change comes later, such as after a
+request, deferred render, or transition.
+
+- **`waitFor(predicate, options?)`** resolves with the first truthy value returned
+  by a synchronous predicate. Keep the predicate free of side effects because it
+  can run more than once.
+- **`waitForElement(container, selector, options?)`** resolves with the first
+  matching descendant of the container.
+- **`waitForRemoval(element, options?)`** resolves when the element is disconnected
+  from its document. Mount the fixture in the document before waiting for its
+  removal. An already disconnected element satisfies the condition.
+
+The default `timeout` is 1000 milliseconds. All three helpers accept an override.
+A timeout reports the condition and the final HTML. With `waitFor`, pass a
+`description` to name the condition and a `container` to limit the HTML shown.
+When available, the default container is `document.body`.
+
+```javascript
+import { waitFor, waitForElement, waitForRemoval } from 'avenx-core/testing';
+
+const loading = await waitForElement(container, '[role="status"]');
+await waitForRemoval(loading);
+await waitFor(() => container.textContent.includes('Ada'), {
+  container,
+  description: 'the loaded name',
+});
+```
+
+The helpers check after the Avenx scheduler drains and poll for changes outside
+the scheduler. Fake clocks must advance to run timer-driven application work,
+polling, or the timeout. In Vitest, start the wait before advancing the clock.
+
+```javascript
+import { vi } from 'vitest';
+import { waitFor } from 'avenx-core/testing';
+
+vi.useFakeTimers();
+try {
+  setTimeout(() => {
+    container.textContent = 'Saved';
+  }, 250);
+  await Promise.all([
+    waitFor(() => container.textContent.includes('Saved'), { container }),
+    vi.advanceTimersByTimeAsync(1000),
+  ]);
+} finally {
+  vi.useRealTimers();
+}
+```
+
+Start the application work while fake timers are active. Advancing through
+the full timeout lets the wait reject with its diagnostic if the condition
+never becomes true.
 
 ---
 

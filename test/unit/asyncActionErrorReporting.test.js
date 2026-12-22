@@ -21,7 +21,10 @@ import { AvenxApp } from '../../lib/core/runtime/AvenxApp.js';
 import { AvenxComponent } from '../../lib/core/runtime/AvenxComponent.js';
 import { EventExecutor } from '../../lib/core/events/eventExecutor.js';
 import { logger } from '../../lib/core/runtime/AvenxLogger.js';
-import { flushPromises } from '../../lib/core/testing.js';
+import * as testing from '../../lib/core/testing.js';
+import { queueFlushCallback, queueJob } from '../../lib/core/reactive/scheduler.js';
+
+const { flushPromises, waitFor, waitForElement, waitForRemoval } = testing;
 
 // A rejected promise the framework discards would crash the process under
 // Node's default unhandledRejection mode. Recording them here keeps the
@@ -122,8 +125,9 @@ test('an async event-handler failure is reported like a sync throw', async (t) =
   handlerCalls.length = 0;
   unhandled.length = 0;
 
-  // The bug: the async rejection reaches nobody.
-  await dispatchClick(document.querySelector('#async'));
+  // Wait for the async dispatch to reach the app error handler.
+  document.querySelector('#async').dispatchEvent(new CustomEvent('click', { bubbles: true, cancelable: true }));
+  await waitFor(() => handlerCalls.length, { description: 'the async error to reach the app' });
   await flushPromises();
   assert.ok(
     errors.some((line) => line.includes('AVX_R09') && line.includes('plain async failed')),
@@ -257,4 +261,65 @@ test('the event executor does not swallow a rejecting handler', async (t) => {
     [],
     'the awaited rejection must not surface as an unhandled rejection',
   );
+});
+
+test('condition waits resolve after the scheduler drains newly queued work', async (t) => {
+  t.mock.method(globalThis, 'setInterval', () => undefined);
+  const container = document.createElement('section');
+  const result = document.createElement('span');
+  result.className = 'ready';
+  const pending = waitForElement(container, '.ready');
+
+  queueJob(() => container.append(result));
+  queueFlushCallback(() =>
+    queueJob(() => {
+      result.textContent = 'Ada';
+    }),
+  );
+  const found = await pending;
+  assert.ok(found === result, 'the scheduler should resolve the wait without a polling tick');
+  assert.equal(found.textContent, 'Ada');
+});
+
+test('condition waits find changes outside the scheduler and detect document removal', async () => {
+  const container = document.createElement('section');
+  const result = document.createElement('span');
+  document.body.append(container);
+  container.append(result);
+  try {
+    const removal = waitForRemoval(result);
+    setTimeout(() => result.remove(), 0);
+    await removal;
+    assert.equal(result.isConnected, false);
+    await waitForRemoval(result, { timeout: 0 });
+    assert.equal(await waitFor(() => 'ready', { timeout: 0 }), 'ready');
+  } finally {
+    container.remove();
+  }
+});
+
+test('condition timeouts include the selector and the final container markup', async () => {
+  const container = document.createElement('section');
+  container.innerHTML = '<p>Loading</p>';
+  await assert.rejects(waitForElement(container, '.ready', { timeout: 0 }), /\.ready[\s\S]*<p>Loading<\/p>/);
+  await assert.rejects(
+    waitFor(() => false, { description: 'resource to resolve', container, timeout: 0 }),
+    /resource to resolve[\s\S]*<p>Loading<\/p>/,
+  );
+});
+
+test('condition waits serialize fragment contents and reject async predicates cleanly', async () => {
+  const fragment = document.createDocumentFragment();
+  const loading = document.createElement('p');
+  loading.textContent = 'Loading';
+  fragment.append(loading);
+  await assert.rejects(waitForElement(fragment, '.ready', { timeout: 0 }), /<p>Loading<\/p>/);
+
+  unhandled.length = 0;
+  await assert.rejects(
+    waitFor(() => Promise.reject(new Error('async misuse'))),
+    /synchronous result/,
+  );
+  await flushPromises();
+  assert.deepEqual(unhandled, []);
 });
