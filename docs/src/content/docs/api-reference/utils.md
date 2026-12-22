@@ -1561,8 +1561,8 @@ Evaluates a value against an array of parsed validation rules and returns an arr
 | --- | --- | --- |
 | `required` | — | Fails if value is empty string, `false`, or empty array. |
 | `email` | — | Validates email address format via regex. |
-| `min` | `minValue` | Checks minimum string length, number value, or array length. |
-| `max` | `maxValue` | Checks maximum string length, number value, or array length. |
+| `min` | `minValue` | Checks minimum string length, number value, or array length. With `number` or `numeric` in the list, a string is compared as a number. |
+| `max` | `maxValue` | Checks maximum string length, number value, or array length. With `number` or `numeric` in the list, a string is compared as a number. |
 | `numeric` / `number` | — | Validates if string contains a valid number. |
 | `alpha` | — | Validates that string contains only alphabetic letters (`a-z`, `A-Z`). |
 | `alphanumeric` | — | Validates that string contains only letters and numbers. |

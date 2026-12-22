@@ -21,7 +21,7 @@ Control values passed into validation rules depend on the control type:
 - **Multiple selects (`<select multiple>`)**: validates an `Array` of selected option values, so `required`, `min`, and `max` check the number of selected options rather than character length.
 - **Checkboxes (`<input type="checkbox">`)**: validates the boolean `checked` state.
 - **Numeric inputs (`type="number"` / `type="range"`)**: validates `valueAsNumber` when non-empty and numeric.
-- **Text inputs, `<textarea>`, and single `<select>`**: validates `el.value`.
+- **Text inputs, `<textarea>`, and single `<select>`**: validates `el.value`, a string. `min` and `max` count its characters, or compare it as a number when the field also has the `number` or `numeric` rule.
 
 ### 1. Pipe-Delimited Rule Definitions
 
@@ -114,10 +114,10 @@ Avenx-JS includes 10 built-in validation rules:
 | :--- | :--- | :--- | :--- | :--- |
 | `required` | None | `boolean`, `Array`, `string` | Fails if boolean is `false`, array length is `0`, or trimmed string is empty. | `Field is required` |
 | `email` | None | `string` | Validates against regular expression `/^[^\s@]+@[^\s@]+\.[^\s@]+$/`. Empty strings pass unless `required` is present. | `Invalid email address` |
-| `min` | `number` | `number`, `Array`, `string` | Fails if numeric value, array length, or string character count is less than `arg`. | `Minimum length/value is <arg>` |
-| `max` | `number` | `number`, `Array`, `string` | Fails if numeric value, array length, or string character count exceeds `arg`. | `Maximum length/value is <arg>` |
+| `min` | `number` | `number`, `Array`, `string` | Fails if numeric value, array length, or string character count is less than `arg`. With `number` or `numeric` in the same list, a string is compared as the number it holds, not by its length. | `Minimum length/value is <arg>` |
+| `max` | `number` | `number`, `Array`, `string` | Fails if numeric value, array length, or string character count exceeds `arg`. With `number` or `numeric` in the same list, a string is compared as the number it holds, not by its length. | `Maximum length/value is <arg>` |
 | `pattern` / `regex` | `string` | `string` | Evaluates string value against regular expression `new RegExp(arg)`. | `Field format is invalid` |
-| `numeric` / `number` | None | `string` | Fails if non-empty string does not match numeric format `/^-?\d+(\.\d+)?$/`. | `Must be a number` |
+| `numeric` / `number` | None | `string` | Fails if non-empty string does not match numeric format `/^-?\d+(\.\d+)?$/`. `min` and `max` in the same list skip such a string, so it is not reported twice. | `Must be a number` |
 | `alpha` | None | `string` | Fails if non-empty string contains characters outside `/^[a-zA-Z]+$/`. | `Must contain only letters` |
 | `alphanumeric` | None | `string` | Fails if non-empty string contains characters outside `/^[a-zA-Z0-9]+$/`. | `Must contain only letters and numbers` |
 | `url` | None | `string` | Passes an `http:` or `https:` address with a host, such as `https://example.com`, and a bare host such as `www.example.com` (a domain with a dot, no user name, no port; the value is not rewritten). Fails for other schemes (`javascript:`, `mailto:`, `ftp:`), for `localhost:3000`, for a bare number or IP address (`42`, `192.168.0.1`) and for text such as `hello:world`. Empty strings pass unless `required` is present. | `Invalid URL format` |
