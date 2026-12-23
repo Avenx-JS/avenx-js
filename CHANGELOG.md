@@ -47,6 +47,12 @@ A `null`, absent or non-numeric value was drawn as `0`. Line and area charts now
 leave a gap there, and bar charts draw no bar. The new `connect-gaps` prop joins
 the points on either side of a gap instead.
 
+### Added — area charts in `@avenx/charts`
+
+`<chart.area />` (`ChartArea`) fills each series down to zero, and `stacked` puts
+several series on top of each other. The theme value `areaOpacity` sets how
+strong the fill is. (#2590)
+
 ### Fixed — multi-line and backtick-quoted values in `.env`
 
 A quoted `.env` value that spanned several lines was cut after its first line,

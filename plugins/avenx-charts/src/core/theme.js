@@ -52,6 +52,7 @@ export const THEMES = {
     crosshairColor: 'rgba(100, 116, 139, 0.35)',
     fontFamily: 'system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
     fontSize: '11px',
+    areaOpacity: 0.35,
   },
   dark: {
     background: 'transparent',
@@ -66,6 +67,7 @@ export const THEMES = {
     crosshairColor: 'rgba(148, 163, 184, 0.35)',
     fontFamily: 'system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
     fontSize: '11px',
+    areaOpacity: 0.35,
   },
 };
 

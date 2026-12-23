@@ -8,12 +8,12 @@ Official, declarative, reactive charting plugin for [Avenx.js](https://github.co
 
 ## Features
 
-- **Declarative Syntax**: Use `<chart.line ... />` or `<chart.bar ... />` in your Avenx templates.
+- **Declarative Syntax**: Use `<chart.line ... />`, `<chart.bar ... />` or `<chart.area ... />` in your Avenx templates.
 - **Deep Avenx Reactivity**: Automatically tracks Avenx reactive state and array mutations (e.g. `this.state.sales.push(...)`).
 - **Smooth Vector Graphics**: Pure SVG rendering with responsive `viewBox` scaling, Catmull-Rom cubic Bezier curve smoothing, and gradient area fills.
 - **Interactive Tooltips**: High-performance pointer tracking and hit-testing displaying nearest series values with crosshair guides.
 - **Configurable Axes & Grid**: Automatic "nice" tick calculation, formatted labels, and customizable gridlines.
-- **Extensible Base Architecture**: Built on `BaseChart` extending `AvenxComponent`, designed for future chart types (`chart.area`, `chart.pie`, `chart.donut`, `chart.scatter`).
+- **Extensible Base Architecture**: Built on `BaseChart` extending `AvenxComponent`, designed for future chart types (`chart.pie`, `chart.donut`, `chart.scatter`).
 
 ---
 
@@ -133,6 +133,16 @@ Plot multiple series simultaneously by providing an array of keys to `y`:
   legend
   tooltip
 />
+```
+
+---
+
+## Area Charts
+
+`<chart.area />` takes the props of `<chart.line />` and fills each series down to zero. Add `stacked` to put several series on top of each other:
+
+```html
+<chart.area data={traffic} x="month" y={['desktop', 'mobile']} stacked legend tooltip />
 ```
 
 ---

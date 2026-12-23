@@ -3,6 +3,7 @@
  * @module plugins/avenx-charts/src/plugin
  */
 
+import { ChartArea } from './components/ChartArea.js';
 import { ChartBar } from './components/ChartBar.js';
 import { ChartLine } from './components/ChartLine.js';
 import { BaseChart } from './components/BaseChart.js';
@@ -10,11 +11,12 @@ import { ensureRuntime } from './runtime.js';
 
 /**
  * Registry of available chart types mapped to their component classes.
- * Easily extensible for future chart types (chart.bar, chart.area, chart.pie, etc.).
+ * Easily extensible for future chart types (chart.pie, etc.).
  */
 export const CHART_TYPES = {
   line: ChartLine,
   bar: ChartBar,
+  area: ChartArea,
 };
 
 /**

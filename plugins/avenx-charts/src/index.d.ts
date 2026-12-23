@@ -29,6 +29,7 @@ export interface AvenxChartsPlugin extends AvenxPlugin {
 export const CHART_TYPES: {
   line: typeof ChartLine;
   bar: typeof ChartBar;
+  area: typeof ChartArea;
 };
 
 export const avenxCharts: AvenxChartsPlugin;
@@ -103,6 +104,20 @@ export class ChartLine extends BaseChart {
   );
 
   renderPlot(layout: unknown): string;
+  protected renderFill(
+    series: unknown,
+    index: number,
+    rows: unknown[],
+    layout: unknown
+  ): string;
+}
+
+/** A line chart filled down to zero, or down to the series below when `stacked`. */
+export class ChartArea extends ChartLine {
+  constructor(
+    bridges?: Record<string, unknown>,
+    props?: Record<string, unknown>
+  );
 }
 
 /* -------------------------------------------------------------------------- */
@@ -228,6 +243,13 @@ export function generateAreaPath(
 ): string;
 
 /** @internal */
+export function generateBandPath(
+  points: Array<[number, number | null, number]>,
+  curve?: 'smooth' | 'linear' | 'step',
+  stepPosition?: 'after' | 'before' | 'middle'
+): string;
+
+/** @internal */
 export function generateGridLines(
   xCoords: number[],
   yCoords: number[],
@@ -258,6 +280,8 @@ export interface Theme {
   crosshairColor: string;
   fontFamily: string;
   fontSize: string;
+  /** Opacity of the fill in area charts, from 0 to 1. */
+  areaOpacity: number;
   mode?: string;
   [key: string]: unknown;
 }

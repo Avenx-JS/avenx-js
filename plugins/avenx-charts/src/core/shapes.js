@@ -194,6 +194,29 @@ function areaRun(points, baselineY, curve) {
 }
 
 /**
+ * Generates a closed path between an upper and a lower edge that share their
+ * X coordinates. Both edges are drawn with the same curve, so two bands that
+ * meet along an edge leave no space between them.
+ * @param {Array<[number, number|null, number]>} points - [x, upper y, lower y] triples. A null upper y leaves a gap.
+ * @param {'smooth'|'linear'|'step'} [curve] - Curve style.
+ * @param {'after'|'before'|'middle'} [stepPosition] - Position where step occurs.
+ * @returns {string} SVG path d attribute string.
+ */
+export function generateBandPath(points, curve = 'smooth', stepPosition = 'after') {
+  // The lower edge is drawn backwards, which turns a step before a point into one after it.
+  const backwards = { after: 'before', before: 'after' }[stepPosition] ?? stepPosition;
+  const edge = (run, position) => {
+    if (curve === 'linear') return linearRun(run);
+    return curve === 'step' ? stepRun(run, position) : smoothRun(run, 0.33);
+  };
+  return drawRuns(points, (run) => {
+    const upper = edge(run, stepPosition);
+    const lower = edge(run.map(([x, , y]) => [x, y]).reverse(), backwards);
+    return `${upper} L${lower.slice(1)} Z`;
+  });
+}
+
+/**
  * Generates SVG path segments for horizontal and vertical grid lines.
  * @param {number[]} xCoords - Array of X pixel coordinates for vertical lines.
  * @param {number[]} yCoords - Array of Y pixel coordinates for horizontal lines.
