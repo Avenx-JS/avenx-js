@@ -211,7 +211,7 @@
     },
     {
       "name": "@for",
-      "description": "Repeats its contents for each item: <@for item in items>. Use `key` for stable identity across reorders. `index` is bound in every loop.",
+      "description": "Repeats its contents for each item: <@for item in items>. Use `key` for stable identity across reorders. `transition` animates keyed row enter, leave, and move states. `index` is bound in every loop.",
       "references": [
         {
           "name": "Avenx documentation",

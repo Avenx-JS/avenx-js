@@ -298,6 +298,54 @@ const router = new AvenxRouter(app, {
 
 ---
 
+## List Transitions (`<@for transition="...">`)
+
+Add a `transition` attribute to a keyed `<@for>` loop to animate rows as items are inserted, removed, and reordered. Keeping `transition` next to `key` keeps loop configuration in one place without introducing a second wrapper tag.
+
+```html avenx-build name=list-transitions
+<state items="[{ id: 1, title: 'First' }, { id: 2, title: 'Second' }]" />
+
+<ul>
+  <@for item in items key="item.id" transition="slide">
+    <li>{{ item.title }}</li>
+  </@for>
+</ul>
+```
+
+Inserted rows run the standard enter sequence (`slide-enter`, `slide-enter-active`, `slide-enter-to`), and removed rows run the leave sequence (`slide-leave`, `slide-leave-active`, `slide-leave-to`). Reordered rows receive one extra class while settling into their new position:
+
+```css
+.slide-enter-active,
+.slide-leave-active {
+  transition:
+    opacity 300ms ease,
+    transform 300ms ease;
+}
+
+.slide-enter,
+.slide-leave-to {
+  opacity: 0;
+  transform: translateY(-8px);
+}
+
+.slide-move {
+  transition: transform 300ms ease;
+}
+```
+
+### Requirements and behaviour
+
+- **Stable `key` required:** Without a `key` attribute (or with `key="index"`), row identity cannot be distinguished from content changes. The compiler reports [AVX_W91](/troubleshooting/errors#avx_w91--compiler_for_transition_requires_key) and ignores `transition` rather than animating index-keyed rows.
+- **Leaving rows stay in place:** A removed row remains in the DOM in its position until its leave transition finishes, so surrounding rows do not snap immediately.
+- **Move transitions:** When a keyed row changes position, the runtime records its previous position, repositions the reused node, applies a FLIP transform offset when layout geometry changes, and adds `<name>-move` until `transitionend`, `animationend`, or the fallback timeout fires.
+- **Rapid updates:** Starting a new transition on a row cleans up any in-progress enter, leave, or move transition (via `_cleanupTransition` / `_cleanupMoveTransition`). Re-inserting a key that is still leaving cancels the exit before mounting the new row.
+- **Reduced motion:** Follows the active `reducedMotion` policy (`'respect'` by default).
+- **Zero cost without `transition`:** Loops without `transition` keep the exact keyed reconciliation path with no geometry reads or extra allocations.
+
+List transitions work on both the compiled render program (`ForBinding`) and the string-renderer fallback (`ListManager`).
+
+---
+
 ## Accessibility & Reduced Motion
 
 By default (`reducedMotion: 'respect'`), `AvenxApp` observes the user's `prefers-reduced-motion: reduce` setting via `window.matchMedia` and updates live if the preference changes while the application is open.
@@ -330,4 +378,5 @@ const app = new AvenxApp({
 | Cleanup trigger  | `transitionend` / `animationend` events or computed duration + 50 ms timeout                                           |
 | Class sequence   | `-enter` → `-enter-active` → `-enter-to` (enter); `-leave` → `-leave-active` → `-leave-to` (leave)                     |
 | Rapid toggle     | In-progress transitions are cancelled immediately via `_cleanupTransition`                                             |
+| List transitions | Keyed `<@for transition="name">` animates insert (`-enter`), remove (`-leave`, held in layout), and reorder (`-move`)  |
 | Visibility hooks | Works with `data-ax-show`; restores `__originalDisplay` on enter, defers `display: none` until leave callback finishes |
