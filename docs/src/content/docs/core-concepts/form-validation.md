@@ -122,7 +122,6 @@ Avenx-JS includes these built-in validation rules:
 | `alphanumeric` | None | `string` | Fails if non-empty string contains characters outside `/^[a-zA-Z0-9]+$/`. | `Must contain only letters and numbers` |
 | `url` | None | `string` | Passes an `http:` or `https:` address with a host, such as `https://example.com`, and a bare host such as `www.example.com` (a domain with a dot, no user name, no port; the value is not rewritten). Fails for other schemes (`javascript:`, `mailto:`, `ftp:`), for `localhost:3000`, for a bare number or IP address (`42`, `192.168.0.1`) and for text such as `hello:world`. Empty strings pass unless `required` is present. | `Invalid URL format` |
 | `same` | `stateProp` | `any` | Checks strict equality (`===`) against `this.state[stateProp]`. | `Must match <stateProp>` |
-
 | `minLength` | Non-negative integer | `string` | Fails if a non-blank string is shorter than the limit. | `Must be at least <arg> characters long` |
 | `maxLength` | Non-negative integer | `string` | Fails if a non-blank string is longer than the limit. | `Must be at most <arg> characters long` |
 | `integer` | None | `number`, `string` | Requires a whole number, such as `-3`, rather than a fraction such as `3.5`. | `Must be a whole number` |

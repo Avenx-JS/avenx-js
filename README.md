@@ -658,11 +658,11 @@ that ships.
 
 A freshly scaffolded application with one component, production build, measured
 with `avenx init -y`, `avenx generate component hello`, and `avenx build`
-(verified 2026-12-22):
+(verified 2026-12-23):
 
 | Asset | Raw | Gzipped |
 | :--- | ---: | ---: |
-| `bundle.js` | 458.35 KB | 104.06 KB |
+| `bundle.js` | 468.77 KB | 106.61 KB |
 | `bundle.css` | 0.46 KB | 0.30 KB |
 
 That number is honest rather than flattering, and worth understanding: Avenx's

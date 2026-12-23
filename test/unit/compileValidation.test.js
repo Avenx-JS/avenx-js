@@ -1,6 +1,7 @@
 import assert from 'assert';
 import StyleProcessor from '../../lib/compiler/StyleProcessor.js';
 import ComponentParser from '../../lib/compiler/ComponentParser.js';
+import { armsAt, collectConditionalArms, inExclusiveArms } from '../../lib/compiler/parser/validate/conditionalArms.js';
 
 /**
  *
@@ -224,6 +225,104 @@ function runTests() {
     );
   });
   assert.strictEqual(warningsIdUnique.length, 0);
+
+  // A duplicate names both places, and the loop case says the id must vary per row (#2598)
+  const idWarnings = (template, state = {}) =>
+    captureWarnings(() => cp.extractTemplate(template, {}, 'MyComp', 'my-component.js', state, {}, {})).filter((w) =>
+      w.includes('AVX_W30'),
+    );
+
+  const twoPlaces = idWarnings(
+    '<div>\n  <label for="email">Email</label>\n  <input id="email" />\n  <input id="email" />\n</div>',
+  );
+  assert.strictEqual(twoPlaces.length, 1);
+  assert.ok(twoPlaces[0].includes('declared at my-component.js:3 and again at my-component.js:4'), twoPlaces[0]);
+
+  const looped = idWarnings(
+    '<@for field in fields key="field.name"><label for="input">{{ field.label }}</label><input id="input" /></@for>',
+    { fields: [] },
+  );
+  assert.strictEqual(looped.length, 1);
+  assert.ok(looped[0].includes('<@for> body'), looped[0]);
+  assert.ok(looped[0].includes(':id="`input-${field.name}`"'), 'the suggestion uses the loop key');
+
+  // Arms of one <@if> chain never render together
+  assert.deepStrictEqual(
+    idWarnings('<@if (a)><p id="hint">A</p><@elseif (b)><p id="hint">B</p><@else><p id="hint">C</p></@if>', {
+      a: 1,
+      b: 1,
+    }),
+    [],
+    'the same id in each arm of one chain is not a duplicate',
+  );
+  assert.deepStrictEqual(
+    idWarnings('<@if (a)><p id="hint">A</p></@if>\n<@else><p id="hint">B</p></@else>', { a: 1 }),
+    [],
+    'arms closed one by one are still one chain',
+  );
+  assert.deepStrictEqual(
+    idWarnings('<@if (a)><@if (b)><i id="x">1</i><@else><i id="x">2</i></@if><@else><i id="x">3</i></@if>', {
+      a: 1,
+      b: 1,
+    }),
+    [],
+    'nested chains: every pair is separated by one of the chains',
+  );
+  assert.strictEqual(
+    idWarnings('<@if (a)><p id="hint">A</p><p id="hint">B</p></@if>', { a: 1 }).length,
+    1,
+    'a repeat inside one arm is a duplicate',
+  );
+  assert.strictEqual(
+    idWarnings('<@if (a)><p id="hint">A</p></@if><@if (b)><p id="hint">B</p></@if>', { a: 1, b: 1 }).length,
+    1,
+    'two separate chains can both render',
+  );
+  assert.strictEqual(
+    idWarnings('<p id="hint">top</p><@if (a)><p id="hint">A</p><@else><p id="hint">B</p></@if>', { a: 1 }).length,
+    2,
+    'an id outside the chain collides with every arm',
+  );
+
+  // Dynamic ids are not checked, except a bound constant string
+  assert.deepStrictEqual(
+    idWarnings('<@for f in fields key="f.name"><input :id="`input-${f.name}`" /></@for>', { fields: [] }),
+    [],
+  );
+  assert.deepStrictEqual(idWarnings('<p :id="first"></p><p :id="first"></p>', { first: 'a' }), []);
+  assert.strictEqual(idWarnings('<p id="title"></p><p :id="\'title\'"></p>').length, 1, 'a constant :id is static');
+  assert.strictEqual(
+    idWarnings('<@for item in items><p :id="`card`">{{ item }}</p></@for>', { items: [] }).length,
+    1,
+    'a constant :id in a loop repeats per row',
+  );
+
+  // collectConditionalArms reads the arms the way parseHTML does
+  {
+    const template = '<@if (a)>A<@elseif (b)>B<@else>C</@if><@if (c)>D</@if> <@else>E</@else>';
+    const arms = collectConditionalArms(template);
+    assert.deepStrictEqual(
+      arms.map(({ chain, arm }) => [chain, arm]),
+      [
+        [0, 0],
+        [0, 1],
+        [0, 2],
+        [1, 0],
+        [1, 1],
+      ],
+    );
+    assert.deepStrictEqual(
+      arms.map(({ start, end }) => template.slice(start, end)),
+      ['<@if (a)>A', '<@elseif (b)>B', '<@else>C', '<@if (c)>D', '<@else>E'],
+    );
+    assert.ok(inExclusiveArms(armsAt(arms, template.indexOf('A')), armsAt(arms, template.indexOf('C'))));
+    assert.ok(!inExclusiveArms(armsAt(arms, template.indexOf('A')), armsAt(arms, template.indexOf('D'))));
+    assert.deepStrictEqual(
+      collectConditionalArms('<@if (a)>A</@if><!-- note --><@else>B</@else>').map(({ chain }) => chain),
+      [0, 1],
+      'a comment between arms breaks the chain, as in the IR builder',
+    );
+  }
 
   // 7. Name-valued directives should NOT trigger expression warnings
   console.log('  Testing name-valued directive validation...');

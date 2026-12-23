@@ -21,7 +21,7 @@ If you have questions or want to contribute, feel free to reach out.
 ## 🌟 Contributors
 
 <!-- ALL-CONTRIBUTORS-BADGE:START - Do not remove or modify this section -->
-[![All Contributors](https://img.shields.io/badge/all_contributors-237-orange.svg?style=flat-square)](#contributors-)
+[![All Contributors](https://img.shields.io/badge/all_contributors-238-orange.svg?style=flat-square)](#contributors-)
 <!-- ALL-CONTRIBUTORS-BADGE:END -->
 
 <!-- ALL-CONTRIBUTORS-LIST:START - Do not remove or modify this section -->
@@ -333,6 +333,7 @@ If you have questions or want to contribute, feel free to reach out.
       <td align="center" valign="top" width="14.28%"><a href="https://github.com/ezherulutas"><img src="https://avatars.githubusercontent.com/u/113838177?v=4&size=100" width="100px" height="100px" alt="ezherulutas"/><br /><sub><b>ezherulutas</b></sub></a><br /><a href="https://github.com/Avenx-JS/avenx-js/commits?author=ezherulutas" title="Code">💻</a></td>
       <td align="center" valign="top" width="14.28%"><a href="http://amanjangid.vercel.app"><img src="https://avatars.githubusercontent.com/u/104433100?v=4&size=100" width="100px" height="100px" alt="Aman Jangid"/><br /><sub><b>Aman Jangid</b></sub></a><br /><a href="https://github.com/Avenx-JS/avenx-js/commits?author=Aman-Jangid" title="Code">💻</a></td>
       <td align="center" valign="top" width="14.28%"><a href="https://github.com/jedfoong"><img src="https://avatars.githubusercontent.com/u/133477157?v=4&size=100" width="100px" height="100px" alt="Jed Foong"/><br /><sub><b>Jed Foong</b></sub></a><br /><a href="https://github.com/Avenx-JS/avenx-js/commits?author=jedfoong" title="Code">💻</a></td>
+      <td align="center" valign="top" width="14.28%"><a href="https://github.com/Aarpit688"><img src="https://avatars.githubusercontent.com/u/79632012?v=4&size=100" width="100px" height="100px" alt="Arpit Agarwal"/><br /><sub><b>Arpit Agarwal</b></sub></a><br /><a href="https://github.com/Avenx-JS/avenx-js/commits?author=Aarpit688" title="Code">💻</a></td>
     </tr>
   </tbody>
 </table>

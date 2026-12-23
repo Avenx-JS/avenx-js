@@ -72,6 +72,66 @@ test('ComponentParser <@defer> tag compilation', async (t) => {
     assert.strictEqual(result.includes('data-ax-defer-when="state.show"'), true);
     assert.strictEqual(result.includes('{% message %}'), true); // Escaped template expression
   });
+
+  await t.test('compiles <@defer> with name and @load attributes and leaves blocks without them unchanged', () => {
+    const withLoad = parser.processDefer(
+      '<@defer when="visible" name="chart" @load="onDeferLoaded(event.detail)"><p>Chart</p></@defer>',
+    );
+    assert.strictEqual(withLoad.includes('data-ax-defer-when="visible"'), true);
+    assert.strictEqual(withLoad.includes('data-ax-defer-name="chart"'), true);
+    assert.strictEqual(withLoad.includes('@load="onDeferLoaded(event.detail)"'), true);
+
+    const withoutLoad = parser.processDefer('<@defer when="visible"><p>Plain</p></@defer>');
+    assert.strictEqual(withoutLoad.includes('data-ax-defer-name'), false);
+    assert.strictEqual(withoutLoad.includes('@load'), false);
+  });
+
+  await t.test('collects @load event and ignores data-ax-defer-name in validateTemplate', () => {
+    const strictConfig = { warnings: { AVX_W03: 'error' } };
+    const methods = { onDeferLoaded() {} };
+
+    assert.doesNotThrow(() => {
+      validateTemplate(
+        '<@defer when="visible" name="chart" @load="onDeferLoaded(event.detail)"><p>Chart</p></@defer>',
+        {},
+        methods,
+        {},
+        null,
+        'Demo.component.js',
+        'Demo',
+        [],
+        { config: strictConfig },
+      );
+    });
+
+    assert.doesNotThrow(() => {
+      validateTemplate(
+        '<div data-ax-defer="true" data-ax-defer-when="visible" data-ax-defer-name="chart" @load="onDeferLoaded(event.detail)"><template data-ax-defer-content><p>Chart</p></template></div>',
+        {},
+        methods,
+        {},
+        null,
+        'Demo.component.js',
+        'Demo',
+        [],
+        { config: strictConfig },
+      );
+    });
+
+    assert.throws(() => {
+      validateTemplate(
+        '<@defer when="visible" name="chart" @load="missingHandler(event.detail)"><p>Chart</p></@defer>',
+        {},
+        methods,
+        {},
+        null,
+        'Demo.component.js',
+        'Demo',
+        [],
+        { config: strictConfig },
+      );
+    });
+  });
 });
 
 test('validateTemplate <@defer> trigger diagnostics (AVX_W79)', async (t) => {

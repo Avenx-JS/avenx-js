@@ -21,12 +21,13 @@ import { appUrl } from './apps.js';
 /**
  * The console text each engine uses when a Content-Security-Policy blocks an
  * inline script: Chromium says "Refused to execute inline script", Firefox says
- * "Content-Security-Policy: The page's settings blocked an inline script". Only
- * these reports are exempt, and only on a page served with a policy; any other
- * console error, on any page, is still unexpected.
+ * "Content-Security-Policy: The page’s settings blocked an inline script" (with
+ * either a straight or typographic apostrophe). Only these reports are exempt,
+ * and only on a page served with a policy; any other console error, on any
+ * page, is still unexpected.
  */
 const INLINE_SCRIPT_BLOCKED =
-  /Content-Security-Policy: The page's settings blocked an inline script|Refused to execute inline script/;
+  /Content-Security-Policy: The page['\u2019]s settings blocked an inline script|Refused to execute inline script/;
 
 /**
  * Formats collected issues into a failure message that names the cause first.
