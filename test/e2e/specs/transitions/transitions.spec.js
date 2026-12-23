@@ -262,9 +262,35 @@ test.describe('transitions', () => {
     
     await item.evaluate((element) => {
       window.__leaveTransitionEnded = false;
-      element.addEventListener('transitionend', () => {
-        window.__leaveTransitionEnded = true;
-      }, { once: true });
+      window.__leaveMidFlight = null;
+      element.addEventListener(
+        'transitionend',
+        () => {
+          window.__leaveTransitionEnded = true;
+        },
+        { once: true },
+      );
+
+      // Sample attached state and fading opacity inside the browser so
+      // host-side Playwright IPC latency cannot let the 150ms leave transition
+      // complete before the assertion reads them (WebKit nightly #2452).
+      const sample = () => {
+        if (window.__leaveMidFlight || window.__leaveTransitionEnded) return;
+        const opacity = Number.parseFloat(window.getComputedStyle(element).opacity);
+        if (
+          element.isConnected &&
+          element.classList.contains('fade-leave-active') &&
+          element.classList.contains('fade-leave-to') &&
+          opacity < 1
+        ) {
+          window.__leaveMidFlight = { connected: true, opacity };
+          return;
+        }
+        if (element.isConnected) {
+          window.requestAnimationFrame(sample);
+        }
+      };
+      window.requestAnimationFrame(sample);
     });
 
     await page.getByTestId('remove-item-2').click();
@@ -275,15 +301,11 @@ test.describe('transitions', () => {
     const activeLeave = visualPhase(activeStates, ['fade-leave-active', 'fade-leave-to']);
     expect(activeLeave).toBeDefined();
     expect(activeLeave.connected).toBe(true);
-    
-    // Uses the retainedItem (ElementHandle) to validate that it remains attached and has reduced opacity
-    const isConnected = await retainedItem.evaluate((el) => el.isConnected);
-    expect(isConnected).toBe(true);
 
-    const currentOpacity = await retainedItem.evaluate((el) => 
-      Number.parseFloat(window.getComputedStyle(el).opacity)
-    );
-    expect(currentOpacity).toBeLessThan(1);
+    await expect.poll(() => page.evaluate(() => window.__leaveMidFlight)).not.toBeNull();
+    const midFlight = await page.evaluate(() => window.__leaveMidFlight);
+    expect(midFlight.connected).toBe(true);
+    expect(midFlight.opacity).toBeLessThan(1);
 
     await expect(item).toHaveCount(0);
     await expect.poll(() => page.evaluate(() => window.__leaveTransitionEnded)).toBe(true);

@@ -821,6 +821,19 @@ This rule covers `<iframe>` only; `<object>` and `<embed>` are not checked.
 project and no `index.html` declares; see
 [`AVX_W89`](/troubleshooting/errors/#avx_w89--compiler_a11y_idref_missing).
 
+Its companion is the duplicate id check,
+[`AVX_W30`](/troubleshooting/errors/#avx_w30--compiler_duplicate_id_attribute):
+a reference to an id declared twice resolves, but only to the first element.
+`AVX_W30` reports a static id (including a constant `:id="'x'"`) declared twice
+in one template, naming both lines, and a static id inside a `<@for>` body,
+which repeats once per row. The same id in different arms of one `<@if>` chain
+is not reported, and interpolated or bound ids are not checked. Ids are
+compared within one template only: two components that each declare the same
+id collide only when both are mounted, which the compiler cannot know, so
+cross-component duplicates are out of scope. `AVX_W30` is in the `compiler`
+category, not `accessibility`, so raise it by code, for example
+`"AVX_W30": "error"`.
+
 `avenx check --strict-a11y` remains a command-line gate for accessibility
 warnings. Setting `warnings.accessibility` to `error` also promotes them in
 ordinary builds; individual code or rule exceptions still take precedence.

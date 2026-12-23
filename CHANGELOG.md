@@ -21,6 +21,16 @@ was dropped. Behaviour changes are listed with their migration.
 `avenx-core/testing` exports `waitFor`, `waitForElement`, and `waitForRemoval` for
 asynchronous assertions. A timeout includes the condition and relevant DOM.
 
+### Changed — the duplicate id warning (`AVX_W30`) names both places and skips exclusive `<@if>` arms
+
+`AVX_W30` now names the line of each declaration of a repeated id, and for a
+static id inside a `<@for>` body it explains that the id must depend on the row,
+with an example built from the loop key. The same id in different arms of one
+`<@if>` / `<@elseif>` / `<@else>` chain is no longer reported, since the arms
+never render together. A bound constant string such as `:id="'title'"` now
+counts as a static id, both here and for `AVX_W89`. No migration is needed; the
+code and its `warnings` setting are unchanged. (#2598)
+
 ### Fixed — resources resume after Back or Forward restores a page
 
 Resources refresh when the browser restores a page from its back/forward cache.

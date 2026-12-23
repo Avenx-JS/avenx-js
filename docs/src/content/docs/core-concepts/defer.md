@@ -245,6 +245,60 @@ a compile-time `AVX_C34` error. Names are case-insensitive, and `timer(100)` and
 `100 ms` count as the same trigger. Existing single-trigger expressions and
 duration spellings continue to work.
 
+## Load Event (`@load` & `name`)
+
+Use `@load` to run a handler once after a deferred block's content has been inserted into the document. Add an optional `name` attribute to identify the block in the event payload and in traces (matching `<@deadlock name="...">`).
+
+```html avenx-build name=defer-load
+<state loaded="" trigger="" />
+
+<action name="onDeferLoaded">
+  const [detail] = args;
+  this.state.loaded = detail.name || '';
+  this.state.trigger = detail.trigger;
+</action>
+
+<@defer when="visible" name="chart" @load="onDeferLoaded(event.detail)">
+  <@placeholder>
+    <p>Scroll down to load chart...</p>
+  </@placeholder>
+  <div>Deferred chart: {{ loaded }} ({{ trigger }})</div>
+</@defer>
+```
+
+`@load` uses the same per-block event model as other `@event` template handlers rather than a component-wide lifecycle hook, so several deferred blocks on one page report independently without needing extra routing logic.
+
+### Payload
+
+`event.detail` is passed to the handler expression:
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `name` | `string \| undefined` | The block's `name` attribute when provided; omitted otherwise. |
+| `trigger` | `string` | The trigger that fired (for example `idle`, `visible`, `click`, `hover`, `interaction`, `timer(1000)`, `500ms`, `media(min-width: 1024px)`, or the condition expression). |
+
+Pass `event.detail` into an `<action>` (as shown above) to receive it via `args`, or read it inline:
+
+```html avenx-build name=defer-load-inline
+<state lastTrigger="" />
+
+<@defer when="click" name="details" @load="lastTrigger = event.detail.trigger">
+  <@placeholder>
+    <button type="button">Show details</button>
+  </@placeholder>
+  <div>Details loaded via {{ lastTrigger }}</div>
+</@defer>
+```
+
+### Guarantees
+
+- Fires **once**, after the placeholder is removed and the deferred content is inserted into the document.
+- Does not fire if the block's trigger never fires, or if the component unmounts before it fires.
+- Blocks with several semicolon-separated triggers report the single trigger that won.
+- Multiple `<@defer>` blocks on the same page each fire independently.
+- Blocks without `@load` emit nothing and behave identically to before.
+- When `avenx serve --trace` is active, each deferred load is recorded as a `defer` node in the causal trace (with `name`, `trigger`, and `component`) so `avenx trace view` shows it alongside whatever triggered it.
+
 ## Cleanup and Lifecycle
 
 Avenx.js registers corresponding cleanup functions for active triggers.

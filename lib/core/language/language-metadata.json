@@ -200,6 +200,14 @@
         {
           "name": "when",
           "description": "The trigger: idle, visible, hover, click, interaction, timer(ms), a duration, media(query), or an expression."
+        },
+        {
+          "name": "name",
+          "description": "Optional identifier included in the `@load` payload (`event.detail.name`) and trace nodes."
+        },
+        {
+          "name": "@load",
+          "description": "Runs once after the deferred content is inserted; `event.detail` contains `{ name?, trigger }`."
         }
       ],
       "children": [
@@ -2108,10 +2116,13 @@
       "category": "compiler",
       "summary": "A template uses the same static id attribute more than once.",
       "causes": [
-        "A static id is repeated in one template, or used inside a loop where it renders once per item. Static ids must be unique."
+        "A static id is repeated in one template, or used inside a loop where it renders once per item. Static ids must be unique.",
+        "A label for or aria-labelledby that names a duplicated id still resolves, but only to the first element, so the other controls get the wrong name.",
+        "The same id in different arms of one <@if> chain is not reported, since the arms never render together. Ids are compared within one template, not across components."
       ],
       "remedies": [
-        "Give each element a distinct id, or use a class or data attribute for repeated elements."
+        "Give each element a distinct id, or use a class or data attribute for repeated elements.",
+        "Inside <@for>, make the id depend on the row, for example :id=\"`input-${field.name}`\", and bind its references the same way."
       ],
       "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_w30"
     },

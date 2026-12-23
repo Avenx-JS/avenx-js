@@ -7,6 +7,10 @@ import { lowerToProgram } from '../../lib/compiler/ir/lower.js';
 import { processDefer } from '../../lib/compiler/parser/directives/defer.js';
 import { DeferBinding } from '../../lib/core/renderer/program/blocks.js';
 import { DeferManager } from '../../lib/core/renderer/deferManager.js';
+import { tracer } from '../../lib/core/trace/tracer.js';
+import { TraceRecorder } from '../../lib/core/trace/recorder.js';
+import { TraceNodeType } from '../../lib/core/trace/schema.js';
+import { formatNode, formatTrace } from '../../lib/core/trace/format.js';
 
 assert.deepEqual(parseDeferTriggers('VISIBLE; interaction; 200 ms'), ['visible', 'interaction', 'timer(200)']);
 for (const value of ['ready', "text.includes(';')", '(() => { return ready; })()', 'count &gt; 0']) {
@@ -554,6 +558,344 @@ for (const compiled of [true, false]) {
       window.matchMedia = savedMatchMedia;
     }
   }
+}
+
+// --- Issue #2305: @load event and name attribute on <@defer> ---
+
+// 1. IR and lowering preserve optional name, @load statement index, and expression source.
+{
+  const withNamed = buildTemplateIR(
+    '<@defer when="visible" name="chart" @load="onDeferLoaded(event.detail)"><p>Chart</p></@defer>',
+  );
+  assert.equal(withNamed.refusal, null);
+  assert.equal(withNamed.ir.children[0].name, 'chart');
+  assert.equal(withNamed.ir.children[0].onLoad, 'onDeferLoaded(event.detail)');
+  const loweredNamed = lowerToProgram(withNamed.ir);
+  assert.equal(loweredNamed.refusal, null);
+  assert.equal(loweredNamed.program.ops[0].n, 'chart');
+  assert.equal(typeof loweredNamed.program.ops[0].l, 'number');
+  assert.equal(loweredNamed.statements[loweredNamed.program.ops[0].l], 'onDeferLoaded(event.detail)');
+
+  // Omitting `when` when `name` and `@load` are present defaults to `idle`.
+  const implicitIdle = buildTemplateIR('<@defer name="late" @load="onDeferLoaded(event.detail)"><p>Late</p></@defer>');
+  assert.equal(implicitIdle.refusal, null);
+  assert.equal(implicitIdle.ir.children[0].when, 'idle');
+  assert.equal(implicitIdle.ir.children[0].name, 'late');
+  assert.equal(implicitIdle.ir.children[0].onLoad, 'onDeferLoaded(event.detail)');
+
+  // Expression trigger keeps source in `op.s` when `@load` is attached.
+  const exprWithLoad = buildTemplateIR(
+    '<@defer when="state.ready" name="panel" @load="onDeferLoaded(event.detail)"><p>Panel</p></@defer>',
+  );
+  const loweredExpr = lowerToProgram(exprWithLoad.ir);
+  assert.equal(loweredExpr.program.ops[0].s, 'state.ready');
+  assert.equal(loweredExpr.program.ops[0].n, 'panel');
+
+  // Blocks without `name` or `@load` omit extra op fields.
+  const plain = lowerToProgram(buildTemplateIR('<@defer when="state.ready"><p>Plain</p></@defer>').ir);
+  assert.equal(plain.program.ops[0].n, undefined);
+  assert.equal(plain.program.ops[0].l, undefined);
+  assert.equal(plain.program.ops[0].s, undefined);
+}
+
+// 2. Full component lifecycle on both compiled and fallback paths for every trigger.
+for (const compiled of [true, false]) {
+  const engine = compiled ? 'compiled' : 'fallback';
+
+  const makeComp = (deferMarkup, extraState = '') => `
+    <state events="[]" ready="false" ${extraState} />
+    <action name="onDeferLoaded">
+      const [detail] = args;
+      const present = Boolean(this.$element && this.$element.querySelector('[data-loaded]'));
+      this.state.events = [...this.state.events, { name: detail.name, trigger: detail.trigger, present }];
+    </action>
+    ${deferMarkup}
+  `;
+
+  const plain = (arr) => arr.map((e) => ({ name: e.name, trigger: e.trigger, present: e.present }));
+
+  // idle trigger
+  subscriptions((api) => {
+    const { host, component } = mountDeferComponent(
+      makeComp('<@defer when="idle" name="idleBlock" @load="onDeferLoaded(event.detail)"><span data-loaded="1">Idle</span></@defer>'),
+      compiled,
+    );
+    try {
+      assert.equal(component.state.events.length, 0, `${engine} (idle): does not fire before idle callback`);
+      for (const cb of [...api.idles.values()]) cb();
+      assert.equal(component.state.events.length, 1, `${engine} (idle): fires once`);
+      assert.deepEqual(plain(component.state.events)[0], { name: 'idleBlock', trigger: 'idle', present: true });
+      for (const cb of api.callbacks) cb();
+      assert.equal(component.state.events.length, 1, `${engine} (idle): never fires twice`);
+    } finally {
+      component.unmount();
+      host.remove();
+    }
+  });
+
+  // visible trigger with <@placeholder>
+  subscriptions((api) => {
+    const { host, component } = mountDeferComponent(
+      makeComp(
+        '<@defer when="visible" name="chart" @load="onDeferLoaded(event.detail)"><@placeholder><p id="ph">Wait</p></@placeholder><span data-loaded="1">Chart</span></@defer>',
+      ),
+      compiled,
+    );
+    try {
+      assert.equal(component.state.events.length, 0);
+      assert.ok(host.querySelector('#ph'));
+      api.observers[0].callback([{ isIntersecting: true }]);
+      assert.equal(host.querySelector('#ph'), null);
+      assert.equal(component.state.events.length, 1, `${engine} (visible): fires once`);
+      assert.deepEqual(plain(component.state.events)[0], { name: 'chart', trigger: 'visible', present: true });
+      api.observers[0].callback([{ isIntersecting: true }]);
+      assert.equal(component.state.events.length, 1, `${engine} (visible): never fires twice`);
+    } finally {
+      component.unmount();
+      host.remove();
+    }
+  });
+
+  // click, hover, interaction triggers
+  for (const [when, evtType] of [
+    ['click', 'click'],
+    ['hover', 'mouseenter'],
+    ['interaction', 'click'],
+  ]) {
+    subscriptions(() => {
+      const { host, component } = mountDeferComponent(
+        makeComp(
+          `<@defer when="${when}" name="${when}Block" @load="onDeferLoaded(event.detail)"><@placeholder><button id="trigger">Open</button></@placeholder><span data-loaded="1">Open</span></@defer>`,
+        ),
+        compiled,
+      );
+      try {
+        const btn = host.querySelector('#trigger');
+        assert.ok(btn);
+        assert.equal(component.state.events.length, 0);
+        const target = compiled ? btn : btn.parentElement;
+        target.dispatchEvent(new window.Event(evtType, { bubbles: true }));
+        assert.equal(component.state.events.length, 1, `${engine} (${when}): fires once`);
+        assert.deepEqual(plain(component.state.events)[0], { name: `${when}Block`, trigger: when, present: true });
+        target.dispatchEvent(new window.Event(evtType, { bubbles: true }));
+        assert.equal(component.state.events.length, 1, `${engine} (${when}): never fires twice`);
+      } finally {
+        component.unmount();
+        host.remove();
+      }
+    });
+  }
+
+  // timer trigger
+  subscriptions((api) => {
+    const { host, component } = mountDeferComponent(
+      makeComp(
+        '<@defer when="timer(250)" name="banner" @load="onDeferLoaded(event.detail)"><span data-loaded="1">Banner</span></@defer>',
+      ),
+      compiled,
+    );
+    try {
+      assert.equal(component.state.events.length, 0);
+      for (const cb of [...api.timers.values()]) cb();
+      assert.equal(component.state.events.length, 1, `${engine} (timer): fires once`);
+      assert.deepEqual(plain(component.state.events)[0], { name: 'banner', trigger: 'timer(250)', present: true });
+      for (const cb of api.callbacks) cb();
+      assert.equal(component.state.events.length, 1, `${engine} (timer): never fires twice`);
+    } finally {
+      component.unmount();
+      host.remove();
+    }
+  });
+
+  // media trigger (starts non-matching, then matches)
+  {
+    const savedMatchMedia = window.matchMedia;
+    const listeners = new Set();
+    window.matchMedia = () => ({
+      matches: false,
+      addEventListener(type, fn) {
+        if (type === 'change') listeners.add(fn);
+      },
+      removeEventListener(type, fn) {
+        if (type === 'change') listeners.delete(fn);
+      },
+    });
+    try {
+      const { host, component } = mountDeferComponent(
+        makeComp(
+          '<@defer when="media(min-width: 1024px)" name="desktop" @load="onDeferLoaded(event.detail)"><span data-loaded="1">Desktop</span></@defer>',
+        ),
+        compiled,
+      );
+      try {
+        assert.equal(component.state.events.length, 0);
+        for (const fn of [...listeners]) fn({ matches: true });
+        assert.equal(component.state.events.length, 1, `${engine} (media): fires once`);
+        assert.deepEqual(plain(component.state.events)[0], {
+          name: 'desktop',
+          trigger: 'media(min-width: 1024px)',
+          present: true,
+        });
+      } finally {
+        component.unmount();
+        host.remove();
+      }
+    } finally {
+      window.matchMedia = savedMatchMedia;
+    }
+  }
+
+  // expression trigger (never fires when false)
+  {
+    const { host, component } = mountDeferComponent(
+      makeComp(
+        '<span>{{ ready }}</span><@defer when="state.ready" name="exprBlock" @load="onDeferLoaded(event.detail)"><span data-loaded="1">Ready</span></@defer>',
+      ),
+      compiled,
+    );
+    try {
+      assert.equal(component.state.events.length, 0, `${engine} (expr): does not fire while false`);
+      component.state.ready = true;
+      await component.$nextTick();
+      await Promise.resolve();
+      assert.equal(component.state.events.length, 1, `${engine} (expr): fires once when true`);
+      assert.deepEqual(plain(component.state.events)[0], { name: 'exprBlock', trigger: 'state.ready', present: true });
+      component.state.ready = false;
+      await component.$nextTick();
+      component.state.ready = true;
+      await component.$nextTick();
+      await Promise.resolve();
+      assert.equal(component.state.events.length, 1, `${engine} (expr): never fires twice`);
+    } finally {
+      component.unmount();
+      host.remove();
+    }
+  }
+
+  // expression trigger already true at mount
+  {
+    const { host, component } = mountDeferComponent(
+      `
+        <state events="[]" ready="true" />
+        <action name="onDeferLoaded">
+          const [detail] = args;
+          const present = Boolean(this.$element && this.$element.querySelector('[data-loaded]'));
+          this.state.events = [...this.state.events, { name: detail.name, trigger: detail.trigger, present }];
+        </action>
+        <@defer when="state.ready" name="syncExpr" @load="onDeferLoaded(event.detail)">
+          <span data-loaded="1">Sync</span>
+        </@defer>
+      `,
+      compiled,
+    );
+    try {
+      await Promise.resolve();
+      await Promise.resolve();
+      assert.equal(component.state.events.length, 1, `${engine} (sync expr): fires once at mount`);
+      assert.deepEqual(plain(component.state.events)[0], { name: 'syncExpr', trigger: 'state.ready', present: true });
+    } finally {
+      component.unmount();
+      host.remove();
+    }
+  }
+
+  // block that never loads (unmounted before trigger fires)
+  subscriptions((api) => {
+    const { host, component } = mountDeferComponent(
+      makeComp(
+        '<@defer when="timer(500)" name="never" @load="onDeferLoaded(event.detail)"><span data-loaded="1">Never</span></@defer>',
+      ),
+      compiled,
+    );
+    component.unmount();
+    host.remove();
+    for (const cb of api.callbacks) cb();
+    assert.equal(component.state.events.length, 0, `${engine} (never loads): never fires after unmount`);
+  });
+
+  // multiple deferred blocks report independently + omitted name yields undefined
+  subscriptions((api) => {
+    const { host, component } = mountDeferComponent(
+      makeComp(
+        `
+          <@defer when="visible" name="first" @load="onDeferLoaded(event.detail)"><@placeholder><p id="p1">1</p></@placeholder><span data-loaded="1">A</span></@defer>
+          <@defer when="timer(100)" @load="onDeferLoaded(event.detail)"><span data-loaded="2">B</span></@defer>
+          <@defer when="visible"><span id="silent">Silent</span></@defer>
+        `,
+      ),
+      compiled,
+    );
+    try {
+      api.observers[0].callback([{ isIntersecting: true }]);
+      assert.equal(component.state.events.length, 1, `${engine} (multi): only fired block reports`);
+      assert.deepEqual(plain(component.state.events)[0], { name: 'first', trigger: 'visible', present: true });
+
+      for (const cb of [...api.timers.values()]) cb();
+      assert.equal(component.state.events.length, 2, `${engine} (multi): second block reports independently`);
+      assert.deepEqual(plain(component.state.events)[1], { name: undefined, trigger: 'timer(100)', present: true });
+
+      // Silent block without @load emits nothing when it loads.
+      api.observers[1].callback([{ isIntersecting: true }]);
+      assert.ok(host.querySelector('#silent'));
+      assert.equal(component.state.events.length, 2, `${engine} (multi): block without @load emits nothing`);
+    } finally {
+      component.unmount();
+      host.remove();
+    }
+  });
+
+  // <@loading> continues working alongside @load
+  if (compiled) {
+    subscriptions((api) => {
+      const { host, component } = mountDeferComponent(
+        makeComp(
+          '<@defer when="visible" name="withLoading" @load="onDeferLoaded(event.detail)"><@loading><p id="ld">Loading…</p></@loading><span data-loaded="1">Loaded</span></@defer>',
+        ),
+        true,
+      );
+      try {
+        assert.ok(host.querySelector('#ld'));
+        api.observers[0].callback([{ isIntersecting: true }]);
+        assert.equal(host.querySelector('#ld'), null);
+        assert.equal(component.state.events.length, 1);
+        assert.deepEqual(plain(component.state.events)[0], { name: 'withLoading', trigger: 'visible', present: true });
+      } finally {
+        component.unmount();
+        host.remove();
+      }
+    });
+  }
+
+  // Trace records a defer node when tracing is active
+  subscriptions((api) => {
+    const recorder = new TraceRecorder({ id: `defer-${engine}` });
+    tracer.attach(recorder);
+    const { host, component } = mountDeferComponent(
+      makeComp(
+        '<@defer when="visible" name="tracedChart" @load="onDeferLoaded(event.detail)"><@placeholder><p id="tp">Wait</p></@placeholder><span data-loaded="1">Chart</span></@defer>',
+      ),
+      compiled,
+    );
+    try {
+      api.observers[0].callback([{ isIntersecting: true }]);
+      recorder.stop();
+      const trace = recorder.toJSON();
+      const deferNode = trace.nodes.find((node) => node.type === TraceNodeType.DEFER);
+      assert.ok(deferNode, `${engine} (trace): records a defer trace node`);
+      assert.equal(deferNode.name, 'tracedChart');
+      assert.equal(deferNode.trigger, 'visible');
+      assert.match(formatNode(deferNode), /defer tracedChart.*\[visible\]/);
+      assert.match(formatTrace(trace), /defer tracedChart.*\[visible\]/);
+      const childAction = trace.nodes.find(
+        (node) => node.type === TraceNodeType.ACTION && node.name === 'onDeferLoaded',
+      );
+      assert.ok(childAction, `${engine} (trace): records @load action inside trace`);
+    } finally {
+      tracer.detach();
+      component.unmount();
+      host.remove();
+    }
+  });
 }
 
 console.log('Combined defer compiler, first-trigger wins and teardown tests passed on both renderers.');
