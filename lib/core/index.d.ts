@@ -809,6 +809,25 @@ export class AvenxRouter {
   } | null;
 
   /**
+   * Whether a navigation is in progress. Reactive. Stays true across a redirect chain, and turns
+   * false once the navigation has mounted its page, been refused by a guard or failed.
+   */
+  readonly isNavigating: boolean;
+
+  /**
+   * The route being navigated to while `isNavigating` is true, otherwise `null`. Reactive.
+   * `page` is `null` while a route-level `redirect` is being resolved.
+   */
+  readonly pendingRoute: {
+    hash: string;
+    path: string;
+    page: string | null;
+    params: Record<string, any>;
+    query: Record<string, string | boolean | number | Array<string | boolean | number>>;
+    meta: Record<string, any>;
+  } | null;
+
+  /**
    * Active navigation delegate.
    */
   delegate: NavigationDelegate;

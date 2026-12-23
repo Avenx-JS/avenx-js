@@ -383,6 +383,41 @@ Then:
 this.$route.params.id; // "42"
 ```
 
+### Navigation in Progress
+
+Between a click on a link and the new page there may be a guard waiting for a permission check or a lazy page downloading its chunk. `$router.isNavigating` is `true` for that whole time, and `$router.pendingRoute` is the route being navigated to. Both are reactive, so a component outside the routed page can show a progress bar. This one names the page from the route's [`meta`](#route-metadata):
+
+```html avenx-build
+<!-- src/components/navigation-progress.component.js -->
+<@if $router.isNavigating>
+  <div class="navigation-progress" role="status">Loading {{ $router.pendingRoute.meta.title || 'page' }}…</div>
+</@if>
+```
+
+`isNavigating` turns `false`, and `pendingRoute` becomes `null`, when the navigation settles, however it settles:
+
+- The page has mounted. This happens just before the `afterEach` hooks run.
+- A guard refused the navigation.
+- The navigation failed, for example because a lazy page did not load or a guard timed out.
+
+A redirect chain is one navigation: the flag stays `true` until its last route settles, while `pendingRoute` follows each step. When a newer navigation supersedes one still in progress, the flag stays `true` and belongs to the newer one.
+
+`pendingRoute` has the properties of `$route` listed above. Its `page` is `null` while a route-level [redirect](#redirects) is being resolved. Each router has its own state, so in a [multi-router setup](#8-multi-router-setup--namespaces) a component reads the state of its own application's router.
+
+The flag is not delayed, so a navigation that takes 20 ms sets it for 20 ms. To keep a fast navigation from flashing the indicator, delay its appearance in CSS, as [`<@suspense delay>`](/core-concepts/resources/) does for a pending resource. An indicator removed before the delay ends is never seen:
+
+```css
+.navigation-progress {
+  animation: navigation-progress-in 0s 150ms both;
+}
+
+@keyframes navigation-progress-in {
+  from {
+    visibility: hidden;
+  }
+}
+```
+
 ## 5. Declarative Navigation (`data-ax-link`)
 
 Use `<a href="#/about">About</a>` for a standard link. The browser follows the hash in `href` directly. This button uses `data-ax-link` to navigate to the home route (`/`).

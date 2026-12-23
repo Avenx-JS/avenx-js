@@ -2,6 +2,7 @@ import { AvenxApp } from 'avenx-core/runtime';
 import SiteNav from './components/site-nav/site-nav.component.js';
 import AdminLayout from './components/admin-layout/admin-layout.component.js';
 import AuthGuard from './guards/auth.guard.js';
+import SlowGuard from './guards/slow.guard.js';
 import UnsavedEditorGuard from './guards/unsaved-editor.guard.js';
 
 const app = new AvenxApp({ target: '#app' });
@@ -21,6 +22,7 @@ app.initRouter({
   '#/admin': { page: 'Admin', guards: [AuthGuard] },
   '#/editor': 'Dashboard',
   '#/drafts': { page: 'Admin', guards: [UnsavedEditorGuard] },
+  '#/slow': { page: 'Dashboard', guards: [SlowGuard] },
   '/admin-layout': {
     layout: AdminLayout,
     children: [
