@@ -95,10 +95,14 @@ export function snapshot(source, keys) {
  * Wraps a snapshot in the stored envelope.
  * @param {object} state - The snapshot to store.
  * @param {number} version - The application's schema version.
+ * @param {number} [savedAt] - When the state was saved, for a bridge with a `ttl`.
  * @returns {object} The envelope to serialize.
  */
-export function packEnvelope(state, version) {
-  return { avenx: ENVELOPE_FORMAT, version, state };
+export function packEnvelope(state, version, savedAt) {
+  if (savedAt === undefined) {
+    return { avenx: ENVELOPE_FORMAT, version, state };
+  }
+  return { avenx: ENVELOPE_FORMAT, version, savedAt, state };
 }
 
 /**
@@ -108,7 +112,7 @@ export function packEnvelope(state, version) {
  * application's own defaults, which is the whole point of storing a shape
  * that can be checked rather than a bare object that cannot.
  * @param {any} value - The deserialized stored value.
- * @returns {{ok: boolean, state?: object, version?: number, reason?: string}} The validation result.
+ * @returns {{ok: boolean, state?: object, version?: number, savedAt?: number, reason?: string}} The validation result.
  */
 export function readEnvelope(value) {
   if (!isPlainObject(value)) {
@@ -123,5 +127,5 @@ export function readEnvelope(value) {
   if (!isPlainObject(value.state)) {
     return { ok: false, reason: 'stored value carries no state object' };
   }
-  return { ok: true, state: value.state, version: value.version };
+  return { ok: true, state: value.state, version: value.version, savedAt: value.savedAt };
 }

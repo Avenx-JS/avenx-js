@@ -53,6 +53,12 @@ A quoted `.env` value that spanned several lines was cut after its first line,
 and its inner lines could become variables of their own. A quoted value now runs
 to its closing quote, and backticks work as quotes, as in dotenv.
 
+### Added — `@avenx/persistence` can expire old state
+
+The new `ttl` option, such as `ttl: '7d'`, discards state that was last saved
+longer ago than that. State without a `ttl` is stored and restored as before.
+(#2592)
+
 ### Fixed — the most specific route wins, not the first declared
 
 Routes were tried in declaration order and the first match won, so with

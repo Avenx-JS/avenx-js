@@ -25,6 +25,7 @@ export type PersistenceFailurePhase =
     | 'serialize'
     | 'deserialize'
     | 'malformed'
+    | 'expired'
     | 'version'
     | 'migrate';
 
@@ -48,6 +49,8 @@ export interface PersistenceEnvelope<S = Record<string, any>> {
     avenx: number;
     /** The application's own schema version. */
     version: number;
+    /** When the state was saved, in milliseconds. Written only with a `ttl`. */
+    savedAt?: number;
     state: S;
 }
 
@@ -63,6 +66,11 @@ export interface PersistenceOptions<S = Record<string, any>> {
     version?: number;
     /** Set false to keep saving but never restore. Defaults to `true`. */
     restore?: boolean;
+    /**
+     * How long saved state stays usable after its last write, in milliseconds or as a
+     * string such as `'30m'`, `'12h'` or `'7d'`. Unset by default: state never expires.
+     */
+    ttl?: number | string;
     /** Milliseconds to wait after the last change before writing. Defaults to `0` (per-flush). */
     debounce?: number;
     /** Listen for cross-tab `storage` events (localStorage only) and apply incoming updates. Defaults to `false`. */
