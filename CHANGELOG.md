@@ -16,6 +16,11 @@ rest of that directory, and nothing replaced it, so the reference was dead.)
 Production-readiness cycle. No public API was removed and no documented feature
 was dropped. Behaviour changes are listed with their migration.
 
+### Added — explicit declarative validation rules
+
+`data-ax-validate` now supports `minLength`, `maxLength`, `integer`, `between`,
+`in`, `different`, and `accepted`. Existing `min` and `max` behavior is unchanged.
+
 ### Added — condition-based waits for component tests
 
 `avenx-core/testing` exports `waitFor`, `waitForElement`, and `waitForRemoval` for

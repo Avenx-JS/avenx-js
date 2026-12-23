@@ -30,6 +30,8 @@ assert.match(typo[0], /\^{7}/);
 const allowed = [
   'required', 'email', 'min:2', 'max:8', 'pattern:^(cat|dog)$',
   'regex:^a\\|b$', 'numeric', 'number', 'alpha', 'alphanumeric', 'url', 'same:other',
+  'minLength:2', 'maxLength:8', 'integer', 'between:1,2', 'in:full time,part time',
+  'different:other', 'accepted',
 ];
 for (const rule of allowed) {
   assert.deepStrictEqual(warningsFor(`<input aria-label="Example" data-ax-validate="${rule}" />`), []);
