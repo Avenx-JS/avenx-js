@@ -2847,16 +2847,52 @@ When two components need the same functionality, move the shared logic into a se
 **Warning Message**
 
 ```text
-Duplicate static id attribute "{0}" detected in template of {1}. Static IDs must be unique and should not be used inside loops.
+Duplicate static id attribute "{0}" detected in template of {1}. {2}
 ```
 
-**Cause:** This warning is emitted when the compiler detects duplicate static `id` attributes within a component template. HTML requires `id` values to be unique within a document. This warning is also emitted when a static `id` attribute is used inside an `<@for>` loop, since each iteration generates another element with the same `id`.
+`{2}` names both places for a repeated id, or explains the loop case.
 
-**Resolution:** To resolve this warning:
+**Cause:** Two elements in one template declare the same static `id`, or an
+element inside a `<@for>` body declares one. HTML requires `id` values to be
+unique in a document. A duplicate breaks the references that the accessibility
+checks protect: a `<label for>`, `aria-labelledby`, `aria-describedby` or
+`aria-controls` that names the id still resolves, so `AVX_W89` stays quiet, but
+it reaches only the first element. Every label then focuses the first input,
+and a screen reader announces every field with the first field's label.
 
-1. Ensure every static `id` value within the component is unique.
-2. Avoid using static `id` attributes inside `<@for>` loops.
-3. Use `class` or `data-*` attributes for repeated elements instead of static HTML `id` values.
+- **Repeated id.** The warning is reported at the second element and names
+  the line of each declaration.
+- **Static id in a `<@for>` body.** It appears once in the source and once per
+  row in the document, so it is reported even when it is written once. The id
+  has to depend on the row. An id in the loop's `<@empty>` branch renders at
+  most once and is not reported.
+
+What counts as a static id:
+
+- `id="title"`, and a bound constant string such as `:id="'title'"`.
+- Not an interpolated or bound id, such as `id="row-{{ n }}"`,
+  `` :id="`input-${field.name}`" `` or `:id="fieldId"`. The compiler cannot
+  know their values, and writing the id this way is the fix.
+
+The arms of one `<@if>` / `<@elseif>` / `<@else>` chain never render together,
+so the same id in two arms of one chain is not reported. Two separate chains,
+or an arm and an element outside the chain, can render together and are
+reported.
+
+The check runs per template. Two components that each declare `id="title"`
+collide when both are mounted on one page, but they may never appear together,
+so ids are not compared across components or with `index.html`.
+
+**Resolution:**
+
+1. Give each element its own `id`.
+2. Inside `<@for>`, build the id from the row, for example from the loop key,
+   and bind the references that name it the same way.
+3. Use `class` or `data-*` attributes when the element does not need an id.
+
+This is a warning. To fail the build on it, set
+`"warnings": { "AVX_W30": "error" }` in `avenx.config.json`; `"off"` silences
+it.
 
 **Incorrect**
 
@@ -2867,13 +2903,12 @@ Duplicate IDs:
 <section id="user-card"></section>
 ```
 
-Static ID inside a loop:
+A static id inside a loop. Every label points at the first input:
 
 ```html
-<@for(item in items)>
-    <div id="user-card">
-        {{ item.name }}
-    </div>
+<@for field in fields key="field.name">
+  <label for="input">{{ field.label }}</label>
+  <input id="input" />
 </@for>
 ```
 
@@ -2884,6 +2919,25 @@ Use unique IDs:
 ```html
 <div id="profile-card"></div>
 <section id="settings-card"></section>
+```
+
+Make the id and its references depend on the row:
+
+```html
+<@for field in fields key="field.name">
+  <label :for="`input-${field.name}`">{{ field.label }}</label>
+  <input :id="`input-${field.name}`" />
+</@for>
+```
+
+The same id in mutually exclusive arms is fine:
+
+```html
+<@if (loading)>
+  <p id="status">Loading…</p>
+<@else>
+  <p id="status">Ready</p>
+</@if>
 ```
 
 Use `class` or `data-*` attributes for repeated elements:
