@@ -81,7 +81,7 @@ test.describe('CSP-strict build under script-src \'self\'', () => {
         // catch and it should be named when it happens.
         const violations = [];
         page.on('console', (message) => {
-          if (/Content Security Policy|unsafe-eval|Refused to evaluate/i.test(message.text())) {
+          if (/Content[- ]Security[- ]Policy|unsafe-eval|Refused to evaluate/i.test(message.text())) {
             violations.push(message.text());
           }
         });
@@ -107,7 +107,7 @@ test.describe('CSP-strict build under script-src \'self\'', () => {
     // An inline <script> is subject to it, and is forbidden by the same
     // `script-src 'self'` that forbids eval. The canary entry point carries
     // one that sets a global; under the policy it never runs.
-    runtimeIssues.allow(/Content Security Policy|Refused to execute inline script/i);
+    runtimeIssues.allow(/Content[- ]Security[- ]Policy|Refused to execute inline script/i);
     await app.open('csp', { entry: 'index-canary.html' });
 
     expect(await page.evaluate(() => window.__cspCanaryRan)).toBeUndefined();
@@ -119,18 +119,19 @@ test.describe('CSP-strict build under script-src \'self\'', () => {
 
   test("a violation report in Firefox's wording is accepted as evidence, not an error", async ({ page, app }) => {
     // Firefox reports the blocked inline script as a console error with this
-    // text (issue #2419). This emits that line on a page served under the
-    // policy and does not call `runtimeIssues.allow()` for it: the fixture
-    // accepts the report because the page has a Content-Security-Policy. This
-    // is a synthetic line, not Firefox's real block; the real one is only
-    // produced by Firefox itself.
+    // text (issue #2419 / #2452), using a typographic apostrophe (U+2019) in
+    // "page’s". Verify both straight and curly apostrophes are accepted only
+    // because the page was served with a Content-Security-Policy.
     await app.open('csp', { entry: 'index.html' });
 
-    await page.evaluate(() =>
+    await page.evaluate(() => {
       console.error(
         "Content-Security-Policy: The page's settings blocked an inline script (script-src-elem setting of 'self').",
-      ),
-    );
+      );
+      console.error(
+        "Content-Security-Policy: The page\u2019s settings blocked an inline script (script-src-elem) from being executed because it violates the following directive: \u201cscript-src 'self'\u201d.",
+      );
+    });
 
     await expect(page.getByTestId('caption')).toHaveText('BOARD/0');
   });
