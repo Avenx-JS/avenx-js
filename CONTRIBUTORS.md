@@ -21,7 +21,7 @@ If you have questions or want to contribute, feel free to reach out.
 ## 🌟 Contributors
 
 <!-- ALL-CONTRIBUTORS-BADGE:START - Do not remove or modify this section -->
-[![All Contributors](https://img.shields.io/badge/all_contributors-239-orange.svg?style=flat-square)](#contributors-)
+[![All Contributors](https://img.shields.io/badge/all_contributors-240-orange.svg?style=flat-square)](#contributors-)
 <!-- ALL-CONTRIBUTORS-BADGE:END -->
 
 <!-- ALL-CONTRIBUTORS-LIST:START - Do not remove or modify this section -->
@@ -337,6 +337,7 @@ If you have questions or want to contribute, feel free to reach out.
     </tr>
     <tr>
       <td align="center" valign="top" width="14.28%"><a href="https://github.com/senarais"><img src="https://avatars.githubusercontent.com/u/184482493?v=4&size=100" width="100px" height="100px" alt="Abisena Rais"/><br /><sub><b>Abisena Rais</b></sub></a><br /><a href="https://github.com/Avenx-JS/avenx-js/commits?author=senarais" title="Code">💻</a></td>
+      <td align="center" valign="top" width="14.28%"><a href="https://www.michaeldabydeen.com"><img src="https://avatars.githubusercontent.com/u/454038?v=4&size=100" width="100px" height="100px" alt="Mike Dabydeen"/><br /><sub><b>Mike Dabydeen</b></sub></a><br /><a href="https://github.com/Avenx-JS/avenx-js/commits?author=mdabydeen" title="Code">💻</a></td>
     </tr>
   </tbody>
 </table>
