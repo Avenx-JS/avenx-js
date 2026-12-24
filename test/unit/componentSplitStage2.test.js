@@ -1,17 +1,14 @@
 /**
  * @file componentSplitStage2.test.js
- * @description Direct unit tests for the second-stage component collaborator modules:
- * `emit.js`, `updateScheduling.js`, and the added helpers in `provideInject.js` and `errorReporting.js`.
+ * @description Direct tests for the component event and update collaborators.
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Window } from 'happy-dom';
-import '../../lib/core/expression/interpreter.js';
 
 import { emitEvent } from '../../lib/core/runtime/component/emit.js';
-import { applyComponentProps, updateComponent } from '../../lib/core/runtime/component/updateScheduling.js';
-import { initComponentProvide, updateProvidedState } from '../../lib/core/runtime/component/provideInject.js';
-import { resolveErrorParent, scheduleSuspenseUpdate } from '../../lib/core/runtime/component/errorReporting.js';
+import { applyComponentProps, queueFallbackRetry } from '../../lib/core/runtime/component/updateScheduling.js';
+import { nextTick } from '../../lib/core/reactive/scheduler.js';
 
 function setupDom() {
   const win = new Window({
@@ -51,9 +48,9 @@ test('emit.js: dispatches CustomEvent with bubbling/cancelable defaults and over
     const seen = [];
     el.addEventListener('ping', (event) => seen.push(event));
 
-    emitEvent(el, 'ping', { n: 1 });
-    emitEvent(el, 'ping', { n: 2 }, { bubbles: false, cancelable: false, composed: true });
-    emitEvent(null, 'ping', { n: 3 });
+    emitEvent(() => el, 'ping', { n: 1 });
+    emitEvent(() => el, 'ping', { n: 2 }, { bubbles: false, cancelable: false, composed: true });
+    emitEvent(() => null, 'ping', { n: 3 });
 
     assert.strictEqual(seen.length, 2);
     assert.deepStrictEqual(seen[0].detail, { n: 1 });
@@ -72,48 +69,21 @@ test('updateScheduling.js: applyComponentProps syncs additions, changes, and del
   const current = { a: 1, b: 2, removed: 3 };
   applyComponentProps(current, { a: 1, b: 20, added: 4 });
   assert.deepStrictEqual(current, { a: 1, b: 20, added: 4 });
-
-  let programRan = false;
-  updateComponent(
-    { constructor: { name: 'Comp' }, runUpdate() {}, scheduleUpdate() {} },
-    { program: {} },
-    () => {
-      programRan = true;
-    },
-    () => {
-      throw new Error('should not run on compiled path');
-    },
-  );
-  assert.strictEqual(programRan, true);
 });
 
-test('provideInject.js & errorReporting.js: reactive provide updates, error parent, and suspense deduplication', async () => {
-  let updates = 0;
-  const provider = {
-    provide: () => ({ theme: 'light' }),
-    constructor: {},
-    __notifyInjectingChildren() {
-      updates++;
-    },
-  };
+test('updateScheduling.js: retries current fallback boundaries only while the program is mounted', async () => {
+  const refreshed = [];
+  const staleBoundary = { refresh: () => refreshed.push('stale') };
+  const currentBoundary = { refresh: () => refreshed.push('current') };
+  const boundaries = new Set([staleBoundary]);
 
-  initComponentProvide(provider);
-  provider.provide = () => ({ theme: 'dark' });
-  updateProvidedState(provider);
-  assert.strictEqual(updates, 1);
+  queueFallbackRetry(boundaries, () => true);
+  boundaries.delete(staleBoundary);
+  boundaries.add(currentBoundary);
+  await nextTick();
+  assert.deepStrictEqual(refreshed, ['current']);
 
-  provider.provide = () => ({ theme: 'dark' });
-  updateProvidedState(provider);
-  assert.strictEqual(updates, 1);
-
-  assert.strictEqual(resolveErrorParent(null, null, null), null);
-
-  const pending = new WeakSet();
-  const promise = Promise.resolve();
-  let settled = 0;
-  scheduleSuspenseUpdate(pending, promise, () => settled++);
-  scheduleSuspenseUpdate(pending, promise, () => settled++);
-  await promise;
-  await Promise.resolve();
-  assert.strictEqual(settled, 1);
+  queueFallbackRetry(boundaries, () => false);
+  await nextTick();
+  assert.deepStrictEqual(refreshed, ['current']);
 });
