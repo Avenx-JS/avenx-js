@@ -3110,10 +3110,10 @@
       "name": "CompilerUnmatchedNestedClass",
       "severity": "warning",
       "category": "compiler",
-      "summary": "A simple nested class rule in a style block matches no element that carries the block.",
+      "summary": "A simple nested class rule in a style block has no statically matching host: no element carrying the block has the class.",
       "causes": [
         "The class was renamed or removed from the element that carries @css, but the nested rule was kept.",
-        "The class was written on a sibling or child element, not on the element that carries @css, so the rule never applies to it."
+        "The class was written on a sibling or child element, not on the element that carries @css, so the rule does not match it."
       ],
       "remedies": [
         "Add the class to the element that carries the block, for example <div @css card class=\"badge\">.",

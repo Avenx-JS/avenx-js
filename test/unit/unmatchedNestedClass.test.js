@@ -244,6 +244,72 @@ function unmatched(template, blocks, options) {
   console.log('  ✅ the tag form is checked on its host element');
 }
 
+// --- an entity-encoded class is not read: the browser decodes it ---------
+{
+  assert.deepStrictEqual(
+    unmatched('<main><div @css card class="ba&#100;ge">x</div></main>', { card: '.badge { color: red; }' }),
+    [],
+    'class="ba&#100;ge" is the class badge in the browser, so it must not be reported',
+  );
+  console.log('  ✅ an entity-encoded class value is not read');
+}
+
+// --- blocks with identical bodies share one scoped class, so one host set ---
+{
+  const blocks = { card: '.badge { color: red; }', panel: '.badge { color: red; }' };
+  const shared = report('<main><div @css card class="badge">x</div><p @css panel>y</p></main>', blocks);
+  const classes = [...shared.html.matchAll(/class="(avenx-[0-9a-f]+)/g)].map((m) => m[1]);
+  assert.strictEqual(new Set(classes).size, 1, 'premise: both blocks emit the same scoped class');
+  assert.deepStrictEqual(
+    shared.diagnostics.filter((d) => d.code === 'AVX_W93'),
+    [],
+    'the panel rule matches the card host that carries the class, so it is live',
+  );
+  assert.strictEqual(
+    unmatched('<main><div @css card>x</div><p @css panel>y</p></main>', blocks).length,
+    1,
+    'with no host carrying the class, the shared rule is reported once, not once per block',
+  );
+  console.log('  ✅ blocks sharing a scoped class share their hosts');
+}
+
+// --- an inline event handler can change classes, so nothing is decided ---
+{
+  const blocks = { card: '.badge { color: red; }' };
+  assert.deepStrictEqual(
+    unmatched('<main><div @css card onclick="go()">x</div></main>', blocks),
+    [],
+    'an inline handler on the target is a runtime path to its classes',
+  );
+  assert.deepStrictEqual(
+    unmatched('<main><div @css card class="x">x</div><button onclick="go()">b</button></main>', blocks),
+    [],
+    'an inline handler anywhere in the template makes it non-static',
+  );
+  console.log('  ✅ inline event handlers make the template non-static');
+}
+
+// --- a structure the lexer cannot close cleanly is not analysed ----------
+{
+  const blocks = { card: '.badge { color: red; }' };
+  assert.strictEqual(
+    unmatched('<main><div @css card class="x">a</div></main>', blocks).length,
+    1,
+    'control: a well-formed template with the same target is reported',
+  );
+  const malformed = [
+    '<main><div @css card class="x"><p>a<div>b</div></div></main>', // a browser closes <p> before <div>
+    '<main><ul><li>a<li>b</ul><div @css card class="x">z</div></main>', // implicitly closed <li>
+    '<main><div @css card class="x">a</span></div></main>', // stray close tag
+    '<main><div @css card class="x">a</main>', // unclosed <div>
+    '<main><div @css card class="x"><textarea><b></b></textarea></div></main>', // raw text element
+  ];
+  for (const template of malformed) {
+    assert.deepStrictEqual(unmatched(template, blocks), [], `malformed structure must not be analysed: ${template}`);
+  }
+  console.log('  ✅ malformed or implicitly closed structure is not analysed');
+}
+
 // --- the check never changes the rendered template -----------------------
 {
   const template = '<main><div @css card><span class="x">a</span></div></main>';

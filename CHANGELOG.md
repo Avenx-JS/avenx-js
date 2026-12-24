@@ -19,12 +19,14 @@ was dropped. Behaviour changes are listed with their migration.
 ### Added — AVX_W93 for an unmatched nested class rule
 
 A top-level nested rule such as `.badge { }` in a used style block compiles to
-`.avenx-<hash>.badge`: it applies only to an element that carries the block and
-also the class `badge`. When no element carrying the block has that class, the
-rule can never apply, and the compiler now reports `AVX_W93` (on by default,
-configurable through `"warnings"` in `avenx.config.json`). The check reads only
-static templates. It stays silent for components with script, actions, imports,
-slots, component tags, custom or event attributes, dynamic bindings, or a
+`.avenx-<hash>.badge`: it matches only an element that carries the block and
+also the class `badge`. When no element in the template carrying the block has
+that class, the rule has no statically matching host, and the compiler reports
+`AVX_W93` (on by default, configurable through `"warnings"` in
+`avenx.config.json`). The check reads only static templates. It stays silent for
+components with script, actions, imports, slots, component tags, custom or event
+attributes (including inline `on*` handlers), dynamic bindings, entity-encoded
+class values, malformed or implicitly closed markup, or a
 preprocessed stylesheet, and it cannot see a class that code outside the component
 adds at runtime. No rendering changes.
 
