@@ -42,6 +42,8 @@ export class AvenxMock {
         >;
     }): {
         currentRoute: { hash: string; page: string; params: Record<string, any> };
+        isNavigating: boolean;
+        pendingRoute: { hash: string; page: string; params: Record<string, any> } | null;
         push(path: string): boolean;
         replace(path: string): boolean;
         getParams(): Record<string, any>;

@@ -65,6 +65,16 @@ const brandingRouter = app.initRouter(
 // "MyCompany | Profile 42 | Avenx"
 ```
 
+### Properties
+
+- ### `isNavigating`
+
+  `boolean`, read-only and reactive. `true` from the start of a navigation until it has mounted its page, been refused by a guard or failed. See [Navigation in Progress](/core-concepts/routing/#navigation-in-progress).
+
+- ### `pendingRoute`
+
+  The route being navigated to while `isNavigating` is `true`, otherwise `null`. Read-only and reactive.
+
 ### Methods
 
 - ### `navigate(hash)`

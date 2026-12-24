@@ -29,6 +29,12 @@ markup spans, so only real `@click` and `@css` attributes are transformed.
 `data-ax-validate` now supports `minLength`, `maxLength`, `integer`, `between`,
 `in`, `different`, and `accepted`. Existing `min` and `max` behavior is unchanged.
 
+### Added — `router.isNavigating` and `router.pendingRoute`
+
+Both are reactive. `isNavigating` is true from the start of a navigation until it
+completes, is refused by a guard or fails, and stays true across a redirect chain.
+`pendingRoute` is the route being navigated to, or `null`.
+
 ### Added — condition-based waits for component tests
 
 `avenx-core/testing` exports `waitFor`, `waitForElement`, and `waitForRemoval` for
