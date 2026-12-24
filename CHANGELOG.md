@@ -16,6 +16,18 @@ rest of that directory, and nothing replaced it, so the reference was dead.)
 Production-readiness cycle. No public API was removed and no documented feature
 was dropped. Behaviour changes are listed with their migration.
 
+### Added — AVX_W93 for an unmatched nested class rule
+
+A top-level nested rule such as `.badge { }` in a used style block compiles to
+`.avenx-<hash>.badge`: it applies only to an element that carries the block and
+also the class `badge`. When no element carrying the block has that class, the
+rule can never apply, and the compiler now reports `AVX_W93` (on by default,
+configurable through `"warnings"` in `avenx.config.json`). The check reads only
+static templates. It stays silent for components with script, actions, imports,
+slots, component tags, custom or event attributes, dynamic bindings, or a
+preprocessed stylesheet, and it cannot see a class that code outside the component
+adds at runtime. No rendering changes.
+
 ### Fixed — Prettier preserves `@click` and `@css` in text
 
 `avenx format` and the Avenx Prettier plugin rewrote every `@click` and `@css`
