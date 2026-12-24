@@ -3104,6 +3104,23 @@
         "Silence this class with \"warnings\": { \"AVX_W91\": \"off\" } in avenx.config.json."
       ],
       "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_w91"
+    },
+    {
+      "code": "AVX_W92",
+      "name": "CompilerUnmatchedNestedClass",
+      "severity": "warning",
+      "category": "compiler",
+      "summary": "A simple nested class rule in a style block has no statically matching host: no element carrying the block has the class.",
+      "causes": [
+        "The class was renamed or removed from the element that carries @css, but the nested rule was kept.",
+        "The class was written on a sibling or child element, not on the element that carries @css, so the rule does not match it."
+      ],
+      "remedies": [
+        "Add the class to the element that carries the block, for example <div @css card class=\"badge\">.",
+        "Delete the nested rule if it is no longer used.",
+        "Silence the class with \"warnings\": { \"AVX_W92\": \"off\" } in avenx.config.json if code outside this component adds the class at runtime, such as a global script."
+      ],
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_w92"
     }
   ]
 }
