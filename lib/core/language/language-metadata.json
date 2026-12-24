@@ -3106,7 +3106,7 @@
       "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_w91"
     },
     {
-      "code": "AVX_W93",
+      "code": "AVX_W92",
       "name": "CompilerUnmatchedNestedClass",
       "severity": "warning",
       "category": "compiler",
@@ -3118,9 +3118,9 @@
       "remedies": [
         "Add the class to the element that carries the block, for example <div @css card class=\"badge\">.",
         "Delete the nested rule if it is no longer used.",
-        "Silence the class with \"warnings\": { \"AVX_W93\": \"off\" } in avenx.config.json if code outside this component adds the class at runtime, such as a global script."
+        "Silence the class with \"warnings\": { \"AVX_W92\": \"off\" } in avenx.config.json if code outside this component adds the class at runtime, such as a global script."
       ],
-      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_w93"
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_w92"
     }
   ]
 }

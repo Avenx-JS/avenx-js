@@ -94,13 +94,13 @@ test('search matches summaries and prints grouped rows and the catalogue total',
   const result = explain(['--list', '--search', query]);
   assert.strictEqual(result.status, 0, result.stderr);
   assert.strictEqual(result.stderr, '');
-  assert.match(result.stdout, /^COMPILER \(3\)$/m);
+  assert.match(result.stdout, /^COMPILER \(4\)$/m);
   const rows = result.stdout.matchAll(/^ {2}(AVX_\w+)\s+(?:warning|error)\s+(?:not )?configurable\s+\w+/gm);
   assert.deepStrictEqual(
     [...rows].map((match) => match[1]),
-    ['AVX_C24', 'AVX_W49', 'AVX_W55'],
+    ['AVX_C24', 'AVX_W49', 'AVX_W55', 'AVX_W92'],
   );
-  assert.ok(result.stdout.trimEnd().endsWith(`3 of ${catalogueCodes.length} diagnostics match "${query}".`));
+  assert.ok(result.stdout.trimEnd().endsWith(`4 of ${catalogueCodes.length} diagnostics match "${query}".`));
 });
 
 test('equals-form search combines with category filtering and preserves the JSON entries', () => {
@@ -116,7 +116,7 @@ test('equals-form search combines with category filtering and preserves the JSON
 test('search combines with severity and code-letter filters', () => {
   const result = explain(['--list', 'warning', 'W', '--search', 'style block', '--json']);
   assert.strictEqual(result.status, 0, result.stdout || result.stderr);
-  assert.deepStrictEqual(JSON.parse(result.stdout).map(({ code }) => code), ['AVX_W49', 'AVX_W55']);
+  assert.deepStrictEqual(JSON.parse(result.stdout).map(({ code }) => code), ['AVX_W49', 'AVX_W55', 'AVX_W92']);
 });
 
 test('a search with no matches succeeds and prints a clear zero count', () => {

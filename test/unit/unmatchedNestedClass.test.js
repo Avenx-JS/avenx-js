@@ -1,6 +1,6 @@
 /**
  * @file unmatchedNestedClass.test.js
- * @description AVX_W93 -- a simple nested class rule that no element can match.
+ * @description AVX_W92 -- a simple nested class rule that no element can match.
  *
  * A top-level rule nested in a named block compiles to `.avenx-<hash>` followed
  * by its selector, so `.badge { }` in block `card` becomes `.avenx-<hash>.badge`.
@@ -18,7 +18,7 @@ import assert from 'assert';
 import StyleProcessor from '../../lib/compiler/StyleProcessor.js';
 import { simpleNestedClasses } from '../../lib/compiler/style/unusedClass.js';
 
-console.log('Testing AVX_W93 (unmatched nested class)...');
+console.log('Testing AVX_W92 (unmatched nested class)...');
 
 const STATIC = { staticRuntime: true };
 
@@ -37,14 +37,14 @@ function report(template, blocks, { gate = STATIC, style = {} } = {}) {
 }
 
 /**
- * Reports only the AVX_W93 findings of a template.
+ * Reports only the AVX_W92 findings of a template.
  * @param {string} template - The template markup.
  * @param {object} blocks - Style block bodies by name.
  * @param {object} [options] - See `report`.
- * @returns {object[]} The AVX_W93 diagnostics.
+ * @returns {object[]} The AVX_W92 diagnostics.
  */
 function unmatched(template, blocks, options) {
-  return report(template, blocks, options).diagnostics.filter((d) => d.code === 'AVX_W93');
+  return report(template, blocks, options).diagnostics.filter((d) => d.code === 'AVX_W92');
 }
 
 // --- the same target, with and without the class -------------------------
@@ -94,7 +94,7 @@ function unmatched(template, blocks, options) {
   console.log('  ✅ with several targets, any match silences the rule');
 }
 
-// --- a top-level named `.carrd` block is AVX_W55, not AVX_W93 -------------
+// --- a top-level named `.carrd` block is AVX_W55, not AVX_W92 -------------
 {
   const { codes } = report('<main><div class="x">a</div></main>', {
     '.carrd': '.badge { color: red; }',
@@ -261,7 +261,7 @@ function unmatched(template, blocks, options) {
   const classes = [...shared.html.matchAll(/class="(avenx-[0-9a-f]+)/g)].map((m) => m[1]);
   assert.strictEqual(new Set(classes).size, 1, 'premise: both blocks emit the same scoped class');
   assert.deepStrictEqual(
-    shared.diagnostics.filter((d) => d.code === 'AVX_W93'),
+    shared.diagnostics.filter((d) => d.code === 'AVX_W92'),
     [],
     'the panel rule matches the card host that carries the class, so it is live',
   );
@@ -321,4 +321,4 @@ function unmatched(template, blocks, options) {
   console.log('  ✅ the rendered template is unchanged');
 }
 
-console.log('✅ AVX_W93 tests passed!');
+console.log('✅ AVX_W92 tests passed!');
