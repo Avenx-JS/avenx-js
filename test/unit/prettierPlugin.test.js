@@ -172,6 +172,26 @@ const PLACEHOLDER = /avenx-|data-avenx-/;
     );
     assert.ok(!PLACEHOLDER.test(selfClosingOut), 'no placeholder in self-closing computed');
 
+    // 10. Directive spellings in text and attribute values are preserved, while
+    //     real @click and @css attributes still round-trip.
+    const directiveTextOut = await format('<div>Press @click or @css in text</div>');
+    assert.ok(
+      directiveTextOut.includes('Press @click or @css in text'),
+      `directive spellings in text must be preserved:\n${directiveTextOut}`,
+    );
+    assert.ok(!PLACEHOLDER.test(directiveTextOut), `no placeholder in directive text:\n${directiveTextOut}`);
+
+    const directiveValueOut = await format('<div title="@click @css" @click="go()" @css>x</div>');
+    assert.ok(
+      directiveValueOut.includes('title="@click @css"'),
+      `directive spellings in attribute values must be preserved:\n${directiveValueOut}`,
+    );
+    assert.ok(
+      directiveValueOut.includes('@click="go()"') && /\s@css[\s>]/.test(directiveValueOut),
+      `real @click and @css attributes must be restored:\n${directiveValueOut}`,
+    );
+    assert.ok(!PLACEHOLDER.test(directiveValueOut), `no placeholder in directive attributes:\n${directiveValueOut}`);
+
     console.log('  ✅ Prettier plugin round trip tests passed!');
   } catch (error) {
     console.error('  ❌ Prettier plugin round trip tests failed!');
