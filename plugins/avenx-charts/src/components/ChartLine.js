@@ -37,7 +37,6 @@ export class ChartLine extends BaseChart {
 
     const curveType = this.props.curve || 'smooth';
     const strokeWidth = Number(this.props.strokeWidth || this.props['stroke-width']) || 2.5;
-    const showFill = this.isPropTrue('fill') || this.isPropTrue('gradient') || this.isPropTrue('area');
     const showDots = this.isPropTrue('dots');
     const connectGaps = this.isPropTrue('connectGaps') || this.isPropTrue('connect-gaps');
 
@@ -46,17 +45,13 @@ export class ChartLine extends BaseChart {
     this.seriesList.forEach((s, sIdx) => {
       if (s.hidden) return;
 
-      const allPoints = this.plotData.map((d) => [d.xCoord, d.seriesCoords[s.key]?.yCoord ?? null]);
-      const present = allPoints.filter(([, y]) => y !== null);
-      const points = connectGaps ? present : allPoints;
+      const presentRows = this.plotData.filter((d) => (d.seriesCoords[s.key]?.yCoord ?? null) !== null);
+      const rows = connectGaps ? presentRows : this.plotData;
+      const toPoint = (d) => [d.xCoord, d.seriesCoords[s.key]?.yCoord ?? null];
+      const points = rows.map(toPoint);
 
       // 1. Area fill underneath the line
-      if (showFill) {
-        const areaD = generateAreaPath(points, layout.plotBottom, curveType);
-        markup += `
-          <path d="${areaD}" fill="url(#ax-grad-${sIdx})" class="ax-chart-area" opacity="0.9" />
-        `;
-      }
+      markup += this.renderFill(s, sIdx, rows, layout);
 
       // 2. Main line path
       let lineD;
@@ -75,7 +70,7 @@ export class ChartLine extends BaseChart {
       // 3. Optional point dots
       if (showDots) {
         markup += '<g class="ax-chart-dots">';
-        present.forEach(([px, py]) => {
+        presentRows.map(toPoint).forEach(([px, py]) => {
           markup += `
             <circle cx="${px.toFixed(2)}" cy="${py.toFixed(2)}" r="3.5" fill="${escapeHtml(s.color)}" stroke="${escapeHtml(this.activeTheme.tooltipBg)}" stroke-width="1.5" />
           `;
@@ -86,5 +81,25 @@ export class ChartLine extends BaseChart {
 
     markup += '</g>';
     return markup;
+  }
+
+  /**
+   * Renders the fill of one series, drawn below its line.
+   * @param {object} series - The series to fill.
+   * @param {number} index - Position of the series, used to find its gradient.
+   * @param {object[]} rows - Plot rows of the series, without missing values when gaps are connected.
+   * @param {object} layout - Layout metrics.
+   * @returns {string} SVG markup, empty when the fill is switched off.
+   * @protected
+   */
+  renderFill(series, index, rows, layout) {
+    if (!this.isPropTrue('fill') && !this.isPropTrue('gradient') && !this.isPropTrue('area')) {
+      return '';
+    }
+    const points = rows.map((d) => [d.xCoord, d.seriesCoords[series.key]?.yCoord ?? null]);
+    const areaD = generateAreaPath(points, layout.plotBottom, this.props.curve || 'smooth');
+    return `
+          <path d="${areaD}" fill="url(#ax-grad-${index})" class="ax-chart-area" opacity="0.9" />
+        `;
   }
 }

@@ -2,6 +2,7 @@ import assert from 'assert';
 import '../../../test/helpers/register-happy-dom.js';
 import { BaseChart } from '../src/components/BaseChart.js';
 import { ChartLine } from '../src/components/ChartLine.js';
+import { ChartArea } from '../src/components/ChartArea.js';
 import { ChartBar } from '../src/components/ChartBar.js';
 import { renderLegendHtml } from '../src/core/legend.js';
 import { renderTooltipContent } from '../src/core/tooltip.js';
@@ -98,7 +99,7 @@ assert.strictEqual(
 emptyChart.unmount();
 emptyFontContainer.remove();
 
-// Full render of every chart type (ChartLine and ChartBar) with hostile color & theme values
+// Full render of every chart type (ChartLine, ChartBar and ChartArea) with hostile color & theme values
 const sampleData = [
   { month: 'Jan', revenue: 10 },
   { month: 'Feb', revenue: 20 },
@@ -108,6 +109,7 @@ const sampleSeries = [{ key: 'revenue', name: PAYLOAD, color: ATTR_BREAKOUT }];
 for (const [name, ChartClass, extraProps] of [
   ['ChartLine', ChartLine, { dots: true, area: true }],
   ['ChartBar', ChartBar, {}],
+  ['ChartArea', ChartArea, { dots: true, stacked: true }],
   ['ChartBar (horizontal)', ChartBar, { orientation: 'horizontal' }],
 ]) {
   const container = document.createElement('div');

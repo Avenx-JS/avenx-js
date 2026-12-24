@@ -4,7 +4,7 @@
  */
 
 export { avenxCharts, createAvenxCharts, CHART_TYPES, default } from './plugin.js';
-export { BaseChart, ChartBar, ChartLine } from './components/index.js';
+export { BaseChart, ChartArea, ChartBar, ChartLine } from './components/index.js';
 export { chartsPreprocessor, parseChartAttributes } from './preprocessor.js';
 export {
   createLinearScale,
@@ -19,6 +19,7 @@ export {
   generateSmoothPath,
   generateStepPath,
   generateAreaPath,
+  generateBandPath,
   generateGridLines,
 } from './core/shapes.js';
 export {

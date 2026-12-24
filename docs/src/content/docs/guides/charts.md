@@ -1,11 +1,11 @@
 ---
 title: 'Charts (@avenx/charts)'
-description: 'Declarative, reactive SVG line and bar charts for Avenx applications.'
+description: 'Declarative, reactive SVG line, bar and area charts for Avenx applications.'
 ---
 
-`@avenx/charts` is the official charts plugin for Avenx. Its line and bar charts render SVG from a reactive array and redraw whenever that array changes.
+`@avenx/charts` is the official charts plugin for Avenx. Its line, bar and area charts render SVG from a reactive array and redraw whenever that array changes.
 
-The package exports `ChartLine` and `ChartBar`. `BaseChart` is their shared base class and the extension point for custom charts. Other chart types such as area and pie are not implemented yet.
+The package exports `ChartLine`, `ChartBar` and `ChartArea`. `BaseChart` is their shared base class and the extension point for custom charts. Other chart types such as pie are not implemented yet.
 
 ---
 
@@ -53,7 +53,7 @@ import { avenxCharts } from '@avenx/charts';
 app.use(avenxCharts);
 ```
 
-The plugin registers line charts as `chart.line`, `ChartLine` and `chart-line`, and bar charts as `chart.bar`, `ChartBar` and `chart-bar`. It also registers `BaseChart` for custom chart types.
+The plugin registers line charts as `chart.line`, `ChartLine` and `chart-line`, bar charts as `chart.bar`, `ChartBar` and `chart-bar`, and area charts as `chart.area`, `ChartArea` and `chart-area`. It also registers `BaseChart` for custom chart types.
 
 You can also install the plugin with `createAvenxCharts`. `avenxCharts` is the plugin object itself. `createAvenxCharts(options)` is a function that returns a plugin, which is the form to use when you want to pass options:
 
@@ -127,6 +127,40 @@ shows the matching configuration.
     aria-label="Revenue by region" grid tooltip />
 ```
 
+### Area charts
+
+Use `ChartArea` to show how a total develops. It takes the same props and emits
+the same events as a line chart, and fills the space between the line and zero.
+
+- **Overlapping or stacked.** Several series overlap by default, each measured
+  from zero, and a later series is drawn over an earlier one. Set `stacked` to
+  put each series on top of the ones before it, so the upper edge is the total.
+- **Negative values** fill upwards to zero. When stacked, positive and negative
+  values are stacked separately from zero, as in a stacked bar chart, so stacks
+  read best when each series keeps one sign.
+- **The baseline is zero.** If `zero` is `false` and zero is outside the axis, the
+  fill ends at the edge of the plot.
+- **Missing values** break the area into separate parts, as in a line chart, and
+  `connect-gaps` joins them. In a stack, a missing value adds nothing at that
+  point, so the series above it moves down.
+- `aria-label` names the chart for assistive technology. With `tooltip` set,
+  focus the chart and use the left and right arrow keys, Home, or End to inspect
+  the points.
+
+The opacity of the fill is the theme value `areaOpacity`. This page stacks two
+series:
+
+```html avenx-build kind=page name=area-chart expect=AVX_W46
+<state traffic="[
+    { month: 'Jan', desktop: 120, mobile: 60 },
+    { month: 'Feb', desktop: 150, mobile: 95 },
+    { month: 'Mar', desktop: 140, mobile: 130 }
+]" />
+
+<ChartArea :data="traffic" x="month" :y="['desktop', 'mobile']" stacked
+    aria-label="Visits by device" grid legend tooltip />
+```
+
 ### The `<chart.line />` shorthand
 
 The plugin also ships a shorthand that a template preprocessor expands at build time. Under a bundler this is handled by `@avenx/vite`:
@@ -171,7 +205,7 @@ The shorthand is optional. The `ChartLine` tag above compiles under every build 
 | `strokeWidth` (or `stroke-width`) | `number` | `2.5` | Line thickness. |
 | `fill` | `boolean` | `false` | Fills the area under each line with a gradient. `gradient` and `area` are aliases. |
 | `dots` | `boolean` | `false` | Draws a dot on every data point. |
-| `connect-gaps` | `boolean` | `false` | Line charts only. Joins the points on either side of a [missing value](#missing-values). |
+| `connect-gaps` | `boolean` | `false` | Line and area charts only. Joins the points on either side of a [missing value](#missing-values). |
 | `grid` | `boolean` | `false` | Draws horizontal gridlines. |
 | `legend` | `boolean` | `false` | Shows a legend above the chart. Clicking an entry hides or shows that series. |
 | `tooltip` | `boolean` | `false` | Shows a tooltip and a crosshair while the pointer or finger is over the chart. |
@@ -253,7 +287,7 @@ To customise, pass an object. It is merged over the light theme, or over the dar
 theme={{ mode: 'dark', gridColor: 'rgba(148, 163, 184, 0.2)', fontSize: '12px' }}
 ```
 
-Keys you can override: `background`, `textColor`, `textMuted`, `gridColor`, `axisColor`, `tooltipBg`, `tooltipText`, `tooltipBorder`, `tooltipShadow`, `crosshairColor`, `fontFamily` and `fontSize`.
+Keys you can override: `background`, `textColor`, `textMuted`, `gridColor`, `axisColor`, `tooltipBg`, `tooltipText`, `tooltipBorder`, `tooltipShadow`, `crosshairColor`, `fontFamily`, `fontSize` and `areaOpacity` (the fill of area charts, `0.35` by default).
 
 The two built-in themes are exported as `THEMES`, an object with a `light` entry and a `dark` entry. Start from one of them and change only the values you want:
 
@@ -285,7 +319,7 @@ These helpers are exported from `@avenx/charts`. Use them with your own SVG or w
 
 | Helper | Description |
 |---|---|
-| `CHART_TYPES` | Maps `line` to `ChartLine` and `bar` to `ChartBar`. The plugin registers three tag names for each type. |
+| `CHART_TYPES` | Maps `line` to `ChartLine`, `bar` to `ChartBar` and `area` to `ChartArea`. The plugin registers three tag names for each type. |
 | `normalizeSeries(rawSeries, palette)` | Turns the value you give `y` into a list of series objects, each with `key`, `name`, `color` and `hidden`. It accepts one key, an array of keys, or an array of objects. A string key gets a readable name, so `netProfit` becomes "Net Profit". A `color` you set is kept. A series without one gets one of the six default colors. |
 | `formatValue(value, options)` | Formats a number for labels and tooltips. Without `precision`, thousands end in `k` and millions in `M`, so `2500` gives `2.5k`, and other numbers show at most one decimal. Options: `prefix` and `suffix` (both default to empty) and `precision` (a fixed number of decimals). A missing or non-numeric value returns `–`. |
 

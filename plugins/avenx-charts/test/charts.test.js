@@ -4,6 +4,7 @@ import { AvenxApp } from '../../../lib/core/runtime/AvenxApp.js';
 import {
   avenxCharts,
   ChartLine,
+  ChartArea,
   ChartBar,
   BaseChart,
   createLinearScale,
@@ -15,6 +16,7 @@ import {
   generateLinearPath,
   generateStepPath,
   generateAreaPath,
+  generateBandPath,
   generateGridLines,
   chartsPreprocessor,
   parseChartAttributes,
@@ -403,6 +405,94 @@ async function runChartTests() {
   assert.equal(gapBars.target.querySelectorAll('.ax-chart-bar').length, 3);
   gapBars.chart.unmount();
   console.log('  ✅ Missing values passed!');
+
+  // -------------------------------------------------------------------------
+  // Area charts
+  // -------------------------------------------------------------------------
+  console.log('  Testing area charts...');
+  for (const alias of ['chart.area', 'ChartArea', 'chart-area']) {
+    assert(app.components.has(alias), 'area chart alias registered: ' + alias);
+  }
+  const renderArea = (data, props) => {
+    const target = document.createElement('div');
+    document.body.appendChild(target);
+    const chart = new ChartArea({}, { data, x: 'm', y: 'a', width: 600, height: 300, curve: 'linear', ...props });
+    chart.mount(target);
+    return {
+      chart,
+      svg: target.querySelector('svg'),
+      fills: () => [...target.querySelectorAll('.ax-chart-area')],
+      // The upper and lower edge of a series in every row, as values.
+      edges: (key) => {
+        const { yScale } = chart.buildPlotModel(data, chart.getLayout());
+        return chart.plotData.map(({ seriesCoords }) => {
+          const { yCoord, baseCoord } = seriesCoords[key];
+          const toValue = (y) => (y === null ? null : Math.round(yScale.invert(y)));
+          return [toValue(baseCoord), toValue(yCoord)];
+        });
+      },
+    };
+  };
+
+  const single = renderArea([{ m: 'Jan', a: 4 }, { m: 'Feb', a: -2 }, { m: 'Mar', a: 6 }], { theme: { areaOpacity: 0.6 } });
+  assert.deepEqual(single.edges('a'), [[0, 4], [0, -2], [0, 6]], 'the baseline is zero, also for negative values');
+  assert.equal(single.fills().length, 1);
+  assert.equal(single.fills()[0].getAttribute('fill-opacity'), '0.6');
+  assert.match(single.fills()[0].getAttribute('d'), /^M [^M]* Z$/);
+  assert.equal(single.svg.getAttribute('role'), 'img');
+  assert.equal(single.svg.getAttribute('aria-label'), 'Area chart');
+  assert.equal(single.svg.hasAttribute('tabindex'), false);
+  single.chart.unmount();
+
+  const raised = renderArea([{ m: 'Jan', a: 100 }, { m: 'Feb', a: 110 }], { zero: false });
+  assert.equal(raised.chart.plotData[0].seriesCoords.a.baseCoord, raised.chart.getLayout().plotBottom);
+  raised.chart.unmount();
+
+  const areaRows = [
+    { m: 'Jan', a: 1, b: 2, c: 3 },
+    { m: 'Feb', a: 4, b: null, c: 2 },
+    { m: 'Mar', a: 2, b: -3, c: 5 },
+  ];
+  const overlapping = renderArea(areaRows, { y: ['a', 'b', 'c'] });
+  assert.deepEqual(overlapping.edges('c'), [[0, 3], [0, 2], [0, 5]], 'areas overlap by default');
+  overlapping.chart.unmount();
+
+  const areas = renderArea(areaRows, { y: ['a', 'b', 'c'], stacked: true, tooltip: true, legend: true });
+  assert.deepEqual(areas.edges('a'), [[0, 1], [0, 4], [0, 2]]);
+  assert.deepEqual(areas.edges('b'), [[1, 3], [0, null], [0, -3]], 'a gap stays a gap and negatives stack from zero');
+  assert.deepEqual(areas.edges('c'), [[3, 6], [4, 6], [2, 7]], 'a missing value adds nothing to the stack');
+  assert.equal(areas.fills()[1].getAttribute('d').match(/M/g).length, 2, 'a missing value splits the area');
+  assert.equal(areas.chart.plotData[0].seriesCoords.c.value, 3, 'the value stays the one in the data');
+  assert.deepEqual(areas.chart.plotData[0].raw, areaRows[0], 'the tooltip reads the original row');
+
+  assert.equal(areas.svg.getAttribute('tabindex'), '0');
+  areas.svg.getBoundingClientRect = () => ({ left: 0, top: 0, width: 600, height: 300 });
+  const press = (key) => areas.svg.dispatchEvent(new KeyboardEvent('keydown', { key, cancelable: true }));
+  press('End');
+  assert.equal(areas.chart.state.activePointIndex, 2);
+  press('ArrowLeft');
+  assert.equal(areas.chart.state.activePointIndex, 1);
+  press('Home');
+  assert.equal(areas.chart.state.activePointIndex, 0);
+
+  areas.chart.onLegendClick({ target: areas.chart.$refs.legend.querySelector('.ax-chart-legend-item') });
+  assert.equal(areas.fills().length, 2);
+  assert.deepEqual(areas.edges('c'), [[2, 5], [0, 2], [0, 5]], 'hiding a series closes the space it took');
+  areas.chart.unmount();
+
+  // Two bands that share an edge draw it identically, in either direction.
+  const band = [
+    [0, 10, 40],
+    [10, 5, 30],
+    [20, 8, 35],
+  ];
+  assert.equal(generateBandPath(band, 'linear'), 'M 0,10 L 10,5 L 20,8 L 20,35 L 10,30 L 0,40 Z');
+  assert.equal(
+    generateBandPath(band, 'step'),
+    'M 0,10 L 10,10 L 10,5 L 20,5 L 20,8 L 20,35 L 20,30 L 10,30 L 10,40 L 0,40 Z',
+  );
+  assert.match(generateBandPath(band, 'smooth'), /^M 0,10 C .* 20.00,8.00 L 20,35 C .* 0.00,40.00 Z$/);
+  console.log('  ✅ Area charts passed!');
 
   // -------------------------------------------------------------------------
   // 9. Unmount & Cleanup
