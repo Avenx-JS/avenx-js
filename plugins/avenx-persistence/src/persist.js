@@ -87,6 +87,7 @@ function declaredStateKeys(self) {
  * @param {object} [options.storage] - Storage adapter. Defaults to `browserLocalStorage()`.
  * @param {string} [options.prefix] - Prefix for the storage key. Defaults to 'avenx:'.
  * @param {number} [options.version] - Schema version of the persisted state. Defaults to 1.
+ * @param {number|string} [options.ttl] - How long state stays usable after its last write, in ms or as '7d'.
  * @param {boolean} [options.restore] - Set false to keep saving but never restore. Defaults to true.
  * @param {Function} [options.serialize] - Turns the envelope into a string. Defaults to JSON.stringify.
  * @param {Function} [options.deserialize] - Turns a stored string back into an envelope. Defaults to JSON.parse.

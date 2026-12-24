@@ -210,6 +210,43 @@ Returning `null` discards the data. If `migrate` throws, the data is discarded
 and the failure is reported — a broken migration costs a stored value, never
 the application.
 
+## Expiry
+
+A version protects against an old shape. `ttl` protects against old content, such
+as a cart from six months ago:
+
+<!-- avenx-build-skip: Method fragment without an enclosing bridge. -->
+
+```javascript
+setup() {
+  return persist(this, { key: 'cart', ttl: '7d' });
+}
+```
+
+`ttl` takes a number of milliseconds or a string with one of the units `ms`, `s`,
+`m`, `h`, `d` and `w`. Set it on a bridge, or in `app.use()` as the default for
+every bridge. Anything else throws where it is written.
+
+**The time runs from the last write.** Every saved change starts it again, and
+reading or restoring the state does not extend it. Use `ttl` as follows:
+
+- For state that should last as long as the user keeps changing it, such as a cart
+  or a draft, set it to the longest pause you want to allow.
+- For a cached response, which is written once per fetch, it is the maximum age.
+
+Expiry is checked when the state is restored, so state on an open page does not
+disappear while someone is using it. Expired state is removed from storage and
+the bridge starts from its declared defaults. This is reported with the phase
+`expired`. With `sync: true`, other tabs whose state has expired too return to
+their defaults, so they cannot save the old values again.
+
+State whose age is unknown also counts as expired: a timestamp in the future, and
+state saved before the bridge had a `ttl`. Adding `ttl` to a released application
+therefore discards the saved state of existing users once.
+
+The `ttl` covers the whole bridge. To give two values different lifetimes, keep
+them in two bridges.
+
 ## When persistence fails
 
 Persistence never throws into your application. A store that is blocked, full
@@ -227,7 +264,7 @@ app.use(avenxPersistence, {
 ```
 
 `phase` is one of `read`, `write`, `quota`, `serialize`, `deserialize`,
-`malformed`, `version` or `migrate`, so a full quota can be handled differently
+`malformed`, `expired`, `version` or `migrate`, so a full quota can be handled differently
 from a corrupted value. Diagnostics name the key and the phase, never the
 persisted value.
 

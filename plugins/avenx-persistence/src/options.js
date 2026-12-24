@@ -20,6 +20,7 @@ const SHARED_KEYS = [
   'prefix',
   'version',
   'restore',
+  'ttl',
   'debounce',
   'sync',
   'serialize',
@@ -80,6 +81,39 @@ function rejectUnknownOptions(options, allowedKeys, label, { isPlugin = false } 
 }
 
 /**
+ * Milliseconds in each unit a `ttl` string can use.
+ * @type {Record<string, number>}
+ */
+const TTL_UNITS = {
+  ms: 1,
+  s: 1000,
+  m: 60 * 1000,
+  h: 60 * 60 * 1000,
+  d: 24 * 60 * 60 * 1000,
+  w: 7 * 24 * 60 * 60 * 1000,
+};
+
+/**
+ * Converts a `ttl` option to milliseconds.
+ * @param {any} ttl - A number of milliseconds, or a string such as '30m' or '7d'.
+ * @param {string} label - How to name the caller in an error message.
+ * @returns {number} The lifetime in milliseconds.
+ */
+function parseTtl(ttl, label) {
+  let ms = ttl;
+  if (typeof ttl === 'string') {
+    const match = /^(\d+(?:\.\d+)?)\s*(ms|s|m|h|d|w)$/.exec(ttl.trim());
+    ms = match ? Number(match[1]) * TTL_UNITS[match[2]] : NaN;
+  }
+  if (typeof ms !== 'number' || !Number.isFinite(ms) || ms <= 0) {
+    throw configError(
+      `${label} received a "ttl" that is not a duration. Use a positive number of milliseconds, or a string such as "30m", "12h" or "7d" (units: ${Object.keys(TTL_UNITS).join(', ')}).`,
+    );
+  }
+  return ms;
+}
+
+/**
  * Validates the settings that `persist()` and the plugin have in common.
  * @param {object} options - The raw options.
  * @param {string} label - How to name the caller in an error message.
@@ -122,6 +156,9 @@ export function normalizeSharedOptions(options, label, { allowBridgeOptions = fa
     (typeof result.debounce !== 'number' || !Number.isFinite(result.debounce) || result.debounce < 0)
   ) {
     throw configError(`${label} received a "debounce" that is not a non-negative finite number.`);
+  }
+  if (result.ttl !== undefined) {
+    result.ttl = parseTtl(result.ttl, label);
   }
   if (result.sync !== undefined && typeof result.sync !== 'boolean') {
     throw configError(`${label} received a "sync" that is not a boolean.`);

@@ -55,6 +55,21 @@ function isQuotaError(error) {
 }
 
 /**
+ * Reports whether state is too old to restore. State without a usable
+ * timestamp, or with one in the future, counts as expired: its age is unknown.
+ * @param {any} savedAt - When the state was saved, in milliseconds.
+ * @param {number} ttl - The configured lifetime in milliseconds.
+ * @returns {boolean} True when the state must not be used.
+ */
+function isExpired(savedAt, ttl) {
+  if (typeof savedAt !== 'number' || !Number.isFinite(savedAt)) {
+    return true;
+  }
+  const age = Date.now() - savedAt;
+  return age < 0 || age > ttl;
+}
+
+/**
  * Drives persistence for a single bridge.
  */
 export class PersistenceController {
@@ -62,8 +77,22 @@ export class PersistenceController {
   #config = null;
   /** @type {Function|null} */
   #stopWatcher = null;
-  /** @type {string|null} */
+  /**
+   * The last written envelope, without its `savedAt`: comparing against a
+   * timestamp would make every save look like a change.
+   * @type {string|null}
+   */
   #lastWritten = null;
+  /**
+   * When the state this controller last wrote or restored was saved.
+   * @type {number|null}
+   */
+  #savedAt = null;
+  /**
+   * The bridge's declared state, kept only when another tab can expire it.
+   * @type {object|null}
+   */
+  #initialState = null;
   // A queued job, flush or teardown must not recreate a cleared key before the next change.
   #cleared = false;
   /**
@@ -164,13 +193,14 @@ export class PersistenceController {
 
   /**
    * Serializes the current state, or returns null when serialization failed.
+   * @param {number} [savedAt] - The timestamp to store with it.
    * @returns {string|null} The envelope text, or null.
    */
-  #serializeCurrent() {
+  #serializeCurrent(savedAt) {
     const config = this.#resolve();
     let text;
     try {
-      text = config.serialize(packEnvelope(snapshot(this.owner, this.keys), config.version));
+      text = config.serialize(packEnvelope(snapshot(this.owner, this.keys), config.version, savedAt));
     } catch (error) {
       report(this.#context(), 'serialize', 'state could not be serialized and was not persisted', error);
       return null;
@@ -291,6 +321,7 @@ export class PersistenceController {
       }
       if (event.newValue === null || event.newValue === undefined) {
         this.#lastWritten = null;
+        this.#resetIfExpired(config);
         return;
       }
       this.#clearDebounceTimer();
@@ -305,6 +336,28 @@ export class PersistenceController {
     this.#removeSyncListener = () => {
       window.removeEventListener('storage', onStorage);
     };
+  }
+
+  /**
+   * Returns the bridge to its declared state when another tab removed stored
+   * data that had expired. Without this, the next change here would save the
+   * expired values again. A removal by `clear()` leaves live state untouched,
+   * so nothing happens while the data is still within its lifetime.
+   * @param {object} config - The resolved configuration.
+   */
+  #resetIfExpired(config) {
+    if (!this.#initialState || this.#savedAt === null || !isExpired(this.#savedAt, config.ttl)) {
+      return;
+    }
+    this.#clearDebounceTimer();
+    this.#savedAt = null;
+    this.#priming = true;
+    try {
+      this.#apply(this.#initialState);
+    } finally {
+      this.#priming = false;
+    }
+    report(this.#context(), 'expired', 'persisted data expired in another tab; the application default state was restored');
   }
 
   /**
@@ -330,6 +383,8 @@ export class PersistenceController {
       return;
     }
     const config = this.#resolve();
+    this.#savedAt = null;
+    this.#initialState = config.ttl && config.sync ? snapshot(this.owner, this.keys) : null;
 
     if (config.restore) {
       this.restore();
@@ -393,10 +448,16 @@ export class PersistenceController {
     if (text === null || text === this.#lastWritten) {
       return;
     }
+    const savedAt = config.ttl ? Date.now() : null;
+    const stored = savedAt === null ? text : this.#serializeCurrent(savedAt);
+    if (stored === null) {
+      return;
+    }
 
     try {
-      config.storage.setItem(config.storageKey, text);
+      config.storage.setItem(config.storageKey, stored);
       this.#lastWritten = text;
+      this.#savedAt = savedAt;
     } catch (error) {
       if (isQuotaError(error)) {
         report(this.#context(), 'quota', 'storage quota exceeded; this change was not persisted', error);
@@ -452,12 +513,39 @@ export class PersistenceController {
       return false;
     }
 
+    if (config.ttl && isExpired(envelope.savedAt, config.ttl)) {
+      this.#discardExpired(envelope, config);
+      return false;
+    }
+
     const data = this.#reconcileVersion(envelope, config);
     if (!data) {
       return false;
     }
 
+    this.#savedAt = config.ttl ? envelope.savedAt : null;
     return this.#apply(data);
+  }
+
+  /**
+   * Removes expired data from storage and reports why it was not used.
+   * @param {object} envelope - The validated envelope.
+   * @param {object} config - The resolved configuration.
+   */
+  #discardExpired(envelope, config) {
+    const { savedAt } = envelope;
+    let reason = 'is older than its ttl';
+    if (typeof savedAt !== 'number' || !Number.isFinite(savedAt)) {
+      reason = 'has no timestamp, so its age is unknown';
+    } else if (savedAt > Date.now()) {
+      reason = 'has a timestamp in the future';
+    }
+    report(this.#context(), 'expired', `persisted data ${reason}; it was discarded`);
+    try {
+      config.storage.removeItem(config.storageKey);
+    } catch (error) {
+      report(this.#context(), 'write', 'storage rejected the removal; persisted data may remain', error);
+    }
   }
 
   /**

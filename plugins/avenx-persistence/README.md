@@ -152,6 +152,7 @@ Both `persist()` and `app.use(avenxPersistence, …)` accept the same settings. 
 | `prefix`      | `string`         | `'avenx:'`              | both             | Prepended to `key` to form the storage key.                                                     |
 | `version`     | `number`         | `1`                     | both             | Schema version of the persisted state.                                                          |
 | `restore`     | `boolean`        | `true`                  | both             | Set `false` to keep saving but never restore.                                                   |
+| `ttl`         | `number \| string` | —                     | both             | How long state stays usable after its last write, e.g. `'7d'`. See [Expiry](#expiry).           |
 | `serialize`   | `Function`       | `JSON.stringify`        | both             | Turns the envelope into a string.                                                               |
 | `deserialize` | `Function`       | `JSON.parse`            | both             | Turns a stored string back into an envelope.                                                    |
 | `onError`     | `Function`       | —                       | both             | Called on any persistence failure. See [Error behaviour](#error-behaviour).                     |
@@ -287,6 +288,20 @@ Keys the bridge no longer declares are dropped during restoration whether or not
 
 ---
 
+## Expiry
+
+`ttl` limits how long saved state is restored. It takes milliseconds or a string with a unit (`ms`, `s`, `m`, `h`, `d`, `w`), such as `'30m'` or `'7d'`:
+
+```javascript
+setup() {
+  return persist(this, { key: 'cart', ttl: '7d' });
+}
+```
+
+The time runs from the last write. Every saved change starts it again; reading or restoring does not. Expired state is removed from storage, reported with the phase `expired`, and the bridge starts from its declared defaults. State without a timestamp, saved before `ttl` was set, and state with a timestamp in the future count as expired.
+
+---
+
 ## `app.$persistence`
 
 Installing the plugin adds a small handle to the application, for the two moments an application has to reach persistence directly:
@@ -331,6 +346,7 @@ app.use(avenxPersistence, {
 | `serialize`   | `serialize` threw, or returned a non-string.                                      | State is correct; nothing was stored.                                     |
 | `deserialize` | `deserialize` threw on stored data.                                               | Declared defaults.                                                        |
 | `malformed`   | Stored data is not a valid envelope, or holds keys the bridge no longer declares. | Declared defaults, or the recognised keys only.                           |
+| `expired`     | Stored data is older than `ttl`, or its age is unknown.                           | Declared defaults.                                                        |
 | `version`     | Stored data was written for a different `version` and there is no `migrate`.      | Declared defaults.                                                        |
 | `migrate`     | `migrate` threw or declined.                                                      | Declared defaults.                                                        |
 

@@ -2,7 +2,8 @@ import assert from 'assert';
 import '../../../test/helpers/register-happy-dom.js';
 import { bridge, nextTick } from '../../../lib/core/index.js';
 import { memoryStorage, persist } from '../src/index.js';
-import { captureLogs, failingStorage, loggedMatching, quotaError, reset } from './helpers.js';
+import { getController } from '../src/registry.js';
+import { captureLogs, countingStorage, failingStorage, loggedMatching, quotaError, reset } from './helpers.js';
 
 captureLogs();
 
@@ -335,6 +336,152 @@ async function testVersioning() {
 }
 
 // ---------------------------------------------------------------------------
+// Expiry
+// ---------------------------------------------------------------------------
+
+/**
+ * Runs a scenario with a clock it can move.
+ * @param {Function} scenario - Receives a function that advances the clock by some milliseconds.
+ */
+async function withClock(scenario) {
+  const realNow = Date.now;
+  let now = realNow();
+  Date.now = () => now;
+  try {
+    await scenario((ms) => {
+      now += ms;
+    });
+  } finally {
+    Date.now = realNow;
+  }
+}
+
+/**
+ * State older than its ttl is discarded, and only a write extends its life.
+ */
+async function testExpiry() {
+  console.log('  Testing expiry...');
+  const HOUR = 60 * 60 * 1000;
+
+  // A write starts the clock; reading and restoring do not.
+  await withClock(async (advance) => {
+    reset();
+    const storage = memoryStorage();
+    const first = makeBridge({ storage, ttl: '2h' });
+    first.instance.increment();
+    await nextTick();
+    first.instance.$dispose();
+
+    advance(1.5 * HOUR);
+    reset();
+    const second = makeBridge({ storage, ttl: '2h' });
+    assert.strictEqual(second.instance.count, 1, 'state within its ttl is restored');
+    assert.strictEqual(second.failures.length, 0);
+    second.instance.$dispose();
+
+    advance(HOUR);
+    reset();
+    const third = makeBridge({ storage, ttl: '2h' });
+    assert.strictEqual(third.instance.count, 0, 'restoring did not extend the ttl');
+    assertPhase(third.failures, 'expired', 'state older than its ttl');
+    assert.strictEqual(storage.getItem('avenx:resilient'), null, 'expired state is removed');
+
+    third.instance.increment();
+    await nextTick();
+    advance(1.5 * HOUR);
+    third.instance.increment();
+    await nextTick();
+    third.instance.$dispose();
+    advance(1.5 * HOUR);
+    reset();
+    assert.strictEqual(makeBridge({ storage, ttl: '2h' }).instance.count, 2, 'a write starts the ttl again');
+  });
+
+  // An unknown age counts as expired, before the version is looked at.
+  for (const [savedAt, what] of [
+    [undefined, 'no timestamp'],
+    ['yesterday', 'an unusable timestamp'],
+    [Date.now() + HOUR, 'a timestamp in the future'],
+  ]) {
+    reset();
+    const storage = memoryStorage();
+    storage.setItem('avenx:resilient', JSON.stringify({ avenx: 1, version: 1, savedAt, state: { count: 7 } }));
+    const { instance, failures } = makeBridge({ storage, ttl: HOUR, version: 2 });
+    assert.strictEqual(instance.count, 0, `${what} is not restored`);
+    assertPhase(failures, 'expired', what);
+  }
+
+  // Without a ttl nothing changes, and a leftover timestamp is ignored.
+  reset();
+  const plain = memoryStorage();
+  plain.setItem('avenx:resilient', JSON.stringify({ avenx: 1, version: 1, savedAt: 1, state: { count: 7 } }));
+  const kept = makeBridge({ storage: plain });
+  assert.strictEqual(kept.instance.count, 7, 'state never expires by default');
+  kept.instance.increment();
+  await nextTick();
+  assert.ok(!('savedAt' in JSON.parse(plain.getItem('avenx:resilient'))), 'no timestamp is stored without a ttl');
+
+  // The timestamp does not make an unchanged state look changed.
+  reset();
+  const counting = countingStorage();
+  const economical = makeBridge({ storage: counting, ttl: HOUR });
+  economical.instance.increment();
+  await nextTick();
+  getController('resilient').save();
+  assert.strictEqual(counting.counts.writes, 1, 'an unchanged state is not written again');
+
+  for (const ttl of [0, -1, NaN, Infinity, '7', '7 days', 'soon', '0d', null, {}]) {
+    reset();
+    assert.throws(() => makeBridge({ ttl }).instance.count, /"ttl" that is not a duration/, `ttl ${String(ttl)} is refused`);
+  }
+
+  console.log('  ✅ Expiry passed!');
+}
+
+/**
+ * Expiry in one tab resets a tab that still shows the same expired state.
+ */
+async function testExpiryAcrossTabs() {
+  console.log('  Testing expiry across tabs...');
+  const removeEvent = (storage) => {
+    const event = new Event('storage');
+    Object.defineProperties(event, {
+      key: { value: 'avenx:resilient' },
+      newValue: { value: null },
+      storageArea: { value: storage },
+    });
+    window.dispatchEvent(event);
+  };
+
+  await withClock(async (advance) => {
+    reset();
+    // memoryStorage() itself is not shared between tabs, so sync refuses it.
+    const storage = countingStorage();
+    const { instance, failures } = makeBridge({ storage, sync: true, ttl: '1h' });
+    instance.increment();
+    await nextTick();
+
+    removeEvent(storage);
+    assert.strictEqual(instance.count, 1, 'clear() in another tab leaves live state alone');
+
+    advance(2 * 60 * 60 * 1000);
+    storage.removeItem('avenx:resilient');
+    removeEvent(storage);
+    await nextTick();
+    assert.strictEqual(instance.count, 0, 'expired state returns to its defaults');
+    assertPhase(failures, 'expired', 'expiry in another tab');
+    assert.strictEqual(storage.getItem('avenx:resilient'), null, 'the reset is not written back');
+
+    instance.increment();
+    await nextTick();
+    assert.strictEqual(JSON.parse(storage.getItem('avenx:resilient')).state.count, 1, 'later changes are saved');
+    instance.$dispose();
+  });
+
+  console.log('  ✅ Expiry across tabs passed!');
+}
+
+// ---------------------------------------------------------------------------
 // 7. Reporting
 // ---------------------------------------------------------------------------
 
@@ -397,6 +544,8 @@ async function runTests() {
   await testQuotaExceeded();
   await testSerializationFailures();
   await testVersioning();
+  await testExpiry();
+  await testExpiryAcrossTabs();
   await testReporting();
 
   console.log('\n🎉 ALL AVENX PERSISTENCE RESILIENCE TESTS PASSED SUCCESSFULLY!\n');
