@@ -58,6 +58,32 @@ Configure automated background polling by specifying the `pollInterval` attribut
 When a page enters the browser's back/forward cache, its resources pause.
 Returning to the cached page refreshes each resource once and restarts any polling.
 
+### 4. Automatic Retries (`retry`)
+
+Transient network blips and server errors can be retried automatically before the resource enters the `rejected` state:
+
+```html
+<!-- Up to 3 retries with exponential backoff and jitter -->
+<resource name="users" retry="3">
+  return fetch('/api/users').then(res => {
+    if (!res.ok) throw Object.assign(new Error(res.statusText), { status: res.status, headers: res.headers });
+    return res.json();
+  });
+</resource>
+
+<!-- Custom retry configuration -->
+<resource name="users" retry='{"attempts":3,"backoff":"exponential","initialDelay":300,"maxDelay":30000,"jitter":true}'>
+  return fetch('/api/users').then(res => res.json());
+</resource>
+```
+
+- **Defaults:** `backoff: 'exponential'`, `initialDelay: 300` ms, `maxDelay: 30000` ms, `jitter: true` (equal jitter in `[0.5 * delay, delay]`).
+- **Retryability (`retryIf`):** By default, HTTP `408`, `429`, `5xx`, and network/non-HTTP errors are retried; other `4xx` errors (such as `401`, `403`, `404`, `422`) and `AbortError` are not retried. Pass a custom `retryIf(error, attempt)` predicate via the `Resource` constructor options to override.
+- **`Retry-After`:** When an error exposes a `Retry-After` header (via `err.headers`, `err.response.headers`, or `err.retryAfter`), either delta-seconds or an HTTP-date, that delay is honoured instead of the backoff curve.
+- **Status & Suspense:** While waiting for or executing a retry, `resource.status` is `'retrying'`, `resource.loading` and `resource.retrying` are `true`, `resource.attempt` holds the 1-based retry attempt number, and `<@suspense>` stays visible until the resource resolves or exhausts all attempts.
+- **Cancellation & Mutations:** `mutate()` is never retried and cancels any pending retry. Unmounting (`teardown()`), `refetch()`, or a reactive dependency update cancels pending retries immediately.
+- **Interaction with `pollInterval`:** Polling ticks do not overlap or cancel an in-flight fetch or active retry sequence; once the request settles (resolved or exhausted), the polling interval resumes on the next tick.
+
 ---
 
 ## Runtime `Resource` Class API
@@ -84,6 +110,7 @@ const resource = new Resource(name, handlerFn, componentContext, options);
 | Option | Type | Default | Description |
 | :--- | :--- | :--- | :--- |
 | `pollInterval` | `number` | `0` | Interval in milliseconds for automated background data polling (disabled if `0`). |
+| `retry` | `number \| RetryOptions` | `null` | Number of retry attempts, or an options object `{ attempts, backoff, initialDelay, maxDelay, jitter, retryIf }`. |
 
 ---
 
@@ -113,10 +140,19 @@ interface ResourceInstance<T = any> {
   name: string;
 
   /** Current lifecycle status */
-  status: 'idle' | 'pending' | 'resolved' | 'rejected';
+  status: 'idle' | 'pending' | 'retrying' | 'resolved' | 'rejected';
 
-  /** True when status === 'pending' */
+  /** True when status === 'pending' || status === 'retrying' */
   readonly loading: boolean;
+
+  /** True when status === 'retrying' */
+  readonly retrying: boolean;
+
+  /** 1-based retry attempt number while retrying, otherwise 0 */
+  attempt: number;
+
+  /** Configured maximum retry attempts (0 when retry is disabled) */
+  maxAttempts: number;
 
   /** Resolved data payload (undefined while pending/rejected) */
   value: T | undefined;
