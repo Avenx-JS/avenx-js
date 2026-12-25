@@ -1,6 +1,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
+import { getDiagnostic } from '../../../../lib/core/diagnostics/catalogue.js';
+
 const client = fs.readFileSync(new URL('./client.js', import.meta.url), 'utf8')
   .replace(/\r\n/g, '\n').replace(/^(?=.)/gm, '    ');
 const script = '\n<script>\n' + client + '</script>\n';
@@ -77,7 +79,35 @@ export function buildStatusFromPass(pass, baseDir) {
     diagnostics: relevant.slice(0, MAX_OVERLAY_DIAGNOSTICS).map((diagnostic) => ({
       ...diagnostic,
       file: relativeDiagnosticPath(diagnostic.file, baseDir),
+      explanation: explainForCode(diagnostic.code),
     })),
+  };
+}
+
+/**
+ * Builds the catalogue explanation for one diagnostic code, the text
+ * `avenx explain <CODE>` prints.
+ *
+ * The overlay carries it so a developer who sees `AVX_C35` on the page reads
+ * the summary, common causes and remedies without having to know the command
+ * exists. Runtime labels such as `Uncaught` are not catalogued codes and
+ * resolve to no entry, which the caller renders as no explanation at all.
+ * @param {string|undefined} code - The diagnostic's `AVX_*` code.
+ * @returns {{code: string, name: string, severity: string, category: string, summary: string, causes: string[], remedies: string[], docsUrl: string}|undefined}
+ *   The catalogue entry, or undefined when the code has none.
+ */
+function explainForCode(code) {
+  const entry = typeof code === 'string' ? getDiagnostic(code) : null;
+  if (!entry) return undefined;
+  return {
+    code: entry.code,
+    name: entry.name,
+    severity: entry.severity,
+    category: entry.category,
+    summary: entry.summary,
+    causes: entry.causes,
+    remedies: entry.remedies,
+    docsUrl: entry.docsUrl,
   };
 }
 

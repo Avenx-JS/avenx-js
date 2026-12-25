@@ -138,6 +138,36 @@
         'pointer-events: auto'
     ]);
 
+    var EXPLAIN = css([
+        'box-sizing: border-box',
+        'margin: 10px 0 0 0',
+        'padding: 10px 12px',
+        'border: 1px solid #27272a',
+        'border-left: 4px solid #60a5fa',
+        'border-radius: 4px',
+        'background: #0c0c0e',
+        'color: #d4d4d8',
+        'font-family: inherit',
+        'font-size: 12px',
+        'line-height: 1.5'
+    ]);
+
+    var EXPLAIN_TITLE = css([
+        'display: block',
+        'margin: 0 0 4px 0',
+        'padding: 0',
+        'color: #93c5fd',
+        'font-weight: 700',
+        'letter-spacing: 0.04em',
+        'font-size: 11px',
+        'text-transform: uppercase'
+    ]);
+
+    var EXPLAIN_LIST = css([
+        'margin: 2px 0 0 0',
+        'padding: 0 0 0 16px'
+    ]);
+
     var FRAME = css([
         'display: block',
         'box-sizing: border-box',
@@ -220,6 +250,37 @@
             html += '<pre style="' + FRAME + '">' + esc(diagnostic.frame) + '</pre>';
         }
 
+        html += explainHtml(diagnostic.explanation);
+
+        return html + '</div>';
+    }
+
+    /**
+     * Renders what `avenx explain <CODE>` would print, straight from the
+     * catalogue entry the dev server attaches to the diagnostic. The text is
+     * compiler-adjacent output, so it is escaped like every other piece of it.
+     * @param {object|undefined} explanation - The catalogue entry for the code.
+     * @returns {string} The explanation block, or '' when there is none.
+     */
+    function explainHtml(explanation) {
+        if (!explanation || !explanation.summary) return '';
+        var html = '<div style="' + EXPLAIN + '">'
+            + '<strong style="' + EXPLAIN_TITLE + '">' + esc(explanation.code) + ' · ' + esc(explanation.name) + '</strong>'
+            + '<div>' + esc(explanation.summary) + '</div>';
+        if (explanation.causes && explanation.causes.length) {
+            html += '<div>' + esc('Common causes:') + '<ul style="' + EXPLAIN_LIST + '">';
+            for (var i = 0; i < explanation.causes.length; i++) {
+                html += '<li>' + esc(explanation.causes[i]) + '</li>';
+            }
+            html += '</ul></div>';
+        }
+        if (explanation.remedies && explanation.remedies.length) {
+            html += '<div>' + esc('How to fix:') + '<ul style="' + EXPLAIN_LIST + '">';
+            for (var j = 0; j < explanation.remedies.length; j++) {
+                html += '<li>' + esc(explanation.remedies[j]) + '</li>';
+            }
+            html += '</ul></div>';
+        }
         return html + '</div>';
     }
 
@@ -333,6 +394,24 @@
         dismissed = false;
         draw();
     }
+
+    // The runtime announces an unhandled render error here, and only here:
+    // an error an onErrorCaptured hook or app.onError claimed never reaches
+    // this event, so a handled error is not an unhandled one. The detail
+    // carries the stack, so the overlay shows the same failure the terminal
+    // prints, in the window the developer is looking at.
+    window.addEventListener('avenx:error', function (event) {
+        var detail = event && event.detail;
+        if (!detail || !detail.message) return;
+        report({
+            severity: 'error',
+            runtime: true,
+            code: detail.code || 'AVX_R33',
+            file: detail.componentName || null,
+            message: detail.message,
+            frame: detail.stack || null
+        });
+    });
 
     document.addEventListener('keydown', function (event) {
         if (event.key !== 'Escape') return;
