@@ -16,6 +16,19 @@ rest of that directory, and nothing replaced it, so the reference was dead.)
 Production-readiness cycle. No public API was removed and no documented feature
 was dropped. Behaviour changes are listed with their migration.
 
+### Added — `data-ax-bind` on file inputs
+
+- `<input type="file" data-ax-bind="files" />` writes an array of `File` objects
+  to state on `change`, with or without `multiple`. Assigning `[]` or `null`
+  clears the input. Browsers do not let a page choose files, so any other
+  assignment is refused with the new warning `AVX_R41`. (#2583)
+- `data-ax-validate` on a file input validates the selected files as an array,
+  so `required`, `min` and `max` count files. It used to see the browser's fake
+  path string.
+- The binding used to treat a file input as a text input: it wrote the fake path
+  on `input`, and assigning a string in code threw. It now owns `change`, so a
+  plain `@change` on a bound file input no longer runs. Move that code to a
+  watcher, or remove the binding.
 ### Added — `@avenx/persistence` makes room when storage is full
 
 Once the storage quota was used up, every later write failed and nothing freed
