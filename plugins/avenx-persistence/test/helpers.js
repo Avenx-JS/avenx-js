@@ -6,6 +6,7 @@
 import { logger } from '../../../lib/core/index.js';
 import { memoryStorage } from '../src/storage.js';
 import { resetDiagnostics } from '../src/diagnostics.js';
+import { INDEX_KEY } from '../src/quota.js';
 import { resetRegistry } from '../src/registry.js';
 
 /**
@@ -58,7 +59,8 @@ export function reset() {
 }
 
 /**
- * Wraps a storage adapter and counts what the plugin asks of it.
+ * Wraps a storage adapter and counts what the plugin asks of it. The write
+ * index is left out: the scenarios count how often state is read and written.
  * @param {object} [inner] - The adapter to wrap. Defaults to a fresh memory adapter.
  * @returns {object} The instrumented adapter.
  */
@@ -71,7 +73,7 @@ export function countingStorage(inner = memoryStorage()) {
      * @returns {string|null} The stored value.
      */
     getItem(key) {
-      counts.reads++;
+      if (!key.endsWith(INDEX_KEY)) counts.reads++;
       return inner.getItem(key);
     },
     /**
@@ -79,14 +81,14 @@ export function countingStorage(inner = memoryStorage()) {
      * @param {string} value - The value to store.
      */
     setItem(key, value) {
-      counts.writes++;
+      if (!key.endsWith(INDEX_KEY)) counts.writes++;
       inner.setItem(key, value);
     },
     /**
      * @param {string} key - The entry to remove.
      */
     removeItem(key) {
-      counts.removals++;
+      if (!key.endsWith(INDEX_KEY)) counts.removals++;
       inner.removeItem(key);
     },
   };
@@ -125,6 +127,57 @@ export function failingStorage({ onGet, onSet, onRemove, inner = memoryStorage()
     removeItem(key) {
       if (onRemove) throw onRemove;
       inner.removeItem(key);
+    },
+  };
+}
+
+/**
+ * Builds a Web Storage lookalike with a quota, counted as browsers do: the
+ * length of every key and value. A write that does not fit changes nothing.
+ * @param {number} limit - The quota.
+ * @returns {object} The adapter, with `attempts` and `removals` recording keys,
+ *   `failWith` to make every write throw (except putting back a removed entry), and `refuse` to reject one key.
+ */
+export function limitedStorage(limit) {
+  const entries = new Map();
+  return {
+    limit,
+    attempts: [],
+    removals: [],
+    failWith: null,
+    refuse: null,
+    /** @returns {number} How many entries are stored. */
+    get length() {
+      return entries.size;
+    },
+    /** @returns {number} The space in use. */
+    used() {
+      return [...entries].reduce((sum, [key, value]) => sum + key.length + value.length, 0);
+    },
+    /**
+     * @param {string} key - The entry to read.
+     * @returns {string|null} The stored value.
+     */
+    getItem(key) {
+      return entries.has(key) ? entries.get(key) : null;
+    },
+    /**
+     * @param {string} key - The entry to write.
+     * @param {string} value - The value to store.
+     */
+    setItem(key, value) {
+      this.attempts.push(key);
+      if (this.failWith && !key.endsWith(INDEX_KEY) && !this.removals.includes(key)) throw this.failWith;
+      const before = entries.has(key) ? key.length + entries.get(key).length : 0;
+      if (key === this.refuse || this.used() - before + key.length + value.length > this.limit) throw quotaError();
+      entries.set(key, value);
+    },
+    /**
+     * @param {string} key - The entry to remove.
+     */
+    removeItem(key) {
+      this.removals.push(key);
+      entries.delete(key);
     },
   };
 }

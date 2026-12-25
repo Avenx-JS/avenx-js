@@ -85,3 +85,21 @@ export function report(target, phase, message, error) {
     logger.error(`${PLUGIN_TAG} onError callback threw while reporting a "${phase}" failure`, callbackError);
   }
 }
+
+/**
+ * Tells the application that a bridge's state stopped, or resumed, being stored.
+ * @param {object} target - The reporting context.
+ * @param {string} target.key - The persistence key.
+ * @param {Function} [target.onStatusChange] - Application callback for the change.
+ * @param {string|null} reason - Why state is not being stored, or null when it is again.
+ */
+export function notifyStatus({ key, onStatusChange }, reason) {
+  if (typeof onStatusChange !== 'function') {
+    return;
+  }
+  try {
+    onStatusChange({ key, degraded: reason !== null, reason });
+  } catch (callbackError) {
+    logger.error(`${PLUGIN_TAG} onStatusChange callback threw (key "${key}")`, callbackError);
+  }
+}

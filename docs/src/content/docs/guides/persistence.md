@@ -177,9 +177,10 @@ setup() {
 | `browserSessionStorage()` | Survives reloads; ends with the tab.                     |
 | `memoryStorage()`         | Ends with the page. For tests and server-side rendering. |
 
-If the browser has storage switched off or refuses a write — private browsing,
-an exhausted quota — the two browser adapters warn once and fall back to
-memory. The application keeps working; it just stops surviving reloads.
+If the browser has storage switched off, or gives it no quota at all as some
+private browsing modes do, the two browser adapters warn once and fall back to
+memory. The application keeps working; it just stops surviving reloads. Storage
+that is merely full is still used: see [When storage is full](#when-storage-is-full).
 
 ## Versions and stale state
 
@@ -263,13 +264,118 @@ app.use(avenxPersistence, {
 });
 ```
 
-`phase` is one of `read`, `write`, `quota`, `serialize`, `deserialize`,
+`phase` is one of `read`, `write`, `quota`, `evicted`, `serialize`, `deserialize`,
 `malformed`, `expired`, `version` or `migrate`, so a full quota can be handled differently
 from a corrupted value. Diagnostics name the key and the phase, never the
 persisted value.
 
 Configuration mistakes are the exception — a missing `key`, an `include` naming
 a state key that does not exist — and those throw where they are written.
+
+## When storage is full
+
+Browsers give each origin a few megabytes of Web Storage, shared by everything
+the origin stores. Once it is used up, every write fails until something is
+removed. When a write fails for that reason, the plugin removes older data of
+its own and tries the write **once** more.
+
+### Priority
+
+A `priority` says how much a bridge's stored data is worth keeping:
+
+<!-- avenx-build-skip: Method fragment without an enclosing bridge. -->
+
+```javascript
+setup() {
+  return persist(this, { key: 'cart', priority: 'high' });
+}
+```
+
+| `priority` | Meaning                                                       |
+| ---------- | ------------------------------------------------------------- |
+| `'low'`    | Evicted before any `normal` or `high` entry.                  |
+| `'normal'` | The default.                                                  |
+| `'high'`   | Evicted only to store another `high` entry, and after all others. |
+
+This is the same idea as the router's
+[keep-alive priority](/core-concepts/routing#keep-alive-priority), with the same
+names. Unlike there, any other value throws, because a typo could cost stored data.
+
+### What is evicted
+
+- **The least recently written entry of the lowest priority goes first**, then the
+  next, until there is room. Reading or restoring an entry does not count as a
+  write.
+- **Nothing is evicted for an entry of lower priority**, and the entry being
+  written is never evicted: if it cannot be updated, its last stored version stays.
+- **Only the plugin's own entries are evicted.** It records what it wrote, and in
+  what order, in one extra entry named `__avenx_persistence_index__` after the
+  prefix. The order therefore survives a reload. An entry that something else has
+  overwritten since is left alone.
+- **Only entries with the same `prefix` are evicted.** Give each application on
+  an origin its own prefix, and neither can evict the other's data.
+- **If the write still fails, the evicted entries are put back**, so nothing is
+  lost for a value that cannot fit. The same applies to entries that turn out not
+  to have been in the way.
+
+Every eviction is logged and passed to `onError` with the phase `evicted` and the
+`key` of the evicted entry. If that bridge has not been used on this page, its
+own `onError` is not known, and the callback of the bridge that needed the room is
+called. Set `onError` in `app.use()` to receive every report in one place.
+
+**Evicting the stored data of a bridge that is in use does not change its state.**
+Only the stored copy is gone. The next change to the bridge stores it again, and
+may evict other entries in turn. Without a change, it is stored again only if there
+is room when the page is hidden, the bridge is disposed or you call `flush()`.
+
+### Telling the user
+
+State that could not be stored stays in the bridge and is not forgotten. Storing it
+is tried again on the next change, when the page is hidden, when the bridge is
+disposed and on `app.$persistence.flush()`. Until one of those succeeds, a reload
+loses it. `onStatusChange` reports when that starts and when it is over:
+
+<!-- avenx-build-skip: App fragment requiring the plugin and an application banner. -->
+
+```javascript
+app.use(avenxPersistence, {
+  onStatusChange: ({ key, degraded, reason }) => {
+    if (key === 'draft') {
+      banner.show(degraded ? `Your draft is not being saved (${reason}).` : null);
+    }
+  },
+});
+```
+
+| `reason`      | Meaning                                                                    |
+| ------------- | -------------------------------------------------------------------------- |
+| `quota`       | Storage is full and evicting could not make room.                          |
+| `write`       | Storage rejected the write for another reason.                             |
+| `serialize`   | The state could not be turned into a string.                               |
+| `evicted`     | The stored copy was evicted to make room for another bridge.               |
+| `unavailable` | Storage is blocked or has no quota, so state is held in memory only.       |
+| `null`        | `degraded` is `false`: the state is stored.                                |
+
+It is called when the answer or the reason changes, not on every failed write.
+`app.$persistence.degraded()` returns the affected keys at any moment. To make room
+yourself, clear something and store the rest:
+
+<!-- avenx-build-skip: App fragment requiring an installed persistence plugin. -->
+
+```javascript
+app.$persistence.clear('history');
+app.$persistence.flush('draft');
+```
+
+### Storing more than a few megabytes
+
+Eviction keeps important state safe when storage fills up. It does not make Web
+Storage suitable for large data. Shorten lists that only grow, such as a search
+history, in the action that adds to them. For large payloads use a larger backend,
+such as IndexedDB, through a custom [`storage`](#where-it-is-stored) adapter.
+Adapters are synchronous, so one over IndexedDB keeps a copy in memory and writes
+in the background. It then has to handle a failed background write itself: the
+plugin only sees errors that `setItem` throws.
 
 ## Debouncing writes
 
@@ -360,7 +466,7 @@ actions, as usual.
   class instances are not restored as themselves unless you supply your own
   `serialize`/`deserialize` pair.
 - **Persist what a reload needs, not a cache.** Web Storage quotas are a few
-  megabytes per origin.
+  megabytes per origin. See [When storage is full](#when-storage-is-full).
 - **By default, restoration happens once at startup.** Without `sync: true`,
   changes in another tab are not observed and the last tab to write wins. Enable
   `sync: true` with `browserLocalStorage()` to keep open tabs in sync.
