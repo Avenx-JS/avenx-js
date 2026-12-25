@@ -34,7 +34,7 @@
 
 import { PersistenceController } from './controller.js';
 import { configError } from './diagnostics.js';
-import { normalizeSharedOptions, resolvePersistedKeys } from './options.js';
+import { checkPriority, normalizeSharedOptions, resolvePersistedKeys } from './options.js';
 import { getController, registerController } from './registry.js';
 
 /**
@@ -92,7 +92,9 @@ function declaredStateKeys(self) {
  * @param {Function} [options.serialize] - Turns the envelope into a string. Defaults to JSON.stringify.
  * @param {Function} [options.deserialize] - Turns a stored string back into an envelope. Defaults to JSON.parse.
  * @param {Function} [options.migrate] - Upgrades state written by an older version. Return null to discard it.
+ * @param {string} [options.priority] - 'low', 'normal' or 'high': which entries give way first when storage is full.
  * @param {Function} [options.onError] - Called with { key, phase, message, error } on any persistence failure.
+ * @param {Function} [options.onStatusChange] - Called with { key, degraded, reason } when state stops or resumes being stored.
  * @returns {Function} The cleanup to return from `setup()`.
  */
 export function persist(self, options = {}) {
@@ -133,6 +135,9 @@ export function persist(self, options = {}) {
       throw configError(`${label} received a "migrate" that is not a function.`);
     }
     settings.migrate = options.migrate;
+  }
+  if (options.priority !== undefined) {
+    settings.priority = checkPriority(options.priority, label);
   }
 
   // `include` names the keys outright, so there is nothing to work out.

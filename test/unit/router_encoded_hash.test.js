@@ -283,7 +283,7 @@ async function testScrollRestorationEncoded() {
   setupWindowMock();
 
   const scrollCalls = [];
-  global.window.scrollTo = (x, y) => scrollCalls.push({ x, y });
+  global.window.scrollTo = ({ left: x, top: y }) => scrollCalls.push({ x, y });
   global.window.requestAnimationFrame = (cb) => { cb(); return 1; };
 
   const app = new AvenxApp({ target: 'div' });

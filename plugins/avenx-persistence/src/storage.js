@@ -10,6 +10,7 @@
  */
 
 import { warnOnce } from './diagnostics.js';
+import { isQuotaError } from './quota.js';
 
 /**
  * Key written and removed to find out whether a Web Storage area actually
@@ -25,6 +26,32 @@ const PROBE_KEY = '__avenx_persistence_probe__';
  * @type {WeakSet<object>}
  */
 const MEMORY_STORAGES = new WeakSet();
+
+/**
+ * The memory adapters handed out in place of an unusable Web Storage area, as
+ * opposed to a `memoryStorage()` the application chose.
+ * @type {WeakSet<object>}
+ */
+const FALLBACK_STORAGES = new WeakSet();
+
+/**
+ * Creates the in-memory stand-in for an unusable Web Storage area.
+ * @returns {object} The storage adapter.
+ */
+function fallbackStorage() {
+  const adapter = memoryStorage();
+  FALLBACK_STORAGES.add(adapter);
+  return adapter;
+}
+
+/**
+ * Reports whether an adapter stands in for a Web Storage area that could not be used.
+ * @param {object} storage - The storage adapter.
+ * @returns {boolean} True when what it holds is lost although the application asked for more.
+ */
+export function isFallbackStorage(storage) {
+  return FALLBACK_STORAGES.has(storage);
+}
 
 /**
  * Returns a human-readable name when `storage` is known not to be shared across
@@ -123,15 +150,21 @@ function webStorage(area) {
     warnOnce(
       `${area} is unavailable in this environment; falling back to in-memory storage (state will not survive a reload)`,
     );
-    return memoryStorage();
+    return fallbackStorage();
   }
 
   try {
     storage.setItem(PROBE_KEY, '1');
     storage.removeItem(PROBE_KEY);
-  } catch {
+  } catch (error) {
+    // Full is not the same as unusable. What an area with entries in it holds
+    // can still be restored, and this plugin's share of it can be evicted. An
+    // empty one that has no room has no quota, as in some private browsing.
+    if (isQuotaError(error) && storage.length > 0) {
+      return storage;
+    }
     warnOnce(`${area} rejected a write (private browsing or a full quota); falling back to in-memory storage`);
-    return memoryStorage();
+    return fallbackStorage();
   }
 
   return storage;

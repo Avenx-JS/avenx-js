@@ -19,6 +19,7 @@ Control values passed into validation rules depend on the control type:
 
 - **Radio groups (`<input type="radio">`)**: validates the value of the checked radio button sharing the same `name` in the same `<form>` (or within the component host when outside a `<form>`), or `''` if none is checked.
 - **Multiple selects (`<select multiple>`)**: validates an `Array` of selected option values, so `required`, `min`, and `max` check the number of selected options rather than character length.
+- **File inputs (`<input type="file">`)**: validates an `Array` of the selected `File` objects, so `required` needs at least one file, and `min` and `max` check the number of files. The `accept` attribute only filters the file picker; no rule checks a file's size or type yet.
 - **Checkboxes (`<input type="checkbox">`)**: validates the boolean `checked` state.
 - **Numeric inputs (`type="number"` / `type="range"`)**: validates `valueAsNumber` when non-empty and numeric.
 - **Text inputs, `<textarea>`, and single `<select>`**: validates `el.value`, a string. `min` and `max` count its characters, or compare it as a number when the field also has the `number` or `numeric` rule.
