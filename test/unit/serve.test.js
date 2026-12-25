@@ -465,6 +465,21 @@ function testBuildStatusAndOverlayMessages() {
   assert.strictEqual(failed.ok, false);
   assert.strictEqual(failed.diagnostics.length, 2, 'a failure shows the warnings alongside the error');
   assert.strictEqual(failed.diagnostics[1].file, 'src/components/card.component.js');
+  assert.ok(
+    failed.diagnostics[1].explanation,
+    'a catalogued diagnostic carries the text avenx explain would print',
+  );
+  assert.match(failed.diagnostics[1].explanation.summary, /never terminated/i);
+  assert.ok(
+    failed.diagnostics[1].explanation.causes.length > 0 && failed.diagnostics[1].explanation.remedies.length > 0,
+    'including the common causes and how to fix it',
+  );
+
+  const unknown = buildStatusFromPass(
+    { ok: false, diagnostics: [{ severity: 'error', code: 'AVX_UNK', message: 'No catalogue entry' }] },
+    baseDir,
+  );
+  assert.strictEqual(unknown.diagnostics[0].explanation, undefined, 'an unknown code has no explanation');
 
   const succeeded = buildStatusFromPass({ ok: true, diagnostics: [warning] }, baseDir);
   assert.strictEqual(succeeded.ok, true);
@@ -520,6 +535,12 @@ function testOverlayClientScript() {
   // exactly what failed to compile.
   assert.ok(!script.includes('bundle.css'), 'it loads no application stylesheet');
   assert.ok(!script.includes('import '), 'and no module');
+
+  // The diagnostic carries what `avenx explain <CODE>` prints, escaped like
+  // every other piece of compiler text.
+  assert.ok(script.includes('diagnostic.explanation'), 'the client renders the explain payload');
+  assert.ok(script.includes('Common causes'), 'with the catalogue causes and remedies');
+  assert.ok(script.includes("addEventListener('avenx:error'"), 'and listens for unhandled runtime render errors');
 }
 
 function testDiagnosticCodeFrames() {

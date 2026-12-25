@@ -220,6 +220,35 @@ Selecting the second input sets `state.selectedColor` to `'blue'`, which uncheck
 
 A `checked` attribute written by hand on a bound checkbox or radio is dropped: the binding owns that state. Set the initial value in `<state>` instead.
 
+### File inputs
+
+A bound file input writes the selected files to state as an array of `File` objects each time the browser fires `change`:
+
+```html avenx-build name=file-input
+<state files="[]" />
+<form>
+  <label for="files">Attachments</label>
+  <input type="file" id="files" name="files" multiple data-ax-bind="files" data-ax-validate="required" />
+  <p>{{ files.length }} selected</p>
+  <button type="button" @click="files = []">Clear</button>
+</form>
+```
+
+State is always an array, with or without `multiple`, so its type does not depend on an attribute. Without `multiple` it holds at most one file: read `files[0]`. The items are the browser's own `File` objects, so `files[0].slice()` and `formData.append('file', files[0])` work as usual.
+
+**This binding goes one way: from the input to state.** Browsers do not let a page set a file input's value, because a page that could name a file could upload it without the user choosing it. The only thing state can do to the input is empty it:
+
+- Assigning `[]` or `null` clears the input. The user can then pick the same file again.
+- Any other assignment is refused with the warning `AVX_R41`, and the input keeps its selection. This includes a filtered copy of the array, because the binding cannot take one file out of the selection. To let users remove single files, copy each selection into a separate state key and edit that list.
+
+State still holds the refused value, so assign `[]` to bring the two back in line.
+
+When the user cancels the file picker, Avenx follows the browser. Most keep the selection and fire no `change`. If the browser empties the selection and fires `change`, state becomes `[]`.
+
+An input that is removed and created again, for example by `<@if>`, starts out empty even though state still holds the files. Hide it with `data-ax-show` to keep the selection.
+
+The binding owns the `change` event, so a plain `@change` on the same input is dropped. Write `type="file"` as a literal: with a type computed at runtime, the input is bound as a text input.
+
 ### Editable text
 
 Bind a heading directly to a string. The binding supplies its contents, so you can leave the heading empty.
@@ -247,6 +276,7 @@ Use `contenteditable`, `contenteditable=""`, `contenteditable="true"` or `conten
 | `<input type="checkbox">` bound to a boolean | `checked` | `change` | `event.target.checked` |
 | `<input type="checkbox">` bound to an array | `checked`, by membership | `change` | adds or removes the input's `value` |
 | `<input type="radio">` | `checked`, by equality | `change` | the input's `value` |
+| `<input type="file">` | nothing; `[]` or `null` clears it | `change` | an array of `File` objects |
 | A `contenteditable` element | `textContent` | `input` | the plain text as a string |
 
 ## 4. Boolean Attributes Coercion

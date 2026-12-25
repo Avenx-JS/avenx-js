@@ -3928,6 +3928,7 @@ set `"warnings": { "AVX_W91": "off" }` in `avenx.config.json`.
 | `[AVX_R32]`<span id="avx_r32" class="avx-code-anchor"></span> | The expression "{0}" is outside the supported template expression language: {1} | **Identifier:** `EXPRESSION_UNSUPPORTED`.<br />**Cause:** The expression uses a statement, a function declaration, `await`, destructuring or another construct that is not an expression. Avenx evaluates template expressions itself rather than through the JavaScript engine, which is what lets them run under a strict Content-Security-Policy. The compiler reports the same expressions as `AVX_W48` (development) or `AVX_C27` (production) before they reach the browser.<br />**Resolution:** Move that logic into an action and call the action from the template. |
 | `[AVX_R33]`<span id="avx_r33" class="avx-code-anchor"></span> | <{0}> failed to render and nothing handled the error, so it is showing nothing. | **Identifier:** `COMPONENT_RENDER_ABORTED`.<br />**Cause:** A component fails during rendering and neither a component/ancestor error capture hook nor an application error handler claims the failure. The component stays mounted but empty; failures already reported by a more specific diagnostic are not re-reported under this code.<br />**Resolution:** Inspect the recorded origin and cause, fix the failing render expression or hook, or handle the error with `onErrorCaptured`, an `<@errorBoundary>`, or `app.onError()`. |
 | `[AVX_R34]`<span id="avx_r34" class="avx-code-anchor"></span> | <{0}> needs {1}, and this bundle does not contain it. | **Identifier:** `RENDERER_UNAVAILABLE`.<br />**Cause:** A component requires the string renderer after a compilation fallback, but the running bundle has no usable renderer registered. The compiler normally links it when reporting `AVX_W47`; mismatched build artifacts or duplicate runtime copies can split its registry.<br />**Resolution:** Rebuild from a clean `dist/`, confirm the build reports `AVX_W47` if a fallback is needed, and ensure only one runtime copy is bundled. If a fresh bundle still fails, report it as a compiler/runtime defect. |
+| `[AVX_R41]` | Only the user can fill the file input bound to "{0}". Assign [] or null to clear it. | **Identifier:** `FILE_INPUT_REFUSED`.<br />**Cause:** State bound to a file input was set to something other than `[]`, `null` or the current selection.<br />**Resolution:** Assign `[]` or `null` to clear the input, and keep an edited file list in a separate state key. |
 | `[AVX_R38]` | A nested component ({0}) was skipped because the component whose template it is written in is not mounted, so it does not render. | **Identifier:** `PAGE_MOUNT_POINT_OWNER_UNMOUNTED`.<br />**Cause:** The owning component is not mounted, so the nested component has no scope to resolve its props in. The owning component is reported separately. |
 | `[AVX_R37]` | <{0}> cannot render in this environment: {1}, and the string renderer it falls back to is not in this bundle. | **Identifier:** `COMPILED_TEMPLATE_ENVIRONMENT_UNSUPPORTED`.<br />**Cause:** The environment has no usable DOM — for example a test runner in its default `node` environment — so a compiled template's skeleton cannot be prepared, and the string renderer the component falls back to is not in the bundle.<br />**Resolution:** Run in a browser, or configure a DOM environment in the test runner: install `happy-dom` or `jsdom` and set `test: { environment: 'happy-dom' }` in the Vitest config. The bundle is not mislinked; do not rebuild for this code. |
 
@@ -5022,6 +5023,20 @@ A `<@portal>` block's `to` or `:to` selector matched no element in `document` wh
 - A dynamic `:to` expression evaluated to an empty string or invalid CSS selector.
 
 **Fix:** Add the target container to `index.html` (or ensure it renders before the portal activates), or use `to="body"`.
+
+<span id="avx_r41" class="avx-code-anchor"></span>
+
+### AVX_R41 — FILE_INPUT_REFUSED
+
+**Warning Message**
+
+```text
+Only the user can fill the file input bound to "{0}". Assign [] or null to clear it.
+```
+
+**Cause:** State bound to an `<input type="file">` with `data-ax-bind` was set to something other than `[]`, `null` or the files the user selected. A string, a single `File`, a filtered copy of the array and an array changed in place all cause it. Browsers only let a page clear a file input. The warning appears once per assignment.
+
+**Resolution:** Assign `[]` or `null` to clear the input. To edit a list of files, copy each selection into a separate state key and change that one. See [File inputs](/core-concepts/templates/#file-inputs).
 
 <span id="avx_r38" class="avx-code-anchor"></span>
 
