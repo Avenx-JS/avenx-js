@@ -21,7 +21,9 @@ The second argument to `initRouter` is an optional `options` object that control
 | `titlePrefix`          | `string`                      | `''`        | A string prepended to every resolved route title. Use this to add application-wide branding, such as `MyCompany                                                                                                      | `.          |
 | `titleSuffix`          | `string`                      | `''`        | A string appended to every resolved route title. Use this to add consistent branding, such as `                                                                                                                      | MyCompany`. |
 | `transition`           | `string`                      | `'none'`    | Enables a named transition effect (e.g. `'fade'`, `'slide'`) applied to the page container when navigating between routes.                                                                                           |
-| `scrollRestoration`    | `'top' \| 'auto' \| 'manual'` | `'top'`     | Controls window scroll behavior on route transitions. `'top'` scrolls to the top on every navigation, `'auto'` remembers and restores scroll positions, and `'manual'` leaves the current scroll position unchanged. |
+| `scrollBehavior`       | `Function \| false`           | top, restore, fragment | `(to, from, saved) => target`, called after the new page has mounted to decide where to scroll. By default the router restores the position on Back, Forward and reload, scrolls to the element a fragment names, and otherwise to the top. `false` never scrolls. See [Scroll Position](/core-concepts/routing/#12-scroll-position). |
+| `scrollElement`        | `string \| Element`           | the window  | The element this router scrolls. A prefixed router that shares the page with another one does not scroll by default unless this is set. |
+| `scrollRestoration`    | `'top' \| 'auto' \| 'manual'` | `undefined` | An older, simpler setting, used only when `scrollBehavior` is not set. `'top'` scrolls to the top on every navigation, Back included, `'auto'` remembers one position per URL, and `'manual'` never scrolls. |
 | `focus`                | `'page' \| 'none'`            | `'page'`    | Moves focus to the new page container after navigation, or leaves focus management to the application. Focus uses `preventScroll` so it does not undo scroll restoration.                                            |
 | `announce`             | `boolean`                     | `true`      | Announces the resolved document title through a persistent polite live region after navigation.                                                                                                                      |
 
@@ -608,8 +610,10 @@ The base `NavigationDelegate` class defines the contract for all navigation adap
 
 Avenx-JS provides two built-in navigation delegates:
 
-1. **`BrowserNavigationDelegate`**: The default delegate in browser environments. Binds directly to `window.location.hash`, `hashchange` events, document link clicks (`[data-ax-link]`), and `document.title`. Its `back()`, `forward()`, and `go(delta)` methods forward directly to `window.history.back()`, `window.history.forward()`, and `window.history.go(delta)`, so history traversal is driven by the real browser history stack. It stores the position of each history entry in `history.state` under the `__avenxHistoryIndex` key, alongside any object the application stored there, so that `getHistoryIndex()` can tell a Back or Forward from a new navigation.
+1. **`BrowserNavigationDelegate`**: The default delegate in browser environments. Binds directly to `window.location.hash`, `hashchange` events, document link clicks (`[data-ax-link]`), and `document.title`. Its `back()`, `forward()`, and `go(delta)` methods forward directly to `window.history.back()`, `window.history.forward()`, and `window.history.go(delta)`, so history traversal is driven by the real browser history stack. It stores the position of each history entry in `history.state` under the `__avenxHistoryIndex` key, alongside any object the application stored there, so that `getHistoryIndex()` can tell a Back or Forward from a new navigation. Next to it, `__avenxScrollPositions` keeps the [scroll positions](/core-concepts/routing/#what-is-stored).
 2. **`MemoryNavigationDelegate`**: An in-memory delegate for Node.js, SSR, and headless test environments. Manages route location state, active subscriptions, and page titles purely in memory without DOM or window dependencies. It tracks its own `history` array and a `cursorIndex` pointer rather than delegating to `window.history`; `back()` and `forward()` are implemented as `go(-1)` / `go(1)`, and `go(delta)` moves `cursorIndex` by `delta` (clamped to the array bounds, a no-op past either end) and re-emits the resulting hash to subscribers. This gives predictable, synchronous back/forward simulation for unit and integration tests.
+
+A custom delegate has two optional members for the router's [scroll policy](/core-concepts/routing/#12-scroll-position). `navigationType` says how the current entry was reached: `'new'`, `'replace'` or `'traverse'`. Together with `getHistoryIndex()` it lets the router restore positions on Back and Forward. `trackScroll(key, snapshot, ownsWindow)` is called on every navigation, so that the delegate can store what `snapshot()` returns and hand it back after a reload.
 
 ### Configuring Navigation Delegates
 
@@ -671,6 +675,9 @@ class MemoryNavigationDelegate extends NavigationDelegate {
 
   /** Returns cursorIndex */
   getHistoryIndex(): number;
+
+  /** How the current entry was reached; the router restores scroll only on 'traverse' */
+  navigationType: 'new' | 'replace' | 'traverse';
 
   /** Registers a hash listener; returns unsubscribe function */
   onHashChange(callback: (hash: string) => void): Function;

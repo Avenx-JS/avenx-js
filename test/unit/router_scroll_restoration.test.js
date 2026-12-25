@@ -76,7 +76,7 @@ function setupWindowMock() {
     get scrollY() {
       return scrollY;
     },
-    scrollTo(x, y) {
+    scrollTo({ left: x, top: y }) {
       scrollCalls.push({ x, y });
       scrollX = x;
       scrollY = y;

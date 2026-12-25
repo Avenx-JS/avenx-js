@@ -7,7 +7,7 @@ import {
   runGuards,
   runAfterHooks,
 } from '../../lib/core/runtime/router/guards.js';
-import { applyTitle, applyScrollRestoration, applyA11y } from '../../lib/core/runtime/router/presentation.js';
+import { applyTitle, applyA11y } from '../../lib/core/runtime/router/presentation.js';
 import {
   normalizeTargetHash,
   routeMeta,
@@ -242,106 +242,6 @@ test('router/presentation: applyTitle wraps the resolved title in titlePrefix an
 });
 
 /**
- * Installs a window with a manual animation-frame queue and recorded scrolls.
- * @returns {{ flush: function(): void, scrolls: Array<Array<number>>, setScroll: function(number, number): void, restore: function(): void }} Controls.
- */
-function installScrollWindow() {
-  const hadWindow = 'window' in globalThis;
-  const previous = globalThis.window;
-  const frames = [];
-  const scrolls = [];
-  const position = { x: 0, y: 0 };
-  globalThis.window = {
-    requestAnimationFrame: (cb) => frames.push(cb),
-    scrollTo: (x, y) => scrolls.push([x, y]),
-    get scrollX() {
-      return position.x;
-    },
-    get scrollY() {
-      return position.y;
-    },
-  };
-  return {
-    flush() {
-      frames.splice(0).forEach((cb) => cb());
-    },
-    scrolls,
-    setScroll(x, y) {
-      position.x = x;
-      position.y = y;
-    },
-    restore() {
-      if (hadWindow) globalThis.window = previous;
-      else delete globalThis.window;
-    },
-  };
-}
-
-test('router/presentation: applyScrollRestoration scrolls to the top two frames later by default', () => {
-  const win = installScrollWindow();
-  try {
-    applyScrollRestoration({ hash: '#/b' }, { hash: '#/a' }, {}, new Map());
-    assert.deepEqual(win.scrolls, []);
-    win.flush();
-    assert.deepEqual(win.scrolls, []);
-    win.flush();
-    assert.deepEqual(win.scrolls, [[0, 0]]);
-  } finally {
-    win.restore();
-  }
-});
-
-test('router/presentation: applyScrollRestoration in auto mode saves and restores positions', () => {
-  const win = installScrollWindow();
-  try {
-    const positions = new Map();
-    const options = { scrollRestoration: 'auto' };
-
-    win.setScroll(0, 400);
-    applyScrollRestoration({ hash: '#/b' }, { hash: '#/a' }, options, positions);
-    win.flush();
-    win.flush();
-    assert.deepEqual(positions.get('#/a'), { x: 0, y: 400 });
-    assert.deepEqual(win.scrolls, [[0, 0]]);
-
-    win.setScroll(0, 50);
-    applyScrollRestoration({ hash: '#/a' }, { hash: '#/b' }, options, positions);
-    win.flush();
-    win.flush();
-    assert.deepEqual(win.scrolls, [
-      [0, 0],
-      [0, 400],
-    ]);
-  } finally {
-    win.restore();
-  }
-});
-
-test('router/presentation: applyScrollRestoration does nothing in manual mode or without a window', () => {
-  const positions = new Map();
-  const hadWindow = 'window' in globalThis;
-  const previous = globalThis.window;
-  delete globalThis.window;
-  try {
-    applyScrollRestoration({ hash: '#/b' }, { hash: '#/a' }, { scrollRestoration: 'auto' }, positions);
-    assert.equal(positions.size, 0);
-  } finally {
-    if (hadWindow) globalThis.window = previous;
-  }
-
-  const win = installScrollWindow();
-  try {
-    applyScrollRestoration({ hash: '#/b' }, { hash: '#/a' }, { scrollRestoration: 'manual' }, positions);
-    win.flush();
-    win.flush();
-    assert.deepEqual(win.scrolls, []);
-    assert.equal(positions.size, 0);
-  } finally {
-    win.restore();
-  }
-});
-
-/**
  * A focusable stand-in element.
  * @param {string} name - Label for assertions.
  * @param {object} [children] - Elements returned by `querySelector`, by selector.
@@ -477,6 +377,7 @@ test('router/resolve: page, layout, guards and target route of a nested route', 
     params: { id: '3' },
     query: { tab: 'a' },
     path: '/admin/settings',
+    fragment: '',
     normalizedHash: '#/admin/settings?tab=a',
   };
 
@@ -491,6 +392,7 @@ test('router/resolve: page, layout, guards and target route of a nested route', 
   assert.deepEqual(buildTargetRoute(match, page.pageName, routeMeta(def)), {
     hash: '#/admin/settings?tab=a',
     path: '/admin/settings',
+    fragment: '',
     page: 'Settings',
     params: { id: '3' },
     query: { tab: 'a' },
@@ -508,7 +410,15 @@ test('router/resolve: meta defaults and inline loader naming', () => {
   assert.equal(bare.inlineLoader, loader);
   assert.equal(bare.pageName, '__lazy_page_4');
   const target = buildTargetRoute({ params: {}, normalizedHash: '#/x' }, bare.pageName, routeMeta(loader));
-  assert.deepEqual(target, { hash: '#/x', path: '', page: '__lazy_page_4', params: {}, query: {}, meta: {} });
+  assert.deepEqual(target, {
+    hash: '#/x',
+    path: '',
+    fragment: '',
+    page: '__lazy_page_4',
+    params: {},
+    query: {},
+    meta: {},
+  });
 
   const named = resolvePage({}, { page: 'Lazy', loader }, 5);
   assert.equal(named.inlineLoader, loader);
@@ -521,7 +431,15 @@ test('router/resolve: meta defaults and inline loader naming', () => {
 
 test('router/resolve: snapshotRoute detaches the current route', () => {
   assert.equal(snapshotRoute(null), null);
-  const current = { hash: '#/a', path: '/a', page: 'A', params: { id: '1' }, query: { q: 'x' }, meta: { m: 1 } };
+  const current = {
+    hash: '#/a',
+    path: '/a',
+    fragment: 'x',
+    page: 'A',
+    params: { id: '1' },
+    query: { q: 'x' },
+    meta: { m: 1 },
+  };
   const snapshot = snapshotRoute(current);
   assert.deepEqual(snapshot, current);
   assert.notEqual(snapshot.params, current.params);

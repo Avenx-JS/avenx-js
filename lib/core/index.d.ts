@@ -245,6 +245,8 @@ export class AvenxComponent<S extends Record<string, any> = Record<string, any>>
   readonly $route: {
     hash: string;
     path: string;
+    /** What follows a second `#` in the route hash, decoded and without the `#`, or `''`. */
+    fragment: string;
     page: string;
     params: Record<string, any>;
     query: Record<string, string | boolean | number | Array<string | boolean | number>>;
@@ -594,6 +596,43 @@ export interface RouterA11yOptions {
   focusTarget?: string;
 }
 
+/** A scroll position recorded for a history entry, in pixels. */
+export interface RouterScrollPosition {
+  left: number;
+  top: number;
+}
+
+/**
+ * Where to scroll: an offset, or an element (`el`, a selector or the element itself).
+ * `behavior` is passed on to the browser.
+ */
+export type RouterScrollTarget =
+  | { top?: number; left?: number; behavior?: ScrollBehavior; el?: undefined }
+  | { el: string | Element; behavior?: ScrollBehavior };
+
+/** The route passed to `scrollBehavior`. */
+export interface RouterScrollRoute {
+  hash: string;
+  path: string;
+  /** What follows a second `#` in the route hash, decoded and without the `#`, or `''`. */
+  fragment: string;
+  page: string | null;
+  params: Record<string, any>;
+  query: Record<string, string | boolean | number | Array<string | boolean | number>>;
+  meta: Record<string, any>;
+}
+
+/**
+ * Called after the page of a navigation has mounted. `saved` is the position recorded for the
+ * history entry on Back, Forward and reload, otherwise `null`. Returning nothing leaves the
+ * scroll alone. The result of a promise is dropped when a newer navigation has started.
+ */
+export type RouterScrollBehavior = (
+  to: RouterScrollRoute,
+  from: RouterScrollRoute | null,
+  saved: RouterScrollPosition | null,
+) => RouterScrollTarget | false | null | void | Promise<RouterScrollTarget | false | null | void>;
+
 /**
  * Configuration options for the AvenxRouter.
  */
@@ -642,8 +681,20 @@ export interface AvenxRouterOptions {
   titleSuffix?: string;
 
   /**
-   * Controls scroll position after successful navigation.
-   * - `'top'` (default): scroll to (0, 0)
+   * Decides where to scroll once a navigation has mounted its page. Without it the router
+   * restores the recorded position on Back, Forward and reload, scrolls to the element named by
+   * a fragment, and otherwise scrolls to the top. `false` turns scrolling off.
+   */
+  scrollBehavior?: RouterScrollBehavior | false;
+
+  /**
+   * The element this router scrolls, or a selector for it. Default is the window.
+   */
+  scrollElement?: string | Element;
+
+  /**
+   * An older, simpler scroll setting. Used only when `scrollBehavior` is not set.
+   * - `'top'`: scroll to (0, 0) on every navigation, Back and Forward included
    * - `'auto'`: restore the last saved position for the target hash, otherwise scroll to top
    * - `'manual'`: do not change scroll position
    */
@@ -738,6 +789,17 @@ export class NavigationDelegate {
    * tell. Only differences between positions are meaningful.
    */
   getHistoryIndex(): number | null;
+  /**
+   * Optional. How the current history entry was reached, or `undefined` when the delegate cannot tell. The
+   * router restores a scroll position only on `'traverse'`.
+   */
+  readonly navigationType?: 'new' | 'replace' | 'traverse';
+  /**
+   * Optional. Told about the router's scroll policy on every navigation. `snapshot` returns the positions
+   * to keep across a reload, or is `null` when the router does not scroll.
+   * @returns The positions kept under `key` earlier, if any.
+   */
+  trackScroll?(key: string, snapshot: (() => object) | null, ownsWindow: boolean): object | null | undefined;
   onHashChange(callback: (hash: string) => void): () => void;
   onLinkClick(callback: (route: string) => void): () => void;
   setTitle(title: string): void;
@@ -755,6 +817,8 @@ export class BrowserNavigationDelegate extends NavigationDelegate {
   linkClickListeners: Set<(route: string) => void>;
   onWindowHashChange: () => void;
   onWindowClick: (e: any) => void;
+  onWindowPageHide: () => void;
+  onWindowScroll: () => void;
 }
 
 /**
@@ -802,6 +866,7 @@ export class AvenxRouter {
   currentRoute: {
     hash: string;
     path?: string;
+    fragment?: string;
     page: string;
     params: Record<string, any>;
     query?: Record<string, string | boolean | number | Array<string | boolean | number>>;
@@ -821,6 +886,8 @@ export class AvenxRouter {
   readonly pendingRoute: {
     hash: string;
     path: string;
+    /** What follows a second `#` in the route hash, decoded and without the `#`, or `''`. */
+    fragment: string;
     page: string | null;
     params: Record<string, any>;
     query: Record<string, string | boolean | number | Array<string | boolean | number>>;
@@ -849,6 +916,7 @@ export class AvenxRouter {
       to: {
         hash: string;
         path?: string;
+        fragment?: string;
         page: string;
         params: Record<string, any>;
         query?: Record<string, string | boolean | number | Array<string | boolean | number>>;
@@ -857,6 +925,7 @@ export class AvenxRouter {
       from: {
         hash: string;
         path?: string;
+        fragment?: string;
         page: string;
         params: Record<string, any>;
         query?: Record<string, string | boolean | number | Array<string | boolean | number>>;
@@ -877,6 +946,7 @@ export class AvenxRouter {
       to: {
         hash: string;
         path?: string;
+        fragment?: string;
         page: string;
         params: Record<string, any>;
         query?: Record<string, string | boolean | number | Array<string | boolean | number>>;
@@ -885,6 +955,7 @@ export class AvenxRouter {
       from: {
         hash: string;
         path?: string;
+        fragment?: string;
         page: string;
         params: Record<string, any>;
         query?: Record<string, string | boolean | number | Array<string | boolean | number>>;
@@ -903,6 +974,7 @@ export class AvenxRouter {
       to: {
         hash: string;
         path?: string;
+        fragment?: string;
         page: string;
         params: Record<string, any>;
         query?: Record<string, string | boolean | number | Array<string | boolean | number>>;
@@ -911,6 +983,7 @@ export class AvenxRouter {
       from: {
         hash: string;
         path?: string;
+        fragment?: string;
         page: string;
         params: Record<string, any>;
         query?: Record<string, string | boolean | number | Array<string | boolean | number>>;
@@ -1835,6 +1908,7 @@ export class RouteMatcher {
     params: Record<string, any>;
     query?: Record<string, any>;
     path?: string;
+    fragment?: string;
     otherRouterMatches?: boolean;
     normalizedHash: string | null;
   };

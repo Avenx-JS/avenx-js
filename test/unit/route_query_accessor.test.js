@@ -50,6 +50,7 @@ function teardownWindowMock() {
     assert.deepStrictEqual(standaloneComp.$route, {
       hash: '',
       path: '',
+      fragment: '',
       page: '',
       params: {},
       query: {},
