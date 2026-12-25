@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { EventBinder } from '../../lib/core/events/bindEvents.js';
-import { linkPortalNodes, unlinkPortalNodes, withActiveEvent } from '../../lib/core/events/modifiers.js';
+import { withActiveEvent } from '../../lib/core/events/modifiers.js';
 import { attachEvent } from '../../lib/core/renderer/program/bindings.js';
 import { AvenxErrorCodes } from '../../lib/core/runtime/AvenxError.js';
 import StyleProcessor from '../../lib/compiler/StyleProcessor.js';
@@ -703,7 +703,7 @@ try {
     const portalChild = createMockElement('BUTTON', {});
     const portalWrap = createMockElement('DIV', {}, [portalChild]);
     const externalEl = createMockElement('BUTTON', {});
-    linkPortalNodes([portalWrap], portalAnchor);
+    portalWrap.__axPortalAnchor = portalAnchor;
 
     const hits = [];
     const openingClick = { type: 'click', target: externalEl };
@@ -782,7 +782,7 @@ try {
     const strRoot = createMockElement('SECTION', {}, [strPanel]);
     const strPortalChild = createMockElement('BUTTON', {});
     const strPortalRoot = createMockElement('DIV', {}, [strPortalChild]);
-    linkPortalNodes([strPortalRoot], strAnchor);
+    strPortalRoot.__axPortalAnchor = strAnchor;
 
     const strCalls = [];
     const strDispatcher = {
@@ -801,7 +801,8 @@ try {
     assert.deepStrictEqual(strCalls, ['onOutside', 'onFocusOutOnce']);
     binder.unbind(strRoot);
     assert.strictEqual(strDoc.regs.length, 0, 'string unbind removes all .outside listeners');
-    unlinkPortalNodes([portalWrap, strPortalRoot]);
+    delete portalWrap.__axPortalAnchor;
+    delete strPortalRoot.__axPortalAnchor;
 
     // Compiler refuses .outside + .self with AVX_C37
     const tmpDir = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'avenx-outside-mod-')));
