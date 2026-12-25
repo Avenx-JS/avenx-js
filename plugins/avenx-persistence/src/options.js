@@ -9,6 +9,7 @@
  */
 
 import { configError } from './diagnostics.js';
+import { PRIORITIES } from './quota.js';
 import { isStorageAdapter } from './storage.js';
 
 /**
@@ -26,13 +27,14 @@ const SHARED_KEYS = [
   'serialize',
   'deserialize',
   'onError',
+  'onStatusChange',
 ];
 
 /**
  * Settings accepted only by `persist()`, not by `app.use(avenxPersistence)`.
  * @type {string[]}
  */
-const BRIDGE_ONLY_KEYS = ['key', 'include', 'exclude', 'migrate'];
+const BRIDGE_ONLY_KEYS = ['key', 'include', 'exclude', 'migrate', 'priority'];
 
 /**
  * All settings accepted by `persist()`.
@@ -114,6 +116,22 @@ function parseTtl(ttl, label) {
 }
 
 /**
+ * Validates a `priority` option.
+ *
+ * The router warns about an unknown keep-alive priority and carries on, which
+ * costs a cached page. Here a typo could cost stored data, so it throws.
+ * @param {any} priority - The raw option.
+ * @param {string} label - How to name the caller in an error message.
+ * @returns {string} The priority.
+ */
+export function checkPriority(priority, label) {
+  if (!PRIORITIES.includes(priority)) {
+    throw configError(`${label} received a "priority" that is not one of ${PRIORITIES.map((name) => `"${name}"`).join(', ')}.`);
+  }
+  return priority;
+}
+
+/**
  * Validates the settings that `persist()` and the plugin have in common.
  * @param {object} options - The raw options.
  * @param {string} label - How to name the caller in an error message.
@@ -163,7 +181,7 @@ export function normalizeSharedOptions(options, label, { allowBridgeOptions = fa
   if (result.sync !== undefined && typeof result.sync !== 'boolean') {
     throw configError(`${label} received a "sync" that is not a boolean.`);
   }
-  for (const key of ['serialize', 'deserialize', 'onError']) {
+  for (const key of ['serialize', 'deserialize', 'onError', 'onStatusChange']) {
     if (result[key] !== undefined && typeof result[key] !== 'function') {
       throw configError(`${label} received a "${key}" that is not a function.`);
     }

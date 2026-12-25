@@ -44,6 +44,17 @@ function createHandle() {
     },
 
     /**
+     * Lists the keys whose current state is not safely stored, so an
+     * application can say so. Empty while persistence is working.
+     * @returns {string[]} The degraded persistence keys.
+     */
+    degraded() {
+      return listControllers()
+        .filter((controller) => controller.degraded !== null)
+        .map((controller) => controller.key);
+    },
+
+    /**
      * Writes pending changes immediately instead of at the end of the tick.
      * Useful from a `pagehide` or `visibilitychange` handler.
      * @param {string} [key] - A single key, or omit for every persisted bridge.
@@ -85,7 +96,8 @@ export const avenxPersistence = {
    * Installs the persistence plugin on an AvenxApp instance.
    * @param {import('avenx-core/runtime').AvenxApp} app - Avenx application instance.
    * @param {object} [options] - Defaults for every persisted bridge. Accepts the same
-   *   storage, prefix, version, restore, serialize, deserialize and onError settings as `persist()`.
+   *   storage, prefix, version, restore, ttl, debounce, sync, serialize,
+   *   deserialize, onError and onStatusChange settings as `persist()`.
    */
   install(app, options = {}) {
     if (!app || typeof app.use !== 'function') {
