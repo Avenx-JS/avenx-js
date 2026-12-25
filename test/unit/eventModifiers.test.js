@@ -708,9 +708,17 @@ try {
     const hits = [];
     const openingClick = { type: 'click', target: externalEl };
     let disposeOutside;
-    withActiveEvent(openingClick, () => {
-      disposeOutside = attachEvent(panelEl, { n: 'click', m: ['outside', 'capture'] }, (ev) => hits.push(ev));
-    });
+    const origSetTimeout = globalThis.setTimeout;
+    globalThis.setTimeout = () => {
+      throw new Error('withActiveEvent must not schedule timers per event dispatch');
+    };
+    try {
+      withActiveEvent(openingClick, () => {
+        disposeOutside = attachEvent(panelEl, { n: 'click', m: ['outside', 'capture'] }, (ev) => hits.push(ev));
+      });
+    } finally {
+      globalThis.setTimeout = origSetTimeout;
+    }
     assert.strictEqual(mockDoc.regs.length, 1, 'compiled .outside registers on ownerDocument');
     assert.deepStrictEqual(mockDoc.regs[0].options, { capture: true });
 
@@ -726,6 +734,19 @@ try {
     assert.strictEqual(mockDoc.regs.length, 0, 'compiled .outside dispose removes document listener');
     mockDoc.dispatch('click', { type: 'click', target: externalEl });
     assert.strictEqual(hits.length, 1, 'compiled .outside does not fire after dispose');
+
+    // Synchronous cleanup: active event does not leak after withActiveEvent returns or throws
+    const staleEvent = { type: 'click', target: externalEl };
+    assert.throws(() => {
+      withActiveEvent(staleEvent, () => {
+        throw new Error('handler boom');
+      });
+    }, /handler boom/);
+    const postReturnHits = [];
+    const disposePostReturn = attachEvent(panelEl, { n: 'click', m: ['outside'] }, (ev) => postReturnHits.push(ev));
+    mockDoc.dispatch('click', staleEvent);
+    assert.strictEqual(postReturnHits.length, 1, 'active event is cleared synchronously when withActiveEvent exits');
+    disposePostReturn();
 
     // .outside.once and non-click events (mousedown, focusin)
     const onceHits = [];
