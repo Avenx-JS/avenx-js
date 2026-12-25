@@ -19,7 +19,7 @@ for (const [index, config] of configs.entries()) {
 }
 console.log('Inspector responses remain byte-identical after asset extraction');
 
-assert.equal(createHash('sha256').update(getErrorOverlayScript()).digest('hex'), '48ea2ac1d4931cde610e8433029759c09175ed7bcdead080547e1d0785489c91');
+assert.equal(createHash('sha256').update(getErrorOverlayScript()).digest('hex'), 'c59dd49f727e6a20a699c956e6fc9da2b73923152f5d43b747eeddd585576bb5');
 
 const liveReloadScript = getLiveReloadScript();
 assert.ok(liveReloadScript.includes("message.type === 'css'"), 'the client handles stylesheet-only updates');

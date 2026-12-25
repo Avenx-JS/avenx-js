@@ -131,3 +131,72 @@ test('an unhandled component error reaches the developer', async (t) => {
     );
   });
 });
+
+/**
+ * Collects the `avenx:error` events the runtime dispatches for the dev overlay.
+ * @param {Function} run - The function that triggers the failure.
+ * @returns {Promise<object[]>} The event details.
+ */
+async function captureOverlayErrors(run) {
+  const details = [];
+  const listener = (event) => details.push(event.detail);
+  window.addEventListener('avenx:error', listener);
+  try {
+    await run();
+    await new Promise((resolve) => setTimeout(resolve, 20));
+  } finally {
+    window.removeEventListener('avenx:error', listener);
+  }
+  return details;
+}
+
+test('the dev overlay is told about unhandled render errors, not handled ones', async (t) => {
+  await t.test('dispatches the error message, component, origin and stack', async () => {
+    document.body.innerHTML = '<div id="app"></div>';
+    const app = new AvenxApp({ target: '#app' });
+    app.register('Boom', explodingComponent('overlay render exploded'));
+
+    const details = await captureOverlayErrors(() => captureLogger(() => app.mount('Boom')));
+
+    assert.strictEqual(details.length, 1, 'the unhandled render error is announced once');
+    assert.match(details[0].message, /overlay render exploded/);
+    assert.match(details[0].stack, /overlay render exploded/);
+    assert.strictEqual(details[0].origin, 'runUpdate');
+    assert.strictEqual(details[0].componentName, 'Boom');
+    assert.strictEqual(details[0].code, 'AVX_R33');
+  });
+
+  await t.test('stays silent when app.onError handles the error', async () => {
+    document.body.innerHTML = '<div id="app"></div>';
+    const app = new AvenxApp({ target: '#app' });
+    app.onError(() => {});
+    app.register('Boom', explodingComponent('handled by app'));
+
+    const details = await captureOverlayErrors(() => captureLogger(() => app.mount('Boom')));
+
+    assert.deepStrictEqual(details, [], 'an app.onError handler suppresses the overlay event');
+  });
+
+  await t.test('stays silent when an onErrorCaptured hook claims the error', async () => {
+    document.body.innerHTML = '<div id="app"></div>';
+    const app = new AvenxApp({ target: '#app' });
+    const Boom = explodingComponent('claimed by parent');
+
+    class Parent extends AvenxComponent {
+      constructor(bridges, props) {
+        super({}, {}, bridges, '<div data-avenx-comp="Boom"></div>', {
+          onErrorCaptured() {
+            return false;
+          },
+        }, props);
+      }
+    }
+
+    app.register('Boom', Boom);
+    app.register('Parent', Parent);
+
+    const details = await captureOverlayErrors(() => captureLogger(() => app.mount('Parent')));
+
+    assert.deepStrictEqual(details, [], 'a claimed error is handled and must not trigger the overlay');
+  });
+});
