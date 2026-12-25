@@ -743,6 +743,31 @@ try {
     assert.strictEqual(focusHits.length, 1, 'compiled .focusin.outside fires for external focusin');
     disposeFocus();
 
+    // Inert <template>.content ownerDocument (defaultView === null) must fall back to live document
+    const liveDoc = createMockDoc();
+    const inertDoc = {
+      defaultView: null,
+      addEventListener() {
+        throw new Error('must not bind .outside listener onto an inert template document');
+      },
+    };
+    const prevDocument = globalThis.document;
+    globalThis.document = liveDoc;
+    try {
+      const clonedEl = createMockElement('DIV', {});
+      clonedEl.ownerDocument = inertDoc;
+      clonedEl.isConnected = true;
+      const clonedHits = [];
+      const disposeCloned = attachEvent(clonedEl, { n: 'click', m: ['outside'] }, (ev) => clonedHits.push(ev));
+      liveDoc.dispatch('click', { type: 'click', target: externalEl });
+      assert.strictEqual(clonedHits.length, 1, 'compiled .outside binds to live document when ownerDocument is inert');
+      disposeCloned();
+      assert.strictEqual(liveDoc.regs.length, 0);
+    } finally {
+      if (prevDocument === undefined) delete globalThis.document;
+      else globalThis.document = prevDocument;
+    }
+
     // String renderer EventBinder .outside + portal + .once + unbind
     const strDoc = createMockDoc();
     const strAnchor = { nodeType: 3 };

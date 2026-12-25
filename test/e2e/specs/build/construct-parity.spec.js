@@ -713,11 +713,13 @@ const CONSTRUCTS = {
   'event-outside-on-string-path': {
     hash: '#/string-path',
     async steps({ section }) {
-      await expect(section.getByTestId('outside-state')).toHaveText('0');
+      await expect(section.getByTestId('outside-state')).toHaveText('closed/0');
+      await section.getByTestId('outside-open').click();
+      await expect(section.getByTestId('outside-state')).toHaveText('open/0');
       await section.getByTestId('outside-inside').click();
-      await expect(section.getByTestId('outside-state')).toHaveText('0');
+      await expect(section.getByTestId('outside-state')).toHaveText('open/0');
       await section.getByTestId('outside-other').click();
-      await expect(section.getByTestId('outside-state')).toHaveText('1');
+      await expect(section.getByTestId('outside-state')).toHaveText('closed/1');
     },
   },
 };
