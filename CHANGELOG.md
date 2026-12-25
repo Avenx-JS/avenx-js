@@ -16,6 +16,32 @@ rest of that directory, and nothing replaced it, so the reference was dead.)
 Production-readiness cycle. No public API was removed and no documented feature
 was dropped. Behaviour changes are listed with their migration.
 
+### Added — `scrollBehavior`, `scrollElement` and `$route.fragment`
+
+The router option `scrollBehavior(to, from, saved)` decides where to scroll after a
+navigation. It returns `{ top, left }`, `{ el }`, nothing, or a promise of one of these.
+`saved` is the position recorded for the history entry, given on Back, Forward and reload.
+It runs once the new page has mounted, lazy pages and `out-in` transitions included.
+`scrollElement` names a scrolling box other than the window. A custom navigation delegate
+can support restoring with the optional `navigationType` and `trackScroll()`.
+`$route.fragment` is what follows a second `#` in the URL, as in `#/docs/routing#keep-alive`.
+
+### Changed — the router restores the scroll position and follows fragments
+
+Without scroll options the router scrolled to the top after every navigation. The default
+is now:
+
+- Back, Forward and a reload return to the position recorded for that history entry.
+- A URL with a fragment scrolls to the element it names. Moving between fragments of one
+  page scrolls as well.
+- Any other navigation scrolls to the top, as before.
+- A router with a `prefix` that shares the page with another router no longer scrolls the
+  window. Set `scrollElement` to have it scroll its own panel.
+- `history.scrollRestoration` is `'manual'` while a router scrolls the window, and is put
+  back by `router.destroy()`.
+
+To keep the old behaviour, set `scrollRestoration: 'top'`. An explicit `scrollRestoration`
+scrolls as it did. To turn scrolling off, set `scrollBehavior: false`.
 ### Added — `data-ax-bind` on file inputs
 
 - `<input type="file" data-ax-bind="files" />` writes an array of `File` objects

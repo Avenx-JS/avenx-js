@@ -44,7 +44,7 @@ app.initRouter({
 
 When a cached page is restored, the `onActivate(params)` lifecycle hook is called with the latest route parameters. When navigating away from a cached page, `onDeactivate()` is called instead of `onUnmount()`.
 
-This behavior is useful for pages that should preserve their state between navigations, such as dashboards, forms, or long lists.
+This behavior is useful for pages that should preserve their state between navigations, such as dashboards, forms, or long lists. The scroll position belongs to the history entry rather than to the cached page: Back returns to it, while a new link to the same page starts at the top (see [Scroll Position](#12-scroll-position)).
 
 ### `keepAliveLimit`
 
@@ -354,6 +354,7 @@ The `$route` object exposes the following properties:
 | --------------- | ------------------------------------------------------------------------------------------------------------------------ |
 | `$route.hash`   | Returns the current route hash.                                                                                          |
 | `$route.path`   | Returns the matched route path without the leading `#`.                                                                  |
+| `$route.fragment` | What follows a second `#` in the URL, without that `#`, or `''` (see [Fragments](#fragments)).                          |
 | `$route.page`   | Returns the active page associated with the current route.                                                               |
 | `$route.params` | Contains the dynamic route parameters extracted from the current URL.                                                    |
 | `$route.query`  | Contains the parsed query string parameters (see [Query Parameters](#query-parameters)).                                 |
@@ -626,7 +627,8 @@ through the new page's content. To nominate a different element, mark it with
 ```
 
 The router adds `tabindex="-1"` when the target has no `tabindex` and focuses
-it with `preventScroll: true`, so scroll restoration remains in effect. The
+it with `preventScroll: true`, so it does not disturb the router's
+[scroll position](#12-scroll-position). The
 initial page load does not move focus. A same-route navigation does not move
 focus or announce. Set `focus: 'none'` when the application manages focus, or
 `announce: false` to disable the live-region announcement:
@@ -790,3 +792,101 @@ app.initRouter({
 #### 4. One Parent Layout Per Route Branch
 
 Use one parent route with child routes for a shared layout. For additional visual nesting, compose components inside that layout; nested layout wrappers are not currently supported.
+
+## 12. Scroll Position
+
+After a navigation the router scrolls the window:
+
+1. On Back, Forward and a reload, to where the reader was on that history entry.
+2. Otherwise, when the URL has a [fragment](#fragments) that names an element on the page, to that element.
+3. Otherwise, to the top.
+
+Positions are recorded per history entry, not per URL. Opening the same list twice keeps two positions, and following a link to a page visited before starts at the top. This holds for [keep-alive](#keep-alive-page-caching) pages too: a cached page recovers its position when it is reached with Back or Forward.
+
+### `scrollBehavior`
+
+Pass a `scrollBehavior` function in the router options to decide yourself. This one is the default policy, except that it leaves the scroll alone when a page is [updated in place](#7-in-place-parameter-updates):
+
+```javascript avenx-build
+import { AvenxApp } from 'avenx-core/runtime';
+
+const app = new AvenxApp({ target: '#app' });
+
+app.initRouter(
+  { '/': 'Home', '/second': 'Second' },
+  {
+    scrollBehavior(to, from, saved) {
+      if (saved) return saved; // Back, Forward or reload
+      if (to.fragment) return { el: '#' + to.fragment }; // deep link
+      if (from && to.page === from.page) return; // same page, new parameters
+      return { top: 0 }; // new page
+    },
+  },
+);
+```
+
+- `to` and `from` are routes with the properties of `$route`. `from` is `null` for the first page.
+- `saved` is `{ left, top }` on Back, Forward and a reload when a position was recorded for that entry, and `null` otherwise.
+
+| Return value                      | Effect                                                                                                                                                                                                  |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `{ top, left }`                   | Scrolls to that offset in pixels. An axis left out keeps its position.                                                                                                                                  |
+| `{ el }`                          | Scrolls the element to the top of the view. `el` is a selector or an element. `#name` is looked up as an id first, so an id that is not a valid selector works. Nothing happens when no element matches. |
+| Nothing, `null` or `false`        | Leaves the scroll alone.                                                                                                                                                                                |
+| A promise of one of the above     | Scrolls when it resolves.                                                                                                                                                                               |
+
+Add `behavior: 'smooth'` to either object to animate the scroll. To keep a heading clear of a sticky header, give it `scroll-margin-top` in CSS.
+
+`scrollBehavior: false` turns the policy off: the router does not scroll, and the browser's own `history.scrollRestoration` stays as it was.
+
+### When it runs
+
+`scrollBehavior` is called two animation frames after the new page has mounted, so the page is in the document and laid out. The `afterEach` hooks have run by then.
+
+- **Lazy pages**: after the page has loaded and mounted. A page left behind that delays its unmount with a promise from `onBeforeLeave()` delays the scroll as well.
+- **Page transitions**: with `mode: 'out-in'` the old page keeps its position while it leaves, and the scroll happens once the new page has mounted, as it starts to enter. In the default mode both pages are on screen, and the scroll happens as the transition starts.
+- **Refused, redirected and superseded navigations**: a refused navigation does not scroll. A redirect scrolls once, for the page it ends on. A navigation superseded before its page mounted is skipped.
+- **The same URL again**: nothing happens when the route and the fragment are those already shown, because no navigation takes place.
+
+Content that a mounted page loads later, for example inside `<@suspense>`, is not there yet, and the browser cannot scroll beyond the end of the page. Return a promise to wait for it:
+
+```javascript
+app.initRouter(routes, {
+  async scrollBehavior(to, from, saved) {
+    if (to.page === 'Orders') await ordersLoaded();
+    return saved ?? { top: 0 };
+  },
+});
+```
+
+If the reader starts another navigation before the promise settles, its result is dropped. A policy that throws or rejects is logged, and the navigation stands.
+
+### Fragments
+
+The route already uses the `#` of the URL, so a fragment inside a page follows a second one: `#/docs/routing#keep-alive`, after the query if there is one. It takes no part in matching. The route object has it, decoded and without the `#`, as `fragment`, while `hash` stays the route without it:
+
+```javascript
+// #/docs/routing?tab=api#keep-alive
+this.$route.hash; // '#/docs/routing?tab=api'
+this.$route.fragment; // 'keep-alive'
+```
+
+Write links to a heading in full, `<a href="#/docs/routing#keep-alive">`. A plain `<a href="#keep-alive">` replaces the route.
+
+### Which element scrolls
+
+The router scrolls the window unless `scrollElement`, a selector or an element, names another scrolling box. Its position is then the one recorded.
+
+A router with a `prefix` that [shares the page](#8-multi-router-setup--namespaces) with another router does not scroll by default, so that an embedded widget cannot move the page around it. Give it the panel it lives in:
+
+```javascript
+widgetApp.initRouter(routes, { prefix: '/widget', scrollElement: '#widget' });
+```
+
+Without `scrollElement`, a `scrollBehavior` function on such a router acts on the window. In a panel, `{ el }` does not take `scroll-margin` into account.
+
+### What is stored
+
+While a router scrolls the window it sets `history.scrollRestoration` to `'manual'`, so that the browser does not restore positions as well, and `router.destroy()` puts the previous value back. The recorded positions are kept in `history.state` under `__avenxScrollPositions`, next to whatever the application stored there. If you call `history.replaceState` yourself, spread the existing `history.state` into the new one.
+
+With a [custom navigation delegate](/api-reference/router-guard/#pluggable-navigation-delegates-navigationdelegate) that does not implement `getHistoryIndex()` and `navigationType`, `saved` is always `null`. Without a window, as during server-side rendering, `scrollBehavior` is not called.
