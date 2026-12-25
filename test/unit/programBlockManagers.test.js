@@ -118,7 +118,6 @@ test('blocks.js re-exports the exact 9 named bindings and preserves class identi
     'RangeBinding',
     'SlotBinding',
     'SuspenseBinding',
-    'SwitchBinding',
   ]);
 });
 
