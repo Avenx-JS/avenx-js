@@ -14,7 +14,7 @@
   drives them under test.fail(), so a fix turns the run red until the pin is
   removed.
 -->
-<state attrName="'data-tone'" attrValue="'warm'" color="'rgb(255, 0, 0)'" refReport="'unread'" username="''" currentView="ProfileCard" owner="'Ada'" note="'typed before mount'" optIn="true" cityCode="'b'" period="null" />
+<state attrName="'data-tone'" attrValue="'warm'" color="'rgb(255, 0, 0)'" refReport="'unread'" username="''" currentView="ProfileCard" owner="'Ada'" note="'typed before mount'" optIn="true" cityCode="'b'" period="null" outsideHits="0" />
 
 <action name="change">attrValue = 'cool'; color = 'rgb(0, 0, 255)';</action>
 <action name="readRef">refReport = this.$refs.probe.dataset.mark + '/' + this.$refs.probe.tagName.toLowerCase();</action>
@@ -99,5 +99,13 @@
   <section data-construct="editable-on-string-path">
     <h2 contenteditable="true" data-ax-bind="owner"></h2>
     <input aria-label="External edit" data-ax-bind="owner" />
+  </section>
+
+  <section data-construct="event-outside-on-string-path">
+    <div data-testid="outside-panel" @click.outside="outsideHits = outsideHits + 1">
+      <button data-testid="outside-inside">inside</button>
+    </div>
+    <button data-testid="outside-other">other</button>
+    <p data-testid="outside-state">{{ outsideHits }}</p>
   </section>
 </main>

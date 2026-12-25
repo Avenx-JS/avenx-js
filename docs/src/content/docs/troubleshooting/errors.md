@@ -4977,6 +4977,20 @@ For read-only output, replace the binding with an interpolation such as
 `<p>{{ title }}</p>`. Older builds silently ignored the binding on a
 non-editable element.
 
+<span id="avx_c37" class="avx-code-anchor"></span>
+
+### AVX_C37 — COMPILER_CONFLICTING_EVENT_MODIFIERS
+
+An event binding combines `.outside` with `.self`. `.outside` attaches a
+document-level listener that only fires when the event target is outside the
+element and its portalled descendants, while `.self` only fires when the event
+target is the element itself. The two conditions cannot both hold, so the
+compiler rejects the binding at build time.
+
+Use `.outside` on the panel or dialog element to react to outside events, or
+use `.self` on a wrapping backdrop element if you only want clicks directly on
+that backdrop.
+
 <span id="avx_r39" class="avx-code-anchor"></span>
 
 ### AVX_R39 — ROUTER_UNAVAILABLE
