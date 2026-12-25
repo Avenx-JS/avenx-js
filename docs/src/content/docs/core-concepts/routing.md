@@ -92,6 +92,8 @@ When the cache is full, the page evicted is the **least recently used page of th
 
 Any other `priority` value logs a warning and is treated as `'normal'`. A priority can also be set for every route at once with the router option `keepAlive: { priority: '…' }`, which a route's own `keepAlive` overrides.
 
+`@avenx/persistence` uses the same three names for [stored state when storage is full](/guides/persistence#when-storage-is-full).
+
 A per-route limit, such as capping how many instances of a parameterised route like `/user/:id` stay cached, was considered alongside priority. It solves a different problem and is not part of this option.
 
 ### Programmatic Page Cache Invalidation

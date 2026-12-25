@@ -18,9 +18,10 @@
  */
 
 import { queueJob, watchEffect } from './runtime.js';
-import { report, warnOnce } from './diagnostics.js';
-import { getPluginDefaults } from './registry.js';
-import { browserLocalStorage, describeUnsupportedSyncStorage } from './storage.js';
+import { notifyStatus, report, warnOnce } from './diagnostics.js';
+import { entrySize, evict, findEvictable, forgetWrites, isQuotaError, putBack, recordWrite } from './quota.js';
+import { getPluginDefaults, listControllers } from './registry.js';
+import { browserLocalStorage, describeUnsupportedSyncStorage, isFallbackStorage } from './storage.js';
 import { clone, isPlainObject, packEnvelope, readEnvelope, snapshot } from './serialize.js';
 
 /**
@@ -33,26 +34,16 @@ const BUILT_IN_DEFAULTS = {
   restore: true,
   debounce: 0,
   sync: false,
+  priority: 'normal',
   serialize: JSON.stringify,
   deserialize: JSON.parse,
 };
 
 /**
- * Reports whether a storage error is the browser refusing on grounds of space.
- * @param {any} error - The error thrown by the storage adapter.
- * @returns {boolean} True when the write failed because the quota is full.
+ * The degraded reasons that leave state waiting for storage to accept it.
+ * @type {Array<string|null>}
  */
-function isQuotaError(error) {
-  if (!error) {
-    return false;
-  }
-  return (
-    error.name === 'QuotaExceededError' ||
-    error.name === 'NS_ERROR_DOM_QUOTA_REACHED' ||
-    error.code === 22 ||
-    error.code === 1014
-  );
-}
+const UNSTORED = ['quota', 'write', 'evicted'];
 
 /**
  * Reports whether state is too old to restore. State without a usable
@@ -84,6 +75,16 @@ export class PersistenceController {
    */
   #lastWritten = null;
   /**
+   * The exact text this controller last wrote or restored.
+   * @type {string|null}
+   */
+  #storedRaw = null;
+  /**
+   * What this entry was when another tab removed it.
+   * @type {{raw: string|null, text: string|null}|null}
+   */
+  #removedElsewhere = null;
+  /**
    * When the state this controller last wrote or restored was saved.
    * @type {number|null}
    */
@@ -101,6 +102,23 @@ export class PersistenceController {
    * @type {boolean}
    */
   #priming = false;
+  /**
+   * Why the current state is not safely stored, or null while it is.
+   * @type {string|null}
+   */
+  #degraded = null;
+  /**
+   * What storage held when this entry was evicted. State that still equals it
+   * has not changed since, and may not evict anything to get back in.
+   * @type {string|null}
+   */
+  #evictedText = null;
+  /**
+   * The last eviction that made too little room and was undone. Repeating it
+   * for a write at least as large, with no more to evict, would fail again.
+   * @type {{needed: number, available: number}|null}
+   */
+  #futileEviction = null;
   /** @type {Function} */
   #saveJob;
   /** @type {ReturnType<typeof setTimeout>|null} */
@@ -153,6 +171,33 @@ export class PersistenceController {
   }
 
   /**
+   * Why the current state is not safely stored.
+   * @returns {string|null} The reason, or null when persistence is working.
+   */
+  get degraded() {
+    return this.#degraded;
+  }
+
+  /**
+   * Describes this bridge's entry when it lives in the given storage and prefix.
+   * An entry in a custom format is described only once this controller has
+   * written or restored it, because nothing else shows that it is the plugin's.
+   * @param {object} storage - The storage adapter.
+   * @param {string} prefix - The storage key prefix.
+   * @returns {import('./quota.js').IndexEntry|null} The entry, or null.
+   */
+  describeEntry(storage, prefix) {
+    const config = this.#config;
+    if (!config || config.storage !== storage || config.prefix !== prefix) {
+      return null;
+    }
+    if (this.#lastWritten === null && config.serialize !== JSON.stringify) {
+      return null;
+    }
+    return this.#entry(config);
+  }
+
+  /**
    * Replaces the keys and options a re-initialized bridge declared.
    * @param {string[]} keys - The state keys to persist.
    * @param {object} options - The options passed to `persist()`.
@@ -165,6 +210,8 @@ export class PersistenceController {
     // Forgetting it means the next save is decided by comparing against the
     // store, not against a value from before the state was reset.
     this.#lastWritten = null;
+    this.#evictedText = null;
+    this.#futileEviction = null;
   }
 
   /**
@@ -189,6 +236,29 @@ export class PersistenceController {
    */
   #context() {
     return { key: this.key, onError: this.#resolve().onError };
+  }
+
+  /**
+   * Records whether the current state is safely stored, and tells the
+   * application when the answer changes.
+   * @param {string|null} reason - Why it is not stored, or null when it is.
+   */
+  #setDegraded(reason) {
+    if (this.#degraded === reason) {
+      return;
+    }
+    this.#degraded = reason;
+    notifyStatus({ key: this.key, onStatusChange: this.#resolve().onStatusChange }, reason);
+  }
+
+  /**
+   * Records that storage and state agree. In the in-memory fallback that is
+   * still degraded: nothing in it survives the page.
+   */
+  #settle() {
+    this.#evictedText = null;
+    this.#futileEviction = null;
+    this.#setDegraded(isFallbackStorage(this.#resolve().storage) ? 'unavailable' : null);
   }
 
   /**
@@ -245,16 +315,17 @@ export class PersistenceController {
   }
 
   /**
-   * Attaches `pagehide` and `visibilitychange` flush listeners when debouncing
-   * is active so a pending write is not lost if the tab is closed or hidden.
+   * Attaches `pagehide` and `visibilitychange` flush listeners so state that is
+   * not stored yet is not lost if the tab is closed or hidden. Needed while
+   * debouncing, and from the first write that failed or entry that was evicted.
    */
   #attachLifecycleListeners() {
-    if (this.#removeLifecycleListeners || this.#resolve().debounce <= 0) {
+    if (this.#removeLifecycleListeners) {
       return;
     }
     const cleanups = [];
     const flushIfPending = () => {
-      if (this.#debounceTimer !== null) {
+      if (this.#debounceTimer !== null || UNSTORED.includes(this.#degraded)) {
         this.save();
       }
     };
@@ -320,14 +391,25 @@ export class PersistenceController {
         return;
       }
       if (event.newValue === null || event.newValue === undefined) {
+        this.#removedElsewhere = { raw: this.#storedRaw, text: this.#lastWritten };
         this.#lastWritten = null;
         this.#resetIfExpired(config);
+        return;
+      }
+      const removed = this.#removedElsewhere;
+      this.#removedElsewhere = null;
+      if (removed && removed.raw === event.newValue) {
+        // Another tab made room and put this entry back as it was. That is not
+        // an update, and applying it would undo a change still waiting here.
+        this.#lastWritten = removed.text;
         return;
       }
       this.#clearDebounceTimer();
       this.#priming = true;
       try {
-        this.#applyRaw(event.newValue, config);
+        if (this.#applyRaw(event.newValue, config)) {
+          this.#settle();
+        }
       } finally {
         this.#priming = false;
       }
@@ -408,8 +490,11 @@ export class PersistenceController {
     } finally {
       this.#priming = false;
     }
-    this.#attachLifecycleListeners();
+    if (config.debounce > 0) {
+      this.#attachLifecycleListeners();
+    }
     this.#attachSyncListener();
+    this.#settle();
   }
 
   /**
@@ -421,8 +506,9 @@ export class PersistenceController {
       return;
     }
     this.#detachSyncListener();
-    this.#detachLifecycleListeners();
     this.save();
+    // After the save, which attaches these listeners when it fails.
+    this.#detachLifecycleListeners();
     this.#stopWatcher();
     this.#stopWatcher = null;
   }
@@ -431,6 +517,11 @@ export class PersistenceController {
    * Writes the current state, unless it is byte-for-byte what storage already
    * holds. Failures are reported and swallowed: a browser that will not store
    * data is not a reason for the application to stop.
+   *
+   * State whose write failed stays unsaved rather than forgotten. The next
+   * change, `flush()`, the page being hidden and the bridge's disposal each
+   * try again. There is no timer behind it, so a store that never accepts
+   * anything costs one attempt per change and not a loop.
    */
   save() {
     if (this.#cleared) {
@@ -445,25 +536,163 @@ export class PersistenceController {
     }
     const config = this.#resolve();
     const text = this.#serializeCurrent();
-    if (text === null || text === this.#lastWritten) {
+    if (text === null) {
+      this.#setDegraded('serialize');
+      return;
+    }
+    if (text === this.#lastWritten) {
+      // Also reached when a change that could not be stored was undone.
+      this.#settle();
       return;
     }
     const savedAt = config.ttl ? Date.now() : null;
     const stored = savedAt === null ? text : this.#serializeCurrent(savedAt);
     if (stored === null) {
+      this.#setDegraded('serialize');
       return;
     }
 
-    try {
-      config.storage.setItem(config.storageKey, stored);
+    const unchangedSinceEviction = text === this.#evictedText;
+    const { error, evicted } = this.#write(stored, config, !unchangedSinceEviction);
+    if (!error) {
       this.#lastWritten = text;
       this.#savedAt = savedAt;
+      this.#storedRaw = stored;
+    }
+
+    // Callbacks run last: one that saves or clears must find this write settled.
+    for (const entry of evicted) {
+      this.#reportEviction(entry, config);
+    }
+    if (!error) {
+      this.#settle();
+      return;
+    }
+    this.#attachLifecycleListeners();
+    if (unchangedSinceEviction) {
+      // The eviction was reported, and there is still no room. Nothing is new.
+      return;
+    }
+    if (isQuotaError(error)) {
+      report(this.#context(), 'quota', 'storage quota exceeded; this change was not persisted', error);
+      this.#setDegraded('quota');
+    } else {
+      report(this.#context(), 'write', 'storage rejected the write; this change was not persisted', error);
+      this.#setDegraded('write');
+    }
+  }
+
+  /**
+   * This bridge's entry, as the index records it.
+   * @param {object} config - The resolved configuration.
+   * @returns {import('./quota.js').IndexEntry} The entry.
+   */
+  #entry(config) {
+    return { key: this.key, priority: config.priority, opaque: config.serialize !== JSON.stringify };
+  }
+
+  /**
+   * Writes text to storage. When the quota is full, evicts what the policy
+   * allows and tries exactly once more. Whatever still fits afterwards is put
+   * back: everything when the second attempt failed too, and otherwise the
+   * entries that turned out not to be in the way.
+   * @param {string} stored - The text to store.
+   * @param {object} config - The resolved configuration.
+   * @param {boolean} mayEvict - Whether other entries may be evicted for it.
+   * @returns {{error: any, evicted: object[]}} The failure, or null, and the entries now gone.
+   */
+  #write(stored, config, mayEvict) {
+    const { storage, storageKey, prefix } = config;
+    try {
+      storage.setItem(storageKey, stored);
+      recordWrite(storage, prefix, this.#entry(config));
+      return { error: null, evicted: [] };
     } catch (error) {
-      if (isQuotaError(error)) {
-        report(this.#context(), 'quota', 'storage quota exceeded; this change was not persisted', error);
-      } else {
-        report(this.#context(), 'write', 'storage rejected the write; this change was not persisted', error);
+      if (!mayEvict || !isQuotaError(error)) {
+        return { error: error || new Error('unknown storage error'), evicted: [] };
       }
+
+      const known = listControllers()
+        .map((controller) => controller.describeEntry(storage, prefix))
+        .filter(Boolean);
+      const candidates = findEvictable(storage, prefix, this.#entry(config), known);
+      const available = candidates.reduce((sum, entry) => sum + entrySize(entry.storageKey, entry.raw), 0);
+      let current = null;
+      try {
+        current = storage.getItem(storageKey);
+      } catch {
+        // Unreadable counts as absent, which only asks for more room.
+      }
+      // Some space is always needed, even by a write that does not grow: it failed.
+      const needed = Math.max(1, entrySize(storageKey, stored) - entrySize(storageKey, current));
+      const futile = this.#futileEviction;
+      if (futile && needed >= futile.needed && available <= futile.available) {
+        return { error, evicted: [] };
+      }
+
+      const removed = evict(storage, candidates, needed);
+      if (removed.length === 0) {
+        // Nothing to evict: a store with no quota at all, or one filled by
+        // others. A second attempt would fail the same way.
+        return { error, evicted: [] };
+      }
+      let failure = null;
+      try {
+        storage.setItem(storageKey, stored);
+        // Before putting anything back, while there is room for the index.
+        recordWrite(storage, prefix, this.#entry(config));
+      } catch (retryError) {
+        failure = retryError || error;
+        this.#futileEviction = { needed, available };
+      }
+      const lost = putBack(storage, removed);
+      forgetWrites(
+        storage,
+        prefix,
+        lost.map((entry) => entry.key),
+      );
+      return { error: failure, evicted: lost };
+    }
+  }
+
+  /**
+   * Reports an eviction, through the evicted bridge when this page has it.
+   * An entry left by an earlier page load has no bridge here to ask, so the
+   * callback of the bridge that needed the room is told instead.
+   * @param {object} entry - The evicted entry.
+   * @param {object} config - The resolved configuration.
+   */
+  #reportEviction(entry, config) {
+    const message = `storage is full; this persisted data (priority "${entry.priority}") was evicted to make room for "${this.key}"`;
+    const owner = listControllers().find(
+      (controller) => controller.key === entry.key && controller.describeEntry(config.storage, config.prefix),
+    );
+    if (owner) {
+      owner.handleEviction(message);
+    } else {
+      report({ key: entry.key, onError: config.onError }, 'evicted', message);
+    }
+  }
+
+  /**
+   * Takes note that this bridge's stored data was evicted. Live state is left
+   * alone. It is stored again by the next change, which may evict in turn, or
+   * without evicting anything when it is flushed, hidden or disposed unchanged:
+   * otherwise it would push out the newer entry that replaced it.
+   * @param {string} message - The report to make.
+   */
+  handleEviction(message) {
+    const wasStored = this.#lastWritten !== null;
+    if (wasStored) {
+      this.#evictedText = this.#lastWritten;
+      this.#lastWritten = null;
+    }
+    report(this.#context(), 'evicted', message);
+    // Data this bridge neither restored nor wrote is not a copy of its state:
+    // losing it leaves the state exactly as stored, or unstored, as before.
+    if (wasStored && this.#stopWatcher) {
+      this.#attachLifecycleListeners();
+      this.#setDegraded('evicted');
     }
   }
 
@@ -524,6 +753,7 @@ export class PersistenceController {
     }
 
     this.#savedAt = config.ttl ? envelope.savedAt : null;
+    this.#storedRaw = raw;
     return this.#apply(data);
   }
 
@@ -543,6 +773,7 @@ export class PersistenceController {
     report(this.#context(), 'expired', `persisted data ${reason}; it was discarded`);
     try {
       config.storage.removeItem(config.storageKey);
+      forgetWrites(config.storage, config.prefix, [this.key]);
     } catch (error) {
       report(this.#context(), 'write', 'storage rejected the removal; persisted data may remain', error);
     }
@@ -649,9 +880,12 @@ export class PersistenceController {
     const config = this.#resolve();
     try {
       config.storage.removeItem(config.storageKey);
+      forgetWrites(config.storage, config.prefix, [this.key]);
     } catch (error) {
       report(this.#context(), 'write', 'storage rejected the removal; persisted data may remain', error);
     }
     this.#lastWritten = null;
+    // Nothing is meant to be stored now, so nothing is failing to be.
+    this.#settle();
   }
 }
