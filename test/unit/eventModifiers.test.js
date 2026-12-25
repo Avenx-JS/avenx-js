@@ -1,6 +1,11 @@
 import assert from 'assert';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import { EventBinder } from '../../lib/core/events/bindEvents.js';
+import { linkPortalNodes, unlinkPortalNodes, withActiveEvent } from '../../lib/core/events/modifiers.js';
 import { attachEvent } from '../../lib/core/renderer/program/bindings.js';
+import { AvenxErrorCodes } from '../../lib/core/runtime/AvenxError.js';
 import StyleProcessor from '../../lib/compiler/StyleProcessor.js';
 import ComponentParser from '../../lib/compiler/ComponentParser.js';
 
@@ -665,6 +670,187 @@ try {
   });
   compiledRedispatch.target.dispatch({ type: 'click' });
   assert.strictEqual(compiledRedispatch.calls.length, 1, 'compiled .once handler re-dispatching synchronously runs only once');
+
+  // 24. .outside modifier in compiled attachEvent and string EventBinder + AVX_C37 build error
+  const createMockDoc = () => {
+    const regs = [];
+    return {
+      regs,
+      addEventListener(type, fn, options) {
+        regs.push({ type, fn, options });
+      },
+      removeEventListener(type, fn, options) {
+        const idx = regs.findIndex(
+          (r) => r.type === type && r.fn === fn && Boolean(r.options?.capture) === Boolean(options?.capture),
+        );
+        if (idx >= 0) regs.splice(idx, 1);
+      },
+      dispatch(type, event) {
+        for (const r of [...regs]) {
+          if (r.type === type) r.fn(event);
+        }
+      },
+    };
+  };
+
+  {
+    const mockDoc = createMockDoc();
+    const portalAnchor = { nodeType: 3 };
+    const innerBtn = createMockElement('BUTTON', {});
+    const panelEl = createMockElement('DIV', {}, [innerBtn, portalAnchor]);
+    panelEl.ownerDocument = mockDoc;
+    panelEl.isConnected = true;
+    const portalChild = createMockElement('BUTTON', {});
+    const portalWrap = createMockElement('DIV', {}, [portalChild]);
+    const externalEl = createMockElement('BUTTON', {});
+    linkPortalNodes([portalWrap], portalAnchor);
+
+    const hits = [];
+    const openingClick = { type: 'click', target: externalEl };
+    let disposeOutside;
+    const origSetTimeout = globalThis.setTimeout;
+    globalThis.setTimeout = () => {
+      throw new Error('withActiveEvent must not schedule timers per event dispatch');
+    };
+    try {
+      withActiveEvent(openingClick, () => {
+        disposeOutside = attachEvent(panelEl, { n: 'click', m: ['outside', 'capture'] }, (ev) => hits.push(ev));
+      });
+    } finally {
+      globalThis.setTimeout = origSetTimeout;
+    }
+    assert.strictEqual(mockDoc.regs.length, 1, 'compiled .outside registers on ownerDocument');
+    assert.deepStrictEqual(mockDoc.regs[0].options, { capture: true });
+
+    mockDoc.dispatch('click', openingClick);
+    assert.strictEqual(hits.length, 0, 'compiled .outside ignores the opening event');
+    mockDoc.dispatch('click', { type: 'click', target: panelEl });
+    mockDoc.dispatch('click', { type: 'click', target: innerBtn });
+    mockDoc.dispatch('click', { type: 'click', target: portalChild });
+    assert.strictEqual(hits.length, 0, 'compiled .outside ignores self, descendants, and portalled descendants');
+    mockDoc.dispatch('click', { type: 'click', target: externalEl });
+    assert.strictEqual(hits.length, 1, 'compiled .outside fires for external target');
+    disposeOutside();
+    assert.strictEqual(mockDoc.regs.length, 0, 'compiled .outside dispose removes document listener');
+    mockDoc.dispatch('click', { type: 'click', target: externalEl });
+    assert.strictEqual(hits.length, 1, 'compiled .outside does not fire after dispose');
+
+    // Synchronous cleanup: active event does not leak after withActiveEvent returns or throws
+    const staleEvent = { type: 'click', target: externalEl };
+    assert.throws(() => {
+      withActiveEvent(staleEvent, () => {
+        throw new Error('handler boom');
+      });
+    }, /handler boom/);
+    const postReturnHits = [];
+    const disposePostReturn = attachEvent(panelEl, { n: 'click', m: ['outside'] }, (ev) => postReturnHits.push(ev));
+    mockDoc.dispatch('click', staleEvent);
+    assert.strictEqual(postReturnHits.length, 1, 'active event is cleared synchronously when withActiveEvent exits');
+    disposePostReturn();
+
+    // .outside.once and non-click events (mousedown, focusin)
+    const onceHits = [];
+    attachEvent(panelEl, { n: 'mousedown', m: ['outside', 'once'] }, (ev) => onceHits.push(ev));
+    mockDoc.dispatch('mousedown', { type: 'mousedown', target: innerBtn });
+    assert.strictEqual(onceHits.length, 0, '.outside.once does not consume on inside target');
+    mockDoc.dispatch('mousedown', { type: 'mousedown', target: externalEl });
+    mockDoc.dispatch('mousedown', { type: 'mousedown', target: externalEl });
+    assert.strictEqual(onceHits.length, 1, 'compiled .mousedown.outside.once fires once then removes listener');
+    assert.strictEqual(mockDoc.regs.length, 0);
+
+    const focusHits = [];
+    const disposeFocus = attachEvent(panelEl, { n: 'focusin', m: ['outside'] }, (ev) => focusHits.push(ev));
+    mockDoc.dispatch('focusin', { type: 'focusin', target: externalEl });
+    assert.strictEqual(focusHits.length, 1, 'compiled .focusin.outside fires for external focusin');
+    disposeFocus();
+
+    // Inert <template>.content ownerDocument (defaultView === null) must fall back to live document
+    const liveDoc = createMockDoc();
+    const inertDoc = {
+      defaultView: null,
+      addEventListener() {
+        throw new Error('must not bind .outside listener onto an inert template document');
+      },
+    };
+    const prevDocument = globalThis.document;
+    globalThis.document = liveDoc;
+    try {
+      const clonedEl = createMockElement('DIV', {});
+      clonedEl.ownerDocument = inertDoc;
+      clonedEl.isConnected = true;
+      const clonedHits = [];
+      const disposeCloned = attachEvent(clonedEl, { n: 'click', m: ['outside'] }, (ev) => clonedHits.push(ev));
+      liveDoc.dispatch('click', { type: 'click', target: externalEl });
+      assert.strictEqual(clonedHits.length, 1, 'compiled .outside binds to live document when ownerDocument is inert');
+      disposeCloned();
+      assert.strictEqual(liveDoc.regs.length, 0);
+    } finally {
+      if (prevDocument === undefined) delete globalThis.document;
+      else globalThis.document = prevDocument;
+    }
+
+    // String renderer EventBinder .outside + portal + .once + unbind
+    const strDoc = createMockDoc();
+    const strAnchor = { nodeType: 3 };
+    const strInside = createMockElement('SPAN', {});
+    const strPanel = createMockElement(
+      'DIV',
+      { '@click.outside': 'onOutside', '@focusin.outside.once': 'onFocusOutOnce' },
+      [strInside, strAnchor],
+    );
+    strPanel.ownerDocument = strDoc;
+    strPanel.isConnected = true;
+    const strRoot = createMockElement('SECTION', {}, [strPanel]);
+    const strPortalChild = createMockElement('BUTTON', {});
+    const strPortalRoot = createMockElement('DIV', {}, [strPortalChild]);
+    linkPortalNodes([strPortalRoot], strAnchor);
+
+    const strCalls = [];
+    const strDispatcher = {
+      execute(source) {
+        strCalls.push(source);
+      },
+    };
+    binder.bind(strRoot, strDispatcher);
+    assert.strictEqual(strDoc.regs.length, 2, 'string .outside registers document capture listeners');
+    strDoc.dispatch('click', { type: 'click', target: strInside });
+    strDoc.dispatch('click', { type: 'click', target: strPortalChild });
+    assert.deepStrictEqual(strCalls, []);
+    strDoc.dispatch('click', { type: 'click', target: externalEl });
+    strDoc.dispatch('focusin', { type: 'focusin', target: externalEl });
+    strDoc.dispatch('focusin', { type: 'focusin', target: externalEl });
+    assert.deepStrictEqual(strCalls, ['onOutside', 'onFocusOutOnce']);
+    binder.unbind(strRoot);
+    assert.strictEqual(strDoc.regs.length, 0, 'string unbind removes all .outside listeners');
+    unlinkPortalNodes([portalWrap, strPortalRoot]);
+
+    // Compiler refuses .outside + .self with AVX_C37
+    const tmpDir = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'avenx-outside-mod-')));
+    try {
+      const parseSource = (name, source) => {
+        const filePath = path.join(tmpDir, `${name}.component.js`);
+        fs.writeFileSync(filePath, source);
+        return new ComponentParser(new StyleProcessor()).parse(filePath);
+      };
+      assert.throws(
+        () => parseSource('bad-outside-self', '<state open="true" /><div @click.outside.self="open = false">x</div>'),
+        (err) => err && err.code === AvenxErrorCodes.COMPILER_CONFLICTING_EVENT_MODIFIERS,
+        'combining .outside and .self must fail at build time with AVX_C37',
+      );
+      assert.throws(
+        () => parseSource('bad-self-outside', '<state open="true" /><div @focusin.self.outside="open = false">x</div>'),
+        (err) => err && err.code === AvenxErrorCodes.COMPILER_CONFLICTING_EVENT_MODIFIERS,
+        'combining .self and .outside in any order must fail with AVX_C37',
+      );
+      const validParsed = parseSource(
+        'good-outside',
+        '<state open="true" /><div @click.outside.once.capture="open = false">x</div>',
+      );
+      assert.ok(validParsed, 'combining .outside with .once and .capture parses cleanly');
+    } finally {
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
+  }
 
   console.log('  ✅ Event Modifiers tests passed!');
 } catch (error) {

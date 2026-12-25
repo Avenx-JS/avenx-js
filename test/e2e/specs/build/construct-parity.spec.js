@@ -698,6 +698,30 @@ const CONSTRUCTS = {
       await expect(section.getByTestId('wrapped-first')).toBeVisible({ timeout: 1_000 });
     },
   },
+  'event-outside': {
+    hash: '',
+    async steps({ section }) {
+      await expect(section.getByTestId('outside-state')).toHaveText('closed/0');
+      await section.getByTestId('outside-open').click();
+      await expect(section.getByTestId('outside-state')).toHaveText('open/0');
+      await section.getByTestId('outside-inside').click();
+      await expect(section.getByTestId('outside-state')).toHaveText('open/0');
+      await section.getByTestId('outside-other').click();
+      await expect(section.getByTestId('outside-state')).toHaveText('closed/1');
+    },
+  },
+  'event-outside-on-string-path': {
+    hash: '#/string-path',
+    async steps({ section }) {
+      await expect(section.getByTestId('outside-state')).toHaveText('closed/0');
+      await section.getByTestId('outside-open').click();
+      await expect(section.getByTestId('outside-state')).toHaveText('open/0');
+      await section.getByTestId('outside-inside').click();
+      await expect(section.getByTestId('outside-state')).toHaveText('open/0');
+      await section.getByTestId('outside-other').click();
+      await expect(section.getByTestId('outside-state')).toHaveText('closed/1');
+    },
+  },
 };
 
 test.describe('every documented construct renders the same from both bundles', () => {

@@ -3,7 +3,7 @@
   "change" button moves all of them at once, so each construct is checked on
   its first render and on an update.
 -->
-<state name="'Ada'" markup="'<em>raw</em>'" locked="true" expanded="false" visible="false" theme="'theme-a'" active="false" color="'rgb(255, 0, 0)'" html="'<b>bold</b><script>window.__parityXss = true</script>'" radius="10" />
+<state name="'Ada'" markup="'<em>raw</em>'" locked="true" expanded="false" visible="false" theme="'theme-a'" active="false" color="'rgb(255, 0, 0)'" html="'<b>bold</b><script>window.__parityXss = true</script>'" radius="10" outsideOpen="false" outsideHits="0" />
 
 <action name="change">
   name = 'Grace';
@@ -60,5 +60,16 @@
     <svg data-testid="svg" width="80" height="80" viewBox="0 0 80 80">
       <circle data-testid="circle" cx="40" cy="40" r="{{ radius }}" fill="rgb(0, 128, 0)" />
     </svg>
+  </section>
+
+  <section data-construct="event-outside">
+    <button data-testid="outside-open" @click="outsideOpen = true">open</button>
+    <@if outsideOpen>
+      <div data-testid="outside-panel" @click.outside="outsideHits = outsideHits + 1; outsideOpen = false">
+        <button data-testid="outside-inside">inside</button>
+      </div>
+    </@if>
+    <button data-testid="outside-other">other</button>
+    <p data-testid="outside-state">{{ outsideOpen ? 'open' : 'closed' }}/{{ outsideHits }}</p>
   </section>
 </main>

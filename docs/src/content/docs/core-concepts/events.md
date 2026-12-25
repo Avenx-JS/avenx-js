@@ -104,6 +104,7 @@ Event bindings support dot-suffixed **modifiers** that adjust how the underlying
 | `.prevent` | Any event | Calls `event.preventDefault()` before invoking the handler. Ignored when combined with `.passive` (browsers disallow `preventDefault` on passive listeners). |
 | `.stop` | Any event | Calls `event.stopPropagation()` before invoking the handler. |
 | `.self` | Any event | Only triggers the handler if `event.target === event.currentTarget` (i.e. click originates directly on the bound element itself, not on nested children). |
+| `.outside` | Any event | Listens on `document` in the capture phase and runs only when `event.target` is outside the element and any `<@portal>` subtrees it owns. |
 | `.once` | Any event | Automatically removes or deactivates the listener after it fires a single time. |
 | `.passive` | Any event | Registers the listener with `{ passive: true }`, improving scroll/touch performance. |
 | `.capture` | Any event | Runs the handler in the capture phase: before bubble-phase handlers, outermost ancestor first. |
@@ -124,7 +125,7 @@ Event bindings support dot-suffixed **modifiers** that adjust how the underlying
 | `.left` | Keyboard events | Only invokes the handler if the pressed key is `ArrowLeft`. |
 | `.right` | Keyboard events | Only invokes the handler if the pressed key is `ArrowRight`. |
 
-### DOM Modifiers (`.prevent`, `.stop`, `.self`, `.once`, `.passive`, `.capture`)
+### DOM Modifiers (`.prevent`, `.stop`, `.self`, `.outside`, `.once`, `.passive`, `.capture`)
 
 `.prevent` and `.stop` wrap the handler with the corresponding DOM method call:
 
@@ -166,6 +167,27 @@ Event bindings support dot-suffixed **modifiers** that adjust how the underlying
 <button @click.capture="onClickCapture()">Capture-phase click</button>
 <div @touchstart.passive.capture="onTouch()">Passive capture touch</div>
 ```
+
+### Outside Events (`.outside`)
+
+Use `.outside` to dismiss a dropdown, popover, or dialog when an event lands outside the element's subtree. It attaches a capture-phase listener on `document` (so inner handlers using `.stop` cannot suppress it), ignores the opening event that mounted the element, and removes the listener automatically when the element or component unmounts.
+
+```html avenx-build name=outside-menu
+<state open="false" />
+<div class="dropdown">
+  <button @click="open = !open">Menu</button>
+  <@if open>
+    <ul class="menu" @click.outside="open = false">
+      <li>Profile</li>
+      <li>Sign out</li>
+    </ul>
+  </@if>
+</div>
+```
+
+- **Portalled content counts as inside.** Any subtree the element renders through `<@portal>` is treated as part of the element, so interacting with a portalled panel or dialog does not trigger its owner's `.outside` handler.
+- **Any DOM event works.** Besides `@click.outside`, use `@mousedown.outside` or `@focusin.outside` for pointer-down or keyboard-focus dismissal.
+- **Modifier composition.** `.outside` composes with `.once`, `.capture`, `.passive`, `.prevent`, `.stop`, and key/system modifiers. Combining `.outside` with `.self` is a build error (`AVX_C37`) because an event target cannot be both outside the element and the element itself.
 
 ### Exact shortcuts (`.exact`)
 
