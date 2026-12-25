@@ -21,7 +21,7 @@ console.log('Testing the directive pipeline order...');
 {
   assert.deepStrictEqual(
     directives.STRUCTURAL_DIRECTIVE_PASSES.map((pass) => pass.name),
-    ['forLoops', 'suspense', 'errorBoundary', 'deadlock', 'defer', 'transitions', 'eventDelegation', 'portal'],
+    ['forLoops', 'switchBlocks', 'suspense', 'errorBoundary', 'deadlock', 'defer', 'transitions', 'eventDelegation', 'portal'],
     'the structural passes run in their documented order',
   );
   assert.ok(Object.isFrozen(directives.STRUCTURAL_DIRECTIVE_PASSES), 'the pipeline cannot be reordered at run time');

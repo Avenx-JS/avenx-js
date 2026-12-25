@@ -4977,6 +4977,25 @@ For read-only output, replace the binding with an interpolation such as
 `<p>{{ title }}</p>`. Older builds silently ignored the binding on a
 non-editable element.
 
+<span id="avx_c37" class="avx-code-anchor"></span>
+
+### AVX_C37 — COMPILER_INVALID_SWITCH_BRANCH
+
+A `<@switch>` block has an invalid branch structure: `<@default>` is not the
+last branch, more than one `<@default>` is present, `<@switch>` has no subject
+expression, or a `<@case>` has no match expression.
+
+Place at most one `<@default>` branch last inside `<@switch>`, and give every
+`<@switch>` a subject expression and every `<@case>` at least one expression.
+
+<span id="avx_c38" class="avx-code-anchor"></span>
+
+### AVX_C38 — COMPILER_ORPHAN_SWITCH_BRANCH
+
+A `<@case>` or `<@default>` tag appears outside any `<@switch>` block.
+
+Move the branch directly inside a `<@switch subject>...</@switch>` block.
+
 <span id="avx_r39" class="avx-code-anchor"></span>
 
 ### AVX_R39 — ROUTER_UNAVAILABLE
@@ -5188,6 +5207,19 @@ A static `<@portal to="...">` selector matches no element in `index.html` or any
 3. To silence this warning, set `"warnings": { "AVX_W81": "off" }` in `avenx.config.json`.
 
 <span id="avx_w86" class="avx-code-anchor"></span>
+
+<span id="avx_w93" class="avx-code-anchor"></span>
+
+### AVX_W93 — COMPILER_DUPLICATE_SWITCH_CASE
+
+A `<@switch>` block lists the same `<@case>` value more than once (including
+across comma-separated cases or matching single/double-quoted string literals).
+Because `<@switch>` renders only the first matching branch with no fall-through,
+the later duplicate branch is unreachable.
+
+Remove the duplicate value or merge shared markup into a single `<@case a, b>`.
+Run `avenx explain AVX_W93` for details. To silence this warning intentionally,
+set `"warnings": { "AVX_W93": "off" }` in `avenx.config.json`.
 
 ### AVX_W86 — COMPILER_SUSPENSE_INVALID_ATTRIBUTE
 

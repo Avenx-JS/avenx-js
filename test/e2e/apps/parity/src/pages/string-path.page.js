@@ -14,12 +14,15 @@
   drives them under test.fail(), so a fix turns the run red until the pin is
   removed.
 -->
-<state attrName="'data-tone'" attrValue="'warm'" color="'rgb(255, 0, 0)'" refReport="'unread'" username="''" currentView="ProfileCard" owner="'Ada'" note="'typed before mount'" optIn="true" cityCode="'b'" period="null" />
+<state attrName="'data-tone'" attrValue="'warm'" color="'rgb(255, 0, 0)'" refReport="'unread'" username="''" currentView="ProfileCard" owner="'Ada'" note="'typed before mount'" optIn="true" cityCode="'b'" period="null" status="'idle'" />
 
 <action name="change">attrValue = 'cool'; color = 'rgb(0, 0, 255)';</action>
 <action name="readRef">refReport = this.$refs.probe.dataset.mark + '/' + this.$refs.probe.tagName.toLowerCase();</action>
 <action name="showSettings">currentView = 'SettingsCard';</action>
 <action name="rename">owner = 'Grace';</action>
+<action name="cycleStatus">
+  status = status === 'idle' ? 'done' : status === 'done' ? 'cancelled' : status === 'cancelled' ? 'unknown' : 'idle';
+</action>
 
 <main>
   <h1 data-testid="heading">String renderer</h1>
@@ -99,5 +102,15 @@
   <section data-construct="editable-on-string-path">
     <h2 contenteditable="true" data-ax-bind="owner"></h2>
     <input aria-label="External edit" data-ax-bind="owner" />
+  </section>
+
+  <section data-construct="switch-on-string-path">
+    <button data-testid="cycle-status" @click="cycleStatus()">cycle</button>
+    <@switch status>
+      <@case 'idle'><span data-testid="switch-branch">Idle</span></@case>
+      <@case 'done', 'cancelled'><span data-testid="switch-branch">Finished</span></@case>
+      <@default><span data-testid="switch-branch">Other</span></@default>
+    </@switch>
+    <p data-testid="after-switch">after the switch</p>
   </section>
 </main>
