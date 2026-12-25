@@ -148,6 +148,7 @@ Both `persist()` and `app.use(avenxPersistence, …)` accept the same settings. 
 | `include`     | `string[]`       | all state keys          | `persist()` only | Persist only these state keys.                                                                  |
 | `exclude`     | `string[]`       | —                       | `persist()` only | Persist every state key except these. Mutually exclusive with `include`.                        |
 | `migrate`     | `Function`       | —                       | `persist()` only | Upgrades state written for an earlier `version`. See [Versioning](#versioning-and-stale-state). |
+| `priority`    | `'low' \| 'normal' \| 'high'` | `'normal'`  | `persist()` only | Which entries give way first when storage is full. See [Full storage](#full-storage).           |
 | `storage`     | `StorageAdapter` | `browserLocalStorage()` | both             | Where state is written. See [Storage adapters](#storage-adapters).                              |
 | `prefix`      | `string`         | `'avenx:'`              | both             | Prepended to `key` to form the storage key.                                                     |
 | `version`     | `number`         | `1`                     | both             | Schema version of the persisted state.                                                          |
@@ -156,6 +157,7 @@ Both `persist()` and `app.use(avenxPersistence, …)` accept the same settings. 
 | `serialize`   | `Function`       | `JSON.stringify`        | both             | Turns the envelope into a string.                                                               |
 | `deserialize` | `Function`       | `JSON.parse`            | both             | Turns a stored string back into an envelope.                                                    |
 | `onError`     | `Function`       | —                       | both             | Called on any persistence failure. See [Error behaviour](#error-behaviour).                     |
+| `onStatusChange` | `Function`    | —                       | both             | Called when state stops or resumes being stored. See [Full storage](#full-storage).             |
 
 Every option is validated where it is written, so a typo is an error at startup rather than a value that quietly stops being persisted.
 
@@ -210,7 +212,7 @@ import { browserLocalStorage, browserSessionStorage, memoryStorage } from '@aven
 | `browserSessionStorage()` | Survives reloads; ends with the tab.                           |
 | `memoryStorage()`         | Ends with the page. Useful in tests and server-side rendering. |
 
-Both browser resolvers probe the area with a test write. If it is missing, blocked, or refuses (private browsing, an exhausted quota), they warn once and return an in-memory adapter instead — the application keeps working, it just stops surviving reloads.
+Both browser resolvers probe the area with a test write. If it is missing, blocked, or has no quota at all (some private browsing modes), they warn once and return an in-memory adapter instead — the application keeps working, it just stops surviving reloads. An area that is merely full is still used, because what it holds can be restored and [room can be made](#full-storage).
 
 A custom backend only needs those three methods:
 
@@ -308,6 +310,7 @@ Installing the plugin adds a small handle to the application, for the two moment
 
 ```javascript
 app.$persistence.keys(); // ['cart', 'prefs'] — every bridge that has initialized
+app.$persistence.degraded(); // ['draft'] — keys whose current state is not safely stored
 app.$persistence.flush(); // write pending changes now, instead of at the end of the tick
 app.$persistence.flush('cart'); // …or just one
 app.$persistence.clear('cart'); // discard stored data; live state is untouched
@@ -322,7 +325,7 @@ window.addEventListener('pagehide', () => app.$persistence.flush());
 
 `clear()` is what you call on sign-out. It decides what the next reload finds; it does not change what the application is currently showing. It cancels queued and debounced writes for the cleared keys. Later changes are saved as usual, including a reset through the bridge's own actions.
 
-A bridge registers itself the first time it is used, so all three see only the bridges the application has actually touched. A persisted bridge nothing has read yet has nothing stored to clear either, so the two line up — but it is why `keys()` can be shorter than the number of `persist()` calls in the source.
+A bridge registers itself the first time it is used, so all four see only the bridges the application has actually touched. A persisted bridge nothing has read yet has nothing stored to clear either, so the two line up — but it is why `keys()` can be shorter than the number of `persist()` calls in the source.
 
 ---
 
@@ -342,7 +345,8 @@ app.use(avenxPersistence, {
 | ------------- | --------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
 | `read`        | The store threw when read.                                                        | Declared defaults.                                                        |
 | `write`       | The store rejected a write.                                                       | State is correct; this change was not stored. Retried on the next change. |
-| `quota`       | The store is full.                                                                | As `write`. Reported separately so it can be handled separately.          |
+| `quota`       | The store is full, and [evicting](#full-storage) did not help.                    | As `write`. Reported separately so it can be handled separately.          |
+| `evicted`     | This key's stored data was removed to make room for another entry.                | State is correct; the stored copy is gone. Stored again on the next change. |
 | `serialize`   | `serialize` threw, or returned a non-string.                                      | State is correct; nothing was stored.                                     |
 | `deserialize` | `deserialize` threw on stored data.                                               | Declared defaults.                                                        |
 | `malformed`   | Stored data is not a valid envelope, or holds keys the bridge no longer declares. | Declared defaults, or the recognised keys only.                           |
@@ -353,6 +357,32 @@ app.use(avenxPersistence, {
 Configuration mistakes are the exception: a missing `key`, an `include` naming an undeclared state key, a `storage` that is not an adapter. Those throw where they are written, because they are a developer's to fix and would otherwise become an absent value noticed weeks later.
 
 Diagnostics name the key and the phase and **never** the persisted value.
+
+---
+
+## Full storage
+
+When a write fails because the quota is full, the plugin evicts entries of its own and tries the write once more:
+
+- The least recently written entry of the lowest `priority` goes first. Nothing is evicted for an entry of lower priority, and the entry being written is never evicted.
+- Only entries this plugin wrote under the same `prefix` are evicted. It lists them, in write order, in one extra storage entry, `<prefix>__avenx_persistence_index__`.
+- If the write still fails, the evicted entries are put back. With nothing to evict there is no second attempt.
+- Every eviction is reported with the phase `evicted` and the evicted `key`.
+- Evicting the stored data of a bridge in use leaves its live state alone.
+
+```javascript
+setup() {
+  return persist(this, {
+    key: 'draft',
+    priority: 'high',
+    onStatusChange: ({ degraded, reason }) => showUnsavedWarning(degraded, reason),
+  });
+}
+```
+
+`onStatusChange` receives `{ key, degraded, reason }` when state stops being stored (`reason` is `quota`, `write`, `serialize`, `evicted` or `unavailable`) and when it is stored again (`reason` is `null`). State that could not be stored is kept and tried again on the next change, on `flush()`, when the page is hidden and when the bridge is disposed.
+
+The [guide](https://docs.avenx-js.com/guides/persistence/#when-storage-is-full) has the full policy. For large payloads, use an adapter over a larger backend such as IndexedDB.
 
 ---
 
@@ -374,7 +404,7 @@ The plugin will not make that decision unsafe on your behalf: serialization is d
 - **One key per bridge.** Two bridges may not share a key; they would overwrite each other on every save, so it is refused.
 - **Restoration is startup-only.** State is read once when the bridge initializes. The plugin does not watch storage for changes made by other tabs.
 - **State keys, not getters.** A bridge's getters are derived, so they are recomputed rather than stored. They are identified by writing each declared value back over itself — assigning to a getter is refused, assigning an unchanged value is a no-op — which happens once, before the change watcher exists.
-- **Size.** Web Storage quotas are a few megabytes per origin. Persist what a reload needs, not a cache.
+- **Size.** Web Storage quotas are a few megabytes per origin. Persist what a reload needs, not a cache. See [Full storage](#full-storage).
 
 ---
 
@@ -406,7 +436,7 @@ which publish the package as the `AvenxPersistence` global and deliberately do
 npm test --prefix plugins/avenx-persistence
 ```
 
-The suite runs against the real runtime: bridges built with `bridge(persist(...))`, a component mounted on a real template that reads restored state, and `AvenxApp` for installation. `plugins/avenx-persistence/test/persistence.test.js` covers behaviour, `persistenceResilience.test.js` covers the failure paths.
+The suite runs against the real runtime: bridges built with `bridge(persist(...))`, a component mounted on a real template that reads restored state, and `AvenxApp` for installation. `plugins/avenx-persistence/test/persistence.test.js` covers behaviour, `persistenceResilience.test.js` covers the failure paths, and `persistenceQuota.test.js` covers full storage.
 
 ---
 

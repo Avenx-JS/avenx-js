@@ -375,7 +375,11 @@ async function testStorageAdapters() {
   const counter = counterBridge({ storage: custom });
   counter.increment();
   await nextTick();
-  assert.deepStrictEqual(written, ['avenx:counter'], 'the custom adapter received the write');
+  assert.deepStrictEqual(
+    written,
+    ['avenx:counter', 'avenx:__avenx_persistence_index__'],
+    'the custom adapter received the write, and the record of it',
+  );
 
   reset();
   const restoreGlobals = installWebStorage();

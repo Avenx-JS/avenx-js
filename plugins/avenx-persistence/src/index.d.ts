@@ -22,6 +22,7 @@ export type PersistenceFailurePhase =
     | 'read'
     | 'write'
     | 'quota'
+    | 'evicted'
     | 'serialize'
     | 'deserialize'
     | 'malformed'
@@ -39,6 +40,29 @@ export interface PersistenceFailure {
     message: string;
     error: Error | null;
 }
+
+/**
+ * How readily stored state gives way when storage is full. The same idea, with
+ * the same names, as the router's keep-alive priority.
+ */
+export type PersistencePriority = 'low' | 'normal' | 'high';
+
+/**
+ * Why a bridge's current state is not safely stored:
+ * - `quota`: storage is full, and evicting did not or could not make room.
+ * - `write`: storage rejected the write for another reason.
+ * - `serialize`: the state could not be turned into a string.
+ * - `evicted`: the stored copy was evicted to make room for another bridge.
+ * - `unavailable`: the browser's storage is unusable, so state is only held in memory.
+ */
+export type PersistenceDegradedReason = 'quota' | 'write' | 'serialize' | 'evicted' | 'unavailable';
+
+/**
+ * The argument handed to an `onStatusChange` callback.
+ */
+export type PersistenceStatus =
+    | { key: string; degraded: true; reason: PersistenceDegradedReason }
+    | { key: string; degraded: false; reason: null };
 
 /**
  * What actually reaches storage: the application's state plus the two version
@@ -81,6 +105,11 @@ export interface PersistenceOptions<S = Record<string, any>> {
     deserialize?: (raw: string) => unknown;
     /** Called on any persistence failure. Persistence never throws into the application. */
     onError?: (failure: PersistenceFailure) => void;
+    /**
+     * Called when a bridge's state stops being stored, when the reason changes,
+     * and when it is stored again. Not called while persistence works.
+     */
+    onStatusChange?: (status: PersistenceStatus) => void;
 }
 
 /**
@@ -94,6 +123,11 @@ export interface PersistBridgeOptions<S = Record<string, any>> extends Persisten
     /** Persist every state key except these. Mutually exclusive with `include`. */
     exclude?: Array<Extract<keyof S, string>>;
     /**
+     * Which entries give way first when storage is full. `low` goes before `normal`,
+     * `high` only for another `high`. Defaults to `'normal'`.
+     */
+    priority?: PersistencePriority;
+    /**
      * Upgrades state written by an earlier `version`. Return the upgraded state,
      * or `null` to discard the stored data and start from the bridge's defaults.
      */
@@ -106,6 +140,8 @@ export interface PersistBridgeOptions<S = Record<string, any>> extends Persisten
 export interface PersistenceHandle {
     /** Lists the persistence keys registered by `persist()`. */
     keys(): string[];
+    /** Lists the keys whose current state is not safely stored. Empty while persistence works. */
+    degraded(): string[];
     /** Writes pending changes immediately rather than at the end of the tick. */
     flush(key?: string): void;
     /** Removes persisted data. Live state is left untouched. */

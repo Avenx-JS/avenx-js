@@ -42,6 +42,39 @@ is now:
 
 To keep the old behaviour, set `scrollRestoration: 'top'`. An explicit `scrollRestoration`
 scrolls as it did. To turn scrolling off, set `scrollBehavior: false`.
+### Added — `data-ax-bind` on file inputs
+
+- `<input type="file" data-ax-bind="files" />` writes an array of `File` objects
+  to state on `change`, with or without `multiple`. Assigning `[]` or `null`
+  clears the input. Browsers do not let a page choose files, so any other
+  assignment is refused with the new warning `AVX_R41`. (#2583)
+- `data-ax-validate` on a file input validates the selected files as an array,
+  so `required`, `min` and `max` count files. It used to see the browser's fake
+  path string.
+- The binding used to treat a file input as a text input: it wrote the fake path
+  on `input`, and assigning a string in code threw. It now owns `change`, so a
+  plain `@change` on a bound file input no longer runs. Move that code to a
+  watcher, or remove the binding.
+### Added — `@avenx/persistence` makes room when storage is full
+
+Once the storage quota was used up, every later write failed and nothing freed
+space. A write that fails for quota now evicts the plugin's own entries, least
+recently written first, and is tried once more. The new `priority` option
+(`'low'`, `'normal'` or `'high'`, as for keep-alive pages) protects what matters:
+nothing is evicted for an entry of lower priority. Each eviction is reported with
+the new `onError` phase `evicted`. `onStatusChange` and
+`app.$persistence.degraded()` tell the application when state is not being stored.
+
+Behaviour changes, none of which needs a migration:
+
+- The plugin stores one extra entry per prefix, `__avenx_persistence_index__`,
+  that lists what it wrote and in what order. A custom storage adapter sees reads
+  and writes of that key too.
+- `browserLocalStorage()` and `browserSessionStorage()` no longer fall back to
+  memory when storage is full but has entries in it, so saved state is still
+  restored. They still do when storage has no quota at all.
+- State whose write failed is also tried again when the page is hidden, with or
+  without `debounce`. (#2593)
 
 ### Added — AVX_W92 for an unmatched nested class rule
 

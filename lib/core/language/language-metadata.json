@@ -362,7 +362,7 @@
     },
     {
       "name": "data-ax-bind",
-      "description": "Two-way binding between state and a form control or the plain text of a contenteditable element.",
+      "description": "Two-way binding between state and a form control or the plain text of a contenteditable element. A file input only writes to state, and an empty array clears it.",
       "valueKind": "identifier",
       "docsUrl": "https://docs.avenx-js.com/core-concepts/directives"
     },
@@ -1695,6 +1695,23 @@
         "Use to=\"body\" to portal directly into document.body."
       ],
       "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_r40"
+    },
+    {
+      "code": "AVX_R41",
+      "name": "FileInputRefused",
+      "severity": "warning",
+      "category": "runtime",
+      "summary": "State bound to a file input was set to a value the input cannot show.",
+      "causes": [
+        "Code assigned a string, a single File or an array of other files to state bound to an <input type=\"file\">.",
+        "Code added, removed or reordered items in the array the binding wrote.",
+        "The initial state is not an empty array or null."
+      ],
+      "remedies": [
+        "Assign [] or null to clear the input. No other value can be written to it.",
+        "Keep an editable list of files in a separate state key and copy each selection into it."
+      ],
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_r41"
     },
     {
       "code": "AVX_W01",
