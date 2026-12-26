@@ -103,6 +103,18 @@ function serialise(root, omit) {
 const rows = (section, testId = 'row') => section.getByTestId(testId);
 
 /**
+ * Types three characters well within one delay. The bound state holds all of
+ * them, the debounced handler runs once and reads the last value, and the
+ * throttled one runs for the first key and again for the last.
+ * @param {{section: import('@playwright/test').Locator}} context - The construct section.
+ * @returns {Promise<void>}
+ */
+async function typeQuickly({ section }) {
+  await section.getByTestId('timing-input').pressSequentially('abc');
+  await expect(section.getByTestId('timing-state')).toHaveText('abc/abc/1/2');
+}
+
+/**
  * Starts recording every class any element in a section carries, including
  * elements inserted later.
  *
@@ -751,6 +763,14 @@ const CONSTRUCTS = {
       await section.getByTestId('outside-other').click();
       await expect(section.getByTestId('outside-state')).toHaveText('closed/1');
     },
+  },
+  'event-timing': {
+    hash: '',
+    steps: typeQuickly,
+  },
+  'event-timing-on-string-path': {
+    hash: '#/string-path',
+    steps: typeQuickly,
   },
 };
 

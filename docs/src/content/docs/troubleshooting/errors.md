@@ -5041,6 +5041,26 @@ A `<@case>` or `<@default>` tag appears outside any `<@switch>` block.
 
 Move the branch directly inside a `<@switch subject>...</@switch>` block.
 
+<span id="avx_c40" class="avx-code-anchor"></span>
+
+### AVX_C40 — COMPILER_INVALID_EVENT_TIMING
+
+A `.debounce` or `.throttle` event modifier has no usable delay, or a binding has
+more than one of them. The runtime would otherwise ignore the modifier and run the
+handler on every event.
+
+```html avenx-build expect=AVX_C40
+<state saves="0" />
+<button @click.debounce="saves = saves + 1">Save</button>
+```
+
+These are refused as well: `.debounce(-1)`, `.debounce(1.5)`, `.debounce(300ms)`,
+`.debounce( 300 )` with spaces, and `.debounce(300).throttle(100)` on one binding.
+
+Write one literal delay in whole milliseconds, from 1 to 2147483647, directly after
+the modifier. For a delay that changes at run time, use a
+[watcher](/core-concepts/reactivity/) with its `debounce` or `throttle` option.
+
 <span id="avx_r39" class="avx-code-anchor"></span>
 
 ### AVX_R39 — ROUTER_UNAVAILABLE

@@ -16,6 +16,15 @@ rest of that directory, and nothing replaced it, so the reference was dead.)
 Production-readiness cycle. No public API was removed and no documented feature
 was dropped. Behaviour changes are listed with their migration.
 
+### Added — `.debounce(ms)` and `.throttle(ms)` event modifiers and `AVX_C40`
+
+`@input.debounce(300)="search()"` runs the handler once, 300 ms after the last event.
+`@scroll.throttle(100)="track()"` runs it for the first event and then at most once every
+100 ms, with the latest event. Only the handler waits: `.prevent`, `.stop`, the filters and
+`data-ax-bind` still act on every event. A waiting handler is cancelled when its element is
+removed or its component unmounts. A missing or invalid delay, or two of these modifiers on
+one binding, fails the build with `AVX_C40`. (#2581)
+
 ### Added — bundle size budgets and `AVX_W94`
 
 `budgets` in `avenx.config.json` limits the raw size of the whole build (`total`), of
