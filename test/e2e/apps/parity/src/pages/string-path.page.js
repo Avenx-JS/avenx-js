@@ -14,7 +14,7 @@
   drives them under test.fail(), so a fix turns the run red until the pin is
   removed.
 -->
-<state attrName="'data-tone'" attrValue="'warm'" color="'rgb(255, 0, 0)'" refReport="'unread'" username="''" currentView="ProfileCard" owner="'Ada'" note="'typed before mount'" optIn="true" cityCode="'b'" period="null" status="'idle'" outsideArmed="false" outsideHits="0" />
+<state attrName="'data-tone'" attrValue="'warm'" color="'rgb(255, 0, 0)'" refReport="'unread'" username="''" currentView="ProfileCard" owner="'Ada'" note="'typed before mount'" optIn="true" cityCode="'b'" period="null" status="'idle'" outsideArmed="false" outsideHits="0" heard="''" />
 
 <action name="change">attrValue = 'cool'; color = 'rgb(0, 0, 255)';</action>
 <action name="readRef">refReport = this.$refs.probe.dataset.mark + '/' + this.$refs.probe.tagName.toLowerCase();</action>
@@ -88,6 +88,12 @@
   <section data-construct="textarea-on-string-path">
     <textarea data-testid="note" data-ax-bind="note" aria-label="note"></textarea>
   </section>
+
+  <form data-construct="bind-with-listener-on-string-path">
+    <input aria-label="Name" data-ax-bind="owner" @input="heard = owner" />
+    <button type="reset">Reset</button>
+    <p data-testid="heard">{{ owner }}/{{ heard }}</p>
+  </form>
 
   <section data-construct="template-slot-on-string-path">
     <FrameCard data-props-title="'wrapped'">

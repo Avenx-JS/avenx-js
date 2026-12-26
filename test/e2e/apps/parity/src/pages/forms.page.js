@@ -3,7 +3,7 @@
   render program. The bound values are rendered through JSON.stringify, so a
   number written back as a string is a visible difference.
 -->
-<state text="'Ada'" bio="'hello'" age="7" volume="50" when="'2026-11-20'" city="'lisbon'" cities="['oslo']" agreed="false" fruits="['apple']" plan="'free'" period="''" />
+<state text="'Ada'" bio="'hello'" age="7" volume="50" when="'2026-11-20'" city="'lisbon'" cities="['oslo']" agreed="false" fruits="['apple']" plan="'free'" period="''" heard="''" />
 
 <main>
   <h1 data-testid="heading">Forms</h1>
@@ -34,6 +34,12 @@
     <button type="button" @click="text = 'from code'">Write</button>
     <button type="button" @click="event.target.form.reset()">Reset in code</button>
     <pre data-testid="bound">{{ JSON.stringify({ text: text, bio: bio, age: age, volume: volume, when: when, city: city, cities: cities, agreed: agreed, fruits: fruits, plan: plan }) }}</pre>
+  </form>
+
+  <form data-construct="bind-with-listener">
+    <input aria-label="Name" data-ax-bind="text" @input="heard = text" />
+    <button type="reset">Reset</button>
+    <p data-testid="heard">{{ text }}/{{ heard }}</p>
   </form>
 
   <section data-construct="editable">

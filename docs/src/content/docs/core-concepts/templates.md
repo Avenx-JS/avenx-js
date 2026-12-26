@@ -138,6 +138,15 @@ Use `data-ax-bind` to keep state in sync with an `<input>`, `<textarea>`, `<sele
 
 The compiler picks the DOM property from the control, so the same directive works across input types.
 
+### Listening on a bound control
+
+A bound control can have its own `@input` or `@change` listener. The binding
+writes to state first, so the handler reads the new value:
+
+```html
+<input data-ax-bind="query" @input="search(query)" />
+```
+
 ### Resetting a form
 
 A `<button type="reset">` or `form.reset()` restores the initial values of
@@ -148,6 +157,9 @@ on the reset event keeps the current edits.
 The `value` and `checked` attributes of bound inputs in a form hold the
 defaults. To read current values, use the corresponding DOM properties or
 the bound state. Use `:checked` to style a checked box or radio button.
+
+A reset does not fire `input` or `change`, so it does not run your listeners for
+those events.
 
 ### Text inputs, textareas and selects
 
@@ -247,7 +259,7 @@ When the user cancels the file picker, Avenx follows the browser. Most keep the 
 
 An input that is removed and created again, for example by `<@if>`, starts out empty even though state still holds the files. Hide it with `data-ax-show` to keep the selection.
 
-The binding owns the `change` event, so a plain `@change` on the same input is dropped. Write `type="file"` as a literal: with a type computed at runtime, the input is bound as a text input.
+Write `type="file"` as a literal: with a type computed at runtime, the input is bound as a text input.
 
 ### Editable text
 
