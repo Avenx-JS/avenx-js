@@ -406,7 +406,163 @@ async function testMemoryDeniedNavigationReturnsPastAnotherRouter() {
   console.log('  ✅ passed');
 }
 
+/**
+ * A delegate that cannot tell positions, as one written without
+ * `getHistoryIndex()`. The router then sets the previous hash again.
+ */
+class DelegateWithoutPositions extends MemoryNavigationDelegate {
+  getHistoryIndex() {
+    return null;
+  }
+}
+
+async function testMemoryPreviousHashIsSetAgainInFull() {
+  console.log('🧪 Memory: a previous hash that is set again keeps its prefix, query and fragment...');
+  const routes = {
+    ...ROUTES,
+    '#/broken': { page: 'Broken' },
+    '#/loop-a': { page: 'Admin', guards: [() => '#/loop-b'] },
+    '#/loop-b': { page: 'Admin', guards: [() => '#/loop-a'] },
+  };
+  for (const prefix of ['', '/one']) {
+    const before = `#${prefix}/a?tab=1#notes`;
+    for (const [what, Delegate, hash, options] of [
+      ['a denied replace', MemoryNavigationDelegate, '#/denied', { replace: true }],
+      ['a denial without positions', DelegateWithoutPositions, '#/denied', {}],
+      ['a failed replace', MemoryNavigationDelegate, '#/broken', { replace: true }],
+      ['a failure without positions', DelegateWithoutPositions, '#/broken', {}],
+      ['a stopped redirect loop', MemoryNavigationDelegate, '#/loop-a', {}],
+    ]) {
+      const delegate = new Delegate(`#${prefix}/`);
+      const router = makeRouter(delegate, routes, { prefix, scrollBehavior: false });
+      const mountPage = router.app.mountPage.bind(router.app);
+      router.app.mountPage = (page, ...rest) => {
+        if (page === 'Broken') throw new Error('mount failed');
+        return mountPage(page, ...rest);
+      };
+      await settle();
+      await visit(router, ['#/a?tab=1#notes']);
+      assert.strictEqual(delegate.getHash(), before);
+
+      await quietly(async () => {
+        router.navigate(hash, options);
+        await settle();
+      });
+      assert.strictEqual(delegate.getHash(), before, `${what} puts ${before} back`);
+
+      await visit(router, ['#/b', '#/a?tab=1#notes']);
+      assert.strictEqual(router.currentRoute.page, 'A', `after ${what}, the page can be reached again`);
+
+      router.destroy();
+    }
+  }
+  console.log('  ✅ passed');
+}
+
+async function testMemoryEmptyPreviousHashIsSetAsTheRoot() {
+  console.log("🧪 Memory: a previous hash the delegate reported as '' is set as '#/'...");
+  const calls = [];
+  // Reports what location.hash is when the URL has no hash.
+  class RawHashDelegate extends DelegateWithoutPositions {
+    getHash() {
+      return super.getHash().replace(/^#\/$/, '');
+    }
+    setHash(hash, options) {
+      calls.push(hash);
+      super.setHash(hash, options);
+    }
+  }
+  const router = makeRouter(new RawHashDelegate('#/'), ROUTES);
+  await settle();
+
+  await quietly(() => visit(router, ['#/denied']));
+  assert.deepStrictEqual(calls, ['#/denied', '#/'], "location.replace('') would reload the page");
+
+  await visit(router, ['#/a', '#/']);
+  assert.strictEqual(router.currentRoute.page, 'Start', 'the root can be reached again');
+
+  router.destroy();
+  console.log('  ✅ passed');
+}
+
+async function testMemoryDenyingTheCurrentPageSetsNoHash() {
+  console.log('🧪 Memory: denying a navigation to the page the user is on sets no hash...');
+  for (const prefix of ['', '/one']) {
+    let allow = true;
+    const delegate = new DelegateWithoutPositions(`#${prefix}/`);
+    const routes = { ...ROUTES, '#/once': { page: 'Admin', guards: [() => allow] } };
+    const router = makeRouter(delegate, routes, { prefix });
+    await settle();
+    await visit(router, ['#/once']);
+    const calls = [];
+    const setHash = delegate.setHash.bind(delegate);
+    delegate.setHash = (hash, options) => {
+      calls.push(hash);
+      setHash(hash, options);
+    };
+
+    allow = false;
+    await quietly(() => visit(router, ['#/once']));
+    assert.deepStrictEqual(calls, [`#${prefix}/once`], 'only navigate() sets the hash');
+
+    router.destroy();
+  }
+  console.log('  ✅ passed');
+}
+
+async function testMemoryStoppedLoopReturnsPastAnotherRouter() {
+  console.log("🧪 Memory: a stopped redirect loop returns to another router's entry as well...");
+  const delegate = new MemoryNavigationDelegate('#/');
+  const host = makeRouter(delegate, { '#/': { page: 'Start' }, '#/a': { page: 'A' }, '#/x': { page: 'B' } });
+  const widget = makeRouter(
+    delegate,
+    {
+      '#/a': { page: 'C' },
+      '#/loop-a': { page: 'Admin', guards: [() => '#/loop-b'] },
+      '#/loop-b': { page: 'Admin', guards: [() => '#/loop-a'] },
+    },
+    { prefix: '/widget' },
+  );
+  await settle();
+  await visit(widget, ['#/a']);
+  await visit(host, ['#/x']);
+
+  await quietly(() => visit(widget, ['#/loop-a']));
+  assert.strictEqual(delegate.getHash(), '#/x', 'the user was on a page of the host');
+  assert.strictEqual(host.currentRoute.page, 'B', "the host must not go to its own #/a, the widget's route name");
+
+  host.destroy();
+  widget.destroy();
+  console.log('  ✅ passed');
+}
+
 // --- Browser delegate ---------------------------------------------------------
+
+async function testBrowserDeniedReplaceStaysUnderThePrefix() {
+  console.log('🧪 Browser: a denied replace in a prefixed router leaves the router without a prefix alone...');
+  await withBrowserHistory(async (win, delegate) => {
+    const host = makeRouter(new BrowserNavigationDelegate(), { '#/': { page: 'Start' }, '#/a': { page: 'A' } });
+    const widget = makeRouter(
+      delegate,
+      { '#/a': { page: 'C' }, '#/denied': { page: 'Admin', guards: [() => false] } },
+      { prefix: '/widget' },
+    );
+    await settle();
+    await visit(widget, ['#/a']);
+
+    await quietly(async () => {
+      widget.navigate('#/denied', { replace: true });
+      await settle();
+    });
+    assert.deepStrictEqual(win.entries(), ['#/', '#/widget/a']);
+    assert.strictEqual(widget.currentRoute.page, 'C');
+    assert.strictEqual(host.currentRoute.page, 'Start', "the host must not go to its own #/a, the widget's route name");
+
+    host.destroy();
+    widget.destroy();
+  });
+  console.log('  ✅ passed');
+}
 
 async function testBrowserDeniedNavigationBackLeaves() {
   console.log('🧪 Browser: after a denied new navigation, Back goes to the page before the current one...');
@@ -544,6 +700,11 @@ async function runTests() {
     await testMemoryFailedNavigationReturns();
     await testMemoryDeniedRouteCanBeRetried();
     await testMemoryDeniedNavigationReturnsPastAnotherRouter();
+    await testMemoryPreviousHashIsSetAgainInFull();
+    await testMemoryEmptyPreviousHashIsSetAsTheRoot();
+    await testMemoryDenyingTheCurrentPageSetsNoHash();
+    await testMemoryStoppedLoopReturnsPastAnotherRouter();
+    await testBrowserDeniedReplaceStaysUnderThePrefix();
     await testBrowserDeniedNavigationBackLeaves();
     await testBrowserDeniedBackKeepsHistory();
     await testBrowserDeniedForwardKeepsHistory();
