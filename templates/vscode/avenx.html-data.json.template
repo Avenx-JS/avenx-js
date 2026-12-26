@@ -210,6 +210,36 @@
       ]
     },
     {
+      "name": "@switch",
+      "description": "Evaluates a subject expression once per render and renders the first matching <@case> using strict equality (===) with no fall-through, or <@default> when present.",
+      "references": [
+        {
+          "name": "Avenx documentation",
+          "url": "https://docs.avenx-js.com/core-concepts/templates"
+        }
+      ]
+    },
+    {
+      "name": "@case",
+      "description": "Inside a <@switch>, matches one or more comma-separated expressions against the subject with strict equality (===). No fall-through.",
+      "references": [
+        {
+          "name": "Avenx documentation",
+          "url": "https://docs.avenx-js.com/core-concepts/templates"
+        }
+      ]
+    },
+    {
+      "name": "@default",
+      "description": "Inside a <@switch>, renders when no <@case> matched. Must be last and unique.",
+      "references": [
+        {
+          "name": "Avenx documentation",
+          "url": "https://docs.avenx-js.com/core-concepts/templates"
+        }
+      ]
+    },
+    {
       "name": "@for",
       "description": "Repeats its contents for each item: <@for item in items>. Use `key` for stable identity across reorders. `transition` animates keyed row enter, leave, and move states. `index` is bound in every loop.",
       "references": [

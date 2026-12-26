@@ -408,6 +408,26 @@ part of that string comes from user data it is an injection. `<@if>` is the
 supported way to render conditionally, and it escapes everything inside it
 normally.
 
+### Multi-Branch Rendering (`<@switch>`)
+
+Use `<@switch>` when several branches compare against the same subject expression:
+
+```html
+<@switch status>
+  <@case 'idle'>    <span class="dot grey">Idle</span></@case>
+  <@case 'queued'>  <span class="dot blue">Queued</span></@case>
+  <@case 'done', 'cancelled'> <span class="dot green">Finished</span></@case>
+  <@default>        <span class="dot red">Failed</span></@default>
+</@switch>
+```
+
+- **Single evaluation:** The `subject` expression is evaluated once per render.
+- **Strict equality (`===`):** Each `<@case>` expression is compared against the subject with `===`.
+- **No fall-through:** Each `<@case>` is an independent block. Only the first matching branch renders.
+- **Multiple values:** Separate multiple match expressions with commas (`<@case 'done', 'cancelled'>`).
+- **No match and no `<@default>`:** Renders nothing.
+- **Build-time checks:** `<@default>` must be last and unique (`AVX_C38`), `<@case>` and `<@default>` must appear inside `<@switch>` (`AVX_C39`), and duplicate case values warn with `AVX_W93`.
+
 ---
 
 ## 6. Conditional Visibility (`data-ax-show`)
@@ -897,6 +917,7 @@ Inside a flex or grid container, that extra box changes `gap`, `align-items`, an
 | Directive | Introduces an element | Compiled output |
 | :--- | :--- | :--- |
 | `<@if>` | No | Handled by the render program. The taken branch's nodes appear as they are written. |
+| `<@switch>` | No | Handled by the render program (and `<template data-ax-switch>` on the string path), which adds no layout box. |
 | `<@for>` | No | A `<template data-ax-for>` (and an optional `<template data-ax-empty>`), which generate no box. |
 | `<@portal>` | No | Renders its children into the target container without adding a wrapper box in the layout. |
 | `<transition>` | No | Does not render an element itself. It puts `data-ax-transition` on its child. See [Transition Animations](./transitions.md). |
