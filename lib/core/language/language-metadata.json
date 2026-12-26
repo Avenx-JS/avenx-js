@@ -3227,6 +3227,25 @@
         "Silence this warning with \"warnings\": { \"AVX_W93\": \"off\" } in avenx.config.json."
       ],
       "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_w93"
+    },
+    {
+      "code": "AVX_W94",
+      "name": "CompilerBundleBudget",
+      "severity": "warning",
+      "category": "compiler",
+      "summary": "A bundle size budget is exceeded, nearly used up, or names a page that does not exist. An exceeded budget fails a production build unless \"warnings\" sets this code.",
+      "causes": [
+        "The files a budget covers grew past the limit set under \"budgets\" in avenx.config.json.",
+        "The files are within the limit but past \"budgets.warnAtPercent\" of it (90 by default).",
+        "A key under \"budgets.pages\" is misspelled, or its page was renamed or deleted."
+      ],
+      "remedies": [
+        "Reduce or remove the largest contributors the message lists; \"avenx stats\" shows every module.",
+        "Set \"codeSplitting\": true so that a page is not charged for the code of the other pages.",
+        "Raise the limit in avenx.config.json if the size is expected.",
+        "Set \"warnings\": { \"AVX_W94\": \"warn\" } to report an exceeded budget without failing the build."
+      ],
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_w94"
     }
   ]
 }
