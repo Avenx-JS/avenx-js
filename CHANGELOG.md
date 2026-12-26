@@ -16,6 +16,27 @@ rest of that directory, and nothing replaced it, so the reference was dead.)
 Production-readiness cycle. No public API was removed and no documented feature
 was dropped. Behaviour changes are listed with their migration.
 
+### Added — accessible names, summaries and data tables for `@avenx/charts`
+
+`title` names a chart for screen readers, `summary` describes it, and `data-table`
+adds a visually hidden table with one row per series. The table formats values like the
+axis labels, reads a missing value as "No data", and lists at most 100 points of 20
+series, saying in its caption when it leaves some out. Without `data-table` no table is
+rendered. (#2591)
+
+The new warning `AVX_W95` (rule name `chart-name`) reports a chart with no `title`,
+`aria-label` or `aria-labelledby`. Add a `title`, or silence it with
+`"warnings": { "AVX_W95": "off" }`. Like every accessibility warning it fails
+`avenx check --strict`.
+
+### Changed — line charts are exposed as one image
+
+The SVG of a line chart, and of a custom chart built on `BaseChart`, now has
+`role="img"`, as bar and area charts already had. Screen readers announce its name
+instead of reading the axis labels one by one. An unnamed line chart is called "Line
+chart". `aria-labelledby` and `aria-describedby` on a chart, which were ignored, now
+take effect. (#2591)
+
 ### Added — bundle size budgets and `AVX_W94`
 
 `budgets` in `avenx.config.json` limits the raw size of the whole build (`total`), of
@@ -94,7 +115,6 @@ Behaviour changes, none of which needs a migration:
   restored. They still do when storage has no quota at all.
 - State whose write failed is also tried again when the page is hidden, with or
   without `debounce`. (#2593)
->>>>>>> origin/main
 
 ### Added — AVX_W92 for an unmatched nested class rule
 

@@ -71,6 +71,9 @@ export class BaseChart {
     data: unknown[],
     layout: unknown
   ): { plotData: unknown[]; xScale?: unknown; yScale?: unknown; xCategories?: string[] };
+  protected getDefaultLabel(): string;
+  protected updateAccessibility(points: unknown[]): void;
+  protected wantsDataTable(): boolean;
   protected renderGrid(layout: unknown, xScale: unknown, yScale: unknown): string;
   protected findPointerIndex(clientX: number, clientY: number, rect: DOMRect): number;
   renderDefs(layout: unknown, seriesList: unknown[]): string;

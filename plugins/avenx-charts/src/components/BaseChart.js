@@ -10,6 +10,7 @@ import { escapeHtml } from '../core/escape.js';
 import { resolveTheme, formatValue } from '../core/theme.js';
 import { normalizeSeries, renderLegendHtml } from '../core/legend.js';
 import { findNearestIndex, renderTooltipContent, calculateTooltipPosition } from '../core/tooltip.js';
+import { VISUALLY_HIDDEN, createChartId, renderDataTable, toText } from '../core/accessibility.js';
 
 /**
  * Base class for all Avenx chart components.
@@ -40,6 +41,7 @@ export class BaseChart extends AvenxComponent {
           <svg class="ax-chart-svg" data-ax-ref="svg" style="display: block; width: 100%; height: 100%; overflow: visible;"></svg>
           <div class="ax-chart-tooltip" data-ax-ref="tooltip" style="display: none; position: absolute; pointer-events: none; z-index: 50; padding: 8px 12px; border-radius: 8px; box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.15); backdrop-filter: blur(8px); transition: opacity 0.15s ease, transform 0.1s ease;"></div>
         </div>
+        <div class="ax-chart-a11y" data-ax-ref="a11y"></div>
       </div>
       `,
       {},
@@ -54,6 +56,10 @@ export class BaseChart extends AvenxComponent {
     this.seriesList = [];
     /** Current active theme @type {object} */
     this.activeTheme = {};
+    /** Prefix of the ids that tie the chart to its text alternatives @type {string} */
+    this.a11yId = createChartId();
+    /** Text alternative markup currently in the DOM @type {string} */
+    this.a11yMarkup = '';
 
     this.onPointerMove = this.onPointerMove.bind(this);
     this.onPointerLeave = this.onPointerLeave.bind(this);
@@ -323,6 +329,7 @@ export class BaseChart extends AvenxComponent {
           No data available
         </text>
       `;
+      this.updateAccessibility([]);
       return;
     }
 
@@ -359,6 +366,94 @@ export class BaseChart extends AvenxComponent {
 
     svgEl.setAttribute('viewBox', `0 0 ${layout.width} ${layout.height}`);
     svgEl.innerHTML = svgMarkup;
+    this.updateAccessibility(plotData);
+  }
+
+  /**
+   * Names the kind of chart, used when the author gives it no name.
+   * @returns {string} The fallback accessible name.
+   * @protected
+   */
+  getDefaultLabel() {
+    return 'Chart';
+  }
+
+  /**
+   * Exposes the chart as one image with a name, a description and, with
+   * `data-table`, a table of its data. `role="img"` hides everything inside the
+   * SVG from assistive technology, so all of these live beside it.
+   * @param {object[]} points - The plotted points, empty when there is no data.
+   * @protected
+   */
+  updateAccessibility(points) {
+    const { svg, a11y } = this.$refs;
+    if (!svg || !a11y) return;
+    const { props, a11yId } = this;
+
+    // One name only, in the order browsers use, so nothing is announced twice.
+    const labelledBy = toText(props['aria-labelledby']);
+    const label = toText(props['aria-label']) || toText(props.ariaLabel);
+    const title = toText(props.title);
+    // role="img" hides the "No data available" text drawn in an empty chart.
+    const summary = [toText(props.summary), points.length ? '' : 'No data available'].filter(Boolean).join(' ');
+    const series = this.seriesList.filter((s) => !s.hidden);
+    const hasTable = this.wantsDataTable() && points.length > 0 && series.length > 0;
+
+    let markup = '';
+    let nameIds = labelledBy;
+    if (!labelledBy && !label && title) {
+      nameIds = `${a11yId}-title`;
+      markup += `<span id="${nameIds}" hidden>${escapeHtml(title)}</span>`;
+    }
+    let descriptionIds = toText(props['aria-describedby']);
+    if (summary) {
+      descriptionIds = `${descriptionIds} ${a11yId}-summary`.trim();
+      markup += `<span id="${a11yId}-summary" hidden>${escapeHtml(summary)}</span>`;
+    }
+    if (hasTable) {
+      const table = renderDataTable({
+        id: `${a11yId}-table`,
+        caption: title || label || this.getDefaultLabel(),
+        labelledBy: title || label ? '' : labelledBy,
+        series,
+        points,
+      });
+      markup += `<div class="ax-chart-table">${table}</div>`;
+    }
+
+    // Hovering redraws the chart. Leaving an unchanged table alone keeps the
+    // reading position of someone who is inside it.
+    if (markup !== this.a11yMarkup || (markup && !a11y.firstChild)) {
+      a11y.innerHTML = markup;
+      this.a11yMarkup = markup;
+    }
+    if (hasTable) a11y.lastElementChild.style.cssText = VISUALLY_HIDDEN;
+
+    const attributes = {
+      role: 'img',
+      'aria-label': nameIds ? '' : label || this.getDefaultLabel(),
+      'aria-labelledby': nameIds,
+      'aria-describedby': descriptionIds,
+      'aria-details': hasTable ? `${a11yId}-table` : '',
+    };
+    for (const [name, value] of Object.entries(attributes)) {
+      if (value) svg.setAttribute(name, value);
+      else svg.removeAttribute(name);
+    }
+  }
+
+  /**
+   * Reads the `data-table` switch. The compiler leaves a plain `data-*`
+   * attribute on the chart's host element and passes only the bound form,
+   * `:data-table`, as a prop.
+   * @returns {boolean} Whether to render the data table.
+   * @protected
+   */
+  wantsDataTable() {
+    if (this.props['data-table'] !== undefined) return this.isPropTrue('data-table');
+    if (this.props.dataTable !== undefined) return this.isPropTrue('dataTable');
+    const attribute = this._getElement()?.getAttribute?.('data-table') ?? null;
+    return attribute !== null && attribute !== 'false';
   }
 
   /**
