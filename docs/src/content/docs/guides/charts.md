@@ -11,6 +11,22 @@ The package exports `ChartLine`, `ChartBar` and `ChartArea`. `BaseChart` is thei
 
 ## Installation
 
+`avenx add charts` sets the plugin up in one step:
+
+<!-- avenx-build-skip: Shell command. -->
+
+```bash
+npx avenx add charts
+```
+
+It installs the package, registers it in `src/main.app.js` with the string
+renderer it needs, turns `AVX_W46` off in `avenx.config.json`, then prints what
+is left for you to fill in. See
+[`avenx add`](/cli-reference/commands/#20-avenx-add) for what it edits and when
+it prints the code instead. Until the package is on npm the command cannot
+download it: install it as described below, then run the command to do the
+wiring. The rest of this page covers the same steps by hand.
+
 `@avenx/charts` is not on npm yet, so `npm install @avenx/charts` fails with a
 404. Until a release publishes it, build it from a checkout of the Avenx
 repository and install the result. These commands assume the checkout sits next
@@ -67,7 +83,7 @@ app.use(createAvenxCharts());
 
 The current version keeps these options but does not read them, so they have no effect on charts. You can call it without arguments.
 
-If your application is compiled with the Avenx CLI rather than a bundler, the plugin is loaded from a script tag instead. See [Using the global script build](#using-the-global-script-build).
+If your application is compiled with the Avenx CLI rather than a bundler, it needs two additions, which `avenx add charts` makes for you. See [Using the global script build](#using-the-global-script-build).
 
 ## Add a chart to a page
 
@@ -326,7 +342,7 @@ These helpers are exported from `@avenx/charts`. Use them with your own SVG or w
 ## Using the global script build
 
 :::caution
-**Toolchain.** With a bundler (Vite via `@avenx/vite`, Rollup, webpack) the imports above are all you need. The **Avenx CLI compiler** produces one self-contained bundle with the runtime inside, so the plugin cannot import it. Build the standalone plugin bundle with `npm run build` in `plugins/avenx-charts`, which writes `dist/avenx-charts.global.js` and a minified `dist/avenx-charts.global.min.js`. Load it from `index.html` **before** the application bundle, then call `app.use(AvenxCharts.avenxCharts)` in your app entry.
+**Toolchain.** With a bundler (Vite via `@avenx/vite`, Rollup, webpack) the imports above are all you need. The **Avenx CLI compiler** bundles the same imports, with the two additions listed at the end of this section. The plugin can also be loaded from a script tag instead of being imported. For that, build the standalone plugin bundle with `npm run build` in `plugins/avenx-charts`, which writes `dist/avenx-charts.global.js` and a minified `dist/avenx-charts.global.min.js`. Load it from `index.html` **before** the application bundle, then call `app.use(AvenxCharts.avenxCharts)` in your app entry.
 :::
 
 <!-- avenx-build-skip: Script tags for index.html. -->

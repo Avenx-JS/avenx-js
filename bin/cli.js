@@ -5,6 +5,7 @@ import { loadEnv } from '../lib/env.js';
 import { checkGitStatus, fail, validateComponentName } from './utils.js';
 import { createSeverityFormatter, cyan, gray, red } from './colors.js';
 import { initProject } from './commands/init.js';
+import { runAdd } from './commands/add.js';
 import { generateComponent, generatePage, generateBridge, generateGuard, generateTest } from './commands/generate.js';
 import { destroyComponent, destroyPage, destroyBridge, destroyGuard } from './commands/destroy.js';
 import { buildProject, cleanProject, checkProject } from './commands/build.js';
@@ -98,6 +99,7 @@ export const KNOWN_COMMANDS = [
   'g',
   'destroy',
   'd',
+  'add',
   'build',
   'b',
   'clean',
@@ -408,6 +410,9 @@ export class AvenxCLI {
         }
         break;
       }
+      case 'add':
+        await runAdd(this, args);
+        break;
       case 'build':
       case 'b':
         if (!force) {

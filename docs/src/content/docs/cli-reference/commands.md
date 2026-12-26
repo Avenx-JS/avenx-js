@@ -19,8 +19,8 @@ The following flags can be passed globally to `avenx` commands:
 
 | Option         | Alias | Description                                                                                                                                                                                                                                                          | Supported Commands                                                                                                                        |
 | :------------- | :---- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------- |
-| `--dry-run`    | `-d`  | Previews file creation, modification, or deletion actions without modifying disk.                                                                                                                                                                                    | `init`, `generate`, `destroy`                                                                                                             |
-| `--force`      | `-f`  | Forces command execution by bypassing uncommitted Git working tree status checks. The check reads the project directory, and is skipped when the project is not in a Git repository. Declining its prompt exits `1`.                                                 | `init`, `generate`, `destroy`, `build`                                                                                                    |
+| `--dry-run`    | `-d`  | Previews file creation, modification, or deletion actions without modifying disk.                                                                                                                                                                                    | `init`, `generate`, `destroy`, `add`                                                                                                      |
+| `--force`      | `-f`  | Forces command execution by bypassing uncommitted Git working tree status checks. The check reads the project directory, and is skipped when the project is not in a Git repository. Declining its prompt exits `1`.                                                 | `init`, `generate`, `destroy`, `add`, `build`                                                                                             |
 | `--dev`        |       | Selects development mode: readable runtime, inline CSS source maps.                                                                                                                                                                                                  | `build`, `serve`, `watch`, `stats`                                                                                                        |
 | `--prod`       |       | Selects production mode: minified runtime. The default for `build`.                                                                                                                                                                                                  | `build`, `serve`, `watch`, `stats`                                                                                                        |
 | `--quiet`      | `-q`  | Suppresses progress, success summaries, asset sizes and CSP reports while keeping warnings and errors. Overrides `logging.level` for this invocation without changing the config file; `logging.silent` retains its meaning. JSON and SARIF output remain available. | `build`, `check`                                                                                                                          |
@@ -1507,3 +1507,46 @@ npx avenx format
 ```
 
 The command exits with a non-zero status if Prettier fails. Because it uses `--write`, review the resulting changes before committing them. To check formatting without changing files, use `npx avenx format --check`.
+
+---
+
+### 20. `avenx add`
+
+Installs an official plugin and wires it into the project: the package, the import and `app.use()` call in `src/main.app.js`, and the `avenx.config.json` entries the compiler needs. It ends with the step only you can do, such as adding messages.
+
+```bash
+npx avenx add <persistence|charts|i18n> [--dry-run] [--force]
+npx avenx add --list
+```
+
+| Plugin        | `src/main.app.js`                                       | `avenx.config.json`                     |
+| :------------ | :------------------------------------------------------ | :-------------------------------------- |
+| `persistence` | Import and `app.use(avenxPersistence)`                  | Nothing                                 |
+| `charts`      | Import, the string renderer and `app.use(avenxCharts)`  | `"warnings": { "AVX_W46": "off" }`      |
+| `i18n`        | Import and `app.use(avenxI18n, { … })` with one locale  | The seven names under `templateGlobals` |
+
+- `--list` prints the official plugins with one line each. It works outside a project.
+- `--dry-run` (or `-d`) prints the install command and every line it would add. It writes and installs nothing.
+- `--force` (or `-f`) skips the check for uncommitted Git changes.
+
+:::note
+The plugins are not on npm yet, so the install step fails with a 404. Install the package from a checkout as the plugin's guide describes, then run `avenx add`: it skips the install and does the wiring.
+:::
+
+#### What it edits
+
+Both files are edited in place: your formatting, comments, quote style and line endings stay, arrays are added to, and a severity you set for `AVX_W46` is kept. `main.app.js` is only edited when there is one clear place for the code, which means one `new AvenxApp()` assigned to a top-level variable. Otherwise the file is left alone and the exact code to paste is printed. The same goes for a configuration that is not in `avenx.config.json`, such as a Vite project's. If `avenx.config.json` is not valid JSON, nothing is installed or edited.
+
+If the plugin is already registered, in `main.app.js` or another module under `srcDir`, the command says so, lists anything its setup lacks, and changes nothing.
+
+#### Package manager and version
+
+The lockfile decides between npm, pnpm, Yarn and Bun, including the one at a workspace root. `packageManager` in `package.json` settles a project with several lockfiles or none; without it, several are an error and none means npm.
+
+The plugins are released in step with `avenx-core`, so the version installed is that of the project's `avenx-core`. A plugin that is already installed but does not accept that `avenx-core`, or an `avenx-core` older than the plugins, is reported as a mismatch and nothing is changed.
+
+#### When the install fails
+
+All edits are worked out first and written only after the install succeeds, so `main.app.js` and `avenx.config.json` stay as they were. If the package manager had already changed `package.json` or the lockfile, those are put back too. `node_modules` is not restored and may hold a partial install.
+
+The exit code is 0 only when the plugin is fully wired. It is 1 after an error, and also when something is left for you to paste.
