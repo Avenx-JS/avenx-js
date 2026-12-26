@@ -14,7 +14,7 @@
   drives them under test.fail(), so a fix turns the run red until the pin is
   removed.
 -->
-<state attrName="'data-tone'" attrValue="'warm'" color="'rgb(255, 0, 0)'" refReport="'unread'" username="''" currentView="ProfileCard" owner="'Ada'" note="'typed before mount'" optIn="true" cityCode="'b'" period="null" status="'idle'" />
+<state attrName="'data-tone'" attrValue="'warm'" color="'rgb(255, 0, 0)'" refReport="'unread'" username="''" currentView="ProfileCard" owner="'Ada'" note="'typed before mount'" optIn="true" cityCode="'b'" period="null" status="'idle'" outsideArmed="false" outsideHits="0" />
 
 <action name="change">attrValue = 'cool'; color = 'rgb(0, 0, 255)';</action>
 <action name="readRef">refReport = this.$refs.probe.dataset.mark + '/' + this.$refs.probe.tagName.toLowerCase();</action>
@@ -23,6 +23,7 @@
 <action name="cycleStatus">
   status = status === 'idle' ? 'done' : status === 'done' ? 'cancelled' : status === 'cancelled' ? 'unknown' : 'idle';
 </action>
+<action name="onOutside">if (outsideArmed) { outsideHits = outsideHits + 1; outsideArmed = false; }</action>
 
 <main>
   <h1 data-testid="heading">String renderer</h1>
@@ -112,5 +113,14 @@
       <@default><span data-testid="switch-branch">Other</span></@default>
     </@switch>
     <p data-testid="after-switch">after the switch</p>
+  </section>
+
+  <section data-construct="event-outside-on-string-path">
+    <button data-testid="outside-open" @click="outsideArmed = true">open</button>
+    <div data-testid="outside-panel" @click.outside="onOutside()">
+      <button data-testid="outside-inside">inside</button>
+    </div>
+    <button data-testid="outside-other">other</button>
+    <p data-testid="outside-state">{{ outsideArmed ? 'open' : 'closed' }}/{{ outsideHits }}</p>
   </section>
 </main>

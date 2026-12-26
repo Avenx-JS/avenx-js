@@ -4980,7 +4980,21 @@ non-editable element.
 
 <span id="avx_c37" class="avx-code-anchor"></span>
 
-### AVX_C37 — COMPILER_INVALID_SWITCH_BRANCH
+### AVX_C37 — COMPILER_CONFLICTING_EVENT_MODIFIERS
+
+An event binding combines `.outside` with `.self`. `.outside` attaches a
+document-level listener that only fires when the event target is outside the
+element and its portalled descendants, while `.self` only fires when the event
+target is the element itself. The two conditions cannot both hold, so the
+compiler rejects the binding at build time.
+
+Use `.outside` on the panel or dialog element to react to outside events, or
+use `.self` on a wrapping backdrop element if you only want clicks directly on
+that backdrop.
+
+<span id="avx_c38" class="avx-code-anchor"></span>
+
+### AVX_C38 — COMPILER_INVALID_SWITCH_BRANCH
 
 A `<@switch>` block has an invalid branch structure: `<@default>` is not the
 last branch, more than one `<@default>` is present, `<@switch>` has no subject
@@ -4989,9 +5003,9 @@ expression, or a `<@case>` has no match expression.
 Place at most one `<@default>` branch last inside `<@switch>`, and give every
 `<@switch>` a subject expression and every `<@case>` at least one expression.
 
-<span id="avx_c38" class="avx-code-anchor"></span>
+<span id="avx_c39" class="avx-code-anchor"></span>
 
-### AVX_C38 — COMPILER_ORPHAN_SWITCH_BRANCH
+### AVX_C39 — COMPILER_ORPHAN_SWITCH_BRANCH
 
 A `<@case>` or `<@default>` tag appears outside any `<@switch>` block.
 

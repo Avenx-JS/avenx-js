@@ -479,6 +479,10 @@
       "description": "Runs only when the event target is the element itself."
     },
     {
+      "name": "outside",
+      "description": "Runs when the event occurs outside the element and its portalled descendants."
+    },
+    {
       "name": "once",
       "description": "Runs at most once."
     },
@@ -1128,6 +1132,22 @@
     },
     {
       "code": "AVX_C37",
+      "name": "CompilerConflictingEventModifiers",
+      "severity": "error",
+      "category": "compiler",
+      "summary": "An event binding combines mutually exclusive modifiers such as .outside and .self.",
+      "causes": [
+        "Both .outside and .self appear on the same @event binding.",
+        ".outside matches events whose target is outside the element, whereas .self matches only when the target is the element itself, so the handler could never run."
+      ],
+      "remedies": [
+        "Use .outside on the panel or dialog itself to handle events outside it.",
+        "Use .self on an enclosing backdrop element instead if you only want clicks directly on that backdrop."
+      ],
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_c37"
+    },
+    {
+      "code": "AVX_C38",
       "name": "CompilerInvalidSwitchBranch",
       "severity": "error",
       "category": "compiler",
@@ -1140,10 +1160,10 @@
         "Place a single <@default> branch last inside <@switch>.",
         "Provide a subject expression on <@switch subject> and at least one expression on each <@case expr>."
       ],
-      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_c37"
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_c38"
     },
     {
-      "code": "AVX_C38",
+      "code": "AVX_C39",
       "name": "CompilerOrphanSwitchBranch",
       "severity": "error",
       "category": "compiler",
@@ -1154,7 +1174,7 @@
       "remedies": [
         "Move the <@case> or <@default> directly inside a <@switch subject>...</@switch> block."
       ],
-      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_c38"
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_c39"
     },
     {
       "code": "AVX_R01",

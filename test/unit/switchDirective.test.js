@@ -2,7 +2,7 @@
  * @file switchDirective.test.js
  * @description Tests for `<@switch>` / `<@case>` / `<@default>` across both
  * the compiled render-program path and the string-renderer fallback path, plus
- * build-time diagnostics (`AVX_C37`, `AVX_C38`, `AVX_W93`).
+ * build-time diagnostics (`AVX_C38`, `AVX_C39`, `AVX_W93`).
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -154,7 +154,7 @@ for (const useStringPath of [false, true]) {
   });
 }
 
-test('<@switch> build-time diagnostics: AVX_C37, AVX_C38, and AVX_W93', (t) => {
+test('<@switch> build-time diagnostics: AVX_C38, AVX_C39, and AVX_W93', (t) => {
   const warnings = [];
   t.mock.method(logger, 'warn', (msg) => warnings.push(String(msg)));
 
@@ -167,7 +167,7 @@ test('<@switch> build-time diagnostics: AVX_C37, AVX_C38, and AVX_W93', (t) => {
   );
   assert.ok(warnings.some((w) => w.includes('AVX_W93')), `expected AVX_W93, got ${warnings}`);
 
-  // <@default> not last throws AVX_C37
+  // <@default> not last throws AVX_C38
   assert.throws(
     () =>
       validateSwitchBlocks(
@@ -176,10 +176,10 @@ test('<@switch> build-time diagnostics: AVX_C37, AVX_C38, and AVX_W93', (t) => {
         'Order',
         {},
       ),
-    (err) => err && String(err.message).includes('AVX_C37'),
+    (err) => err && String(err.message).includes('AVX_C38'),
   );
 
-  // Duplicate <@default> throws AVX_C37
+  // Duplicate <@default> throws AVX_C38
   assert.throws(
     () =>
       validateSwitchBlocks(
@@ -188,19 +188,19 @@ test('<@switch> build-time diagnostics: AVX_C37, AVX_C38, and AVX_W93', (t) => {
         'TwoDefault',
         {},
       ),
-    (err) => err && String(err.message).includes('AVX_C37'),
+    (err) => err && String(err.message).includes('AVX_C38'),
   );
 
-  // <@case> outside <@switch> throws AVX_C38
+  // <@case> outside <@switch> throws AVX_C39
   assert.throws(
     () => validateSwitchBlocks(`<@case 'done'><a>1</a></@case>`, 'OrphanCase.component.js', 'OrphanCase', {}),
-    (err) => err && String(err.message).includes('AVX_C38'),
+    (err) => err && String(err.message).includes('AVX_C39'),
   );
 
-  // <@default> outside <@switch> throws AVX_C38
+  // <@default> outside <@switch> throws AVX_C39
   assert.throws(
     () => validateSwitchBlocks(`<@default><a>1</a></@default>`, 'OrphanDef.component.js', 'OrphanDef', {}),
-    (err) => err && String(err.message).includes('AVX_C38'),
+    (err) => err && String(err.message).includes('AVX_C39'),
   );
 });
 

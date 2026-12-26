@@ -426,7 +426,7 @@ Use `<@switch>` when several branches compare against the same subject expressio
 - **No fall-through:** Each `<@case>` is an independent block. Only the first matching branch renders.
 - **Multiple values:** Separate multiple match expressions with commas (`<@case 'done', 'cancelled'>`).
 - **No match and no `<@default>`:** Renders nothing.
-- **Build-time checks:** `<@default>` must be last and unique (`AVX_C37`), `<@case>` and `<@default>` must appear inside `<@switch>` (`AVX_C38`), and duplicate case values warn with `AVX_W93`.
+- **Build-time checks:** `<@default>` must be last and unique (`AVX_C38`), `<@case>` and `<@default>` must appear inside `<@switch>` (`AVX_C39`), and duplicate case values warn with `AVX_W93`.
 
 ---
 

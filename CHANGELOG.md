@@ -16,6 +16,15 @@ rest of that directory, and nothing replaced it, so the reference was dead.)
 Production-readiness cycle. No public API was removed and no documented feature
 was dropped. Behaviour changes are listed with their migration.
 
+### Added — `.outside` event modifier and `AVX_C37`
+
+Event bindings now accept `.outside` (such as `@click.outside`,
+`@mousedown.outside`, and `@focusin.outside`) to listen on `document` in the
+capture phase and run only when the event target lies outside the bound element
+and any `<@portal>` subtrees it owns. The opening event that mounts the element
+is ignored, and listeners are disposed automatically on teardown or unmount.
+Combining `.outside` with `.self` fails the build with `AVX_C37`. (#2579)
+
 ### Added — `scrollBehavior`, `scrollElement` and `$route.fragment`
 
 The router option `scrollBehavior(to, from, saved)` decides where to scroll after a
@@ -75,6 +84,7 @@ Behaviour changes, none of which needs a migration:
   restored. They still do when storage has no quota at all.
 - State whose write failed is also tried again when the page is hidden, with or
   without `debounce`. (#2593)
+>>>>>>> origin/main
 
 ### Added — AVX_W92 for an unmatched nested class rule
 

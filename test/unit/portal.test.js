@@ -498,6 +498,113 @@ try {
     console.log('  ✅ portalTarget helpers and string-renderer dynamic target switching');
   }
 
+  // 10. .outside event modifier with <@portal>, opening-click suppression, and unmount teardown
+  {
+    setupDom('<div id="overlays"></div><button id="outside-target">Outside</button>');
+    const CompiledOutside = compileComponent(
+      `
+<state open="false" clicks="0" downs="0" focuses="0" />
+<div class="host">
+  <button class="opener" @click="open = true">Open</button>
+  <@if open>
+    <div class="panel" @click.outside="clicks = clicks + 1; open = false" @mousedown.outside="downs = downs + 1" @focusin.outside="focuses = focuses + 1">
+      <button class="inside">Inside</button>
+      <@portal to="#overlays">
+        <div class="portalled"><button class="portal-btn">In Portal</button></div>
+      </@portal>
+    </div>
+  </@if>
+</div>
+`,
+      'CompiledOutsidePortal',
+    );
+    assert.ok(CompiledOutside.__axProgram, 'CompiledOutsidePortal compiles to a render program');
+
+    const app = new AvenxApp({ target: '#app', logging: { silent: true } });
+    app.register('CompiledOutsidePortal', CompiledOutside);
+    app.mount('CompiledOutsidePortal', '#app');
+    const inst = app.activePage;
+
+    // Opening click mounts the panel and must not immediately trigger @click.outside.
+    document.querySelector('#app .opener').click();
+    await nextTick();
+    assert.equal(inst.state.open, true);
+    assert.equal(inst.state.clicks, 0);
+    assert.ok(document.querySelector('#overlays .portal-btn'));
+
+    // Clicking inside the panel or inside its <@portal> subtree counts as inside.
+    document.querySelector('#app .inside').click();
+    document.querySelector('#overlays .portal-btn').click();
+    await nextTick();
+    assert.equal(inst.state.open, true);
+    assert.equal(inst.state.clicks, 0);
+
+    // mousedown and focusin outside fire while mounted.
+    const outsideBtn = document.querySelector('#outside-target');
+    outsideBtn.dispatchEvent(new Event('mousedown', { bubbles: true }));
+    outsideBtn.dispatchEvent(new Event('focusin', { bubbles: true }));
+    await nextTick();
+    assert.equal(inst.state.downs, 1);
+    assert.equal(inst.state.focuses, 1);
+
+    // Outside click dismisses the panel and removes its listener.
+    outsideBtn.click();
+    await nextTick();
+    assert.equal(inst.state.open, false);
+    assert.equal(inst.state.clicks, 1);
+
+    // Re-open, then unmount component: document listener must be torn down.
+    document.querySelector('#app .opener').click();
+    await nextTick();
+    assert.equal(inst.state.open, true);
+    inst.unmount();
+    outsideBtn.click();
+    outsideBtn.dispatchEvent(new Event('mousedown', { bubbles: true }));
+    await nextTick();
+    assert.equal(inst.state.clicks, 1);
+    assert.equal(inst.state.downs, 1);
+
+    // String-renderer fallback path with <@portal> and unmount teardown.
+    setupDom('<div id="overlays"></div><button id="outside-target">Outside</button>');
+    const StringOutside = compileComponent(
+      `
+<state clicks="0" />
+<div>
+  <template></template>
+  <div class="panel" @click.outside="clicks = clicks + 1">
+    <button class="inside">Inside</button>
+    <@portal to="#overlays">
+      <div class="portalled"><button class="portal-btn">In Portal</button></div>
+    </@portal>
+  </div>
+</div>
+`,
+      'StringOutsidePortal',
+    );
+    assert.equal(StringOutside.__axProgram, undefined, 'StringOutsidePortal uses string-renderer fallback');
+
+    const strApp = new AvenxApp({ target: '#app', logging: { silent: true } });
+    strApp.register('StringOutsidePortal', StringOutside);
+    strApp.mount('StringOutsidePortal', '#app');
+    const strInst = strApp.activePage;
+
+    document.querySelector('#app .inside').click();
+    document.querySelector('#overlays .portal-btn').click();
+    await nextTick();
+    assert.equal(strInst.state.clicks, 0);
+
+    const strOutsideBtn = document.querySelector('#outside-target');
+    strOutsideBtn.click();
+    await nextTick();
+    assert.equal(strInst.state.clicks, 1);
+
+    strInst.unmount();
+    strOutsideBtn.click();
+    await nextTick();
+    assert.equal(strInst.state.clicks, 1);
+    console.log('  ✅ .outside event modifier with <@portal> on compiled and string paths');
+  }
+
   console.log('✅ All portal tests passed!');
 } finally {
   cleanup();
