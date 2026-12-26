@@ -71,9 +71,16 @@ scrolls as it did. To turn scrolling off, set `scrollBehavior: false`.
   so `required`, `min` and `max` count files. It used to see the browser's fake
   path string.
 - The binding used to treat a file input as a text input: it wrote the fake path
-  on `input`, and assigning a string in code threw. It now owns `change`, so a
-  plain `@change` on a bound file input no longer runs. Move that code to a
-  watcher, or remove the binding.
+  on `input`, and assigning a string in code threw. It now writes on `change`.
+
+### Fixed — `@input` and `@change` on a control bound with `data-ax-bind`
+
+The binding listens for `input` or `change` itself, and its listener replaced one
+the author wrote for the same event, without a warning. Both run now. The binding
+writes to state first, so the handler reads the new value. A listener such as
+`@input.stop`, which was not replaced, used to run before the binding and read the
+previous value. It now runs after it.
+
 ### Added — `@avenx/persistence` makes room when storage is full
 
 Once the storage quota was used up, every later write failed and nothing freed

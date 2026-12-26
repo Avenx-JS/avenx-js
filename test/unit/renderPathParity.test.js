@@ -1382,10 +1382,93 @@ async function testValidationParity() {
   }
 }
 
+/**
+ * An author's listener for the event `data-ax-bind` uses itself.
+ *
+ * The binding expands to a listener of its own on the same element, and both
+ * have to survive. The author's runs second, so every handler here logs the
+ * state it sees rather than the event.
+ */
+async function testBoundControlListenerParity() {
+  console.log('🧪 Testing listeners beside data-ax-bind on both render paths...');
+  const ComponentClass = compileComponent(
+    `
+<state text="a" bio="" age="1" city="x" cities="[]" agreed="false" plan="free" files="[]" title="t" rows="[{ id: 'r1', v: '' }]" log="[]" />
+<action name="note"> state.log = [...state.log, JSON.stringify(args[0])]; </action>
+<section>
+  <form>
+    <input id="text" type="text" data-ax-bind="text" @input="note(text)" />
+    <textarea id="bio" @input="note(bio)" data-ax-bind="bio"></textarea>
+    <input id="age" type="number" data-ax-bind="age" @input="note(age)" />
+    <select id="city" data-ax-bind="city" @change="note(city)"><option value="x">x</option><option value="y">y</option></select>
+    <select id="cities" multiple data-ax-bind="cities" @change="note(cities)"><option value="x">x</option><option value="y">y</option></select>
+    <input id="agreed" type="checkbox" data-ax-bind="agreed" @change="note(agreed)" />
+    <input id="plan" type="radio" name="plan" value="pro" data-ax-bind="plan" @change="note(plan)" />
+    <input id="files" type="file" data-ax-bind="files" @change="note(files.length)" />
+    <input id="stop" data-ax-bind="text" @input.stop="note(text)" />
+    <input id="other" data-ax-bind="text" @change="note(text)" @keydown.enter="note('enter')" />
+  </form>
+  <h2 id="title" contenteditable="true" data-ax-bind="title" @input="note(title)"></h2>
+  <ul><@for row in rows key="row.id"><li><input class="row" data-ax-bind="row.v" @input="note(row.v)" /></li></@for></ul>
+</section>`,
+    `BoundListener${seq++}`,
+  );
+  assert.ok(ComponentClass.__axProgram, 'the template must compile');
+
+  for (const compiled of [true, false]) {
+    const path = compiled ? 'compiled' : 'string';
+    const { host, component } = mount(ComponentClass, compiled);
+    try {
+      const { state } = component;
+      const act = async (selector, type, edit, expected) => {
+        const control = host.querySelector(selector);
+        edit(control);
+        control.dispatchEvent(new Event(type, { bubbles: true }));
+        assert.deepEqual(Array.from(state.log), expected, `${path}: ${selector} must run its handler once, after the binding`);
+        state.log = [];
+        await component.$nextTick();
+      };
+      const type = (value) => (control) => (control.value = value);
+
+      await act('#text', 'input', type('ab'), ['"ab"']);
+      await act('#text', 'input', type('abc'), ['"abc"']);
+      await act('#bio', 'input', type('hello'), ['"hello"']);
+      await act('#age', 'input', type('42'), ['42']);
+      await act('#city', 'change', type('y'), ['"y"']);
+      await act('#cities', 'change', (el) => [...el.options].forEach((option) => (option.selected = true)), ['["x","y"]']);
+      await act('#agreed', 'change', (el) => (el.checked = true), ['true']);
+      await act('#plan', 'change', (el) => (el.checked = true), ['"pro"']);
+      await act('#files', 'change', (el) => (el.files = [new window.File(['a'], 'a.txt')]), ['1']);
+      await act('#title', 'input', (el) => (el.textContent = 'edited'), ['"edited"']);
+      await act('.row', 'input', type('cell'), ['"cell"']);
+      // A modifier must not change what the handler sees.
+      await act('#stop', 'input', type('stopped'), ['"stopped"']);
+      // A listener for another event is not affected by the binding.
+      await act('#other', 'input', type('typed'), []);
+      await act('#other', 'change', () => {}, ['"typed"']);
+
+      // A reset writes the initial values back without running any handler.
+      host.querySelector('form').reset();
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      await component.$nextTick();
+      assert.deepEqual(
+        { text: state.text, bio: state.bio, age: state.age, city: state.city, agreed: state.agreed },
+        { text: 'a', bio: '', age: 1, city: 'x', agreed: false },
+        `${path}: a reset must still reach the state`,
+      );
+      assert.deepEqual(Array.from(state.log), [], `${path}: a reset must not run the author's handlers`);
+    } finally {
+      component.unmount();
+      host.remove();
+    }
+  }
+}
+
 testConditionalCannotFallBack();
 await testDeadlockBoundaryParity();
 await testRefParity();
 await testValidationParity();
+await testBoundControlListenerParity();
 await testCustomDirectiveCompiledPath();
 await testCustomDirectiveExpressionWithoutDebugTable();
 await testListParity();
