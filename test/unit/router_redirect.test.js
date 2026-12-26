@@ -727,6 +727,11 @@ class BrowserLikeDelegate extends MemoryNavigationDelegate {
         'The hash the chain starts at should be compared in the same form as the targets',
       );
       assert.strictEqual(runs.count, 2, 'Each guard should run once before the loop is stopped');
+      assert.strictEqual(
+        router.delegate.getHash(),
+        '#/widget/',
+        'The router should go back to the route it was on, under its prefix',
+      );
 
       stop();
     }
@@ -927,6 +932,68 @@ class BrowserLikeDelegate extends MemoryNavigationDelegate {
         router.delegate.history.length,
         entries,
         'Going back into the loop should not add history entries',
+      );
+
+      stop();
+    }
+
+    /*
+     * 23. With a prefix, a route-level redirect arrives at its target
+     */
+    {
+      const { router, mounted, errors, stop } = await startMemoryRouter(
+        {
+          '/': { page: 'Start' },
+          '/second': { page: 'Second' },
+          '/users/:id': { page: 'User' },
+          '/old': { redirect: '/second' },
+          '/older': { redirect: '#/old' },
+          '/u/:id': { redirect: async (params) => `#/users/${params.id}?from=u` },
+          '/guarded': { page: 'Guarded', guards: [() => '#/old'] },
+          '*': { redirect: '/' },
+        },
+        { prefix: '/widget', initialHash: '#/widget/old' },
+      );
+
+      assert.strictEqual(router.delegate.getHash(), '#/widget/second', 'A redirect on the entry route should work');
+      assert.deepStrictEqual(mounted, ['Second']);
+
+      for (const [hash, expectedHash, expectedPage] of [
+        ['#/missing', '#/widget/', 'Start'],
+        ['#/old', '#/widget/second', 'Second'],
+        ['#/u/7', '#/widget/users/7?from=u', 'User'],
+        ['#/older', '#/widget/second', 'Second'],
+        ['#/', '#/widget/', 'Start'],
+        ['#/guarded', '#/widget/second', 'Second'],
+      ]) {
+        router.navigate(hash);
+        await waitForRoute();
+
+        assert.strictEqual(router.delegate.getHash(), expectedHash, `${hash} should end under the prefix, once`);
+        assert.strictEqual(router.currentRoute.page, expectedPage, `${hash} should mount the page of its target`);
+      }
+      assert.deepStrictEqual(errors, [], 'No redirect should be taken for a loop');
+
+      stop();
+    }
+
+    /*
+     * 24. With a prefix, a loop of route-level redirects is found
+     */
+    {
+      const { router, errors, stop } = await startMemoryRouter(
+        { '/': { page: 'Start' }, '/a': { redirect: '/b' }, '/b': { redirect: '/a' } },
+        { prefix: '/widget', initialHash: '#/widget/' },
+      );
+
+      router.navigate('#/a');
+      await waitForRoute();
+
+      assert.deepStrictEqual(errors, ['Redirect loop detected: #/widget/a → #/widget/b → #/widget/a']);
+      assert.strictEqual(
+        router.delegate.getHash(),
+        '#/widget/b',
+        'Router should stop before navigating to already visited route',
       );
 
       stop();

@@ -440,6 +440,18 @@ runtime table (`AVX_R12`–`AVX_R34` rendered as plain text).
   a new optional method, `getHistoryIndex()`; a custom delegate that does not
   implement it keeps the previous behaviour. (#2492)
 
+### Fixed - redirects and denied navigations on a router with a `prefix`
+
+- A route-level `redirect` got the prefix twice. With `prefix: '/widget'`, a
+  redirect to `/second` went to `#/widget/widget/second`. It now goes to
+  `#/widget/second`.
+- After a stopped redirect loop, after a `replace` navigation that was denied or
+  failed, and after any denied or failed navigation with a delegate that reports
+  no history positions, the router sets the previous hash again. It left out the
+  prefix and the `#fragment`: `#/widget/c#notes` became `#/c`, and a router
+  without a prefix on the same page then went to its own `/c`. The hash is now put
+  back as it was. Without a `prefix`, only the fragment was lost.
+
 ### Fixed — `|` inside a `pattern` validation rule
 
 - `data-ax-validate` split the rule list on every `|`, so
