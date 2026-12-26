@@ -3158,6 +3158,21 @@
         "Silence the class with \"warnings\": { \"AVX_W92\": \"off\" } in avenx.config.json if code outside this component adds the class at runtime, such as a global script."
       ],
       "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_w92"
+    },
+    {
+      "code": "AVX_W95",
+      "name": "CompilerA11yChartName",
+      "severity": "warning",
+      "category": "accessibility",
+      "summary": "A chart from @avenx/charts has no accessible name.",
+      "causes": [
+        "A ChartLine, ChartBar or ChartArea tag, or its <chart.line> shorthand, has no non-empty title, aria-label or aria-labelledby, so a screen reader announces only the kind of chart."
+      ],
+      "remedies": [
+        "Add a title saying what the chart shows, such as title=\"Revenue by month\", or provide aria-label or aria-labelledby.",
+        "Silence with \"warnings\": { \"AVX_W95\": \"off\" } (or the rule name \"chart-name\") in avenx.config.json if intentional."
+      ],
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_w95"
     }
   ]
 }

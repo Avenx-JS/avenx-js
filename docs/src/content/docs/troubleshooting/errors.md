@@ -459,6 +459,7 @@ const app = new AvenxApp({
 | `[AVX_W84]` | Element <{0}> uses the autofocus attribute (in component <{1}>). | **Identifier:** `COMPILER_A11Y_AUTOFOCUS`.<br />**Cause:** An element specifies the `autofocus` attribute, moving keyboard and screen-reader focus on load before the user has oriented.<br />**Resolution:** Remove `autofocus` and manage focus explicitly in `onMount` or an action. Silence with `"warnings": { "AVX_W84": "off" }` in `avenx.config.json` when intentional (such as a modal dialog). |
 | `[AVX_W85]` | Element <{0}> uses the accesskey attribute (in component <{1}>). | **Identifier:** `COMPILER_A11Y_ACCESSKEY`.<br />**Cause:** An element specifies the `accesskey` attribute, whose shortcuts vary across browsers and often collide with assistive-technology or browser shortcuts.<br />**Resolution:** Remove `accesskey` and prefer visible controls or an explicit `@keydown` handler. Silence with `"warnings": { "AVX_W85": "off" }` in `avenx.config.json` if intentional. |
 | `[AVX_W89]` | {0}="{1}" on <{2}> in component <{3}> refers to id "{4}", which no element in this project's templates or index.html declares ({5}). | **Identifier:** `COMPILER_A11Y_IDREF_MISSING`.<br />**Cause:** An idref attribute (`for`, `aria-labelledby`, `aria-describedby`, `aria-controls`, `aria-owns`, `aria-details`, `aria-errormessage`, `aria-flowto` or `aria-activedescendant`) names an id that no template in the project and no `index.html` declares. Each token of a list is checked.<br />**Resolution:** Correct the reference or add the id to the element it names. Silence with `"warnings": { "AVX_W89": "off" }` (rule name `idref-target`) in `avenx.config.json` when the id is rendered outside Avenx. |
+| `[AVX_W95]` | {0} has no accessible name (in component <{1}>). | **Identifier:** `COMPILER_A11Y_CHART_NAME`.<br />**Cause:** A chart from `@avenx/charts` has no non-empty `title`, `aria-label` or `aria-labelledby`, so a screen reader announces only the kind of chart.<br />**Resolution:** Add a `title` saying what the chart shows. Silence with `"warnings": { "AVX_W95": "off" }` (rule name `chart-name`) in `avenx.config.json` if intentional. |
 | `[AVX_W88]` | Invalid <@defer> option in component "{0}": {1} The option is ignored. | **Identifier:** `COMPILER_DEFER_OPTION_INVALID`.<br />**Cause:** A `root-margin` is not one to four lengths in `px` or `%`, a `threshold` is not a number from 0 to 1, or either option is written on a `<@defer>` whose `when` trigger is not `visible`.<br />**Resolution:** Use a valid value such as `root-margin="200px"` or `threshold="0.25"`, and use the options only with `when="visible"`. Silence with `"warnings": { "AVX_W88": "off" }` in `avenx.config.json` if intentional. See the [<@defer> guide](/core-concepts/defer/). |
 | `[AVX_W92]`<span id="avx_w92" class="avx-code-anchor"></span> | Nested class ".{1}" in style block "{2}" of {0} ({3}) has no statically matching host. | **Identifier:** `COMPILER_UNMATCHED_NESTED_CLASS`.<br />**Cause:** A top-level nested rule such as `.badge { }` in a used style block matches only an element that carries `@css` for that block and also the class `badge`. No element in the template that carries the block has that class: the class was removed or renamed, or it was written on a child or sibling element, which the rule does not match.<br />**Resolution:** Add the class to an element that carries the block (`<div @css card class="badge">`), or delete the nested rule. This is a reading of the static template, not a proof: the check stays silent for components with script, actions or imports, slots, component tags, custom or event attributes (including inline `on*` handlers), dynamic bindings, entity-encoded class values, malformed or implicitly closed markup, and preprocessed stylesheets. A class added by script, by an inline handler or by code outside the component is not seen, so silence the warning with `"warnings": { "AVX_W92": "off" }` in `avenx.config.json` when that is the case. |
 | `[AVX_R36]` | Child components are still being mounted after {0} passes. | **Identifier:** `COMPONENT_NESTING_LIMIT`.<br />**Cause:** Mounting a child renders its template, which can introduce mount points of its own, so a page reconciles children in repeated passes until a pass mounts nothing new. Each pass reaches one level deeper. Reaching the limit means the tree nests components more than 50 deep, or a component renders its own tag. Anything below that depth is missing from the page rather than wrong.<br />**Resolution:** Look first for a component whose template renders itself, directly or through a cycle; that is almost always the cause. Otherwise flatten the tree. See [Nesting Components](/core-concepts/components#nesting-components). |
@@ -3861,6 +3862,43 @@ category.
 ```html avenx-build
 <span id="email-label">Email</span>
 <input type="email" aria-labelledby="email-label" />
+```
+
+<span id="avx_w95" class="avx-code-anchor"></span>
+
+### AVX_W95 — COMPILER_A11Y_CHART_NAME
+
+**Warning Message**
+
+```text
+{0} has no accessible name (in component <{1}>). Add a title saying what the chart shows, or an aria-label or aria-labelledby. Silence with "warnings": { "AVX_W95": "off" } in avenx.config.json.
+```
+
+**Cause:** A chart from [`@avenx/charts`](/guides/charts/#accessibility) has no
+non-empty `title`, `aria-label` or `aria-labelledby`. A screen reader then
+announces only "Line chart", "Bar chart" or "Area chart".
+
+The check covers `<ChartLine>`, `<ChartBar>`, `<ChartArea>` and the `<chart.line>`
+shorthand. A component of your own with one of these names is not checked. Bound
+and interpolated names are accepted without evaluating them, and a chart with a
+dynamic attribute name (`:[name]`) is not reported.
+
+**Resolution:** Add a `title` that says what the chart shows. Configure
+`"warnings": { "AVX_W95": "off" }` to silence this warning, or `"error"` to reject
+it. The named rule is `chart-name`, in the `accessibility` category.
+
+**Incorrect**
+
+```html avenx-build kind=page name=unnamed-chart expect=AVX_W46,AVX_W95
+<state sales="[{ month: 'Jan', value: 120 }]" />
+<ChartLine :data="sales" x="month" y="value" />
+```
+
+**Correct**
+
+```html avenx-build kind=page name=named-chart expect=AVX_W46
+<state sales="[{ month: 'Jan', value: 120 }]" />
+<ChartLine :data="sales" x="month" y="value" title="Sales by month" />
 ```
 
 <span id="avx_w90" class="avx-code-anchor"></span>

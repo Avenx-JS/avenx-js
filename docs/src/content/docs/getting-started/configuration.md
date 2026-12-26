@@ -811,7 +811,8 @@ rules and codes produce a warning, with a spelling suggestion when possible.
 Rule names are `img-alt`, `interactive-role`, `anchor-href`,
 `form-control-label`, `button-name`, `positive-tabindex`, `aria-unknown-role`,
 `aria-unknown-attribute`, `aria-invalid-value`, `aria-hidden-focusable`,
-`iframe-name` (`AVX_W83`) and `idref-target` (`AVX_W89`). The iframe rule requires a non-empty `title`,
+`iframe-name` (`AVX_W83`), `idref-target` (`AVX_W89`) and `chart-name`
+([`AVX_W95`](/troubleshooting/errors/#avx_w95--compiler_a11y_chart_name)). The iframe rule requires a non-empty `title`,
 `aria-label` or `aria-labelledby`; interpolated or bound names are accepted.
 It skips `aria-hidden="true"` frames, which remain subject to `AVX_W75`.
 This rule covers `<iframe>` only; `<object>` and `<embed>` are not checked.

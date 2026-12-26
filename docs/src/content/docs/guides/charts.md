@@ -82,10 +82,10 @@ Bind the chart to reactive state with the `ChartLine` tag:
     ]"
 />
 
-<ChartLine :data="sales" x="month" y="value" grid dots fill legend tooltip />
+<ChartLine :data="sales" x="month" y="value" title="Sales by month" grid dots fill legend tooltip />
 ```
 
-`:data="sales"` is a reactive binding. When an action gives `sales` a new value, the chart redraws. `x` and `y` name the keys to read from each row, and the bare attributes `grid dots fill legend tooltip` switch features on.
+`:data="sales"` is a reactive binding. When an action gives `sales` a new value, the chart redraws. `x` and `y` name the keys to read from each row, and the bare attributes `grid dots fill legend tooltip` switch features on. `title` names the chart for screen readers and is not drawn; see [Accessibility](#accessibility).
 
 To pass an array or an object, use the bound form:
 
@@ -110,7 +110,8 @@ zero. Negative values extend in the opposite direction to positive values.
 - Multiple series are grouped by default. Set `stacked` to stack positives and
   negatives separately from zero.
 - `bar-padding` controls the gap between categories; the default is `0.2`.
-- `aria-label` names the chart for assistive technology. With `tooltip` set,
+- `title` names the chart for assistive technology; see
+  [Accessibility](#accessibility). With `tooltip` set,
   focus the chart and use arrow keys, Home, or End to inspect categories.
 
 `grid`, `legend` and `tooltip` work like their line chart equivalents. The
@@ -124,7 +125,7 @@ shows the matching configuration.
 ```html avenx-build kind=page name=bar-chart expect=AVX_W46
 <state revenue="[{ region: 'East', total: 120 }, { region: 'West', total: 80 }]" />
 <ChartBar :data="revenue" x="region" y="total" orientation="horizontal"
-    aria-label="Revenue by region" grid tooltip />
+    title="Revenue by region" grid tooltip />
 ```
 
 ### Area charts
@@ -143,7 +144,8 @@ the same events as a line chart, and fills the space between the line and zero.
 - **Missing values** break the area into separate parts, as in a line chart, and
   `connect-gaps` joins them. In a stack, a missing value adds nothing at that
   point, so the series above it moves down.
-- `aria-label` names the chart for assistive technology. With `tooltip` set,
+- `title` names the chart for assistive technology; see
+  [Accessibility](#accessibility). With `tooltip` set,
   focus the chart and use the left and right arrow keys, Home, or End to inspect
   the points.
 
@@ -158,7 +160,7 @@ series:
 ]" />
 
 <ChartArea :data="traffic" x="month" :y="['desktop', 'mobile']" stacked
-    aria-label="Visits by device" grid legend tooltip />
+    title="Visits by device" data-table grid legend tooltip />
 ```
 
 ### The `<chart.line />` shorthand
@@ -210,12 +212,15 @@ The shorthand is optional. The `ChartLine` tag above compiles under every build 
 | `legend` | `boolean` | `false` | Shows a legend above the chart. Clicking an entry hides or shows that series. |
 | `tooltip` | `boolean` | `false` | Shows a tooltip and a crosshair while the pointer or finger is over the chart. |
 | `zero` | `boolean` | `true` | Includes 0 in the Y axis range. Pass `false` to fit the axis to the data. |
+| `title` | `string` | none | Names the chart for screen readers. It is not drawn. See [Accessibility](#accessibility). |
+| `summary` | `string` | none | Describes what the chart shows, read after its name. It is not drawn. |
+| `data-table` | `boolean` | `false` | Adds a visually hidden table of the data for screen readers. Bind it as `:data-table`. |
 | `theme` | `'light'`, `'dark'` or `object` | `'light'` | See [Theming](#theming). |
 | `width` | `number` | container width, or 600 | Chart width in pixels. By default the chart follows its container. |
 | `height` | `number` | `320` | Chart height in pixels. |
 | `margin` | `object` | `{ top: 24, right: 24, bottom: 38, left: 52 }` | Plot margins. You can override only some sides. |
 
-Boolean props (`fill`, `dots`, `connect-gaps`, `grid`, `legend`, `tooltip`) are switched on by `true`, `'true'`, `1`, `'1'` or a bare attribute.
+Boolean props (`fill`, `dots`, `connect-gaps`, `grid`, `legend`, `tooltip`, `data-table`) are switched on by `true`, `'true'`, `1`, `'1'` or a bare attribute.
 
 ### Missing values
 
@@ -274,6 +279,60 @@ The chart emits standard component events with `$emit`, so you listen with the `
 ```html
 <ChartLine :data="sales" x="month" y="value" tooltip legend @hover="onHover()" @series-toggle="onToggle()" />
 ```
+
+## Accessibility
+
+To a screen reader a chart is one image: its SVG has `role="img"`, so the axis
+labels and shapes inside it are not read. The words that replace it are yours to
+write:
+
+```html avenx-build=charts kind=page name=accessible-chart
+<state sales="[
+    { month: 'Jan', north: 1200, south: 800 },
+    { month: 'Feb', north: 2400, south: null }
+]" />
+
+<ChartBar :data="sales" x="month" :y="['north', 'south']"
+    title="Sales by region"
+    summary="Sales in the north doubled in February. The south has not reported yet."
+    data-table />
+```
+
+This is announced as "Sales by region, image", followed by the summary, and a
+table with the numbers comes after the chart.
+
+**What the plugin does**
+
+- `title` is the accessible name and `summary` the accessible description. Neither
+  is drawn, so add a visible heading yourself if the page needs one.
+- A chart has one name. `aria-labelledby` wins over `aria-label`, which wins over
+  `title`. Use `aria-labelledby` to reuse the id of a heading that is already on the
+  page. `aria-describedby` is read together with `summary`.
+- `data-table` adds a table that sighted users do not see. It has one row per series
+  and one column per point, and `aria-details` ties it to the chart. It lists what is
+  drawn: a series switched off in the legend is left out. The table is off by default.
+- The table formats values like the axis labels and the tooltip, so `2543` reads
+  "2.5k". A [missing value](#missing-values) reads "No data", never 0.
+- **Large series.** The table lists at most the first 100 points of the first 20
+  series. When it leaves something out the caption says so, for example "Sales
+  (first 100 of 5000 points)".
+- A chart without rows adds "No data available" to its description.
+
+**What remains your job**
+
+- Name every chart. Without a name a screen reader announces only "Line chart", "Bar
+  chart" or "Area chart". The compiler reports it as
+  [`AVX_W95`](/troubleshooting/errors/#avx_w95--compiler_a11y_chart_name).
+- Write a summary that says what the chart shows, not how it looks, and keep it true
+  when the data changes: bind it with `:summary`.
+- For more than 100 points, pass aggregated data to the chart or link to the full
+  figures.
+- Choose series colors with enough contrast, and do not rely on color alone.
+- Legend entries respond to a click only, and data points cannot be focused one by
+  one. Do not make either the only way to reach information.
+
+Pass a value that changes with the bound form, such as `:title="heading"` or
+`:data-table="showTable"`.
 
 ## Theming
 
@@ -387,7 +446,8 @@ A page with a reactive `sales` array and two actions that change it.
     <h1>Monthly sales</h1>
     <p>{{ sales.length }} points. Add one and watch the line redraw.</p>
 
-    <ChartLine :data="sales" x="month" y="value" grid dots fill legend tooltip />
+    <ChartLine :data="sales" x="month" y="value" title="Monthly sales" data-table
+        grid dots fill legend tooltip />
 
     <button @click="addPoint()">Add a point</button>
     <button @click="reset()">Reset</button>
