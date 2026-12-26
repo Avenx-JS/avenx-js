@@ -19,6 +19,7 @@ ${bold(cyan('Commands:'))}
   ${green('destroy page <name>')}       ${gray('Delete a page (alias: d p)')}
   ${green('destroy bridge <name>')}     ${gray('Delete a shared reactive bridge')}
   ${green('destroy guard <name>')}      ${gray('Delete a route guard')}
+  ${green('add <plugin>')}              ${gray('Install an official plugin and wire it into the app (persistence, charts, i18n)')}
   ${green('build (b)')}                 ${gray('Build for production: minified runtime, optimized output')}
   ${green('clean')}                     ${gray('Clear build output directory (--dry-run previews without deleting)')}
   ${green('check [paths...] (lint)')}   ${gray('Validate templates (or specific files/directories) without building')}
@@ -59,7 +60,7 @@ ${bold(cyan('Options:'))}
   ${green('--template, -t <name>')}     ${gray('Use a custom scaffold template for code generation')}
   ${green('--dir <path>')}              ${gray('generate/destroy: put a component, bridge or guard in <path>, inside srcDir')}
   ${green('--json, -j')}                ${gray('Machine-readable output for check, doctor, stats, atlas, atlas diff, impact, why, explain, inspect, env, trace list, trace view and trace diff (explain: --json only, with --list too; trace: list, view and diff only)')}
-  ${green('--list')}                    ${gray('explain: list every code with severity, category and whether warnings can configure it')}
+  ${green('--list')}                    ${gray('explain: list every code with severity, category and whether warnings can configure it; add: list the official plugins')}
   ${green('--category <name>')}         ${gray('explain --list: keep only one category (compiler, runtime, styling, routing, accessibility, environment)')}
   ${green('--search <text>')}           ${gray('explain --list: search code, name and summary (case-insensitive)')}
   ${green('--severity <level>')}        ${gray('explain --list: keep only one severity (error or warning)')}

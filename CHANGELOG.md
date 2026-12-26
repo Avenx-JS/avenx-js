@@ -16,6 +16,15 @@ rest of that directory, and nothing replaced it, so the reference was dead.)
 Production-readiness cycle. No public API was removed and no documented feature
 was dropped. Behaviour changes are listed with their migration.
 
+### Added — `avenx add <plugin>`
+
+`avenx add persistence`, `avenx add charts` and `avenx add i18n` install the plugin
+with the project's package manager, register it in `main.app.js` and write the
+`avenx.config.json` entries the compiler needs. `avenx add --list` describes the
+plugins and `--dry-run` previews the changes. When `main.app.js` has no clear place
+for the code it is printed instead, and a failed install leaves the project files as
+they were. (#2596)
+
 ### Added — `.outside` event modifier and `AVX_C37`
 
 Event bindings now accept `.outside` (such as `@click.outside`,

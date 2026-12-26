@@ -87,6 +87,21 @@ const cases = [
     // both modes; scaffold repair must still preview and apply correctly.
     prepare: (root) => fs.unlinkSync(path.join(root, '.gitignore')),
   },
+  {
+    name: 'add',
+    args: ['add', 'i18n'],
+    // Declared and installed already, so that nothing runs a package manager.
+    prepare: (root) => {
+      const manifestPath = path.join(root, 'package.json');
+      const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
+      manifest.dependencies['@avenx/i18n'] = '1.0.0';
+      fs.writeFileSync(manifestPath, JSON.stringify(manifest));
+      for (const name of ['avenx-core', '@avenx/i18n']) {
+        fs.mkdirSync(path.join(root, 'node_modules', name), { recursive: true });
+        fs.writeFileSync(path.join(root, 'node_modules', name, 'package.json'), '{"version":"1.0.0"}');
+      }
+    },
+  },
   { name: 'clean', args: ['clean'], skip: '#1894: clean currently deletes output even with --dry-run' },
   {
     name: 'init in existing project',

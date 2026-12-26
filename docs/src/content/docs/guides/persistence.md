@@ -19,6 +19,20 @@ The plugin only adds two movements around it:
 
 ## Installation
 
+`avenx add persistence` sets the plugin up in one step:
+
+<!-- avenx-build-skip: Shell command. -->
+
+```bash
+npx avenx add persistence
+```
+
+It installs the package, registers it in `src/main.app.js`, then prints what is left for you to fill in. See
+[`avenx add`](/cli-reference/commands/#20-avenx-add) for what it edits and when
+it prints the code instead. Until the package is on npm the command cannot
+download it: install it as described below, then run the command to do the
+wiring. The rest of this page covers the same steps by hand.
+
 `@avenx/persistence` is not on npm yet, so `npm install @avenx/persistence`
 fails with a 404. Until a release publishes it, build it from a checkout of the
 Avenx repository and install the result. These commands assume the checkout
