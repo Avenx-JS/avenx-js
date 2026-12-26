@@ -189,6 +189,28 @@ Use `.outside` to dismiss a dropdown, popover, or dialog when an event lands out
 - **Any DOM event works.** Besides `@click.outside`, use `@mousedown.outside` or `@focusin.outside` for pointer-down or keyboard-focus dismissal.
 - **Modifier composition.** `.outside` composes with `.once`, `.capture`, `.passive`, `.prevent`, `.stop`, and key/system modifiers. Combining `.outside` with `.self` is a build error (`AVX_C37`) because an event target cannot be both outside the element and the element itself.
 
+### Window and Document Events (`.window`, `.document`)
+
+Use `.window` or `.document` to attach a template-declared listener to `window` or `document` instead of the element. This replaces the manual `onMount`/`onUnmount` `addEventListener`/`removeEventListener` pattern: the framework registers the listener on mount, tears it down automatically on unmount (including when mount fails), surfaces it in `avenx atlas` and `avenx trace`, and validates handler references with `AVX_W03`.
+
+```html
+<div class="editor" @keydown.document.escape="close()" @resize.window="measure()">
+  <p>Width: {{ width }}</p>
+</div>
+```
+
+- **Choosing a target.** Use `.window` for events like `resize` and `scroll`; use `.document` for events like `keydown` or document-wide `click`. Any event name is accepted.
+- **Multiple declarations.** Two components declaring `@resize.window` each invoke their own handler once per event, and each listener is removed independently when its component unmounts.
+- **Modifier composition.** Key modifiers, `.prevent`, `.stop`, `.once`, `.capture`, and `.passive` compose with both (for example, `@scroll.window.passive="onScroll()"`). Combining `.window` and `.document` on the same binding is a build error (`AVX_C37`).
+
+### Middle Mouse Button (`.middle`)
+
+Use `.middle` to run a pointer or mouse handler only for the middle mouse button (`event.button === 1`):
+
+```html
+<a href="#/item" @mousedown.middle="openInBackground()">Item</a>
+```
+
 ### Exact shortcuts (`.exact`)
 
 Use `.exact` to reject extra Ctrl, Alt, Shift or Meta keys. For example, a chat

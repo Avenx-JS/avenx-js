@@ -4982,15 +4982,17 @@ non-editable element.
 
 ### AVX_C37 — COMPILER_CONFLICTING_EVENT_MODIFIERS
 
-An event binding combines `.outside` with `.self`. `.outside` attaches a
-document-level listener that only fires when the event target is outside the
-element and its portalled descendants, while `.self` only fires when the event
-target is the element itself. The two conditions cannot both hold, so the
-compiler rejects the binding at build time.
+An event binding combines mutually exclusive modifiers: either `.outside` with
+`.self`, or `.window` with `.document`.
 
-Use `.outside` on the panel or dialog element to react to outside events, or
-use `.self` on a wrapping backdrop element if you only want clicks directly on
-that backdrop.
+- `.outside` listens on `document` for targets outside the element and its
+  portalled descendants, while `.self` only fires when the target is the element
+  itself — the two conditions cannot both hold.
+- `.window` attaches the listener to `window` and `.document` attaches it to
+  `document` — a single binding can only target one of them.
+
+Use `.outside` on the panel or dialog element (or `.self` on a wrapping backdrop
+element), and pick either `.window` or `.document` for global listeners.
 
 <span id="avx_r39" class="avx-code-anchor"></span>
 
