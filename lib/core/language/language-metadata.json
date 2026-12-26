@@ -3147,15 +3147,15 @@
       "name": "CompilerUnmatchedNestedClass",
       "severity": "warning",
       "category": "compiler",
-      "summary": "A simple nested class rule in a style block has no statically matching host: no element carrying the block has the class.",
+      "summary": "A scoped CSS selector in a style block cannot match any element in the component template.",
       "causes": [
-        "The class was renamed or removed from the element that carries @css, but the nested rule was kept.",
-        "The class was written on a sibling or child element, not on the element that carries @css, so the rule does not match it."
+        "The class or element was renamed or removed from the template, but the scoped rule was kept.",
+        "The selector is misspelled, such as .carrd instead of .card.",
+        "A simple nested class was written on a child or sibling element instead of the element that carries @css."
       ],
       "remedies": [
-        "Add the class to the element that carries the block, for example <div @css card class=\"badge\">.",
-        "Delete the nested rule if it is no longer used.",
-        "Silence the class with \"warnings\": { \"AVX_W92\": \"off\" } in avenx.config.json if code outside this component adds the class at runtime, such as a global script."
+        "Add the class or element to the template, correct the selector, or delete the scoped rule.",
+        "Silence this selector with \"warnings\": { \"AVX_W92\": \"off\" } in avenx.config.json if code outside this component adds the class at runtime, such as a global script."
       ],
       "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_w92"
     }
