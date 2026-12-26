@@ -37,6 +37,16 @@ instead of reading the axis labels one by one. An unnamed line chart is called "
 chart". `aria-labelledby` and `aria-describedby` on a chart, which were ignored, now
 take effect. (#2591)
 
+### Added — bundle size budgets and `AVX_W94`
+
+`budgets` in `avenx.config.json` limits the raw size of the whole build (`total`), of
+the stylesheet (`css`) and of what each page loads (`pages`). A production build that
+exceeds one fails with `AVX_W94`, which names the budget, the raw and gzipped size, the
+overage and the largest contributors, and leaves `distDir` untouched. It warns from 90%
+of a limit (`budgets.warnAtPercent`). Development builds, `avenx serve` and `avenx watch`
+report without failing, `avenx stats` shows the margin of each budget, and `warnings` can
+demote, escalate or silence the code. Projects without `budgets` are unaffected. (#2600)
+
 ### Added — `.outside` event modifier and `AVX_C37`
 
 Event bindings now accept `.outside` (such as `@click.outside`,
@@ -105,7 +115,6 @@ Behaviour changes, none of which needs a migration:
   restored. They still do when storage has no quota at all.
 - State whose write failed is also tried again when the page is hidden, with or
   without `debounce`. (#2593)
->>>>>>> origin/main
 
 ### Added — AVX_W92 for an unmatched nested class rule
 

@@ -81,6 +81,7 @@ publication step; this local reference works without it.
 | `expressionCacheCapacity` | `number`               | `1000`              | Sets the maximum capacity of the compiled-expression cache, the cache of parsed expressions a build holds. Must be a positive integer. A larger capacity keeps more parsed expressions between builds, which can reduce recompilation at the cost of memory.                                                   |
 | `sourcesContent`          | `boolean`              | `true`              | Includes original source code in generated source maps. Set to `false` to omit the original source content.                                                                                                                                                                                                    |
 | `bundleSizeWarningKb`     | `number`               | `600`               | Size in kilobytes above which `AVX_W01` reports a JavaScript or CSS asset. Must be greater than zero. |
+| `budgets`                 | `object`               | —                   | Size limits a production build must stay within: `total`, `css`, and one per page. See [Size budgets](#size-budgets-budgets). |
 | `incremental`             | `boolean`              | `false`             | Lets `avenx serve`, `avenx watch` and `avenx check --watch` reuse the compilation of a file that has not changed, so a rebuild after one edit does not recompile the project. Deliberately inert during `avenx build` (which always runs cold). See [Incremental rebuilds](#incremental-rebuilds-incremental). |
 | `csp.strict`              | `boolean`              | `false`             | Refuses to emit anything that would need `script-src 'unsafe-eval'`, in a development build as well as a production one. See [CSP-strict builds](#csp-strict-builds-cspstrict).                                                                                                                                |
 
@@ -412,6 +413,72 @@ Nothing changes in `index.html`: it loads `<distDir>/<outputName>.js` with the s
 ### What it does not change
 
 Page names, routes and `initRouter` are the ones of an unsplit build. Components and bridges are never split: they are bundled into `<outputName>.js` whichever pages use them. A dynamic `import()` in your own code is still bundled eagerly, as described in [Dynamic imports, and code splitting](/guides/deployment#dynamic-imports-and-code-splitting).
+
+## Size budgets (`budgets`)
+
+A budget is a size limit that `avenx build` enforces: a production build that exceeds one fails with [`AVX_W94`](/troubleshooting/errors#avx_w94--compiler_bundle_budget). There are no budgets by default.
+
+```json avenx-build
+{
+  "codeSplitting": true,
+  "budgets": {
+    "total": "900kb",
+    "css": "60kb",
+    "pages": {
+      "Home": "750kb"
+    },
+    "warnAtPercent": 90
+  }
+}
+```
+
+| Option                  | What it limits                                                                                                      |
+| :---------------------- | :------------------------------------------------------------------------------------------------------------------ |
+| `budgets.total`         | Every JavaScript and CSS file of the build, each counted once.                                                      |
+| `budgets.css`           | The stylesheet.                                                                                                     |
+| `budgets.pages`         | What each page loads, keyed by the page's name (`UserProfile`) or its file name without `.page.js` (`user-profile`). |
+| `budgets.warnAtPercent` | Share of a budget, in percent, above which the build warns before the limit is reached. Defaults to `90`; `100` turns the early warning off. |
+
+A size is a string with a unit, `b`, `kb` or `mb`, such as `"250kb"` or `"1.5mb"`. A kilobyte is 1024 bytes, as in the rest of the build output. An invalid size stops every command when the configuration is loaded, with the key that holds it. A size equal to the limit is within it.
+
+### What is measured
+
+**Raw size.** Budgets are compared with the size of the emitted files, not the gzipped size. Like `bundleSizeWarningKb`, that keeps the result the same whichever compressor version a machine has. The gzipped size, with each file compressed on its own, is printed beside every measurement. Source maps and the `.json` files beside the bundle are not counted.
+
+**A page is charged for everything a first visit to it downloads**: `<outputName>.js`, `<outputName>.css`, its own chunk when [`codeSplitting`](#code-splitting-codesplitting) is on, and the chunk of the `layout` its route names. A page used with several layouts is charged for the largest one. This has three consequences:
+
+- Code shared between pages, the Avenx runtime included, counts in full for every page, so page sizes do not add up to `total`. A component that only one page uses is still in the main bundle, and counts for every page.
+- Without `codeSplitting` every page is in the main bundle, so all pages measure the same. Turn it on before giving pages different budgets.
+- A layout is read from the route table in `main.app.js`. One that is not written there as a literal name is not charged.
+
+Run `avenx build` and then `avenx stats` to see the current sizes before you choose limits.
+
+### What each build does
+
+| Build                                                     | Exceeded budget                                                    | Past `warnAtPercent`  |
+| :-------------------------------------------------------- | :----------------------------------------------------------------- | :-------------------- |
+| `avenx build`                                             | **Fails**, naming the size, the overage and the largest contributors | Warns                 |
+| `avenx build --dev`, `avenx serve`, `avenx watch`         | Listed under **Size budgets** in the output, never fails           | Listed, never fails   |
+| `avenx serve --prod`, `avenx watch --prod`                | Warns, never fails                                                 | Warns                 |
+
+A development bundle is not minified and carries the expression interpreter, so it is much larger than what ships. That is why it is listed without a warning.
+
+A build that fails on a budget writes nothing to `distDir`: the files of the last successful build stay there, and the `postbuild` hook does not run.
+
+A key under `budgets.pages` that matches no page is reported by every build, because its budget would otherwise never be checked.
+
+### Severity
+
+`AVX_W94` follows the [`warnings`](#compiler-warning-configurations-warnings) map, by code or through the `compiler` category:
+
+| `"AVX_W94"`          | In a production build                                                                      |
+| :------------------- | :----------------------------------------------------------------------------------------- |
+| not set              | An exceeded budget fails; the early warning and an unknown page warn.                      |
+| `"warn"`             | Everything warns and nothing fails, for a team that is still choosing its limits.          |
+| `"error"`            | The early warning and an unknown page fail as well.                                        |
+| `"off"` / `"ignore"` | Nothing is reported or enforced. The sizes are still listed under **Size budgets**.       |
+
+`avenx check` does not build, so it does not check budgets. To limit growth between two builds rather than absolute size, use [`avenx stats --compare --max-increase`](/cli-reference/commands#save-and-compare-a-built-bundle).
 
 ## CSS Preprocessor & Style Settings (`style`)
 
@@ -967,7 +1034,7 @@ Environment variable expansion is recursively applied across string and numeric 
 
 - **Server Options**: `server.port`, `server.host`
 - **Build & Path Options**: `srcDir`, `distDir`, `templatesDir`, `outputName`
-- **Compiler & Style Options**: `style.preprocessor`, `voidTags`, the bundle size limit (`bundleSizeWarningKb`), and logging settings
+- **Compiler & Style Options**: `style.preprocessor`, `voidTags`, the bundle size limit (`bundleSizeWarningKb`), the sizes in `budgets`, and logging settings
 
 #### Automatic Numeric Type Conversion
 

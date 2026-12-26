@@ -177,6 +177,30 @@
       "docsUrl": "https://docs.avenx-js.com/core-concepts/templates"
     },
     {
+      "name": "@switch",
+      "syntax": "<@switch subject>…</@switch>",
+      "description": "Evaluates a subject expression once per render and renders the first matching <@case> using strict equality (===) with no fall-through, or <@default> when present.",
+      "children": [
+        "@case",
+        "@default"
+      ],
+      "docsUrl": "https://docs.avenx-js.com/core-concepts/templates"
+    },
+    {
+      "name": "@case",
+      "syntax": "<@case 'a', 'b'>…</@case>",
+      "description": "Inside a <@switch>, matches one or more comma-separated expressions against the subject with strict equality (===). No fall-through.",
+      "parent": "@switch",
+      "docsUrl": "https://docs.avenx-js.com/core-concepts/templates"
+    },
+    {
+      "name": "@default",
+      "syntax": "<@default>…</@default>",
+      "description": "Inside a <@switch>, renders when no <@case> matched. Must be last and unique.",
+      "parent": "@switch",
+      "docsUrl": "https://docs.avenx-js.com/core-concepts/templates"
+    },
+    {
       "name": "@for",
       "syntax": "<@for item in items key=\"item.id\">…</@for>",
       "description": "Repeats its contents for each item: <@for item in items>. Use `key` for stable identity across reorders. `transition` animates keyed row enter, leave, and move states. `index` is bound in every loop.",
@@ -1121,6 +1145,36 @@
         "Use .self on an enclosing backdrop element instead if you only want clicks directly on that backdrop."
       ],
       "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_c37"
+    },
+    {
+      "code": "AVX_C38",
+      "name": "CompilerInvalidSwitchBranch",
+      "severity": "error",
+      "category": "compiler",
+      "summary": "A <@switch> block has an invalid branch order, duplicate <@default>, or missing subject/case expression.",
+      "causes": [
+        "A <@default> branch appears before a <@case> branch or is repeated.",
+        "A <@switch> header has no subject expression, or a <@case> header has no match expression."
+      ],
+      "remedies": [
+        "Place a single <@default> branch last inside <@switch>.",
+        "Provide a subject expression on <@switch subject> and at least one expression on each <@case expr>."
+      ],
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_c38"
+    },
+    {
+      "code": "AVX_C39",
+      "name": "CompilerOrphanSwitchBranch",
+      "severity": "error",
+      "category": "compiler",
+      "summary": "A <@case> or <@default> tag appears outside a <@switch> block.",
+      "causes": [
+        "A <@case> or <@default> element was placed outside any enclosing <@switch>."
+      ],
+      "remedies": [
+        "Move the <@case> or <@default> directly inside a <@switch subject>...</@switch> block."
+      ],
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_c39"
     },
     {
       "code": "AVX_R01",
@@ -3147,17 +3201,51 @@
       "name": "CompilerUnmatchedNestedClass",
       "severity": "warning",
       "category": "compiler",
-      "summary": "A simple nested class rule in a style block has no statically matching host: no element carrying the block has the class.",
+      "summary": "A scoped CSS selector in a style block cannot match any element in the component template.",
       "causes": [
-        "The class was renamed or removed from the element that carries @css, but the nested rule was kept.",
-        "The class was written on a sibling or child element, not on the element that carries @css, so the rule does not match it."
+        "The class or element was renamed or removed from the template, but the scoped rule was kept.",
+        "The selector is misspelled, such as .carrd instead of .card.",
+        "A simple nested class was written on a child or sibling element instead of the element that carries @css."
       ],
       "remedies": [
-        "Add the class to the element that carries the block, for example <div @css card class=\"badge\">.",
-        "Delete the nested rule if it is no longer used.",
-        "Silence the class with \"warnings\": { \"AVX_W92\": \"off\" } in avenx.config.json if code outside this component adds the class at runtime, such as a global script."
+        "Add the class or element to the template, correct the selector, or delete the scoped rule.",
+        "Silence this selector with \"warnings\": { \"AVX_W92\": \"off\" } in avenx.config.json if code outside this component adds the class at runtime, such as a global script."
       ],
       "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_w92"
+    },
+    {
+      "code": "AVX_W93",
+      "name": "CompilerDuplicateSwitchCase",
+      "severity": "warning",
+      "category": "compiler",
+      "summary": "A <@switch> block declares the same <@case> value more than once.",
+      "causes": [
+        "Two <@case> branches (or two entries in a comma-separated <@case>) evaluate to the same expression or string literal."
+      ],
+      "remedies": [
+        "Remove the duplicate branch or merge shared markup into one comma-separated <@case a, b>.",
+        "Silence this warning with \"warnings\": { \"AVX_W93\": \"off\" } in avenx.config.json."
+      ],
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_w93"
+    },
+    {
+      "code": "AVX_W94",
+      "name": "CompilerBundleBudget",
+      "severity": "warning",
+      "category": "compiler",
+      "summary": "A bundle size budget is exceeded, nearly used up, or names a page that does not exist. An exceeded budget fails a production build unless \"warnings\" sets this code.",
+      "causes": [
+        "The files a budget covers grew past the limit set under \"budgets\" in avenx.config.json.",
+        "The files are within the limit but past \"budgets.warnAtPercent\" of it (90 by default).",
+        "A key under \"budgets.pages\" is misspelled, or its page was renamed or deleted."
+      ],
+      "remedies": [
+        "Reduce or remove the largest contributors the message lists; \"avenx stats\" shows every module.",
+        "Set \"codeSplitting\": true so that a page is not charged for the code of the other pages.",
+        "Raise the limit in avenx.config.json if the size is expected.",
+        "Set \"warnings\": { \"AVX_W94\": \"warn\" } to report an exceeded budget without failing the build."
+      ],
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_w94"
     },
     {
       "code": "AVX_W95",
