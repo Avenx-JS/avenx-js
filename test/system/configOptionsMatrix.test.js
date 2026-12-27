@@ -811,16 +811,14 @@ for (const field of ['defaultLocale', 'locales']) {
       fixture.writeFile('empty.json', {});
       fixture.writeFile('full.json', { title: 'Title' });
       const i18n = { defaultLocale: 'en', locales: { en: 'empty.json', fr: 'full.json' } };
-      fixture.writeFile('avenx.config.json', { templateGlobals: ['t'], i18n });
-      const missing = fixture.runAvenx(['build']);
-      assert.notEqual(missing.status, 0, missing.output);
-      assert.match(missing.output, /AVX_W95/);
+      const build = () => fixture.build({ templateGlobals: ['t'], i18n });
+      assert.throws(build, (err) => err.code === 'AVX_W95' || String(err).includes('AVX_W95'));
 
       if (field === 'defaultLocale') i18n.defaultLocale = 'fr';
       else i18n.locales.en = 'full.json';
-      fixture.writeFile('avenx.config.json', { templateGlobals: ['t'], i18n });
-      const resolved = fixture.runAvenx(['build']);
-      assert.equal(resolved.status, 0, resolved.output);
+      const { compiler } = build();
+      const missing = compiler.diagnostics.records.filter((r) => r.code === 'AVX_W95');
+      assert.equal(missing.length, field === 'defaultLocale' ? 1 : 0);
     },
     { step: 3 },
   );
