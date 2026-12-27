@@ -301,6 +301,29 @@ For complete design control, combine component-scoped styles with global design 
 </@css>
 ```
 
+### Dead Scoped Selectors (`AVX_W92`)
+
+`avenx check` and the compiler warn when a selector inside a used `<@css>` block cannot match any element in the component's own template. This catches both leftovers after markup changes and typos such as `.carrd` for `.card`:
+
+```css
+<@css>
+    card {
+        .card__badge { color: red; } /* nothing carries card__badge */
+    }
+</@css>
+```
+
+Pseudo-classes, pseudo-elements, media queries and compound selectors are matched on their base selector. The check runs on the CSS after preprocessing, so nested Sass, Less and PostCSS rules are covered. Each warning names the selector and its line in the stylesheet; silence it with `"warnings": { "AVX_W92": "off" }` in `avenx.config.json`.
+
+The check is deliberately conservative. It does not report:
+
+- selectors inside `:deep()`, `::v-deep` or `:global(...)`, which intentionally target child components or global DOM;
+- anything in a `<@global>` block, which is not scoped to one component;
+- a class that can come from an unreadable dynamic expression (`data-ax-class`, a computed string, string concatenation, or a dynamic binding the compiler cannot read);
+- components whose source contains script, actions or imports, or templates with component tags, slots, event handlers, structural directives, entity-encoded class values or malformed structure;
+- `@keyframes` frames, custom property declarations and other non-selector rules;
+- the root element, which can receive classes from a parent component.
+
 ## 5. Global CSS & Custom Variables (`<@global>`)
 
 Declare global styles or design token variables using the `<@global>` block. Use the `@def` directive to define custom color codes or measurements. The compiler replaces these variables statically at build time.

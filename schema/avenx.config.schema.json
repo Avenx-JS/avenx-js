@@ -407,6 +407,61 @@
       "exclusiveMinimum": 0,
       "default": 600,
       "description": "Size in kilobytes above which AVX_W01 reports a JavaScript or CSS asset."
+    },
+    "budgets": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "total": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^\\s*(?=[\\d.]*[1-9])\\d+(\\.\\d+)?\\s*([kK]|[mM])?[bB]\\s*$"
+            },
+            {
+              "type": "string",
+              "pattern": "^\\$\\{?[A-Za-z_][A-Za-z0-9_]*\\}?$"
+            }
+          ],
+          "description": "Largest raw size of all emitted JavaScript and CSS, such as \"900kb\"."
+        },
+        "css": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^\\s*(?=[\\d.]*[1-9])\\d+(\\.\\d+)?\\s*([kK]|[mM])?[bB]\\s*$"
+            },
+            {
+              "type": "string",
+              "pattern": "^\\$\\{?[A-Za-z_][A-Za-z0-9_]*\\}?$"
+            }
+          ],
+          "description": "Largest raw size of the emitted CSS, such as \"40kb\"."
+        },
+        "pages": {
+          "type": "object",
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^\\s*(?=[\\d.]*[1-9])\\d+(\\.\\d+)?\\s*([kK]|[mM])?[bB]\\s*$"
+              },
+              {
+                "type": "string",
+                "pattern": "^\\$\\{?[A-Za-z_][A-Za-z0-9_]*\\}?$"
+              }
+            ]
+          },
+          "description": "Largest raw size of everything a page loads, keyed by page name: the main bundle, the CSS and its own chunk."
+        },
+        "warnAtPercent": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 100,
+          "default": 90,
+          "description": "Percentage of a budget above which AVX_W94 warns before it is exceeded; 100 turns the early warning off."
+        }
+      }
     }
   }
 }

@@ -841,6 +841,18 @@ requested `file` and `mode`, plus `reason` and `message` explaining how to
 build. The composition covers the main JavaScript artifact; use `--save` or
 `--compare` below to measure all assets, including code-split page chunks.
 
+#### Size budgets
+
+When `avenx.config.json` has [`budgets`](/getting-started/configuration#size-budgets-budgets), the report ends with each budget, the raw size measured in the last build, the margin left or exceeded, and the gzipped size:
+
+```text
+Size Budgets (raw, production, last build)
+total: 610.32 KB of 900.00 KB (67.8%), 289.68 KB left (139.13 KB gzipped)
+pages.Home: 608.35 KB of 620.00 KB (98.1%), 11.65 KB left (138.46 KB gzipped)
+```
+
+`stats` only reports: the exit code stays 0. `avenx build` is what fails, and a build that fails on a budget leaves the previous output in place, so `stats` then still describes that earlier build. With `--json` the same data is in a `budgets` object: `available`, `measure` (`"raw"`), `results` (each with `name`, `status`, `limitBytes`, `bytes`, `gzipBytes`, `marginBytes`, `percent` and `files`) and `unknownPages`. When there is no usable build it holds `available: false` and a `message`. The key is absent when no budgets are configured.
+
 #### Ranking and truncating the table
 
 On a large project the table is longer than the question it answers, which is usually "which ones are the big ones". Two flags shape the human table: `npx avenx stats --top 10` and `npx avenx stats --top 10 --sort css`.
@@ -906,7 +918,7 @@ npx avenx s [options]
 
 | Flag / Option | Alias | Description                                                          |
 | ------------- | ----- | -------------------------------------------------------------------- |
-| `--json`      | `-j`  | Outputs structured JSON containing `summary`, `items`, and `bundle`. |
+| `--json`      | `-j`  | Outputs structured JSON containing `summary`, `items`, `bundle`, and `budgets` when configured. |
 | `--dev`       |       | Requests composition from a development build.                       |
 | `--prod`      |       | Requests composition from a production build.                        |
 

@@ -347,6 +347,36 @@ const CONSTRUCTS = {
       await expect(rows(section, 'row-empty')).toHaveText('no range');
     },
   },
+  switch: {
+    hash: '#/control',
+    async steps({ section }) {
+      const branch = section.getByTestId('switch-branch');
+      const cycle = section.getByTestId('cycle-status');
+      await expect(branch).toHaveText('Idle');
+      await cycle.click();
+      await expect(branch).toHaveText('Finished');
+      await cycle.click();
+      await expect(branch).toHaveText('Finished');
+      await cycle.click();
+      await expect(branch).toHaveText('Other');
+      await expect(section.getByTestId('after-switch')).toHaveText('after the switch');
+    },
+  },
+  'switch-on-string-path': {
+    hash: '#/string-path',
+    async steps({ section }) {
+      const branch = section.getByTestId('switch-branch');
+      const cycle = section.getByTestId('cycle-status');
+      await expect(branch).toHaveText('Idle');
+      await cycle.click();
+      await expect(branch).toHaveText('Finished');
+      await cycle.click();
+      await expect(branch).toHaveText('Finished');
+      await cycle.click();
+      await expect(branch).toHaveText('Other');
+      await expect(section.getByTestId('after-switch')).toHaveText('after the switch');
+    },
+  },
 
   // ---- Forms (#/forms) -----------------------------------------------------
   editable: { hash: '#/forms', steps: editText },

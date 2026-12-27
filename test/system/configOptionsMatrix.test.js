@@ -1915,6 +1915,50 @@ registerConfigTest(
   { step: 3 },
 );
 
+// 41-44. budgets. Each option alone decides whether the same project builds.
+for (const [name, failing, passing] of [
+  ['total', { total: '1kb' }, { total: '100mb' }],
+  ['css', { css: '1b' }, { css: '100mb' }],
+  ['pages', { pages: { home: '1kb' } }, { pages: { home: '100mb' } }],
+]) {
+  registerConfigTest(
+    `budgets.${name}`,
+    (fixture) => {
+      fixture.writeFile('src/pages/home.page.js', '<h1>Home</h1>');
+      fixture.writeFile(
+        'src/main.app.js',
+        "import { AvenxApp } from 'avenx-core/runtime'; const app = new AvenxApp({ target: '#app' }); app.mountPage('Home');",
+      );
+      fixture.writeFile('avenx.config.json', { budgets: failing });
+      const over = fixture.runAvenx(['build']);
+      assert.notEqual(over.status, 0, `budgets.${name} must fail the build when exceeded`);
+      assert.ok(over.output.includes(`budgets.${name}`), over.output);
+
+      fixture.writeFile('avenx.config.json', { budgets: passing });
+      const under = fixture.runAvenx(['build']);
+      assert.equal(under.status, 0, under.output);
+      assert.ok(!under.output.includes('AVX_W94'), under.output);
+    },
+    { step: 3 },
+  );
+}
+registerConfigTest(
+  'budgets.warnAtPercent',
+  (fixture) => {
+    fixture.writeFile(
+      'src/main.app.js',
+      "import { AvenxApp } from 'avenx-core/runtime'; const app = new AvenxApp({ target: '#app' });",
+    );
+    for (const [warnAtPercent, expected] of [[0.001, true], [100, false]]) {
+      fixture.writeFile('avenx.config.json', { budgets: { total: '10mb', warnAtPercent } });
+      const res = fixture.runAvenx(['build']);
+      assert.equal(res.status, 0, res.output);
+      assert.equal(res.output.includes('AVX_W94'), expected, res.output);
+    }
+  },
+  { step: 3 },
+);
+
 /* ---------------------------------------------------------------------------
  * 7. Test Suite Execution
  * ------------------------------------------------------------------------ */
