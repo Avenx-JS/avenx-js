@@ -3246,6 +3246,76 @@
         "Set \"warnings\": { \"AVX_W94\": \"warn\" } to report an exceeded budget without failing the build."
       ],
       "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_w94"
+    },
+    {
+      "code": "AVX_W95",
+      "name": "CompilerMissingTranslation",
+      "severity": "warning",
+      "category": "compiler",
+      "summary": "A literal template key has no translation. A missing default translation fails the check or build by default.",
+      "causes": [
+        "A template changed without the corresponding edit to a locale file, or a dotted path is misspelled."
+      ],
+      "remedies": [
+        "Add the key to the named file or correct the template. Set AVX_W95 to \"error\" to require all locales."
+      ],
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_w95"
+    },
+    {
+      "code": "AVX_W96",
+      "name": "CompilerUnusedTranslation",
+      "severity": "warning",
+      "category": "compiler",
+      "summary": "A locale defines a key that no template references literally.",
+      "causes": [
+        "The last reference was deleted, or only an action, script or dynamic key uses the message."
+      ],
+      "remedies": [
+        "Check non-template and dynamic uses before deleting the key. Turn off AVX_W96 if those are common."
+      ],
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_w96"
+    },
+    {
+      "code": "AVX_W97",
+      "name": "CompilerTranslationPlaceholders",
+      "severity": "warning",
+      "category": "compiler",
+      "summary": "The placeholder names in two translations of a key differ.",
+      "causes": [
+        "A translator changed a parameter name or omitted a substitution."
+      ],
+      "remedies": [
+        "Use the same names inside braces in every locale. Their order and repetitions may differ."
+      ],
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_w97"
+    },
+    {
+      "code": "AVX_W98",
+      "name": "CompilerDynamicTranslation",
+      "severity": "warning",
+      "category": "compiler",
+      "summary": "At least one template computes a translation key at runtime.",
+      "causes": [
+        "A translation call receives a variable or a computed expression instead of a string literal."
+      ],
+      "remedies": [
+        "Use literal keys where possible and test dynamic choices at runtime. This notice appears once per check or build."
+      ],
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_w98"
+    },
+    {
+      "code": "AVX_W99",
+      "name": "CompilerTranslationResource",
+      "severity": "warning",
+      "category": "compiler",
+      "summary": "A configured translation resource could not be read as a JSON object. This fails the check or build by default.",
+      "causes": [
+        "The locale path does not exist or its file does not contain a JSON object."
+      ],
+      "remedies": [
+        "Check i18n.locales relative to the project root and supply a local JSON file even for a lazy locale."
+      ],
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_w99"
     }
   ]
 }

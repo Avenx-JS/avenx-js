@@ -851,13 +851,13 @@ migration.
   Windows and macOS as well.
 
 The repository's own verification, as it stands on the default branch
-`main` (counts verified 2026-12-26):
+`main` (counts verified 2026-12-27):
 
 | Suite | Count | How to run |
 | :--- | ---: | --- |
-| Unit | 403 files | `npm run test:unit` |
+| Unit | 404 files | `npm run test:unit` |
 | Integration | 27 files | `npm run test:integration` |
-| System / CLI | 104 files | `npm run test:system` |
+| System / CLI | 105 files | `npm run test:system` |
 | Browser (E2E, Chromium) | ~230 test declarations | `npm run test:e2e` |
 | Plugins | 4 suites | `npm run test:plugins` |
 
