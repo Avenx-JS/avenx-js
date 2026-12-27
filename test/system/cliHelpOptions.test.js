@@ -108,6 +108,7 @@ const NOT_AVENX_FLAGS = new Set([
   '-z',
   '--relative',
   '--cached',
+  '--literal-pathspecs',
 ]);
 
 /**

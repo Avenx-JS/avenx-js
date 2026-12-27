@@ -19,8 +19,8 @@ The following flags can be passed globally to `avenx` commands:
 
 | Option         | Alias | Description                                                                                                                                                                                                                                                          | Supported Commands                                                                                                                        |
 | :------------- | :---- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------- |
-| `--dry-run`    | `-d`  | Previews file creation, modification, or deletion actions without modifying disk.                                                                                                                                                                                    | `init`, `generate`, `destroy`                                                                                                             |
-| `--force`      | `-f`  | Forces command execution by bypassing uncommitted Git working tree status checks. The check reads the project directory, and is skipped when the project is not in a Git repository. Declining its prompt exits `1`.                                                 | `init`, `generate`, `destroy`, `build`                                                                                                    |
+| `--dry-run`    | `-d`  | Previews file creation, modification, or deletion actions without modifying disk.                                                                                                                                                                                    | `init`, `generate`, `destroy`, `check --fix`                                                                                                           |
+| `--force`      | `-f`  | Forces command execution by bypassing uncommitted Git working tree status checks. The check reads the project directory, and is skipped when the project is not in a Git repository. Declining its prompt exits `1`.                                                 | `init`, `generate`, `destroy`, `build`, `check --fix`                                                                                                  |
 | `--dev`        |       | Selects development mode: readable runtime, inline CSS source maps.                                                                                                                                                                                                  | `build`, `serve`, `watch`, `stats`                                                                                                        |
 | `--prod`       |       | Selects production mode: minified runtime. The default for `build`.                                                                                                                                                                                                  | `build`, `serve`, `watch`, `stats`                                                                                                        |
 | `--quiet`      | `-q`  | Suppresses progress, success summaries, asset sizes and CSP reports while keeping warnings and errors. Overrides `logging.level` for this invocation without changing the config file; `logging.silent` retains its meaning. JSON and SARIF output remain available. | `build`, `check`                                                                                                                          |
@@ -521,9 +521,41 @@ npx avenx format --staged --check || exit 1
 npx avenx check --staged
 ```
 
-Both commands read each file as it is on disk, not as it is staged. For a file with staged and unstaged edits, the working copy they read is not what will be committed, so stage the whole file (or stash the rest with `git stash --keep-index`) before relying on the hook.
+Add `--fix` to the last line to correct what can be corrected and stage it again. Both commands read each file as it is on disk, not as it is staged. For a file with staged and unstaged edits, the working copy they read is not what will be committed, so stage the whole file (or stash the rest with `git stash --keep-index`) before relying on the hook.
 
 Pass `--strict` (alias `--strict-a11y`) to fail the check (exit `1`) on accessibility warnings.
+
+#### Fixing problems automatically
+
+`avenx check --fix` corrects the diagnostics that have exactly one right answer, lists what it changed, and then reports everything that is left as usual:
+
+```bash
+npx avenx check --fix              # fix the whole project
+npx avenx check --fix --dry-run    # print a diff and write nothing
+npx avenx check --fix src/pages    # only these paths
+npx avenx check --staged --fix     # only staged files, staged again afterwards
+```
+
+| Code      | What the fix does                                                                                                                                 | Left for you                                                                                       |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| `AVX_C29` | `:[key]="{{ value }}"` becomes `:[key]="value"`, and `:[{{ key }}]` becomes `:[key]`                                                              | A slot that mixes text and braces, such as `:[key]="a {{ b }}"`                                    |
+| `AVX_C34` | Drops empty entries and repeats from a `<@defer when="…">` list: `idle; idle; visible` becomes `idle; visible`                                    | A list with an entry that is not a literal trigger                                                 |
+| `AVX_W34` | Drops `static`, `pure`, `deterministic` or `isolated` from an element that is already inside a `static` scope                                     | The same word on a component tag (there it is a prop), a `<@pure>` block tag, `data-ax-contract`   |
+| `AVX_W86` | Drops the unit from a `<@suspense>` timing: `delay="200ms"` becomes `delay="200"`                                                                 | Any other value that is not a number                                                               |
+
+`avenx explain --list --fixable` prints the same codes. Suggestions such as "Did you mean …?" are guesses and are never applied.
+
+- **Edits.** A fix only deletes the characters that are wrong. Formatting, quotes, line endings and a byte order mark stay as they are. Comments, strings, `<script>`, `<style>` and declaration bodies are not touched. If you also use `avenx format`, run it after `--fix`.
+- **Checked before writing.** Each fix is applied in memory and the file is checked again. A fix is dropped, and the reason printed, unless its problem is gone and no new diagnostic appeared. An error can hide other diagnostics of the same file; if fixing `AVX_C34` would bring one to light, correct the list by hand. A second run changes nothing.
+- **Silenced codes.** A code set to `"off"` under `warnings` is not reported, so it is not fixed.
+- **Files left alone.** Symbolic links, files outside the project, read-only files, files that are not valid UTF-8, and projects with template `preprocessors`. A file that changed while the fixes were prepared is not overwritten.
+- **`--dry-run`** (`-d`) prints a unified diff, then the report and exit code a real run would give. Without `--fix` it is a usage error, as is `--force`.
+- **Uncommitted changes.** `--fix` works on a dirty tree. If a file it is about to edit has changes that are not staged, or is not tracked, Git cannot give you back the version before the fix. On a terminal the command names those files and asks first; declining writes nothing and exits `1`. `--force` (`-f`) skips the question. It never asks when stdin or stdout is not a terminal, when `CI` is set, or with `--json` or `--sarif`: there it prints the warning and continues.
+- **`--staged`.** A fixed file is staged again with `git add`, so the commit contains the fix. A staged file that also has unstaged changes is skipped and named, because staging it would add those changes to the commit.
+- **`--json`** adds a `fix` object: `{ dryRun, applied[], notFixed[], restaged[] }`, plus `diff` with `--dry-run`. `diagnostics` holds what is left. `--sarif` describes what is left. `--quiet` hides the list of fixes but not the diff.
+- **`--watch`** cannot be combined with `--fix`.
+
+The exit code follows the rules above, applied to what is left: `0` when everything was fixed or only warnings within the limits remain, `1` for errors (or accessibility warnings with `--strict`), `2` when the remaining warnings exceed `--max-warnings`. Use `--max-warnings 0` to fail on any problem that remains. It is also `1` when a fix could not be written or staged.
 
 #### SARIF for pull request annotations
 
@@ -1211,7 +1243,7 @@ Codes surfaced by `avenx build`, `avenx check`, and the runtime (e.g. `AVX_C01`,
 
 ```bash
 npx avenx explain <CODE> [options]
-npx avenx explain --list [--severity <level>] [--configurable] [--category <name>] [--search <text>] [--json]
+npx avenx explain --list [--severity <level>] [--configurable] [--fixable] [--category <name>] [--search <text>] [--json]
 ```
 
 #### Code Normalization
@@ -1233,6 +1265,7 @@ All three resolve to the same diagnostic. Normalization uppercases the input and
 | `--category <name>` | With `--list`, keeps only one category (`compiler`, `runtime`, `styling`, `routing`, `accessibility`, `environment`).                                                                                                               |
 | `--severity <level>` | With `--list`, keeps only diagnostics of that severity (`error` or `warning`). Also accepts `--severity=<level>`.                                                                                                                  |
 | `--configurable`    | With `--list`, keeps only warnings that a `warnings` entry in `avenx.config.json` can configure.                                                                                                                                   |
+| `--fixable`         | With `--list`, keeps only the codes [`avenx check --fix`](#fixing-problems-automatically) can correct. |
 | `--search <text>`   | With `--list`, matches a substring in the diagnostic code, name or summary, ignoring case. Also accepts `--search=<text>`. |
 
 #### Listing the Catalogue
@@ -1245,7 +1278,7 @@ COMPILER (73)
   ...
 ```
 
-With `--json`, the same entries are emitted as an array. Each entry has the fields of the single-code `--json` payload plus `configurable`, a boolean that is `true` only for `AVX_W*` warning codes. Filters combine: `avenx explain --list W --category runtime` lists the runtime warnings.
+With `--json`, the same entries are emitted as an array. Each entry has the fields of the single-code `--json` payload plus `configurable`, a boolean that is `true` only for `AVX_W*` warning codes. Both payloads have `fixable`, a boolean, and for a fixable code `fix`, a sentence saying what `avenx check --fix` does; the text output shows it as **Automatic Fix**. Filters combine: `avenx explain --list W --category runtime` lists the runtime warnings.
 
 Search combines with category, severity, and code-letter filters. Human-readable output shows the number of matches out of the entire catalogue. An empty search result exits successfully and prints a message or, with `--json`, an empty array (`[]`).
 

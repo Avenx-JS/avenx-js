@@ -1005,6 +1005,7 @@
         "Drop the braces: :[key]=\"value\".",
         "To interpolate into an attribute whose name is fixed, write an ordinary attribute instead: data-tone=\"{{ value }}\"."
       ],
+      "fix": "Removes the braces around a slot that holds a single {{ }} expression.",
       "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_c29"
     },
     {
@@ -1090,6 +1091,7 @@
         "Combine only idle, visible, hover, click, interaction and literal millisecond timers.",
         "Keep a reactive condition as the only trigger, and remove duplicate or empty list entries."
       ],
+      "fix": "Removes empty entries and repeats of an earlier trigger from the list.",
       "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_c34"
     },
     {
@@ -2271,6 +2273,7 @@
       "remedies": [
         "Remove the redundant inner contract declaration."
       ],
+      "fix": "Removes a static, pure, deterministic or isolated attribute from an element inside a static scope.",
       "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_w34"
     },
     {
@@ -3115,6 +3118,7 @@
         "Provide a non-negative number in milliseconds, such as delay=\"100\" min-duration=\"400\".",
         "Silence this warning with \"warnings\": { \"AVX_W86\": \"off\" } in avenx.config.json."
       ],
+      "fix": "Removes the \"ms\" unit from a delay or min-duration such as \"200ms\".",
       "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_w86"
     },
     {
