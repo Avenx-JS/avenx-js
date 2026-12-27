@@ -288,7 +288,7 @@ try {
     const dir = path.join(tmp, 'diff');
     fs.mkdirSync(dir);
     fs.writeFileSync(path.join(dir, 'x'), lines.join(''));
-    execFileSync('git', ['apply', '-'], { cwd: dir, env: ENV, input: diff });
+    execFileSync('git', ['-c', 'core.autocrlf=false', 'apply', '-'], { cwd: dir, env: ENV, input: diff });
     assert.equal(fs.readFileSync(path.join(dir, 'x'), 'utf8'), after.join(''));
     console.log('  ✅ the diff applies with git');
   }
