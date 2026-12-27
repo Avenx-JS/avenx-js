@@ -536,6 +536,24 @@ Guard the comparison against the previous value. `onUpdate()` runs after **every
 :::
 See [Page Reuse During Navigation](/api-reference/page/#page-reuse-during-navigation) in the `AvenxPage` API reference for more detail on when a page instance is reused versus recreated.
 
+### Rebuilding the page instead (`remountOnParams`)
+
+If a page should start again for every parameter value, set `remountOnParams` on its route:
+
+```javascript
+app.initRouter({
+  '/profile/:id': { page: 'Profile', remountOnParams: true },
+});
+```
+
+From `#/profile/1` to `#/profile/2`, the old page now runs `onUnmount()`, and a new one with fresh state runs `onBeforeMount()` and `onMount()`. The same happens on Back and Forward. Guards, the route's `transition` and `mode`, and scrolling work as they do between two different pages.
+
+- Only path parameters count. A change to the query string or the fragment updates the page in place.
+- A layout stays mounted; only the page inside it is rebuilt. Set the option on the route of the page itself: on a parent route it has no effect.
+- It cannot be combined with `keepAlive`, which asks to keep the instance. `initRouter()` throws [`AVX_R43`](/troubleshooting/errors/#avx_r43--route_remount_keep_alive) for such a route, also when `keepAlive` comes from the router options. Set `keepAlive: false` on the route in that case.
+
+To rebuild one component rather than the page, give it a [`key`](/core-concepts/components/#resetting-a-component-with-key), such as `<ProfileForm :key="id" />`.
+
 ## 8. Multi-Router Setup & Namespaces
 
 Avenx-JS supports running **multiple independent `AvenxRouter` instances at the same time** on the same page — for example, a host application and one or more embedded micro-frontends, each with their own routes, pages, and navigation lifecycle.

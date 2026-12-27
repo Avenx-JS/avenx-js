@@ -4,6 +4,7 @@ import FrameCard from './components/frame-card/frame-card.component.js';
 import ScopedList from './components/scoped-list/scoped-list.component.js';
 import ProfileCard from './components/profile-card/profile-card.component.js';
 import SettingsCard from './components/settings-card/settings-card.component.js';
+import DraftCard from './components/draft-card/draft-card.component.js';
 import AsyncPanel from './components/async-panel/async-panel.component.js';
 import ErrorPanel from './components/error-panel/error-panel.component.js';
 import ShellLayout from './components/shell-layout/shell-layout.component.js';
@@ -25,6 +26,7 @@ app.register('FrameCard', FrameCard);
 app.register('ScopedList', ScopedList);
 app.register('ProfileCard', ProfileCard);
 app.register('SettingsCard', SettingsCard);
+app.register('DraftCard', DraftCard);
 app.register('AsyncPanel', AsyncPanel);
 app.register('ErrorPanel', ErrorPanel);
 

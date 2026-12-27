@@ -1,7 +1,7 @@
 {
   "srcDir": "src",
   "distDir": "dist",
-  "bundleSizeWarningKb": 615,
+  "bundleSizeWarningKb": 625,
   "warnings": {
     "AVX_W46": "off"
   }

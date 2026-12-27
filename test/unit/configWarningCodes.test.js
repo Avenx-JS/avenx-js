@@ -64,9 +64,9 @@ try {
 
   // 5. A one-character typo of a real code suggests that code.
   {
-    const { warnings } = loadWith({ warnings: { AVX_W700: 'off' } });
-    assert.strictEqual(warnings.length, 1, 'AVX_W700 must produce exactly one warning');
-    assert.ok(warnings[0].includes('Did you mean "AVX_W70"?'), warnings[0]);
+    const { warnings } = loadWith({ warnings: { AVX_W777: 'off' } });
+    assert.strictEqual(warnings.length, 1, 'AVX_W777 must produce exactly one warning');
+    assert.ok(warnings[0].includes('Did you mean "AVX_W77"?'), warnings[0]);
   }
 
   // 6. Codes that exist but are not warnings are reported as having no effect:

@@ -16,6 +16,33 @@ rest of that directory, and nothing replaced it, so the reference was dead.)
 Production-readiness cycle. No public API was removed and no documented feature
 was dropped. Behaviour changes are listed with their migration.
 
+### Added — `key` on a component and `AVX_W100`
+
+`<UserEditor :key="user.id" />` rebuilds the component when the key changes: the old
+instance is unmounted with everything it owns, and a new one is mounted in the same place
+with fresh state. While the key stays the same, props update the instance in place as
+before. Directly inside a `<transition>`, the old instance leaves before the new one
+enters. Keys are strings, numbers or other primitives. An object or a function is ignored
+with `AVX_W100`. This is separate from the `key` of a `<@for>`, which identifies a row. (#2603)
+
+**Migration:** `key` on a component used to be an ordinary prop. It is still delivered as
+`props.key`, but a component that is passed a prop of that name is now rebuilt when the
+value changes. Rename the prop if the component should be updated in place.
+
+### Added — `remountOnParams` for routes and `AVX_R43`
+
+A route with `remountOnParams: true` rebuilds its page when a path parameter changes.
+The default is still to update the page in place, and a change to the query string or the
+fragment never rebuilds it. A layout stays mounted. Combining the option with `keepAlive`
+throws `AVX_R43` when the router is created. (#2603)
+
+### Fixed — a component as the row of a `<@for>` in the string renderer
+
+A component written directly as a `<@for>` row, in a template that uses the string
+renderer, read its props outside the row, so the loop variable was undefined, and an
+update replaced what it had rendered. Its props now see the row, and updates reach it.
+Props of components inside a `<@portal>` are now updated there as well. (#2603)
+
 ### Added — bundle size budgets and `AVX_W94`
 
 `budgets` in `avenx.config.json` limits the raw size of the whole build (`total`), of
