@@ -342,32 +342,44 @@ const cases = [
     async (compiled) => {
       const t = await mount(
         compiled,
-        '<state sel="1" /><div><transition name="fade"><ChildBox :id="sel" :key="sel" style="transition-duration: 20ms" /></transition></div>',
+        '<state sel="1" /><div><transition name="fade"><ChildBox :id="sel" :key="sel" style="transition-duration: 20s" /></transition></div>',
       );
       const host = t.host();
-      host.style.transitionDuration = '20ms';
+      // Longer than any machine takes to get here: the test ends each phase itself.
+      host.style.transitionDuration = '20s';
+      const started = async (phase) => {
+        for (let i = 0; i < 200 && !host.classList.contains(`fade-${phase}-to`); i++) await settle(5);
+        assert.ok(host.classList.contains(`fade-${phase}-to`), `${phase} never started: ${host.className}`);
+      };
+      const end = async () => {
+        host.dispatchEvent(new window.Event('transitionend'));
+        await settle();
+      };
       const first = t.child();
       log.length = 0;
       t.page.state.sel = 2;
       await settle();
       assert.ok(host.classList.contains('fade-leave-active'));
       assert.deepStrictEqual(t.texts('.id'), ['1'], 'the leaving instance keeps its props');
+      await started('leave');
       t.page.state.sel = 3;
       await settle();
       assert.strictEqual(t.child(), first);
       assert.deepStrictEqual(log, []);
-      await settle(150);
+      await end();
       assert.deepStrictEqual(log, ['onUnmount 1', 'onBeforeMount 3', 'onMount 3']);
       assert.deepStrictEqual(t.texts('.id'), ['3']);
       assert.strictEqual(t.host(), host);
       assert.strictEqual(t.all('[data-avenx-comp="ChildBox"]').length, 1);
-      await settle(250);
+      await started('enter');
+      await end();
       assert.ok(!/fade-/.test(host.className), host.className);
 
       t.page.state.sel = 4;
       await settle();
       t.app.unmount();
       log.length = 0;
+      host.dispatchEvent(new window.Event('transitionend'));
       await settle(150);
       assert.deepStrictEqual(log, [], 'a page that goes away mid-leave mounts nothing');
     },
@@ -480,18 +492,22 @@ const cases = [
   [
     'a rebuilt component loads its resource again, showing its fallback meanwhile',
     async (compiled) => {
+      let load;
+      globalThis.__keyGate = () => new Promise((resolve) => (load = resolve));
       const t = await mount(compiled, '<state sel="1" /><div><LoadBox :id="sel" :key="sel" /></div>', {
-        LoadBox: `<resource name="item"> const id = this.props.id; await new Promise((r) => setTimeout(r, 30)); return 'item ' + id; </resource>
+        LoadBox: `<resource name="item"> const id = this.props.id; await globalThis.__keyGate(); return 'item ' + id; </resource>
 <div><@suspense><b class="item">{{ item }}</b><@fallback><p class="wait">wait</p></@fallback></@suspense></div>`,
       });
-      await settle(60);
+      load();
+      await settle();
       assert.deepStrictEqual(t.texts('.item'), ['item 1']);
       const first = t.child('LoadBox');
       t.page.state.sel = 2;
       await settle();
       assert.notStrictEqual(t.child('LoadBox'), first);
       assert.deepStrictEqual(t.texts('.item, .wait'), ['wait']);
-      await settle(60);
+      load();
+      await settle();
       assert.deepStrictEqual(t.texts('.item, .wait'), ['item 2']);
       t.app.unmount();
     },
