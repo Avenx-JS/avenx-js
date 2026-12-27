@@ -16,6 +16,14 @@ rest of that directory, and nothing replaced it, so the reference was dead.)
 Production-readiness cycle. No public API was removed and no documented feature
 was dropped. Behaviour changes are listed with their migration.
 
+### Added — horizontal `<VirtualList>` and `AVX_R42`
+
+`orientation="horizontal"` makes `<VirtualList>` scroll and window along the X axis.
+`item-width` sets the default width, and real widths are measured as heights are in a
+vertical list. `scrollToIndex`, `overscan` and pagination work on both axes, also in
+right-to-left pages. An unknown `orientation`, or `item-height` together with
+`item-width`, logs `AVX_R42`. Vertical stays the default and is unchanged. (#2589)
+
 ### Added — bundle size budgets and `AVX_W94`
 
 `budgets` in `avenx.config.json` limits the raw size of the whole build (`total`), of

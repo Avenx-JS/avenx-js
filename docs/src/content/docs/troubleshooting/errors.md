@@ -5087,6 +5087,20 @@ Only the user can fill the file input bound to "{0}". Assign [] or null to clear
 
 **Resolution:** Assign `[]` or `null` to clear the input. To edit a list of files, copy each selection into a separate state key and change that one. See [File inputs](/core-concepts/templates/#file-inputs).
 
+<span id="avx_r42" class="avx-code-anchor"></span>
+
+### AVX_R42: VIRTUAL_LIST_INVALID_PROPS
+
+**Warning Message**
+
+```text
+Invalid <VirtualList> configuration: {0}
+```
+
+**Cause:** A `<VirtualList>` received an `orientation` value other than `"vertical"` or `"horizontal"`, or received both `item-height` (`itemHeight`) and `item-width` (`itemWidth`). The component does not throw; it warns once per distinct problem, falls back to `"vertical"` for an unknown orientation, and ignores the size prop that does not match the active orientation.
+
+**Resolution:** Set `orientation` to `"vertical"` (the default) or `"horizontal"`. Pass only `item-height` for vertical lists or only `item-width` for horizontal lists.
+
 <span id="avx_r38" class="avx-code-anchor"></span>
 
 ### AVX_R38 — PAGE_MOUNT_POINT_OWNER_UNMOUNTED

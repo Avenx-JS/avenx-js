@@ -1788,6 +1788,22 @@
       "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_r41"
     },
     {
+      "code": "AVX_R42",
+      "name": "VirtualListInvalidProps",
+      "severity": "warning",
+      "category": "runtime",
+      "summary": "A <VirtualList> received an unknown orientation or both item-height and item-width.",
+      "causes": [
+        "The orientation prop was set to a value other than \"vertical\" or \"horizontal\".",
+        "Both item-height (itemHeight) and item-width (itemWidth) were provided on the same <VirtualList>."
+      ],
+      "remedies": [
+        "Set orientation to \"vertical\" (the default) or \"horizontal\".",
+        "Pass only item-height for vertical lists or only item-width for horizontal lists."
+      ],
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_r42"
+    },
+    {
       "code": "AVX_W01",
       "name": "CompilerBundleSizeExceeded",
       "severity": "warning",
