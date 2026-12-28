@@ -64,6 +64,7 @@ import { chartsPreprocessor } from '@avenx/charts';
     data={sales}
     x="month"
     y="value"
+    title="Monthly sales"
     grid
     legend
     tooltip
@@ -115,6 +116,9 @@ export class DashboardPage extends AvenxPage {
 | `dots` | `boolean` | `false` | Displays circular markers on data points. |
 | `theme` | `'light' \| 'dark' \| object` | `'light'` | Theme preset or custom theme overrides. |
 | `colors` | `string \| Array<string>` | `'default'` | Named color palette (`'default'`, `'modern'`, `'neon'`) or array of hex codes. |
+| `title` | `string` | none | Names the chart for screen readers. Not drawn. |
+| `summary` | `string` | none | Describes the chart for screen readers. Not drawn. |
+| `data-table` | `boolean` | `false` | Adds a visually hidden table of the data (at most 100 points and 20 series). |
 | `width` | `number` | `600` | SVG viewBox width. |
 | `height` | `number` | `320` | SVG viewBox height. |
 
@@ -128,6 +132,7 @@ Plot multiple series simultaneously by providing an array of keys to `y`:
 <chart.line
   data={metrics}
   x="month"
+  title="Revenue, profit and expenses"
   y="['revenue', 'profit', 'expenses']"
   grid
   legend
@@ -142,7 +147,7 @@ Plot multiple series simultaneously by providing an array of keys to `y`:
 `<chart.area />` takes the props of `<chart.line />` and fills each series down to zero. Add `stacked` to put several series on top of each other:
 
 ```html
-<chart.area data={traffic} x="month" y={['desktop', 'mobile']} stacked legend tooltip />
+<chart.area data={traffic} x="month" y={['desktop', 'mobile']} title="Visits by device" stacked legend tooltip />
 ```
 
 ---

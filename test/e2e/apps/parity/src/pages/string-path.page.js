@@ -14,7 +14,7 @@
   drives them under test.fail(), so a fix turns the run red until the pin is
   removed.
 -->
-<state attrName="'data-tone'" attrValue="'warm'" color="'rgb(255, 0, 0)'" refReport="'unread'" username="''" currentView="ProfileCard" owner="'Ada'" note="'typed before mount'" optIn="true" cityCode="'b'" period="null" status="'idle'" outsideArmed="false" outsideHits="0" />
+<state attrName="'data-tone'" attrValue="'warm'" color="'rgb(255, 0, 0)'" refReport="'unread'" username="''" currentView="ProfileCard" owner="'Ada'" note="'typed before mount'" optIn="true" cityCode="'b'" period="null" status="'idle'" outsideArmed="false" outsideHits="0" timedText="''" timedSeen="''" debounced="0" throttled="0" heard="''" />
 
 <action name="change">attrValue = 'cool'; color = 'rgb(0, 0, 255)';</action>
 <action name="readRef">refReport = this.$refs.probe.dataset.mark + '/' + this.$refs.probe.tagName.toLowerCase();</action>
@@ -89,6 +89,12 @@
     <textarea data-testid="note" data-ax-bind="note" aria-label="note"></textarea>
   </section>
 
+  <form data-construct="bind-with-listener-on-string-path">
+    <input aria-label="Name" data-ax-bind="owner" @input="heard = owner" />
+    <button type="reset">Reset</button>
+    <p data-testid="heard">{{ owner }}/{{ heard }}</p>
+  </form>
+
   <section data-construct="template-slot-on-string-path">
     <FrameCard data-props-title="'wrapped'">
       <template slot="footer"><b data-testid="wrapped-first">first wrapped</b></template>
@@ -122,5 +128,15 @@
     </div>
     <button data-testid="outside-other">other</button>
     <p data-testid="outside-state">{{ outsideArmed ? 'open' : 'closed' }}/{{ outsideHits }}</p>
+  </section>
+  <section data-construct="event-timing-on-string-path">
+    <input
+      data-testid="timing-input"
+      aria-label="Timed"
+      data-ax-bind="timedText"
+      @input.debounce(1000)="debounced = debounced + 1; timedSeen = timedText"
+      @keyup.throttle(1000)="throttled = throttled + 1"
+    />
+    <p data-testid="timing-state">{{ timedText }}/{{ timedSeen }}/{{ debounced }}/{{ throttled }}</p>
   </section>
 </main>

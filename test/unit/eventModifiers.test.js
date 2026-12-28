@@ -5,6 +5,8 @@ import path from 'node:path';
 import { EventBinder } from '../../lib/core/events/bindEvents.js';
 import { linkPortalNodes, unlinkPortalNodes, withActiveEvent } from '../../lib/core/events/modifiers.js';
 import { attachEvent } from '../../lib/core/renderer/program/bindings.js';
+import { OpKind } from '../../lib/compiler/render/program.js';
+import { TemplateInstance } from '../../lib/core/renderer/program/TemplateInstance.js';
 import { AvenxErrorCodes } from '../../lib/core/runtime/AvenxError.js';
 import StyleProcessor from '../../lib/compiler/StyleProcessor.js';
 import ComponentParser from '../../lib/compiler/ComponentParser.js';
@@ -849,6 +851,229 @@ try {
       assert.ok(validParsed, 'combining .outside with .once and .capture parses cleanly');
     } finally {
       fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
+  }
+
+  // 25. .window, .document, and .middle modifiers across compiled attachEvent, string EventBinder, and compiler diagnostics
+  {
+    const makeTarget = () => {
+      const regs = [];
+      return {
+        regs,
+        addEventListener(type, fn, opts) {
+          regs.push({ type, fn, opts });
+        },
+        removeEventListener(type, fn, opts) {
+          const idx = regs.findIndex(
+            (r) =>
+              r.type === type &&
+              r.fn === fn &&
+              Boolean(r.opts?.capture) === Boolean(opts?.capture) &&
+              Boolean(r.opts?.passive) === Boolean(opts?.passive),
+          );
+          if (idx >= 0) regs.splice(idx, 1);
+        },
+        dispatch(type, event) {
+          for (const r of [...regs]) if (r.type === type) r.fn(event);
+        },
+      };
+    };
+
+    const win = makeTarget();
+    const doc = makeTarget();
+    doc.defaultView = win;
+
+    const elA = createMockElement('DIV', {});
+    elA.ownerDocument = doc;
+    const elB = createMockElement('DIV', {});
+    elB.ownerDocument = doc;
+
+    const calls = [];
+    const disposeResizeA = attachEvent(elA, { n: 'resize', m: ['window'] }, () => calls.push('winA'));
+    const disposeResizeB = attachEvent(elB, { n: 'resize', m: ['window'] }, () => calls.push('winB'));
+    const disposeScroll = attachEvent(elA, { n: 'scroll', m: ['window', 'passive', 'capture'] }, () => calls.push('scroll'));
+    const disposeKey = attachEvent(elA, { n: 'keydown', m: ['document', 'escape', 'prevent', 'stop', 'once'] }, () =>
+      calls.push('esc'),
+    );
+
+    assert.strictEqual(win.regs.length, 3, 'two @resize.window plus @scroll.window attach to window');
+    assert.deepStrictEqual(win.regs[2].opts, { capture: true, passive: true });
+    assert.strictEqual(doc.regs.length, 1, '@keydown.document attaches to document');
+
+    win.dispatch('resize', { type: 'resize' });
+    assert.deepStrictEqual(calls, ['winA', 'winB'], 'both .window declarations fire independently');
+
+    let prevented = false;
+    let stopped = false;
+    doc.dispatch('keydown', {
+      type: 'keydown',
+      key: 'Enter',
+      preventDefault() { prevented = true; },
+      stopPropagation() { stopped = true; },
+    });
+    assert.strictEqual(prevented, false, 'key filter rejects non-matching key before preventDefault');
+    assert.strictEqual(stopped, false);
+
+    doc.dispatch('keydown', {
+      type: 'keydown',
+      key: 'Escape',
+      preventDefault() { prevented = true; },
+      stopPropagation() { stopped = true; },
+    });
+    assert.strictEqual(prevented, true);
+    assert.strictEqual(stopped, true);
+    assert.strictEqual(doc.regs.length, 0, '.once removes .document listener after matching');
+    doc.dispatch('keydown', { type: 'keydown', key: 'Escape' });
+    assert.deepStrictEqual(calls, ['winA', 'winB', 'esc']);
+
+    win.dispatch('scroll', { type: 'scroll' });
+    assert.deepStrictEqual(calls, ['winA', 'winB', 'esc', 'scroll']);
+
+    disposeResizeA();
+    assert.strictEqual(win.regs.length, 2, 'disposing A removes only A');
+    disposeResizeB();
+    disposeScroll();
+    disposeKey();
+    assert.strictEqual(win.regs.length, 0, 'all compiled .window listeners removed');
+    assert.strictEqual(doc.regs.length, 0, 'all compiled .document listeners removed');
+
+    // Compiled .middle filter
+    let middleHits = 0;
+    const midEl = createMockElement('A', {});
+    midEl.addEventListener = (type, fn) => { midEl.__mid = fn; };
+    attachEvent(midEl, { n: 'mousedown', m: ['middle'] }, () => { middleHits++; });
+    midEl.__mid({ type: 'mousedown', button: 0 });
+    midEl.__mid({ type: 'mousedown', button: 2 });
+    assert.strictEqual(middleHits, 0);
+    midEl.__mid({ type: 'mousedown', button: 1 });
+    assert.strictEqual(middleHits, 1, '.middle fires only for button === 1');
+
+    // String EventBinder .window, .document, and .middle
+    const sWin = makeTarget();
+    const sDoc = makeTarget();
+    sDoc.defaultView = sWin;
+    const sEl1 = createMockElement('DIV', { '@resize.window': 'win1', '@keydown.document.escape.once': 'esc1', '@mousedown.middle': 'mid1' });
+    sEl1.ownerDocument = sDoc;
+    const sEl2 = createMockElement('DIV', { '@resize.window.passive': 'win2' });
+    sEl2.ownerDocument = sDoc;
+    const sRoot1 = createMockElement('SECTION', {}, [sEl1]);
+    const sRoot2 = createMockElement('SECTION', {}, [sEl2]);
+    const sCalls = [];
+    const sDispatcher = { execute(src) { sCalls.push(src); } };
+    binder.bind(sRoot1, sDispatcher);
+    binder.bind(sRoot2, sDispatcher);
+    assert.strictEqual(sWin.regs.length, 2);
+    assert.strictEqual(sDoc.regs.length, 1);
+    assert.deepStrictEqual(sWin.regs[1].opts, { passive: true });
+
+    sWin.dispatch('resize', { type: 'resize' });
+    assert.deepStrictEqual(sCalls, ['win1', 'win2']);
+    sDoc.dispatch('keydown', { type: 'keydown', key: 'a' });
+    sDoc.dispatch('keydown', { type: 'keydown', key: 'Escape' });
+    sDoc.dispatch('keydown', { type: 'keydown', key: 'Escape' });
+    assert.deepStrictEqual(sCalls, ['win1', 'win2', 'esc1']);
+    assert.strictEqual(sDoc.regs.length, 0);
+
+    sRoot1.__avenxDelegatedListeners.get('mousedown').handler({ type: 'mousedown', button: 0, target: sEl1 });
+    sRoot1.__avenxDelegatedListeners.get('mousedown').handler({ type: 'mousedown', button: 1, target: sEl1 });
+    assert.deepStrictEqual(sCalls, ['win1', 'win2', 'esc1', 'mid1']);
+
+    binder.unbind(sRoot1);
+    assert.strictEqual(sWin.regs.length, 1, 'unbinding root1 removes only root1 .window listener');
+    binder.unbind(sRoot2);
+    assert.strictEqual(sWin.regs.length, 0, 'unbinding root2 removes all .window listeners');
+
+    // Compiled mount failure disposes already-attached .window/.document listeners
+    const failWin = makeTarget();
+    const failDoc = makeTarget();
+    failDoc.defaultView = failWin;
+    const failEl = createMockElement('DIV', {});
+    failEl.ownerDocument = failDoc;
+    const failProgram = {
+      html: '<div></div>',
+      ops: [
+        { k: OpKind.EVENT, e: 0, n: 'resize', m: ['window'], x: 0 },
+        { k: OpKind.EVENT, e: 0, n: 'keydown', m: ['document'], x: 1 },
+        {
+          get k() {
+            throw new Error('boom during mount');
+          },
+        },
+      ],
+      slots: [],
+    };
+    const failInstance = new TemplateInstance(failProgram, {
+      app: {
+        directives: {
+          get() {
+            throw new Error('boom during mount');
+          },
+        },
+      },
+      runStatement() {},
+      readExpression() {
+        return null;
+      },
+      evaluate() {
+        return null;
+      },
+    });
+    failInstance.compiled = {
+      failed: false,
+      failureReason: null,
+      instantiate() {
+        return { fragment: {}, elements: [failEl], texts: [{}] };
+      },
+    };
+    assert.throws(() => failInstance.create(), /boom during mount/);
+    assert.strictEqual(failWin.regs.length, 0, 'mount failure removes already-attached .window listener');
+    assert.strictEqual(failDoc.regs.length, 0, 'mount failure removes already-attached .document listener');
+
+    // Compiler refuses .window + .document with AVX_C37, accepts valid combos, and reports AVX_W03 for undeclared methods
+    const tmpDir2 = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'avenx-target-mod-')));
+    try {
+      const parseSource = (name, source) => {
+        const filePath = path.join(tmpDir2, `${name}.component.js`);
+        fs.writeFileSync(filePath, source);
+        return new ComponentParser(new StyleProcessor()).parse(filePath);
+      };
+      assert.throws(
+        () => parseSource('bad-win-doc', '<action name="x"></action><div @resize.window.document="x()">x</div>'),
+        (err) => err && err.code === AvenxErrorCodes.COMPILER_CONFLICTING_EVENT_MODIFIERS,
+        'combining .window and .document must fail with AVX_C37',
+      );
+      assert.throws(
+        () => parseSource('bad-doc-win', '<action name="x"></action><div @keydown.document.window="x()">x</div>'),
+        (err) => err && err.code === AvenxErrorCodes.COMPILER_CONFLICTING_EVENT_MODIFIERS,
+        'combining .document and .window in any order must fail with AVX_C37',
+      );
+      const validTarget = parseSource(
+        'good-target',
+        '<state w="0" /><action name="measure">w = 1;</action><action name="close">w = 0;</action><action name="open">w = 2;</action><div @resize.window.passive="measure()" @keydown.document.escape="close()" @mousedown.middle="open()">x</div>',
+      );
+      assert.ok(validTarget, '.window.passive, .document.escape, and .mousedown.middle parse cleanly');
+
+      const warnings = [];
+      const origWarn = console.warn;
+      console.warn = (...args) => warnings.push(args.join(' '));
+      try {
+        parseSource(
+          'undeclared-target',
+          '<div @keydown.document.escape="missingDoc()" @resize.window="missingWin()">x</div>',
+        );
+      } finally {
+        console.warn = origWarn;
+      }
+      assert.ok(
+        warnings.some((w) => w.includes('AVX_W03') && w.includes('missingDoc')),
+        'undeclared .document handler must report AVX_W03',
+      );
+      assert.ok(
+        warnings.some((w) => w.includes('AVX_W03') && w.includes('missingWin')),
+        'undeclared .window handler must report AVX_W03',
+      );
+    } finally {
+      fs.rmSync(tmpDir2, { recursive: true, force: true });
     }
   }
 

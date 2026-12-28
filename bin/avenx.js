@@ -4,6 +4,8 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { AvenxCLI } from './cli.js';
+import { reportUnreadableConfig } from './commands/add.js';
+import loadConfig from '../lib/config.js';
 import { red } from './colors.js';
 import { reportFatal } from './fatal.js';
 
@@ -57,7 +59,12 @@ process.on('uncaughtException', (error) => {
 if (command === '-v' || command === '--version') {
   console.log('Avenx-JS v' + packageJson.version);
   process.exit(0);
-} else {
+} else if (
+  // Loading an invalid configuration ends the process, so this has to be first.
+  command !== 'add' ||
+  args.includes('--help') ||
+  !reportUnreadableConfig(loadConfig.findProjectRoot(process.cwd()), args)
+) {
   const options = {};
   if (command === 'init') {
     options.baseDir = process.cwd();
