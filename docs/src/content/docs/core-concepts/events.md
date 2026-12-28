@@ -218,9 +218,9 @@ when it runs:
   submit. An event that a filter rejects does not restart the wait. In a handler that
   has waited, `event.preventDefault()` is too late and `event.currentTarget` is `null`.
   `event.target` still works.
-- **`data-ax-bind` does not wait.** It updates state on every event. A debounced
-  handler reads the final state. The first run of a throttled `@input` handler comes
-  before the binding writes, so read `event.target.value` there.
+- **`data-ax-bind` does not wait.** It updates state on every event, before the
+  handler runs. A debounced handler reads the final state, and a throttled `@input`
+  handler reads the value just entered.
 - **Removal cancels it.** A waiting handler never runs after its component unmounts,
   or after its element is removed.
 - **With `.once`,** the binding is used up when the handler runs, not by the first
