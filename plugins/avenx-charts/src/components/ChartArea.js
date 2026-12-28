@@ -36,14 +36,19 @@ export class ChartArea extends ChartLine {
     this.$refs.svg?.removeEventListener('blur', this.onPointerLeave);
   }
 
-  /** Draws the chart and updates the accessibility metadata on its SVG. */
+  /**
+   * @returns {string} The accessible name of an unnamed area chart.
+   */
+  getDefaultLabel() {
+    return 'Area chart';
+  }
+
+  /** Draws the chart and makes it focusable while its tooltip can be used from the keyboard. */
   renderChart() {
     if (!this.getData().length) this.plotData = [];
     super.renderChart();
     const svg = this.$refs.svg;
     if (!svg) return;
-    svg.setAttribute('role', 'img');
-    svg.setAttribute('aria-label', this.props['aria-label'] || this.props.ariaLabel || 'Area chart');
     if (this.isPropTrue('tooltip') && this.plotData.length) svg.setAttribute('tabindex', '0');
     else svg.removeAttribute('tabindex');
   }
