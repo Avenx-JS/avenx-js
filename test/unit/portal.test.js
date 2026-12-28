@@ -882,6 +882,136 @@ try {
     assert.equal(document.activeElement, sLast);
     sTrapInst.unmount();
     assert.equal(document.activeElement, smMain, 'unmounting string trap restores previous focus');
+
+    // Focusability rules: disabled <fieldset> (with first <legend> exception), hidden, inert, negative/positive tabindex
+    setupDom(`
+      <div id="focus-root">
+        <fieldset id="fs-enabled">
+          <button id="fs-enabled-btn">Enabled Fieldset</button>
+        </fieldset>
+        <fieldset id="fs-no-legend" disabled>
+          <button id="fs-no-legend-btn">Disabled No Legend</button>
+        </fieldset>
+        <fieldset id="fs-with-legend" disabled>
+          <legend id="fs-first-legend" tabindex="0">
+            <button id="fs-first-legend-btn">First Legend Button</button>
+          </legend>
+          <legend id="fs-second-legend" tabindex="0">
+            <button id="fs-second-legend-btn">Second Legend Button</button>
+          </legend>
+          <button id="fs-disabled-btn">Disabled Fieldset Button</button>
+        </fieldset>
+        <button id="hidden-btn" hidden>Hidden</button>
+        <div hidden><button id="hidden-child">Hidden Child</button></div>
+        <button id="inert-btn" inert>Inert</button>
+        <div inert><button id="inert-child">Inert Child</button></div>
+        <button id="neg-tab" tabindex="-1">Negative</button>
+        <button id="pos-2a" tabindex="2">Pos 2A</button>
+        <button id="zero-tab" tabindex="0">Zero</button>
+        <button id="pos-1" tabindex="1">Pos 1</button>
+        <button id="pos-2b" tabindex="2">Pos 2B</button>
+      </div>
+    `);
+    const focusRoot = document.querySelector('#focus-root');
+    assert.deepEqual(
+      getFocusableElements([focusRoot]).map((el) => el.id),
+      [
+        'pos-1',
+        'pos-2a',
+        'pos-2b',
+        'fs-enabled-btn',
+        'fs-first-legend',
+        'fs-first-legend-btn',
+        'zero-tab',
+      ],
+      'filters disabled fieldset (except first legend), hidden, inert, and negative tabindex; sorts positive tabindex ahead in order',
+    );
+
+    // Nested sibling traps: closing outer while inner is open, and closing inner after its trigger is removed
+    setupDom('<main><button id="nest-main">Main</button></main>');
+    const SiblingTraps = compileComponent(
+      `
+<state outerOpen="false" innerOpen="false" />
+<div>
+  <button id="outer-trigger" @click="outerOpen = true">Open Outer</button>
+  <button id="inner-trigger" @click="innerOpen = true">Open Inner</button>
+  <@portal to="body" trap-focus>
+    <@if outerOpen>
+      <div id="outer-dlg" role="dialog" aria-modal="true">
+        <button id="outer-first">Outer First</button>
+        <button id="nested-trigger" @click="innerOpen = true">Open Confirm</button>
+        <button id="outer-last">Outer Last</button>
+      </div>
+    </@if>
+  </@portal>
+  <@portal to="body" trap-focus>
+    <@if innerOpen>
+      <div id="inner-dlg" role="alertdialog" aria-modal="true">
+        <button id="inner-first">Inner First</button>
+        <button id="inner-last">Inner Last</button>
+      </div>
+    </@if>
+  </@portal>
+</div>
+`,
+      'SiblingTrapPortals',
+    );
+    assert.ok(SiblingTraps.__axProgram, 'SiblingTrapPortals uses compiled render program');
+
+    const sibApp = new AvenxApp({ target: '#app', logging: { silent: true } });
+    sibApp.register('SiblingTrapPortals', SiblingTraps);
+    sibApp.mount('SiblingTrapPortals', '#app');
+    const sibInst = sibApp.activePage;
+
+    const outerTrigger = document.querySelector('#outer-trigger');
+    const innerTrigger = document.querySelector('#inner-trigger');
+
+    // Closing outer trap while inner trap is still open leaves inner active and keeps its focus
+    outerTrigger.focus();
+    sibInst.state.outerOpen = true;
+    await nextTick();
+    assert.equal(document.activeElement.id, 'outer-first');
+
+    innerTrigger.focus();
+    sibInst.state.innerOpen = true;
+    await nextTick();
+    assert.equal(document.activeElement.id, 'inner-first');
+
+    sibInst.state.outerOpen = false;
+    await nextTick();
+    assert.equal(document.querySelector('#outer-dlg'), null, 'outer dialog closed');
+    assert.ok(document.querySelector('#inner-dlg'), 'inner dialog remains open');
+    assert.equal(document.activeElement.id, 'inner-first', 'closing non-top outer trap does not steal focus from inner trap');
+    document.querySelector('#inner-last').focus();
+    assert.equal(dispatchKey('Tab').defaultPrevented, true);
+    assert.equal(document.activeElement.id, 'inner-first', 'inner trap continues wrapping Tab after outer closes');
+
+    sibInst.state.innerOpen = false;
+    await nextTick();
+    assert.equal(document.activeElement, innerTrigger, 'closing inner trap restores its own trigger focus');
+
+    // Closing nested trap after its trigger was removed restores focus to the outer dialog
+    outerTrigger.focus();
+    sibInst.state.outerOpen = true;
+    await nextTick();
+    const nestedTrigger = document.querySelector('#nested-trigger');
+    nestedTrigger.focus();
+    sibInst.state.innerOpen = true;
+    await nextTick();
+    assert.equal(document.activeElement.id, 'inner-first');
+
+    nestedTrigger.remove();
+    sibInst.state.innerOpen = false;
+    await nextTick();
+    assert.equal(document.activeElement.id, 'outer-first', 'closing nested trap with removed trigger returns focus to outer dialog');
+    assert.equal(dispatchKey('Tab', true).defaultPrevented, true);
+    assert.equal(document.activeElement.id, 'outer-last', 'outer trap resumes handling Shift+Tab');
+
+    sibInst.state.outerOpen = false;
+    await nextTick();
+    assert.equal(document.activeElement, outerTrigger);
+    sibInst.unmount();
+
     console.log('  ✅ <@portal trap-focus> on compiled and string paths (#2584)');
   }
 
