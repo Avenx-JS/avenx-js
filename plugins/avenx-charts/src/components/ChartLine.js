@@ -26,6 +26,13 @@ export class ChartLine extends BaseChart {
   }
 
   /**
+   * @returns {string} The accessible name of an unnamed line chart.
+   */
+  getDefaultLabel() {
+    return 'Line chart';
+  }
+
+  /**
    * Renders the line series plot layer into SVG.
    * @param {object} layout - Layout metrics.
    * @returns {string} SVG markup for line and area paths.

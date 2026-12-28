@@ -46,12 +46,12 @@ try {
   for (const result of [check, build]) {
     const output = result.stdout + result.stderr;
     assert.equal(result.status, 1, output);
-    assert.match(output, /AVX_W95/);
+    assert.match(output, /AVX_W96/);
     assert.match(output, /checkout\.confirm/);
     assert.match(output, /en\.json/);
     assert.match(output, /home\.page\.js/);
   }
-  const missing = JSON.parse(check.stdout).diagnostics.find((d) => d.code === 'AVX_W95');
+  const missing = JSON.parse(check.stdout).diagnostics.find((d) => d.code === 'AVX_W96');
   assert.equal(missing.severity, 'error');
   assert.equal(missing.line, 2);
   assert.ok(missing.column > 1);
@@ -62,13 +62,13 @@ try {
   for (const result of [run('check', '--json'), run('build')]) {
     const output = result.stdout + result.stderr;
     assert.equal(result.status, 0, output);
-    assert.match(output, /AVX_W95/);
+    assert.match(output, /AVX_W96/);
     assert.match(output, /fr-CA/);
     assert.match(output, /home\.page\.js:2:11/);
   }
-  configure({ AVX_W95: 'error' });
+  configure({ AVX_W96: 'error' });
   assert.equal(run('check', '--json').status, 1);
-  configure({ AVX_W95: 'off' });
+  configure({ AVX_W96: 'off' });
   assert.deepEqual(JSON.parse(run('check', '--json').stdout).diagnostics, []);
 
   configure();
@@ -96,21 +96,21 @@ try {
     '</main>',
   ].join('\n'));
   const report = JSON.parse(run('check', '--json').stdout);
-  assert.deepEqual(report.diagnostics.map((d) => d.code).sort(), ['AVX_W96', 'AVX_W97', 'AVX_W98'], JSON.stringify(report));
+  assert.deepEqual(report.diagnostics.map((d) => d.code).sort(), ['AVX_W97', 'AVX_W98', 'AVX_W99'], JSON.stringify(report));
   assert.equal(report.warningCount, 3);
-  assert.match(report.diagnostics.find((d) => d.code === 'AVX_W96').message, /retired/);
-  const mismatch = report.diagnostics.find((d) => d.code === 'AVX_W97');
+  assert.match(report.diagnostics.find((d) => d.code === 'AVX_W97').message, /retired/);
+  const mismatch = report.diagnostics.find((d) => d.code === 'AVX_W98');
   assert.match(mismatch.message, /\{user\.name\}/);
   assert.match(mismatch.message, /\{nom\}/);
   assert.equal(mismatch.line, 3);
 
-  configure({ AVX_W96: 'off', AVX_W97: 'off', AVX_W98: 'off' });
+  configure({ AVX_W97: 'off', AVX_W98: 'off', AVX_W99: 'off' });
   assert.deepEqual(JSON.parse(run('check', '--json').stdout).diagnostics, []);
 
   configure();
   write(page, '<main>{{ t("unknown") }}</main>');
   const both = JSON.parse(run('check', page, '--json').stdout);
-  assert.deepEqual(both.diagnostics.map((d) => d.code), ['AVX_W95', 'AVX_W95']);
+  assert.deepEqual(both.diagnostics.map((d) => d.code), ['AVX_W96', 'AVX_W96']);
   assert.equal(both.errorCount, 1);
   assert.equal(both.warningCount, 1);
 
@@ -123,9 +123,9 @@ try {
   write('lazy/fr.json', 'not json');
   const invalid = JSON.parse(run('check', '--json').stdout);
   assert.equal(invalid.errorCount, 1);
-  assert.equal(invalid.diagnostics[0].code, 'AVX_W99');
+  assert.equal(invalid.diagnostics[0].code, 'AVX_W100');
   assert.match(invalid.diagnostics[0].message, /lazy\/fr\.json/);
-  configure({ AVX_W99: 'off' });
+  configure({ AVX_W100: 'off' });
   assert.equal(run('check', '--json').status, 0);
 
   write('avenx.config.json', { templateGlobals: ['t'] });

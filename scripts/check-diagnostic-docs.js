@@ -11,9 +11,9 @@ const referenceFile = path.join(docsDirectory, 'troubleshooting/errors.md');
 // troubleshooting reference. Keep the reason beside the code for review.
 const DOCUMENTATION_EXCEPTIONS = Object.freeze({});
 
-const CODE_PATTERN = /AVX_[A-Z]+[0-9]{2}/g;
+const CODE_PATTERN = /AVX_[A-Z]+[0-9]{2,}/g;
 
-const HEADING_PATTERN = /^###\s+(AVX_[A-Z]+[0-9]{2})\s*(?:[—–-]|[:])\s*(.+?)\s*$/;
+const HEADING_PATTERN = /^###\s+(AVX_[A-Z]+[0-9]{2,})\s*(?:[—–-]|[:])\s*(.+?)\s*$/;
 
 function normalizeDiagnosticName(name) {
   const trimmed = String(name).trim();

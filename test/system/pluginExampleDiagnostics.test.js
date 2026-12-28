@@ -20,7 +20,7 @@ import { fileURLToPath } from 'node:url';
 const REPO_ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const BIN_PATH = path.join(REPO_ROOT, 'bin/avenx.js');
 const PLUGINS_DIR = path.join(REPO_ROOT, 'plugins');
-const DIAGNOSTIC = /AVX_[WC]\d{2}/g;
+const DIAGNOSTIC = /AVX_[WC]\d{2,}/g;
 
 /**
  * Diagnostics an example may emit, keyed by plugin directory. Every entry
