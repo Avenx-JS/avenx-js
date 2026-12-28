@@ -130,7 +130,7 @@ const read = (root, name) => fs.readFileSync(path.join(root, name), 'utf8');
 
 const templates = {
   persistence: '<p>Hello</p>',
-  charts: '<state sales="[{ month: \'Jan\', value: 1 }]" /><div><ChartLine :data="sales" x="month" y="value" /></div>',
+  charts: '<state sales="[{ month: \'Jan\', value: 1 }]" /><div><ChartLine title="Sales" :data="sales" x="month" y="value" /></div>',
   i18n: "<p>{{ t('home.title') }}</p>",
 };
 for (const [id, template] of Object.entries(templates)) {
