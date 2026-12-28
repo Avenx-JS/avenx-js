@@ -499,6 +499,14 @@
       "description": "Rejects any system key not listed on the binding."
     },
     {
+      "name": "debounce",
+      "description": "Runs the handler once events stop for the given milliseconds, e.g. `.debounce(300)`."
+    },
+    {
+      "name": "throttle",
+      "description": "Runs the handler at most once per given milliseconds, e.g. `.throttle(100)`, first and last event included."
+    },
+    {
       "name": "enter",
       "description": "Runs only for the Enter key."
     },
@@ -1175,6 +1183,25 @@
         "Move the <@case> or <@default> directly inside a <@switch subject>...</@switch> block."
       ],
       "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_c39"
+    },
+    {
+      "code": "AVX_C40",
+      "name": "CompilerInvalidEventTiming",
+      "severity": "error",
+      "category": "compiler",
+      "summary": "A .debounce or .throttle event modifier has no usable delay, or a binding has more than one of them.",
+      "causes": [
+        "The modifier has no delay, as in @input.debounce.",
+        "The delay is not a whole number of milliseconds from 1 to 2147483647: it is negative, zero, a fraction, a unit such as 300ms, or an expression.",
+        "The delay contains a space or its parentheses are not closed.",
+        "The same binding combines .debounce and .throttle, or repeats one of them."
+      ],
+      "remedies": [
+        "Write a literal delay directly after the modifier, such as @input.debounce(300) or @scroll.throttle(100).",
+        "Keep one timing modifier per binding.",
+        "For a delay that changes at run time, use a watcher with its debounce or throttle option."
+      ],
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_c40"
     },
     {
       "code": "AVX_R01",
