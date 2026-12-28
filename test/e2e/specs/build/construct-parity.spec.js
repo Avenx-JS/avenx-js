@@ -147,6 +147,20 @@ async function recordClasses(section) {
 const recordedClasses = (page) => page.evaluate(() => [...(window.__parityClasses || [])]);
 
 /**
+ * A bound input keeps the author's own `@input`, which reads the new value. A
+ * form reset writes the state back without running it.
+ * @param {{section: import('@playwright/test').Locator}} context - The form.
+ */
+async function listenOnBoundInput({ section }) {
+  const heard = section.getByTestId('heard');
+  await expect(heard).toHaveText('Ada/');
+  await section.getByLabel('Name').fill('Grace');
+  await expect(heard).toHaveText('Grace/Grace');
+  await section.getByRole('button', { name: 'Reset' }).click();
+  await expect(heard).toHaveText('Ada/Grace');
+}
+
+/**
  * Exercise the same edits on a compiled page and on the string renderer.
  * @param {{section: import('@playwright/test').Locator}} context - The editable and its peer.
  */
@@ -382,6 +396,8 @@ const CONSTRUCTS = {
   editable: { hash: '#/forms', steps: editText },
   'interpolated-editable-on-string-path': { hash: '#/string-path', steps: editText },
   'editable-on-string-path': { hash: '#/string-path', steps: editText },
+  'bind-with-listener': { hash: '#/forms', steps: listenOnBoundInput },
+  'bind-with-listener-on-string-path': { hash: '#/string-path', steps: listenOnBoundInput },
   bind: {
     hash: '#/forms',
     async steps({ section }) {
