@@ -16,6 +16,13 @@ rest of that directory, and nothing replaced it, so the reference was dead.)
 Production-readiness cycle. No public API was removed and no documented feature
 was dropped. Behaviour changes are listed with their migration.
 
+### Added — horizontal `<VirtualList>` and `AVX_R42`
+
+`orientation="horizontal"` makes `<VirtualList>` scroll and window along the X axis.
+`item-width` sets the default width, and real widths are measured as heights are in a
+vertical list. `scrollToIndex`, `overscan` and pagination work on both axes, also in
+right-to-left pages. An unknown `orientation`, or `item-height` together with
+`item-width`, logs `AVX_R42`. Vertical stays the default and is unchanged. (#2589)
 ### Added — accessible names, summaries and data tables for `@avenx/charts`
 
 `title` names a chart for screen readers, `summary` describes it, and `data-table`
