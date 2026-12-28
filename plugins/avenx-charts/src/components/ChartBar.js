@@ -35,14 +35,19 @@ export class ChartBar extends BaseChart {
     this.$refs.svg?.removeEventListener('blur', this.onPointerLeave);
   }
 
-  /** Draws the chart and updates the accessibility metadata on its SVG. */
+  /**
+   * @returns {string} The accessible name of an unnamed bar chart.
+   */
+  getDefaultLabel() {
+    return 'Bar chart';
+  }
+
+  /** Draws the chart and makes it focusable while its tooltip can be used from the keyboard. */
   renderChart() {
     if (!this.getData().length) this.plotData = [];
     super.renderChart();
     const svg = this.$refs.svg;
     if (!svg) return;
-    svg.setAttribute('role', 'img');
-    svg.setAttribute('aria-label', this.props['aria-label'] || this.props.ariaLabel || 'Bar chart');
     if (this.isPropTrue('tooltip') && this.plotData.length) svg.setAttribute('tabindex', '0');
     else svg.removeAttribute('tabindex');
 
