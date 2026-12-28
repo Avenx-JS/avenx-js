@@ -16,6 +16,15 @@ rest of that directory, and nothing replaced it, so the reference was dead.)
 Production-readiness cycle. No public API was removed and no documented feature
 was dropped. Behaviour changes are listed with their migration.
 
+### Added — `avenx add <plugin>`
+
+`avenx add persistence`, `avenx add charts` and `avenx add i18n` install the plugin
+with the project's package manager, register it in `main.app.js` and write the
+`avenx.config.json` entries the compiler needs. `avenx add --list` describes the
+plugins and `--dry-run` previews the changes. When `main.app.js` has no clear place
+for the code it is printed instead, and a failed install leaves the project files as
+they were. (#2596)
+
 ### Added — `.debounce(ms)` and `.throttle(ms)` event modifiers and `AVX_C40`
 
 `@input.debounce(300)="search()"` runs the handler once, 300 ms after the last event.
@@ -24,6 +33,7 @@ was dropped. Behaviour changes are listed with their migration.
 `data-ax-bind` still act on every event. A waiting handler is cancelled when its element is
 removed or its component unmounts. A missing or invalid delay, or two of these modifiers on
 one binding, fails the build with `AVX_C40`. (#2581)
+
 ### Added — horizontal `<VirtualList>` and `AVX_R42`
 
 `orientation="horizontal"` makes `<VirtualList>` scroll and window along the X axis.
