@@ -103,6 +103,18 @@ function serialise(root, omit) {
 const rows = (section, testId = 'row') => section.getByTestId(testId);
 
 /**
+ * Types three characters well within one delay. The bound state holds all of
+ * them, the debounced handler runs once and reads the last value, and the
+ * throttled one runs for the first key and again for the last.
+ * @param {{section: import('@playwright/test').Locator}} context - The construct section.
+ * @returns {Promise<void>}
+ */
+async function typeQuickly({ section }) {
+  await section.getByTestId('timing-input').pressSequentially('abc');
+  await expect(section.getByTestId('timing-state')).toHaveText('abc/abc/1/2');
+}
+
+/**
  * Starts recording every class any element in a section carries, including
  * elements inserted later.
  *
@@ -145,6 +157,20 @@ async function recordClasses(section) {
  * @returns {Promise<string[]>} Every class token seen.
  */
 const recordedClasses = (page) => page.evaluate(() => [...(window.__parityClasses || [])]);
+
+/**
+ * A bound input keeps the author's own `@input`, which reads the new value. A
+ * form reset writes the state back without running it.
+ * @param {{section: import('@playwright/test').Locator}} context - The form.
+ */
+async function listenOnBoundInput({ section }) {
+  const heard = section.getByTestId('heard');
+  await expect(heard).toHaveText('Ada/');
+  await section.getByLabel('Name').fill('Grace');
+  await expect(heard).toHaveText('Grace/Grace');
+  await section.getByRole('button', { name: 'Reset' }).click();
+  await expect(heard).toHaveText('Ada/Grace');
+}
 
 /**
  * Exercise the same edits on a compiled page and on the string renderer.
@@ -382,6 +408,8 @@ const CONSTRUCTS = {
   editable: { hash: '#/forms', steps: editText },
   'interpolated-editable-on-string-path': { hash: '#/string-path', steps: editText },
   'editable-on-string-path': { hash: '#/string-path', steps: editText },
+  'bind-with-listener': { hash: '#/forms', steps: listenOnBoundInput },
+  'bind-with-listener-on-string-path': { hash: '#/string-path', steps: listenOnBoundInput },
   bind: {
     hash: '#/forms',
     async steps({ section }) {
@@ -751,6 +779,14 @@ const CONSTRUCTS = {
       await section.getByTestId('outside-other').click();
       await expect(section.getByTestId('outside-state')).toHaveText('closed/1');
     },
+  },
+  'event-timing': {
+    hash: '',
+    steps: typeQuickly,
+  },
+  'event-timing-on-string-path': {
+    hash: '#/string-path',
+    steps: typeQuickly,
   },
 };
 

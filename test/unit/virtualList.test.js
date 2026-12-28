@@ -1,6 +1,8 @@
 import assert from 'assert';
 import '../helpers/register-happy-dom.js';
 import { AvenxPage } from '../../lib/core/runtime/AvenxPage.js';
+import { AvenxErrorCodes } from '../../lib/core/runtime/AvenxError.js';
+import { logger } from '../../lib/core/runtime/AvenxLogger.js';
 import { VirtualList } from '../../lib/core/runtime/VirtualList.js';
 
 // Setup Mock ResizeObserver if not natively present in happy-dom environment
@@ -213,6 +215,231 @@ async function runTests() {
 
     // Clean up DOM
     document.body.removeChild(testRoot);
+
+    // 8. Test vertical output remains unchanged with or without explicit orientation
+    console.log('  Testing vertical output unchanged...');
+    function mountStandalone(props) {
+      const list = new VirtualList({}, props);
+      const template = document.createElement('template');
+      template.setAttribute('data-ax-as', 'item');
+      template.innerHTML = '<div class="cell">{{ item.name }}</div>';
+      list.templateNode = template;
+      const root = document.createElement('div');
+      document.body.appendChild(root);
+      list.mount(root);
+      return { list, root };
+    }
+
+    const sampleItems = Array.from({ length: 100 }, (_, i) => ({ id: i, name: `Item ${i}` }));
+    const defaultVertical = mountStandalone({ items: sampleItems, itemHeight: 40 });
+    const explicitVertical = mountStandalone({ items: sampleItems, orientation: 'vertical', itemHeight: 40 });
+    assert.strictEqual(
+      explicitVertical.root.innerHTML,
+      defaultVertical.root.innerHTML,
+      'Explicit orientation="vertical" should produce byte-for-byte identical markup and styles.'
+    );
+    const defaultViewport = defaultVertical.list.$refs.viewport;
+    const defaultSpacer = defaultVertical.list.$refs.spacer;
+    assert.strictEqual(defaultViewport.style.overflowY, 'auto', 'Vertical viewport keeps overflow-y: auto.');
+    assert.strictEqual(defaultViewport.style.overflowX, '', 'Vertical viewport does not set overflow-x.');
+    assert.strictEqual(defaultSpacer.style.display, '', 'Vertical spacer does not set display.');
+    assert.strictEqual(defaultSpacer.style.paddingInlineStart, '', 'Vertical spacer does not set padding-inline-start.');
+    assert.strictEqual(defaultSpacer.style.paddingInlineEnd, '', 'Vertical spacer does not set padding-inline-end.');
+    assert.strictEqual(defaultSpacer.style.minInlineSize, '', 'Vertical spacer does not set min-inline-size.');
+    defaultVertical.list.unmount();
+    explicitVertical.list.unmount();
+    defaultVertical.root.remove();
+    explicitVertical.root.remove();
+
+    // 9. Test horizontal windowing, recycling, logical spacer padding, and dynamic width measurement
+    console.log('  Testing horizontal windowing and width measurement...');
+    const hList = mountStandalone({
+      items: Array.from({ length: 1000 }, (_, i) => ({ id: i, name: `Col ${i}` })),
+      orientation: 'horizontal',
+      itemWidth: 50,
+    });
+    const hViewport = hList.list.$refs.viewport;
+    const hSpacer = hList.list.$refs.spacer;
+
+    assert.strictEqual(hViewport.style.overflowX, 'auto', 'Horizontal viewport sets overflow-x: auto.');
+    assert.strictEqual(hViewport.style.overflowY, 'hidden', 'Horizontal viewport sets overflow-y: hidden.');
+    assert.strictEqual(hSpacer.style.display, 'flex', 'Horizontal spacer uses flex row layout.');
+    assert.strictEqual(hSpacer.style.paddingTop, '', 'Horizontal spacer does not set padding-top.');
+    assert.strictEqual(hSpacer.style.paddingBottom, '', 'Horizontal spacer does not set padding-bottom.');
+    assert.strictEqual(hSpacer.style.minHeight, '', 'Horizontal spacer does not set min-height.');
+    assert.ok(hSpacer.childNodes.length > 0 && hSpacer.childNodes.length < 50, 'Horizontal list windows visible items.');
+    assert.strictEqual(hSpacer.childNodes[0].textContent.trim(), 'Col 0', 'First horizontal item is Col 0.');
+    assert.strictEqual(parseFloat(hSpacer.style.minInlineSize), 50000, 'Spacer min-inline-size matches total width.');
+
+    // Scroll horizontally to item 100 (100 * 50px = 5000px)
+    hViewport.scrollLeft = 5000;
+    hList.list.onScroll();
+    await new Promise((resolve) => setTimeout(resolve, 50));
+
+    const hFirstIndex = parseInt(hSpacer.childNodes[0].getAttribute('data-index'), 10);
+    assert.ok(hFirstIndex >= 95 && hFirstIndex < 100, 'Horizontal scrollLeft updates visible window start.');
+    assert.strictEqual(hSpacer.childNodes[0].textContent.trim(), `Col ${hFirstIndex}`);
+    const hPadStart = parseFloat(hSpacer.style.paddingInlineStart);
+    const hPadEnd = parseFloat(hSpacer.style.paddingInlineEnd);
+    assert.ok(hPadStart > 0 && hPadEnd > 0, 'Logical inline paddings track scrolled-out items.');
+    assert.strictEqual(
+      hPadStart + hPadEnd + hSpacer.childNodes.length * 50,
+      50000,
+      'Inline paddings plus visible items match total horizontal width.'
+    );
+
+    // Dynamic width resize via ResizeObserver
+    const hObserver = hList.list.resizeObserver;
+    if (hObserver) {
+      const firstCell = hSpacer.childNodes[0];
+      Object.defineProperty(firstCell, 'offsetWidth', { value: 120, configurable: true });
+      hObserver.trigger({ target: firstCell });
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      assert.strictEqual(
+        parseFloat(hSpacer.style.minInlineSize),
+        50070,
+        'Total min-inline-size updates when an item offsetWidth changes.'
+      );
+
+      const countBeforeWidthExpand = hSpacer.childNodes.length;
+      Object.defineProperty(hViewport, 'clientWidth', { value: 800, configurable: true });
+      hObserver.trigger({ target: hViewport });
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      assert.ok(
+        hSpacer.childNodes.length > countBeforeWidthExpand,
+        'Expanding viewport clientWidth increases rendered horizontal items.'
+      );
+    }
+
+    hList.list.unmount();
+    hList.root.remove();
+
+    // 10. Test RTL horizontal windowing with negative scrollLeft
+    console.log('  Testing horizontal RTL windowing...');
+    const rtlList = new VirtualList(
+      {},
+      {
+        items: Array.from({ length: 100 }, (_, i) => ({ id: i, name: `RTL ${i}` })),
+        orientation: 'horizontal',
+        'item-width': 100,
+      }
+    );
+    const rtlTemplate = document.createElement('template');
+    rtlTemplate.setAttribute('data-ax-as', 'item');
+    rtlTemplate.innerHTML = '<div class="cell">{{ item.name }}</div>';
+    rtlList.templateNode = rtlTemplate;
+    const rtlRoot = document.createElement('div');
+    rtlRoot.style.direction = 'rtl';
+    document.body.appendChild(rtlRoot);
+    rtlList.mount(rtlRoot);
+    rtlList.$refs.viewport.scrollLeft = -2000;
+    rtlList.layout();
+    const rtlFirstIndex = parseInt(rtlList.$refs.spacer.childNodes[0].getAttribute('data-index'), 10);
+    assert.strictEqual(rtlFirstIndex, 15, 'Negative scrollLeft windows forward items in RTL.');
+    assert.strictEqual(parseFloat(rtlList.$refs.spacer.style.paddingInlineStart), 1500);
+    rtlList.unmount();
+    rtlRoot.remove();
+
+    // 11. Test horizontal pagination resets scrollLeft on page change
+    console.log('  Testing horizontal pagination reset...');
+    const pagedH = mountStandalone({
+      items: Array.from({ length: 40 }, (_, i) => ({ id: i, name: `P ${i}` })),
+      orientation: 'horizontal',
+      itemWidth: 100,
+      pageSize: 10,
+    });
+    pagedH.list.$refs.viewport.scrollLeft = 300;
+    pagedH.list.nextPage();
+    assert.strictEqual(pagedH.list.$refs.viewport.scrollLeft, 0, 'Changing page resets horizontal scrollLeft.');
+    pagedH.list.unmount();
+    pagedH.root.remove();
+
+    // 12. Test invalid props emit AVX_R42 and fall back safely
+    console.log('  Testing AVX_R42 diagnostics for both sizes and unknown orientation...');
+    const warnings = [];
+    const originalWarn = logger.warn;
+    logger.warn = (...args) => warnings.push(String(args[0]));
+    try {
+      const bothVertical = mountStandalone({ items: sampleItems, itemHeight: 50, itemWidth: 120 });
+      assert.strictEqual(
+        parseFloat(bothVertical.list.$refs.spacer.style.minHeight),
+        5000,
+        'When both sizes are given on a vertical list, itemHeight is used.'
+      );
+      assert.ok(
+        warnings.some((msg) => msg.includes(AvenxErrorCodes.VIRTUAL_LIST_INVALID_PROPS)),
+        'Giving both itemHeight and itemWidth emits AVX_R42.'
+      );
+      const countAfterMount = warnings.length;
+      bothVertical.list.layout();
+      assert.strictEqual(warnings.length, countAfterMount, 'Repeated layout does not duplicate AVX_R42.');
+      bothVertical.list.unmount();
+      bothVertical.root.remove();
+
+      warnings.length = 0;
+      const bothHorizontal = mountStandalone({
+        items: sampleItems,
+        orientation: 'horizontal',
+        itemHeight: 50,
+        'item-width': 80,
+      });
+      assert.strictEqual(
+        parseFloat(bothHorizontal.list.$refs.spacer.style.minInlineSize),
+        8000,
+        'When both sizes are given on a horizontal list, itemWidth is used.'
+      );
+      assert.ok(
+        warnings.some((msg) => msg.includes(AvenxErrorCodes.VIRTUAL_LIST_INVALID_PROPS)),
+        'Giving both itemHeight and item-width on horizontal emits AVX_R42.'
+      );
+      bothHorizontal.list.unmount();
+      bothHorizontal.root.remove();
+
+      warnings.length = 0;
+      const unknownOrientation = mountStandalone({
+        items: sampleItems,
+        orientation: 'diagonal',
+        itemWidth: 120,
+      });
+      assert.strictEqual(
+        parseFloat(unknownOrientation.list.$refs.spacer.style.minHeight),
+        4000,
+        'Unknown orientation falls back to vertical and ignores itemWidth.'
+      );
+      assert.strictEqual(unknownOrientation.list.$refs.viewport.style.overflowX, '');
+      assert.ok(
+        warnings.some((msg) => msg.includes(AvenxErrorCodes.VIRTUAL_LIST_INVALID_PROPS) && msg.includes('diagonal')),
+        'Unknown orientation emits AVX_R42.'
+      );
+      unknownOrientation.list.unmount();
+      unknownOrientation.root.remove();
+
+      // Single mismatched size prop is ignored rather than used on the wrong axis
+      warnings.length = 0;
+      const widthOnlyVertical = mountStandalone({ items: sampleItems, itemWidth: 120 });
+      assert.strictEqual(
+        parseFloat(widthOnlyVertical.list.$refs.spacer.style.minHeight),
+        4000,
+        'itemWidth is ignored when vertical (uses default 40).'
+      );
+      const heightOnlyHorizontal = mountStandalone({
+        items: sampleItems,
+        orientation: 'horizontal',
+        itemHeight: 120,
+      });
+      assert.strictEqual(
+        parseFloat(heightOnlyHorizontal.list.$refs.spacer.style.minInlineSize),
+        4000,
+        'itemHeight is ignored when horizontal (uses default 40).'
+      );
+      assert.strictEqual(warnings.length, 0, 'A single mismatched size prop does not emit AVX_R42.');
+      widthOnlyVertical.list.unmount();
+      widthOnlyVertical.root.remove();
+      heightOnlyHorizontal.list.unmount();
+      heightOnlyHorizontal.root.remove();
+    } finally {
+      logger.warn = originalWarn;
+    }
 
     console.log('  ✅ VirtualList unit tests passed successfully!');
   } catch (error) {
