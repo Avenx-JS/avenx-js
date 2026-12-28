@@ -167,6 +167,7 @@ try {
       '  <input type="text" aria-label="search" autofocus />',
       '  <button accesskey="s">save</button>',
       '  <p aria-describedby="nowhere">dangling reference</p>',
+      '  <ChartLine />',
       '</div>',
     ].join('\n'));
     const { output } = avenx(['check']);
