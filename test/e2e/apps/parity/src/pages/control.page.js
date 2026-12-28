@@ -2,7 +2,7 @@
   Control flow: the <@if> chain, and keyed <@for> over every documented
   source -- array, object, Map, Set and numeric range -- with <@empty>.
 -->
-<state count="0" items="[{ id: 1, label: 'one' }, { id: 2, label: 'two' }]" settings="{ theme: 'dark', size: 'large' }" pairs="null" tags="null" range="3" />
+<state status="'idle'" count="0" items="[{ id: 1, label: 'one' }, { id: 2, label: 'two' }]" settings="{ theme: 'dark', size: 'large' }" pairs="null" tags="null" range="3" />
 
 <action name="onMount">
   pairs = new Map([['alpha', 1], ['beta', 2]]);
@@ -10,6 +10,9 @@
 </action>
 
 <action name="inc">count = count + 1;</action>
+<action name="cycleStatus">
+  status = status === 'idle' ? 'done' : status === 'done' ? 'cancelled' : status === 'cancelled' ? 'unknown' : 'idle';
+</action>
 <action name="reorder">
   items = [{ id: 2, label: 'two' }, { id: 3, label: 'three' }, { id: 1, label: 'one' }];
   settings = { theme: 'light', size: 'large', density: 'compact' };
@@ -90,5 +93,15 @@
         <li data-testid="row-empty">no range</li>
       </@for>
     </ul>
+  </section>
+
+  <section data-construct="switch">
+    <button data-testid="cycle-status" @click="cycleStatus()">cycle</button>
+    <@switch status>
+      <@case 'idle'><span data-testid="switch-branch">Idle</span></@case>
+      <@case 'done', 'cancelled'><span data-testid="switch-branch">Finished</span></@case>
+      <@default><span data-testid="switch-branch">Other</span></@default>
+    </@switch>
+    <p data-testid="after-switch">after the switch</p>
   </section>
 </main>

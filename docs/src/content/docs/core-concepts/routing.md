@@ -565,7 +565,7 @@ widgetApp.initRouter(
 );
 ```
 
-Navigating with `router.navigate(hash)` on a prefixed router automatically prepends its `prefix`, so calling `navigate('#/home')` on `widgetApp`'s router produces `#/widget/home`.
+Navigating with `router.navigate(hash)` on a prefixed router automatically prepends its `prefix`, so calling `navigate('#/home')` on `widgetApp`'s router produces `#/widget/home`. Redirects work the same way: write the target of a route's `redirect`, or of a redirect a guard returns, without the prefix.
 
 ### Coordinating wildcard fallbacks with `window.__avenx_routers`
 

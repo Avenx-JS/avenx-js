@@ -138,6 +138,15 @@ Use `data-ax-bind` to keep state in sync with an `<input>`, `<textarea>`, `<sele
 
 The compiler picks the DOM property from the control, so the same directive works across input types.
 
+### Listening on a bound control
+
+A bound control can have its own `@input` or `@change` listener. The binding
+writes to state first, so the handler reads the new value:
+
+```html
+<input data-ax-bind="query" @input="search(query)" />
+```
+
 ### Resetting a form
 
 A `<button type="reset">` or `form.reset()` restores the initial values of
@@ -148,6 +157,9 @@ on the reset event keeps the current edits.
 The `value` and `checked` attributes of bound inputs in a form hold the
 defaults. To read current values, use the corresponding DOM properties or
 the bound state. Use `:checked` to style a checked box or radio button.
+
+A reset does not fire `input` or `change`, so it does not run your listeners for
+those events.
 
 ### Text inputs, textareas and selects
 
@@ -247,7 +259,7 @@ When the user cancels the file picker, Avenx follows the browser. Most keep the 
 
 An input that is removed and created again, for example by `<@if>`, starts out empty even though state still holds the files. Hide it with `data-ax-show` to keep the selection.
 
-The binding owns the `change` event, so a plain `@change` on the same input is dropped. Write `type="file"` as a literal: with a type computed at runtime, the input is bound as a text input.
+Write `type="file"` as a literal: with a type computed at runtime, the input is bound as a text input.
 
 ### Editable text
 
@@ -407,6 +419,26 @@ Older documentation suggested raw HTML interpolation with a ternary:
 part of that string comes from user data it is an injection. `<@if>` is the
 supported way to render conditionally, and it escapes everything inside it
 normally.
+
+### Multi-Branch Rendering (`<@switch>`)
+
+Use `<@switch>` when several branches compare against the same subject expression:
+
+```html
+<@switch status>
+  <@case 'idle'>    <span class="dot grey">Idle</span></@case>
+  <@case 'queued'>  <span class="dot blue">Queued</span></@case>
+  <@case 'done', 'cancelled'> <span class="dot green">Finished</span></@case>
+  <@default>        <span class="dot red">Failed</span></@default>
+</@switch>
+```
+
+- **Single evaluation:** The `subject` expression is evaluated once per render.
+- **Strict equality (`===`):** Each `<@case>` expression is compared against the subject with `===`.
+- **No fall-through:** Each `<@case>` is an independent block. Only the first matching branch renders.
+- **Multiple values:** Separate multiple match expressions with commas (`<@case 'done', 'cancelled'>`).
+- **No match and no `<@default>`:** Renders nothing.
+- **Build-time checks:** `<@default>` must be last and unique (`AVX_C38`), `<@case>` and `<@default>` must appear inside `<@switch>` (`AVX_C39`), and duplicate case values warn with `AVX_W93`.
 
 ---
 
@@ -897,6 +929,7 @@ Inside a flex or grid container, that extra box changes `gap`, `align-items`, an
 | Directive | Introduces an element | Compiled output |
 | :--- | :--- | :--- |
 | `<@if>` | No | Handled by the render program. The taken branch's nodes appear as they are written. |
+| `<@switch>` | No | Handled by the render program (and `<template data-ax-switch>` on the string path), which adds no layout box. |
 | `<@for>` | No | A `<template data-ax-for>` (and an optional `<template data-ax-empty>`), which generate no box. |
 | `<@portal>` | No | Renders its children into the target container without adding a wrapper box in the layout. |
 | `<transition>` | No | Does not render an element itself. It puts `data-ax-transition` on its child. See [Transition Animations](./transitions.md). |

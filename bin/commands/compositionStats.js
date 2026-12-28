@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { bundleHash } from '../../lib/compiler/bundle/composition.js';
+import { evaluateBudgets, formatBudget } from '../../lib/compiler/build/budgets.js';
 
 /**
  * Reads the last build's composition only when it describes the requested
@@ -65,4 +66,41 @@ export function printCompositionStats(report, formatBytes) {
   console.log(`Whole-bundle gzip: ${formatBytes(report.gzipBytes)}`);
   console.log(`Linked capabilities: ${report.capabilities.join(', ') || '(none)'}`);
   console.log(`Shaken out: ${report.modulesShaken} modules`);
+}
+
+/**
+ * Weighs the configured budgets against the files of the last build.
+ * @param {object} cli - Resolved CLI configuration.
+ * @param {object} report - The composition from {@link readCompositionStats}.
+ * @returns {object|undefined} The budgets, or undefined when none are configured.
+ */
+export function readBudgetStats(cli, report) {
+  const config = cli.config || {};
+  if (!config.budgets) return undefined;
+  if (!report.available) return { available: false, message: report.message };
+  const dist = path.resolve(cli.baseDir || process.cwd(), config.distDir || 'dist');
+  try {
+    const evaluated = evaluateBudgets(config.budgets, report.budgetInputs, (file) => fs.readFileSync(path.join(dist, file)));
+    return { available: true, measure: 'raw', ...evaluated };
+  } catch {
+    // Built before budgets were configured, or a file has been removed since.
+    const command = `avenx build --${report.mode === 'development' ? 'dev' : 'prod'}`;
+    return { available: false, message: `The last build did not record what budgets measure. Run ${command} first.` };
+  }
+}
+
+/**
+ * Prints each budget with its margin.
+ * @param {object|undefined} budgets - The result of {@link readBudgetStats}.
+ * @param {string} mode - The mode of the build that was measured.
+ */
+export function printBudgetStats(budgets, mode) {
+  if (!budgets) return;
+  console.log(`\nSize Budgets (raw, ${mode}, last build)`);
+  if (!budgets.available) {
+    console.log(budgets.message);
+    return;
+  }
+  for (const result of budgets.results) console.log(formatBudget(result));
+  for (const key of budgets.unknownPages) console.log(`pages.${key}: no page has this name, so it is not checked`);
 }

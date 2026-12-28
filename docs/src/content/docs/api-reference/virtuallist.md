@@ -23,12 +23,14 @@ The spacer is not a second list. It gives the scrollbar the full dataset height 
 | Prop                             | Type      | Default        | Description                                                                                                                                                                                  |
 | :------------------------------- | :-------- | :------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `items`                          | `Array`   | `[]`           | The array of dataset items to render in the virtual list.                                                                                                                                    |
-| `itemHeight` / `item-height`     | `Number`  | `40`           | Default row height in pixels. Supports both camelCase (`itemHeight`) and kebab-case (`item-height`).                                                                                         |
-| `pageSize` / `page-size`         | `Number`  | `0`            | Number of items per page. When set (> 0), activates built-in paginated mode.                                                                                                                 |
+| `orientation`                    | `String`  | `'vertical'`   | Scroll axis: `'vertical'` (default) or `'horizontal'`. An unknown value logs `AVX_R42` and falls back to `'vertical'`.                                                                       |
+| `itemHeight` / `item-height`     | `Number`  | `40`           | Default row height in pixels when `orientation` is `'vertical'`. Ignored when horizontal. Passing both `item-height` and `item-width` logs `AVX_R42`.                                        |
+| `itemWidth` / `item-width`       | `Number`  | `40`           | Default item width in pixels when `orientation` is `'horizontal'`. Ignored when vertical. Passing both `item-height` and `item-width` logs `AVX_R42`.                                        |
+| `pageSize` / `page-size`         | `Number`  | `0`            | Number of items per page. When set (> 0), activates built-in paginated mode. Built-in controls stay below the list in both orientations.                                                     |
 | `page` / `current-page`          | `Number`  | `1`            | The 1-based page the list starts on. Changing it moves the list; a re-render with the same value keeps the page the Prev/Next controls moved to.                                             |
 | `totalItems` / `total-items`     | `Number`  | `items.length` | Total dataset count. Useful for server-side pagination when `items` contains only the current page payload.                                                                                  |
 | `showControls` / `show-controls` | `Boolean` | `true`         | Whether to display the bottom pagination control bar when `pageSize > 0`.                                                                                                                    |
-| `overscan` / `over-scan`         | `Number`  | `5`            | Rows rendered beyond the visible window in each direction. An absent, empty, non-numeric or negative value uses `5`; a fractional value is floored; a value above `100` is clamped to `100`. |
+| `overscan` / `over-scan`         | `Number`  | `5`            | Items rendered beyond the visible window in each direction along the scroll axis (rows when vertical, columns when horizontal). An absent, empty, non-numeric or negative value uses `5`; a fractional value is floored; a value above `100` is clamped to `100`. |
 
 > [!IMPORTANT]
 > `containerHeight` is not a component prop. The viewport fills its parent with `height: 100%`. If the parent has no resolved height, the viewport falls back to a `clientHeight` of `400px`.
@@ -64,16 +66,16 @@ list.scrollToIndex(4312);
 list.scrollToIndex(4312, { align: 'center' });
 ```
 
-| `align`     | Where the row lands                                      |
-| :---------- | :------------------------------------------------------- |
-| `'start'`   | At the top of the viewport (default).                    |
-| `'center'`  | In the middle of the viewport.                           |
-| `'end'`     | At the bottom of the viewport.                           |
-| `'nearest'` | At the closer edge, and only if it is not already shown. |
+| `align`     | Vertical (`orientation="vertical"`)          | Horizontal LTR                                | Horizontal RTL                                 |
+| :---------- | :------------------------------------------- | :-------------------------------------------- | :--------------------------------------------- |
+| `'start'`   | At the top of the viewport (default).        | At the left edge of the viewport (default).   | At the right edge of the viewport (default).   |
+| `'center'`  | In the middle of the viewport.               | Centered horizontally in the viewport.        | Centered horizontally in the viewport.         |
+| `'end'`     | At the bottom of the viewport.               | At the right edge of the viewport.            | At the left edge of the viewport.              |
+| `'nearest'` | At the closer edge, if not already visible.  | At the closer edge, if not already visible.   | At the closer edge, if not already visible.    |
 
-An index outside the list is clamped to the first or last row. In paginated mode the list first moves to the page that holds the index, firing `page-change`. A call made before the list can lay out rows, for example before it has mounted or while `items` is still empty, is applied once it can.
+An index outside the list is clamped to the first or last item. In paginated mode the list first moves to the page that holds the index, firing `page-change`. A call made before the list can lay out items, for example before it has mounted or while `items` is still empty, is applied once it can.
 
-Rows that have not been measured yet count as `itemHeight`, so with dynamic row heights the first scroll can land slightly off. Call the method again after the rows have rendered to correct it.
+Items that have not been measured yet count as `itemHeight` (vertical) or `itemWidth` (horizontal), so with dynamic item sizes the first scroll can land slightly off. Call the method again after the items have rendered to correct it.
 
 ---
 
@@ -99,6 +101,32 @@ Give the parent of `<VirtualList>` a definite height:
 The component observes the viewport and each rendered row with a single `ResizeObserver`. Row height changes are applied on the next animation frame, so height changes do not force a synchronous full relayout.
 
 Row markup should use `box-sizing: border-box` and avoid relying on vertical margin collapse. Padding inside the row is safer than margins between rows because the measured `offsetHeight` stays predictable.
+
+### Horizontal orientation
+
+Set `orientation="horizontal"` and `item-width` to window along the X axis:
+
+```html
+<VirtualList orientation="horizontal" :item-width="120" :items="frames">
+  <template data-ax-as="frame">
+    <div class="frame-cell">
+      <img :src="frame.thumb" alt="" />
+    </div>
+  </template>
+</VirtualList>
+```
+
+Items sit side by side in a flex row, and each item's `offsetWidth` is measured the way row heights are in a vertical list. A viewport without a resolved width counts as `400px`.
+
+Layout requirements for horizontal items:
+
+- Give the parent of `<VirtualList>` a definite width and height.
+- Use `box-sizing: border-box` and padding instead of horizontal margins, because `offsetWidth` leaves margins out.
+- Give items that hold text an explicit `width`, or `white-space: nowrap` to keep the text on one line.
+- Inside an item, avoid `inline-block` children when the exact width matters: whitespace in the template becomes a gap between them.
+- The built-in pagination controls stay below the list.
+- Right-to-left pages are supported. The first item is at the right edge, and `scrollLeft` runs from zero to negative values, as in all current browsers.
+- `<VirtualList>` windows one axis at a time. A grid that windows rows and columns together is out of scope.
 
 ## Template slot scope and `index`
 
@@ -253,4 +281,5 @@ When fetching large datasets (e.g., 10,000+ items) from an API endpoint using `<
 - **The list does not scroll.** The parent has no resolved height. Give it an explicit height or a flex/grid container height.
 - **Rows jump while scrolling.** Dynamic row heights are being re-measured. Keep content heights stable or make the default `item-height` closer to the real first-measurement height.
 - **Nothing renders.** `items` is empty or no `<template>` slot was provided. The component requires a row template to create elements.
+- **Invalid orientation or both size props (`AVX_R42`).** Pass `orientation="vertical"` (default) or `orientation="horizontal"`, and specify only `item-height` for vertical lists or only `item-width` for horizontal lists.
 - **Build reports `AVX_W47` on a page containing `<VirtualList>`.** Check the `<template data-ax-as="...">` row body for an uncompilable construct (such as `<@deadlock>` or a dynamic attribute name); `<VirtualList>` itself compiles cleanly, and `AVX_W47` names the inner construct that caused the fallback.

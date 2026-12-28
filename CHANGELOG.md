@@ -16,6 +16,63 @@ rest of that directory, and nothing replaced it, so the reference was dead.)
 Production-readiness cycle. No public API was removed and no documented feature
 was dropped. Behaviour changes are listed with their migration.
 
+### Added — `avenx add <plugin>`
+
+`avenx add persistence`, `avenx add charts` and `avenx add i18n` install the plugin
+with the project's package manager, register it in `main.app.js` and write the
+`avenx.config.json` entries the compiler needs. `avenx add --list` describes the
+plugins and `--dry-run` previews the changes. When `main.app.js` has no clear place
+for the code it is printed instead, and a failed install leaves the project files as
+they were. (#2596)
+
+### Added — `.debounce(ms)` and `.throttle(ms)` event modifiers and `AVX_C40`
+
+`@input.debounce(300)="search()"` runs the handler once, 300 ms after the last event.
+`@scroll.throttle(100)="track()"` runs it for the first event and then at most once every
+100 ms, with the latest event. Only the handler waits: `.prevent`, `.stop`, the filters and
+`data-ax-bind` still act on every event. A waiting handler is cancelled when its element is
+removed or its component unmounts. A missing or invalid delay, or two of these modifiers on
+one binding, fails the build with `AVX_C40`. (#2581)
+
+### Added — horizontal `<VirtualList>` and `AVX_R42`
+
+`orientation="horizontal"` makes `<VirtualList>` scroll and window along the X axis.
+`item-width` sets the default width, and real widths are measured as heights are in a
+vertical list. `scrollToIndex`, `overscan` and pagination work on both axes, also in
+right-to-left pages. An unknown `orientation`, or `item-height` together with
+`item-width`, logs `AVX_R42`. Vertical stays the default and is unchanged. (#2589)
+
+### Added — accessible names, summaries and data tables for `@avenx/charts`
+
+`title` names a chart for screen readers, `summary` describes it, and `data-table`
+adds a visually hidden table with one row per series. The table formats values like the
+axis labels, reads a missing value as "No data", and lists at most 100 points of 20
+series, saying in its caption when it leaves some out. Without `data-table` no table is
+rendered. (#2591)
+
+The new warning `AVX_W95` (rule name `chart-name`) reports a chart with no `title`,
+`aria-label` or `aria-labelledby`. Add a `title`, or silence it with
+`"warnings": { "AVX_W95": "off" }`. Like every accessibility warning it fails
+`avenx check --strict`.
+
+### Changed — line charts are exposed as one image
+
+The SVG of a line chart, and of a custom chart built on `BaseChart`, now has
+`role="img"`, as bar and area charts already had. Screen readers announce its name
+instead of reading the axis labels one by one. An unnamed line chart is called "Line
+chart". `aria-labelledby` and `aria-describedby` on a chart, which were ignored, now
+take effect. (#2591)
+
+### Added — bundle size budgets and `AVX_W94`
+
+`budgets` in `avenx.config.json` limits the raw size of the whole build (`total`), of
+the stylesheet (`css`) and of what each page loads (`pages`). A production build that
+exceeds one fails with `AVX_W94`, which names the budget, the raw and gzipped size, the
+overage and the largest contributors, and leaves `distDir` untouched. It warns from 90%
+of a limit (`budgets.warnAtPercent`). Development builds, `avenx serve` and `avenx watch`
+report without failing, `avenx stats` shows the margin of each budget, and `warnings` can
+demote, escalate or silence the code. Projects without `budgets` are unaffected. (#2600)
+
 ### Added — `.outside` event modifier and `AVX_C37`
 
 Event bindings now accept `.outside` (such as `@click.outside`,
@@ -61,9 +118,16 @@ scrolls as it did. To turn scrolling off, set `scrollBehavior: false`.
   so `required`, `min` and `max` count files. It used to see the browser's fake
   path string.
 - The binding used to treat a file input as a text input: it wrote the fake path
-  on `input`, and assigning a string in code threw. It now owns `change`, so a
-  plain `@change` on a bound file input no longer runs. Move that code to a
-  watcher, or remove the binding.
+  on `input`, and assigning a string in code threw. It now writes on `change`.
+
+### Fixed — `@input` and `@change` on a control bound with `data-ax-bind`
+
+The binding listens for `input` or `change` itself, and its listener replaced one
+the author wrote for the same event, without a warning. Both run now. The binding
+writes to state first, so the handler reads the new value. A listener such as
+`@input.stop`, which was not replaced, used to run before the binding and read the
+previous value. It now runs after it.
+
 ### Added — `@avenx/persistence` makes room when storage is full
 
 Once the storage quota was used up, every later write failed and nothing freed
@@ -84,7 +148,6 @@ Behaviour changes, none of which needs a migration:
   restored. They still do when storage has no quota at all.
 - State whose write failed is also tried again when the page is hidden, with or
   without `debounce`. (#2593)
->>>>>>> origin/main
 
 ### Added — AVX_W92 for an unmatched nested class rule
 
@@ -429,6 +492,18 @@ runtime table (`AVX_R12`–`AVX_R34` rendered as plain text).
   keeping any object the application stored there. Navigation delegates have
   a new optional method, `getHistoryIndex()`; a custom delegate that does not
   implement it keeps the previous behaviour. (#2492)
+
+### Fixed - redirects and denied navigations on a router with a `prefix`
+
+- A route-level `redirect` got the prefix twice. With `prefix: '/widget'`, a
+  redirect to `/second` went to `#/widget/widget/second`. It now goes to
+  `#/widget/second`.
+- After a stopped redirect loop, after a `replace` navigation that was denied or
+  failed, and after any denied or failed navigation with a delegate that reports
+  no history positions, the router sets the previous hash again. It left out the
+  prefix and the `#fragment`: `#/widget/c#notes` became `#/c`, and a router
+  without a prefix on the same page then went to its own `/c`. The hash is now put
+  back as it was. Without a `prefix`, only the fragment was lost.
 
 ### Fixed — `|` inside a `pattern` validation rule
 

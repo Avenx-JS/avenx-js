@@ -106,6 +106,8 @@ Event bindings support dot-suffixed **modifiers** that adjust how the underlying
 | `.self` | Any event | Only triggers the handler if `event.target === event.currentTarget` (i.e. click originates directly on the bound element itself, not on nested children). |
 | `.outside` | Any event | Listens on `document` in the capture phase and runs only when `event.target` is outside the element and any `<@portal>` subtrees it owns. |
 | `.once` | Any event | Automatically removes or deactivates the listener after it fires a single time. |
+| `.debounce(ms)` | Any event | Runs the handler once, `ms` milliseconds after the last event. |
+| `.throttle(ms)` | Any event | Runs the handler at most once every `ms` milliseconds: at once for the first event, then with the latest one. |
 | `.passive` | Any event | Registers the listener with `{ passive: true }`, improving scroll/touch performance. |
 | `.capture` | Any event | Runs the handler in the capture phase: before bubble-phase handlers, outermost ancestor first. |
 | `.exact` | Mouse & Keyboard events | Rejects any system key not listed on the binding. |
@@ -211,6 +213,45 @@ Use `.middle` to run a pointer or mouse handler only for the middle mouse button
 <a href="#/item" @mousedown.middle="openInBackground()">Item</a>
 ```
 
+### Debounce and Throttle (`.debounce(ms)`, `.throttle(ms)`)
+
+Both limit how often a handler runs when events arrive quickly. They differ in
+when it runs:
+
+- **`.debounce(300)` waits for a pause.** The handler runs once, 300 ms after the
+  last event, and every new event restarts the wait. Use it when only the final
+  value matters, such as a search box or autosave.
+- **`.throttle(100)` keeps a steady pace.** The handler runs at once for the first
+  event. If more events arrive in the next 100 ms, it runs again when that time is
+  up, with the latest of them. Use it for updates during a long run of events, such
+  as scrolling or dragging.
+
+```html avenx-build name=event-timing
+<state query="" searches="0" top="0" />
+<input aria-label="Search" data-ax-bind="query" @input.debounce(300)="searches = searches + 1" />
+<p>{{ query }}: {{ searches }} searches</p>
+<div style="height: 200px; overflow: auto" @scroll.throttle(100)="top = event.target.scrollTop">
+  <p style="height: 2000px">Scrolled {{ top }}px</p>
+</div>
+```
+
+- **Only the handler waits.** `.self`, key filters, `.prevent` and `.stop` act on
+  every event as it happens, so `@submit.prevent.debounce(300)` never lets the form
+  submit. An event that a filter rejects does not restart the wait. In a handler that
+  has waited, `event.preventDefault()` is too late and `event.currentTarget` is `null`.
+  `event.target` still works.
+- **`data-ax-bind` does not wait.** It updates state on every event, before the
+  handler runs. A debounced handler reads the final state, and a throttled `@input`
+  handler reads the value just entered.
+- **Removal cancels it.** A waiting handler never runs after its component unmounts,
+  or after its element is removed.
+- **With `.once`,** the binding is used up when the handler runs, not by the first
+  event.
+- **The delay is required** and must be a whole number of milliseconds from 1,
+  written without spaces. Anything else is a build error (`AVX_C40`), and so is more
+  than one of these modifiers on a binding. For a delay that changes at run time, use
+  a [watcher](/core-concepts/reactivity/) with its `debounce` or `throttle` option.
+
 ### Exact shortcuts (`.exact`)
 
 Use `.exact` to reject extra Ctrl, Alt, Shift or Meta keys. For example, a chat
@@ -295,7 +336,7 @@ When multiple modifiers are chained together, they execute in the following orde
 4. Key modifiers (`.enter`, `.esc`, `.escape`, `.space`, `.tab`, `.delete`, `.backspace`, `.up`, `.down`, `.left`, `.right`)
 5. `.prevent` (`event.preventDefault()`)
 6. `.stop` (`event.stopPropagation()`)
-7. Execute the event handler
+7. Execute the event handler (`.debounce(ms)` and `.throttle(ms)` delay only this step)
 
 For example:
 

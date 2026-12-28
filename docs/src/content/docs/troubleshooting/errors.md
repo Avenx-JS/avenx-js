@@ -459,8 +459,10 @@ const app = new AvenxApp({
 | `[AVX_W84]` | Element <{0}> uses the autofocus attribute (in component <{1}>). | **Identifier:** `COMPILER_A11Y_AUTOFOCUS`.<br />**Cause:** An element specifies the `autofocus` attribute, moving keyboard and screen-reader focus on load before the user has oriented.<br />**Resolution:** Remove `autofocus` and manage focus explicitly in `onMount` or an action. Silence with `"warnings": { "AVX_W84": "off" }` in `avenx.config.json` when intentional (such as a modal dialog). |
 | `[AVX_W85]` | Element <{0}> uses the accesskey attribute (in component <{1}>). | **Identifier:** `COMPILER_A11Y_ACCESSKEY`.<br />**Cause:** An element specifies the `accesskey` attribute, whose shortcuts vary across browsers and often collide with assistive-technology or browser shortcuts.<br />**Resolution:** Remove `accesskey` and prefer visible controls or an explicit `@keydown` handler. Silence with `"warnings": { "AVX_W85": "off" }` in `avenx.config.json` if intentional. |
 | `[AVX_W89]` | {0}="{1}" on <{2}> in component <{3}> refers to id "{4}", which no element in this project's templates or index.html declares ({5}). | **Identifier:** `COMPILER_A11Y_IDREF_MISSING`.<br />**Cause:** An idref attribute (`for`, `aria-labelledby`, `aria-describedby`, `aria-controls`, `aria-owns`, `aria-details`, `aria-errormessage`, `aria-flowto` or `aria-activedescendant`) names an id that no template in the project and no `index.html` declares. Each token of a list is checked.<br />**Resolution:** Correct the reference or add the id to the element it names. Silence with `"warnings": { "AVX_W89": "off" }` (rule name `idref-target`) in `avenx.config.json` when the id is rendered outside Avenx. |
+| `[AVX_W95]` | {0} has no accessible name (in component <{1}>). | **Identifier:** `COMPILER_A11Y_CHART_NAME`.<br />**Cause:** A chart from `@avenx/charts` has no non-empty `title`, `aria-label` or `aria-labelledby`, so a screen reader announces only the kind of chart.<br />**Resolution:** Add a `title` saying what the chart shows. Silence with `"warnings": { "AVX_W95": "off" }` (rule name `chart-name`) in `avenx.config.json` if intentional. |
 | `[AVX_W88]` | Invalid <@defer> option in component "{0}": {1} The option is ignored. | **Identifier:** `COMPILER_DEFER_OPTION_INVALID`.<br />**Cause:** A `root-margin` is not one to four lengths in `px` or `%`, a `threshold` is not a number from 0 to 1, or either option is written on a `<@defer>` whose `when` trigger is not `visible`.<br />**Resolution:** Use a valid value such as `root-margin="200px"` or `threshold="0.25"`, and use the options only with `when="visible"`. Silence with `"warnings": { "AVX_W88": "off" }` in `avenx.config.json` if intentional. See the [<@defer> guide](/core-concepts/defer/). |
-| `[AVX_W92]`<span id="avx_w92" class="avx-code-anchor"></span> | Nested class ".{1}" in style block "{2}" of {0} ({3}) has no statically matching host. | **Identifier:** `COMPILER_UNMATCHED_NESTED_CLASS`.<br />**Cause:** A top-level nested rule such as `.badge { }` in a used style block matches only an element that carries `@css` for that block and also the class `badge`. No element in the template that carries the block has that class: the class was removed or renamed, or it was written on a child or sibling element, which the rule does not match.<br />**Resolution:** Add the class to an element that carries the block (`<div @css card class="badge">`), or delete the nested rule. This is a reading of the static template, not a proof: the check stays silent for components with script, actions or imports, slots, component tags, custom or event attributes (including inline `on*` handlers), dynamic bindings, entity-encoded class values, malformed or implicitly closed markup, and preprocessed stylesheets. A class added by script, by an inline handler or by code outside the component is not seen, so silence the warning with `"warnings": { "AVX_W92": "off" }` in `avenx.config.json` when that is the case. |
+| `[AVX_W94]`<span id="avx_w94" class="avx-code-anchor"></span> | Bundle size budget: {0} | **Identifier:** `COMPILER_BUNDLE_BUDGET`.<br />**Cause:** A size limit under `budgets` in `avenx.config.json` is exceeded or nearly used up, or a key under `budgets.pages` names no page.<br />**Resolution:** Reduce the contributors the message lists, turn on `codeSplitting`, or raise the limit. An exceeded budget fails a production build unless `warnings` sets `AVX_W94`. |
+| `[AVX_W92]`<span id="avx_w92" class="avx-code-anchor"></span> | Scoped selector ".{1}" in style block "{2}" of {0} cannot match any element in its template ({3}, line {4}). | **Identifier:** `COMPILER_UNMATCHED_NESTED_CLASS`.<br />**Cause:** A scoped selector in a used `<@css>` block matches no element in the component template: the class or element was removed or renamed, the selector is misspelled, or a simple nested class was written on a child or sibling rather than the element carrying `@css`. Pseudo-classes, pseudo-elements, media queries and compound selectors are matched on their base selector.<br />**Resolution:** Add the class or element to the template, correct the selector, or delete the rule. The check runs after preprocessing for Sass, Less and PostCSS. This is a reading of the static template, not a proof: selectors inside `:deep()`/`::v-deep`/`:global()`, `<@global>` blocks, unreadable dynamic classes, components with script, actions or imports, component tags, slots, events, structural directives, entity-encoded class values, malformed markup, `@keyframes`, custom properties and root elements are not reported. Silence the warning with `"warnings": { "AVX_W92": "off" }` in `avenx.config.json` when a class is added outside the component. |
 | `[AVX_R36]` | Child components are still being mounted after {0} passes. | **Identifier:** `COMPONENT_NESTING_LIMIT`.<br />**Cause:** Mounting a child renders its template, which can introduce mount points of its own, so a page reconciles children in repeated passes until a pass mounts nothing new. Each pass reaches one level deeper. Reaching the limit means the tree nests components more than 50 deep, or a component renders its own tag. Anything below that depth is missing from the page rather than wrong.<br />**Resolution:** Look first for a component whose template renders itself, directly or through a cycle; that is almost always the cause. Otherwise flatten the tree. See [Nesting Components](/core-concepts/components#nesting-components). |
 | `[AVX_R35]`<span id="avx_r35" class="avx-code-anchor"></span> | Refused to set the inline event-handler attribute "{0}". | **Identifier:** `SECURITY_BLOCKED_EVENT_ATTRIBUTE`.<br />**Cause:** At run time a dynamic attribute name (`:[expr]`) resolved to an `on*` handler, whose value would run as JavaScript.<br />**Resolution:** Use `@event="handler"` rather than assembling an `on*` name. A bound `on*` written literally is refused earlier, at build time (`AVX_C28`). |
 | `[AVX_W35]` | Failed to parse <@deadlock> tag in component "{0}": {1} | **Cause:** Malformed attributes, an unclosed tag, or an invalid `maxDepth` on a `<@deadlock>` block. The compiler skips the boundary entirely, so it silently does not exist at runtime.<br />**Resolution:** Format `<@deadlock>` with valid attributes (`name`, `maxDepth`, `action`) and ensure nested `<@fallback as="...">` is properly closed. See the [<@deadlock> guide](/core-concepts/deadlock/). |
@@ -3863,6 +3865,43 @@ category.
 <input type="email" aria-labelledby="email-label" />
 ```
 
+<span id="avx_w95" class="avx-code-anchor"></span>
+
+### AVX_W95 — COMPILER_A11Y_CHART_NAME
+
+**Warning Message**
+
+```text
+{0} has no accessible name (in component <{1}>). Add a title saying what the chart shows, or an aria-label or aria-labelledby. Silence with "warnings": { "AVX_W95": "off" } in avenx.config.json.
+```
+
+**Cause:** A chart from [`@avenx/charts`](/guides/charts/#accessibility) has no
+non-empty `title`, `aria-label` or `aria-labelledby`. A screen reader then
+announces only "Line chart", "Bar chart" or "Area chart".
+
+The check covers `<ChartLine>`, `<ChartBar>`, `<ChartArea>` and the `<chart.line>`
+shorthand. A component of your own with one of these names is not checked. Bound
+and interpolated names are accepted without evaluating them, and a chart with a
+dynamic attribute name (`:[name]`) is not reported.
+
+**Resolution:** Add a `title` that says what the chart shows. Configure
+`"warnings": { "AVX_W95": "off" }` to silence this warning, or `"error"` to reject
+it. The named rule is `chart-name`, in the `accessibility` category.
+
+**Incorrect**
+
+```html avenx-build kind=page name=unnamed-chart expect=AVX_W46,AVX_W95
+<state sales="[{ month: 'Jan', value: 120 }]" />
+<ChartLine :data="sales" x="month" y="value" />
+```
+
+**Correct**
+
+```html avenx-build kind=page name=named-chart expect=AVX_W46
+<state sales="[{ month: 'Jan', value: 120 }]" />
+<ChartLine :data="sales" x="month" y="value" title="Sales by month" />
+```
+
 <span id="avx_w90" class="avx-code-anchor"></span>
 
 ### AVX_W90 — COMPILER_UNKNOWN_VALIDATION_RULE
@@ -3878,6 +3917,35 @@ set `"warnings": { "AVX_W90": "off" }` in `avenx.config.json`.
 ```html avenx-build expect=AVX_W90
 <input type="email" aria-label="Email" data-ax-validate="requird|email" />
 ```
+
+### AVX_W94 — COMPILER_BUNDLE_BUDGET
+
+A size limit under [`budgets`](/getting-started/configuration#size-budgets-budgets)
+in `avenx.config.json` needs attention. The message says which of these it is:
+
+- **is exceeded**: the files the budget covers are larger than the limit. A
+  production build fails and leaves `distDir` as it was. The message gives the
+  raw and gzipped size, the overage and the largest contributors.
+- **is at N%**: the files are within the limit but past `budgets.warnAtPercent`.
+- **names no page**: a key under `budgets.pages` is misspelled, or its page was
+  renamed or deleted, so that budget is not checked.
+
+```text
+[AVX_W94] Bundle size budget: budgets.pages.dashboard is exceeded: 540.10 KB raw, 123.18 KB gzipped, 5.10 KB over the 535.00 KB limit.
+  Largest contributors (raw):
+     530.51 KB  avenx-core runtime
+       5.57 KB  pages/dashboard.page.js
+```
+
+**Resolution:** reduce the contributors, set `"codeSplitting": true` so that a
+page is not charged for the code of the other pages, or raise the limit if the
+size is expected. To see what grew, compare with a saved baseline:
+`avenx stats --compare`.
+
+To report an exceeded budget without failing the build, set
+`"warnings": { "AVX_W94": "warn" }`; `"off"` stops checking, and `"error"` also
+fails on the early warning and on an unknown page. Development builds and watch
+sessions never fail on a budget.
 
 <span id="avx_w91" class="avx-code-anchor"></span>
 
@@ -4994,6 +5062,45 @@ An event binding combines mutually exclusive modifiers: either `.outside` with
 Use `.outside` on the panel or dialog element (or `.self` on a wrapping backdrop
 element), and pick either `.window` or `.document` for global listeners.
 
+<span id="avx_c38" class="avx-code-anchor"></span>
+
+### AVX_C38 — COMPILER_INVALID_SWITCH_BRANCH
+
+A `<@switch>` block has an invalid branch structure: `<@default>` is not the
+last branch, more than one `<@default>` is present, `<@switch>` has no subject
+expression, or a `<@case>` has no match expression.
+
+Place at most one `<@default>` branch last inside `<@switch>`, and give every
+`<@switch>` a subject expression and every `<@case>` at least one expression.
+
+<span id="avx_c39" class="avx-code-anchor"></span>
+
+### AVX_C39 — COMPILER_ORPHAN_SWITCH_BRANCH
+
+A `<@case>` or `<@default>` tag appears outside any `<@switch>` block.
+
+Move the branch directly inside a `<@switch subject>...</@switch>` block.
+
+<span id="avx_c40" class="avx-code-anchor"></span>
+
+### AVX_C40 — COMPILER_INVALID_EVENT_TIMING
+
+A `.debounce` or `.throttle` event modifier has no usable delay, or a binding has
+more than one of them. The runtime would otherwise ignore the modifier and run the
+handler on every event.
+
+```html avenx-build expect=AVX_C40
+<state saves="0" />
+<button @click.debounce="saves = saves + 1">Save</button>
+```
+
+These are refused as well: `.debounce(-1)`, `.debounce(1.5)`, `.debounce(300ms)`,
+`.debounce( 300 )` with spaces, and `.debounce(300).throttle(100)` on one binding.
+
+Write one literal delay in whole milliseconds, from 1 to 2147483647, directly after
+the modifier. For a delay that changes at run time, use a
+[watcher](/core-concepts/reactivity/) with its `debounce` or `throttle` option.
+
 <span id="avx_r39" class="avx-code-anchor"></span>
 
 ### AVX_R39 — ROUTER_UNAVAILABLE
@@ -5039,6 +5146,20 @@ Only the user can fill the file input bound to "{0}". Assign [] or null to clear
 **Cause:** State bound to an `<input type="file">` with `data-ax-bind` was set to something other than `[]`, `null` or the files the user selected. A string, a single `File`, a filtered copy of the array and an array changed in place all cause it. Browsers only let a page clear a file input. The warning appears once per assignment.
 
 **Resolution:** Assign `[]` or `null` to clear the input. To edit a list of files, copy each selection into a separate state key and change that one. See [File inputs](/core-concepts/templates/#file-inputs).
+
+<span id="avx_r42" class="avx-code-anchor"></span>
+
+### AVX_R42: VIRTUAL_LIST_INVALID_PROPS
+
+**Warning Message**
+
+```text
+Invalid <VirtualList> configuration: {0}
+```
+
+**Cause:** A `<VirtualList>` received an `orientation` value other than `"vertical"` or `"horizontal"`, or received both `item-height` (`itemHeight`) and `item-width` (`itemWidth`). The component does not throw; it warns once per distinct problem, falls back to `"vertical"` for an unknown orientation, and ignores the size prop that does not match the active orientation.
+
+**Resolution:** Set `orientation` to `"vertical"` (the default) or `"horizontal"`. Pass only `item-height` for vertical lists or only `item-width` for horizontal lists.
 
 <span id="avx_r38" class="avx-code-anchor"></span>
 
@@ -5219,6 +5340,19 @@ A static `<@portal to="...">` selector matches no element in `index.html` or any
 3. To silence this warning, set `"warnings": { "AVX_W81": "off" }` in `avenx.config.json`.
 
 <span id="avx_w86" class="avx-code-anchor"></span>
+
+<span id="avx_w93" class="avx-code-anchor"></span>
+
+### AVX_W93 — COMPILER_DUPLICATE_SWITCH_CASE
+
+A `<@switch>` block lists the same `<@case>` value more than once (including
+across comma-separated cases or matching single/double-quoted string literals).
+Because `<@switch>` renders only the first matching branch with no fall-through,
+the later duplicate branch is unreachable.
+
+Remove the duplicate value or merge shared markup into a single `<@case a, b>`.
+Run `avenx explain AVX_W93` for details. To silence this warning intentionally,
+set `"warnings": { "AVX_W93": "off" }` in `avenx.config.json`.
 
 ### AVX_W86 — COMPILER_SUSPENSE_INVALID_ATTRIBUTE
 
