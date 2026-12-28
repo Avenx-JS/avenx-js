@@ -1,4 +1,7 @@
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import {
   findAccessibilityIssues,
   validateAccessibility,
@@ -525,6 +528,80 @@ console.log('🧪 Testing Static Accessibility Lint Rules...');
 }
 
 // ----------------------------------------------------
+// 12b. Accessible names of @avenx/charts components
+// ----------------------------------------------------
+{
+  const code = 'AVX_W95';
+  const codes = (template, options) => findAccessibilityIssues(template, options).map((issue) => issue.code);
+
+  for (const tag of ['ChartLine', 'ChartBar', 'ChartArea', 'chart.line', 'chart.bar', 'chart.area']) {
+    const issues = findAccessibilityIssues(`<div>\n  <${tag} x="month" grid />\n</div>`, 'Dashboard');
+    assert.deepEqual(issues.map((issue) => issue.code), [code], tag);
+    assert.strictEqual(issues[0].element, `<${tag}>`);
+    assert.strictEqual(issues[0].line, 2);
+    assert.match(issues[0].message, /title/);
+  }
+  assert.deepEqual(codes('<div data-avenx-comp="chart.line" data-props-x="\'month\'"></div>'), [code]);
+
+  for (const attrs of ['title', 'title=""', 'title="  "', 'title="null"', 'aria-label=""', ':title="\'\'"', 'summary="Text"']) {
+    assert.deepEqual(codes(`<ChartLine ${attrs} />`), [code], `no name: ${attrs}`);
+  }
+  for (const attrs of [
+    'title="Sales"',
+    ':title="heading"',
+    'title="{{ heading }}"',
+    'aria-label="Sales"',
+    ':aria-label="heading"',
+    'ariaLabel="Sales"',
+    'aria-labelledby="sales-heading"',
+    'data-props-title="heading"',
+    ':[name]="value"',
+    '{...chartProps}',
+  ]) {
+    assert.deepEqual(codes(`<ChartLine ${attrs} />`), [], `named or unknown: ${attrs}`);
+  }
+  assert.deepEqual(codes('<div data-avenx-comp="chart.line" data-props-title="\'Sales\'"></div>'), []);
+
+  // Only the plugin's charts: not other tags, custom elements or a project's own component.
+  for (const template of ['<ChartPie />', '<BarChart />', '<chart-line></chart-line>', '<div data-avenx-comp="Card"></div>']) {
+    assert.deepEqual(codes(template), [], template);
+  }
+  assert.deepEqual(codes('<ChartLine />', { componentNames: new Set(['Home', 'ChartLine']) }), []);
+  assert.deepEqual(codes('<ChartLine />', { componentNames: new Set(['Home']) }), [code]);
+
+  // Without a list, as in ESLint, the project's component files are looked up.
+  const root = fs.mkdtempSync(path.join(fs.realpathSync.native(os.tmpdir()), 'avenx-chart-name-'));
+  try {
+    fs.writeFileSync(path.join(root, 'package.json'), '{}');
+    fs.mkdirSync(path.join(root, 'src/components/chart-line'), { recursive: true });
+    fs.writeFileSync(path.join(root, 'src/components/chart-line/chart-line.component.js'), '<p>Mine</p>');
+    const filePath = path.join(root, 'src/pages/home.page.js');
+    assert.deepEqual(codes('<ChartLine />\n<ChartBar />', { filePath }), [code]);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+
+  const warned = [];
+  const originalWarn = logger.warn;
+  logger.warn = (...args) => warned.push(args.join(' '));
+  try {
+    validateAccessibility('<ChartLine />', 'home.page.js', 'Home');
+    assert.match(warned[0], /\[AVX_W95\][\s\S]*<ChartLine> has no accessible name \(in component <Home>\)/);
+    for (const key of [code, 'chart-name', 'accessibility']) {
+      validateAccessibility('<ChartLine />', 'home.page.js', 'Home', { warnings: { [key]: 'off' } });
+    }
+    assert.strictEqual(warned.length, 1, 'silenced by code, rule name and category');
+  } finally {
+    logger.warn = originalWarn;
+  }
+  assert.throws(
+    () => validateAccessibility('<ChartLine />', 'home.page.js', 'Home', { warnings: { [code]: 'error' } }),
+    /AVX_W95/,
+  );
+  console.log('  ✅ Chart accessible names passed');
+}
+
+// ----------------------------------------------------
 // 13. Integration with ComponentParser and Warning Reporter
 // ----------------------------------------------------
 {
@@ -580,7 +657,7 @@ console.log('🧪 Testing Static Accessibility Lint Rules...');
 }
 
 // ----------------------------------------------------
-// 14. All 11 warning codes are registered in A11Y_WARNING_CODES
+// 14. Every warning code is registered in A11Y_WARNING_CODES
 // ----------------------------------------------------
 {
   assert.strictEqual(A11Y_WARNING_CODES.has('AVX_W65'), true);
@@ -597,7 +674,8 @@ console.log('🧪 Testing Static Accessibility Lint Rules...');
   assert.strictEqual(A11Y_WARNING_CODES.has('AVX_W84'), true);
   assert.strictEqual(A11Y_WARNING_CODES.has('AVX_W85'), true);
   assert.strictEqual(A11Y_WARNING_CODES.has('AVX_W89'), true);
-  assert.strictEqual(A11Y_WARNING_CODES.size, 14);
+  assert.strictEqual(A11Y_WARNING_CODES.has('AVX_W95'), true);
+  assert.strictEqual(A11Y_WARNING_CODES.size, 15);
   console.log('  ✅ A11Y_WARNING_CODES registry verified');
 }
 
