@@ -56,7 +56,7 @@ export const OFFICIAL_PLUGINS = Object.freeze([
     // Charts are registered at runtime, where the compiler cannot see them.
     config: { warnings: { AVX_W46: 'off' } },
     guide: 'https://docs.avenx-js.com/guides/charts/',
-    next: 'Add a chart to a page: <ChartLine :data="sales" x="month" y="value" />.',
+    next: 'Add a chart to a page: <ChartLine title="Sales" :data="sales" x="month" y="value" />.',
   },
   {
     id: 'i18n',
