@@ -200,6 +200,22 @@ function checkPlugins() {
   }
 }
 
+/**
+ * Refuses merge conflict markers in any tracked file. Four conflicts once sat
+ * inside comments of the plugins for two months: the files still parsed, so no
+ * other check saw them. `=======` is not searched for, because it is also a
+ * Markdown heading underline and never appears without the other two.
+ */
+function checkConflictMarkers() {
+  const found = spawnSync('git', ['grep', '-nIE', '^(<{7}|>{7})( |$)'], { cwd: rootDir, encoding: 'utf8' });
+  // 0 is a match, 1 is none. Anything else means there is no checkout to search.
+  if (found.status !== 0 && found.status !== 1) {
+    console.log('  ⏭️  Not a git checkout, so conflict markers were not searched for');
+    return;
+  }
+  assert.strictEqual(found.stdout, '', `merge conflict markers were committed:\n${found.stdout}`);
+}
+
 try {
   console.log('🧪 The package ships everything its entry points import');
 
@@ -275,6 +291,9 @@ try {
   assert.match(pkg.version, /^\d+\.\d+\.\d+/, 'the package version is a release version');
 
   checkPlugins();
+
+  console.log('🧪 No merge conflict marker is committed');
+  checkConflictMarkers();
 
   console.log('  ✅ Package integrity tests passed!');
 } catch (error) {
