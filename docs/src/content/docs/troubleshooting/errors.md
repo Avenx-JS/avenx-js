@@ -432,7 +432,7 @@ const app = new AvenxApp({
 | `[AVX_W48]`<span id="avx_w48" class="avx-code-anchor"></span> | {0} expression(s) could not be compiled. | **Identifier:** `COMPILER_EXPRESSION_NOT_COMPILED`.<br />**Cause:** The same expressions as `AVX_C27`, in a development build. The rest of the component renders; the expressions themselves fail with `AVX_R32` when evaluated.<br />**Resolution:** As for `AVX_C27`. |
 | `[AVX_W51]`<span id="avx_w51" class="avx-code-anchor"></span> | State "{1}" in <{0}> looks like an object or array initialiser but contains {2}, so it stays a string. | **Identifier:** `COMPILER_STATE_NOT_LITERAL`.<br />**Cause:** A `<state>` value starting with `[` or `{` is a JavaScript expression but not a constant literal — it refers to a variable, calls a function, spreads, or uses a computed key. State initialisers are evaluated at build time.<br />**Resolution:** Use constants only, set the value in `onMount`, or declare a `<computed>`. See [Attribute Coercion & Types](/core-concepts/components/#attribute-coercion--types). |
 | `[AVX_C28]`<span id="avx_c28" class="avx-code-anchor"></span> | <{0}> binds the inline event handler "{1}" to an interpolated value. | **Identifier:** `COMPILER_BOUND_EVENT_ATTRIBUTE`.<br />**Cause:** An `on*` attribute on an HTML element has an interpolated value (`onclick="{{ handler }}"`). Its value runs as JavaScript, so a state value would become code, and it does not run under a strict CSP.<br />**Resolution:** Use the event directive: `@click="handler"` or `@click="handler()"`. An `on*` attribute on a child component is a prop and is unaffected. See [Events](/core-concepts/events/). |
-| `[AVX_C29]`<span id="avx_c29" class="avx-code-anchor"></span> | <{0}> writes a dynamic attribute binding whose {1} is an interpolation. | **Identifier:** `COMPILER_INTERPOLATED_DYNAMIC_ATTRIBUTE`.<br />**Cause:** A dynamic attribute binding was written as `:[key]="{{ value }}"` or `:[{{ key }}]="value"`. Both slots of `:[name]="value"` are expressions, so the braces become part of the expression: it resolves to nothing and the attribute is never set, in development and in production alike.<br />**Resolution:** Drop the braces: `:[key]="value"`. To interpolate into an attribute whose name is fixed, write an ordinary attribute instead: `data-tone="{{ value }}"`. See [Dynamic attributes](/api-reference/utils/). |
+| `[AVX_C29]`<span id="avx_c29" class="avx-code-anchor"></span> | <{0}> writes a dynamic attribute binding whose {1} is an interpolation. | **Identifier:** `COMPILER_INTERPOLATED_DYNAMIC_ATTRIBUTE`.<br />**Cause:** A dynamic attribute binding was written as `:[key]="{{ value }}"` or `:[{{ key }}]="value"`. Both slots of `:[name]="value"` are expressions, so the braces become part of the expression: it resolves to nothing and the attribute is never set, in development and in production alike.<br />**Resolution:** Drop the braces: `:[key]="value"`, by hand or with `avenx check --fix`. To interpolate into an attribute whose name is fixed, write an ordinary attribute instead: `data-tone="{{ value }}"`. See [Dynamic attributes](/api-reference/utils/). |
 | `[AVX_C30]` | Unhandled template AST node type "{0}"{1} in {2}. | **Identifier:** `COMPILER_UNHANDLED_AST_NODE`.<br />**Cause:** A compiler pass over the template AST reached a node type it has no branch for — normally because a change to the template parser introduced a node kind an existing pass was never taught to read.<br />**Resolution:** Add an explicit branch for the reported node type to the pass named in the message. This is an internal invariant rather than a mistake in your template: a node type with no branch would otherwise be mis-handled silently and emit output that looks valid, so the build stops instead. |
 | `[AVX_C31]` | csp.strict is on, and {0} expression(s) could not be compiled to a function. | **Identifier:** `COMPILER_CSP_STRICT_EXPRESSION`.<br />**Cause:** The same expressions as `AVX_C27`, in a build with `"csp": { "strict": true }` — which refuses them in a development build too, because the fallback is the expression interpreter and interpreting a statement body needs the `Function` constructor.<br />**Resolution:** The message lists each expression with its component, file, line and reason. Rewrite it in the [expression language](/core-concepts/template-expressions/), or move the logic into an `<action>`. Dropping `csp.strict` goes back to `AVX_W48` in development. |
 | `[AVX_C32]` | csp.strict is on, but {0} still contains {1} at line {2}. | **Identifier:** `COMPILER_CSP_STRICT_DYNAMIC_CODE`.<br />**Cause:** The emitted bundle contains `eval`, the `Function` constructor or a `with` statement, so it would need `script-src 'unsafe-eval'`. It can come from a hand-written module in the project, from a dependency the bundle links, or — if neither — from framework code, which is a bug.<br />**Resolution:** The message names the artifact, the line and the source text. Rewrite the construct, or keep the dependency out of the bundle. Nothing was written, so the previous `dist/` is intact. |
@@ -609,7 +609,7 @@ Compute or inject the changing value outside the deterministic block, then pass 
 
 **Message:** `Contract "{0}" is redundant in "{1}" because parent scope already enforces "{2}".`
 
-The validator reports a child declaration when a stricter parent already enforces it. For example, a `pure` child under a `static` parent is redundant.
+The validator reports a child declaration when a stricter parent already enforces it. For example, a `pure` child under a `static` parent is redundant. `avenx check --fix` removes the redundant attribute.
 
 **Incorrect**
 
@@ -5038,6 +5038,7 @@ Equivalent duration spellings such as `timer(100)` and `100 ms` are duplicates.
 Keep a reactive condition as the only value, for example `when="rows.length"`.
 The diagnostic includes the block's complete `when` value and the offending
 entry. See [Multiple Triggers](/core-concepts/defer/#multiple-triggers).
+`avenx check --fix` removes empty and repeated entries.
 
 <span id="avx_c35" class="avx-code-anchor"></span>
 
@@ -5397,5 +5398,5 @@ A `<@suspense>` boundary declared a `delay` or `min-duration` attribute whose va
 
 **Resolution:**
 
-1. Pass a non-negative number in milliseconds such as `delay="100"` or `min-duration="400"`.
+1. Pass a non-negative number in milliseconds such as `delay="100"` or `min-duration="400"`. `avenx check --fix` removes the unit from a value such as `"100ms"`.
 2. To silence this warning, set `"warnings": { "AVX_W86": "off" }` in `avenx.config.json`.

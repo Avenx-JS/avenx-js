@@ -16,6 +16,20 @@ rest of that directory, and nothing replaced it, so the reference was dead.)
 Production-readiness cycle. No public API was removed and no documented feature
 was dropped. Behaviour changes are listed with their migration.
 
+### Added — `avenx check --fix`
+
+`avenx check --fix` corrects the diagnostics that have exactly one right answer:
+`AVX_C29`, `AVX_C34`, `AVX_W34` and `AVX_W86`. It reports what it changed and then what
+is left, and its exit code covers what is left. `--dry-run` prints a diff and writes
+nothing. It combines with paths, `--changed` and `--staged`, which stages the fixed files
+again and skips a file that also has unstaged changes. Before editing a file with changes
+that Git does not hold it asks on a terminal, unless `--force` is given, and never in CI.
+
+The diagnostic catalogue records what is fixable: `avenx explain <CODE>` shows it,
+`avenx explain --list --fixable` lists the codes, explain's JSON has `fixable` and `fix`,
+and `language-metadata.json` has `fix`. `AVX_C34` now names its file, so `--staged`,
+`--changed` and paths no longer drop it. (#2595)
+
 ### Added — optional template translation checks
 
 With `i18n.defaultLocale` and `i18n.locales` in `avenx.config.json`, `avenx check`

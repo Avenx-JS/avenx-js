@@ -434,7 +434,7 @@ export class AvenxCLI {
         break;
       case 'check':
       case 'lint':
-        checkProject(this, args);
+        await checkProject(this, args);
         break;
       case 'doctor':
         if (

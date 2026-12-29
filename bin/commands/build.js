@@ -21,6 +21,7 @@ import {
 } from '../../lib/compiler/diagnostics/DiagnosticChannel.js';
 import { isAvenxSourceFile } from '../../lib/compiler/build/discovery.js';
 import { CHANGED_COVERS, listGitScopeFiles, parseGitScope } from '../gitScope.js';
+import { runCheckFix } from './checkFix.js';
 
 export { splitCodeFrame, stripAnsi, createDiagnosticRecord, DiagnosticChannel };
 
@@ -238,7 +239,7 @@ function logCheckSummary(reporter, report, timestamp = null) {
 /**
  * Parses `avenx check` arguments into flags and positional target paths.
  * @param {string[]} [args] - CLI arguments.
- * @returns {{ isJson: boolean, isWatch: boolean, isSarif: boolean, isStrict: boolean, maxWarnings: number|null, output: string|undefined, rawPaths: string[], gitScope: GitScope|null }}
+ * @returns {{ isJson: boolean, isWatch: boolean, isSarif: boolean, isStrict: boolean, maxWarnings: number|null, output: string|undefined, rawPaths: string[], gitScope: GitScope|null, isFix: boolean, dryRun: boolean, force: boolean }}
  */
 function parseCheckArgs(args = []) {
   const BOOLEAN_FLAGS = new Set([
@@ -255,6 +256,11 @@ function parseCheckArgs(args = []) {
     '--no-colors',
     '--staged',
     '--changed',
+    '--fix',
+    '--dry-run',
+    '-d',
+    '--force',
+    '-f',
   ]);
   const rawPaths = [];
   let output;
@@ -293,7 +299,7 @@ function parseCheckArgs(args = []) {
     if (arg.startsWith('-')) {
       if (!BOOLEAN_FLAGS.has(arg)) {
         throw new UsageError(`Unknown option for "avenx check": ${arg}`, {
-          hint: 'Usage: avenx check [paths... | --staged | --changed[=<ref>]] [--json] [--sarif [--out <file>]] [--watch] [--strict] [--max-warnings <n>] [--quiet]',
+          hint: 'Usage: avenx check [paths... | --staged | --changed[=<ref>]] [--json] [--sarif [--out <file>]] [--watch] [--strict] [--max-warnings <n>] [--quiet] [--fix [--dry-run] [--force]]',
         });
       }
       continue;
@@ -330,7 +336,19 @@ function parseCheckArgs(args = []) {
     throw new UsageError(`avenx check: ${gitScope.flag} cannot be combined with --watch.`);
   }
 
-  return { isJson, isWatch, isSarif, isStrict, maxWarnings, output, rawPaths, gitScope };
+  const isFix = args.includes('--fix');
+  const dryRun = args.includes('--dry-run') || args.includes('-d');
+  const force = args.includes('--force') || args.includes('-f');
+  if (!isFix && (dryRun || force)) {
+    throw new UsageError(`avenx check: ${dryRun ? '--dry-run' : '--force'} only applies to --fix.`, {
+      hint: 'Without --fix, "avenx check" writes nothing. Run avenx check --fix --dry-run to preview the fixes.',
+    });
+  }
+  if (isFix && isWatch) {
+    throw new UsageError('avenx check: --fix cannot be combined with --watch.');
+  }
+
+  return { isJson, isWatch, isSarif, isStrict, maxWarnings, output, rawPaths, gitScope, isFix, dryRun, force };
 }
 
 /**
@@ -435,6 +453,8 @@ function resolveGitCheckTargets(cli, baseDir, scope) {
  * @param {boolean} [options.watch] - True when this pass is one cycle of
  *   `check --watch`, which is what allows the compilation cache.
  * @param {Set<string>|null} [options.targetFiles] - Pre-resolved target files.
+ * @param {Map<string, string>} [options.sourceOverrides] - Component and page
+ *   sources to check in place of what is on disk, by absolute path.
  * @returns {{ valid: boolean, errorCount: number, warningCount: number, blockingWarningCount: number, maxWarnings: number|null, warningBudgetExceeded: boolean, exitCode: number, diagnostics: any[] }}
  */
 export function runCheckPass(cli, args = [], options = {}) {
@@ -472,6 +492,7 @@ export function runCheckPass(cli, args = [], options = {}) {
       json: isJson,
       logging: isJson ? { silent: true } : (cli.config && cli.config.logging),
       ...(targetFiles ? { targetFiles } : {}),
+      ...(options.sourceOverrides ? { sourceOverrides: options.sourceOverrides } : {}),
     };
 
     const compiler = new AvenxCompiler(checkConfig, cli.loadedProjectConfig);
@@ -525,11 +546,12 @@ export function runCheckPass(cli, args = [], options = {}) {
  * Supports --watch / -w for continuous watching and template linting.
  * @param {object} cli - AvenxCLI instance containing config and baseDir.
  * @param {string[]} [args] - Additional command line arguments.
- * @returns {object|fs.FSWatcher|undefined} Diagnostic report or watcher instance.
+ * @returns {object|fs.FSWatcher|Promise<object>|undefined} Diagnostic report or watcher instance;
+ *   with `--fix`, a promise of the report, because it may ask before writing.
  */
 export function checkProject(cli, args = []) {
   const reporter = new AvenxLogger({ formatter: (_level, args) => args, ...cli?.config?.logging });
-  const { isJson, isWatch, isSarif, output, rawPaths, gitScope } = parseCheckArgs(args);
+  const { isJson, isWatch, isSarif, output, rawPaths, gitScope, isFix, dryRun, force } = parseCheckArgs(args);
   const baseDir = (cli && cli.baseDir) || (cli && cli.config && cli.config.rootDir) || process.cwd();
   const gitTargets = gitScope ? resolveGitCheckTargets(cli, baseDir, gitScope) : null;
   const targetFiles = gitTargets ? gitTargets.targetFiles : resolveCheckTargets(baseDir, rawPaths);
@@ -600,32 +622,35 @@ export function checkProject(cli, args = []) {
   if (gitTargets && !isJson && !isSarif) {
     reporter.info(gitTargets.targetFiles.size === 0 ? green(`✓ ${gitTargets.summary}`) : cyan(gitTargets.summary));
   }
-  const report = runCheckPass(cli, args, { targetFiles });
-
-  if (isJson || isSarif) {
-    const serialized = JSON.stringify(isSarif ? toSarif(report, cli?.baseDir) : report, null, 2);
-    if (output) {
-      fs.writeFileSync(path.resolve(cli?.baseDir || process.cwd(), output), serialized + '\n');
-    } else {
-      // A synchronous write keeps large piped reports complete before process.exit.
-      fs.writeFileSync(1, serialized + '\n');
+  const finish = (report) => {
+    if (isJson || isSarif) {
+      const serialized = JSON.stringify(isSarif ? toSarif(report, cli?.baseDir) : report, null, 2);
+      if (output) {
+        fs.writeFileSync(path.resolve(cli?.baseDir || process.cwd(), output), serialized + '\n');
+      } else {
+        // A synchronous write keeps large piped reports complete before process.exit.
+        fs.writeFileSync(1, serialized + '\n');
+      }
+    } else if (!gitTargets || gitTargets.targetFiles.size > 0) {
+      logCheckSummary(reporter, report);
     }
-
     process.exitCode = report.exitCode;
     if (!cli || !cli._noExit) {
-      process.exit(process.exitCode);
+      process.exit(report.exitCode);
     }
     return report;
-  }
+  };
 
-  if (!gitTargets || gitTargets.targetFiles.size > 0) {
-    logCheckSummary(reporter, report);
-  }
-  process.exitCode = report.exitCode;
-  if (!cli || !cli._noExit) {
-    process.exit(report.exitCode);
-  }
-  return report;
+  if (!isFix) return finish(runCheckPass(cli, args, { targetFiles }));
+  return runCheckFix({
+    baseDir,
+    config: cli.config,
+    dryRun,
+    force,
+    targetFiles,
+    staged: gitScope?.mode === 'staged',
+    machineReadable: isJson || isSarif,
+    reporter,
+    check: (options) => runCheckPass(cli, args, { targetFiles, ...options }),
+  }).then(finish);
 }
-
-

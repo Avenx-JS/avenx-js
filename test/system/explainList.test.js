@@ -59,6 +59,19 @@ assert.strictEqual(w40.configurable, true, 'AVX_W40 is a configurable warning');
 assert.strictEqual(entries.find((e) => e.code === 'AVX_R18').configurable, false, 'runtime errors are not configurable');
 console.log('  ✅ --json entries match the single-code shape and report configurable');
 
+const fixable = JSON.parse(explain(['--list', '--fixable', '--json']).stdout);
+assert.deepStrictEqual(
+  fixable.map((e) => e.code),
+  entries.filter((e) => DIAGNOSTIC_CATALOGUE[e.code].fix).map((e) => e.code),
+  '--fixable keeps the codes the catalogue has a fix for',
+);
+assert.ok(fixable.length > 0 && fixable.every((e) => e.fixable === true && e.fix));
+assert.strictEqual(single.fixable, false, 'AVX_W40 needs a decision');
+const explained = explain([fixable[0].code]).stdout;
+assert.ok(explained.includes('avenx check --fix') && explained.includes(fixable[0].fix), explained);
+assert.ok(!explain(['AVX_W40']).stdout.includes('avenx check --fix'));
+console.log('  ✅ --fixable lists the codes check --fix can correct, and explain shows the fix');
+
 const warnings = JSON.parse(explain(['--list', 'W', '--json']).stdout);
 assert.ok(warnings.length > 0 && warnings.every((e) => e.code.startsWith('AVX_W')), 'W filters to warning codes');
 const errors = JSON.parse(explain(['--list', 'error', '--json']).stdout);
