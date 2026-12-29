@@ -30,6 +30,7 @@ import { journal } from '../../lib/core/reactive/journal.js';
 import { AvenxLogger, logger } from '../../lib/core/runtime/AvenxLogger.js';
 import { clearIncrementalCache } from '../../lib/compiler/incrementalCache.js';
 import { clearAtlasCache } from '../../lib/compiler/atlas/cache.js';
+import { invokeCli } from '../helpers/invoke-cli.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -403,7 +404,8 @@ process.on('exit', cleanupActiveProjects);
  * @property {function(string, string|object): void} writeFile - Writes a file relative to root.
  * @property {function(string): string} readFile - Reads a file relative to root.
  * @property {function(string): boolean} existsFile - Checks if a relative file exists.
- * @property {function(string[]): { status: number, stdout: string, stderr: string, output: string }} runAvenx - Runs avenx CLI.
+ * @property {function(string[]): { status: number, stdout: string, stderr: string, output: string }} runAvenx - Runs avenx CLI in a process of its own.
+ * @property {function(string[]): Promise<{ status: number, output: string }>} invokeAvenx - Runs avenx CLI in this process.
  * @property {function(object=): { js: string, css: string, compiler: AvenxCompiler }} build - Runs AvenxCompiler programmatic build.
  * @property {function(): void} cleanup - Destroys this fixture directory immediately.
  */
@@ -418,7 +420,8 @@ process.on('exit', cleanupActiveProjects);
  */
 export function createFixtureProject(files = {}, options = {}) {
   const prefix = options.prefix || 'avenx-config-matrix-';
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), prefix));
+  // Resolved, as a started CLI finds its working directory: the calls in this process take it from here.
+  const root = fs.mkdtempSync(path.join(fs.realpathSync.native(os.tmpdir()), prefix));
   activeProjectDirs.add(root);
 
   const writeFile = (relativePath, content) => {
@@ -478,6 +481,8 @@ export function createFixtureProject(files = {}, options = {}) {
     };
   };
 
+  const invokeAvenx = (args = []) => invokeCli(root, ...args);
+
   const build = (compilerOptions = {}) => {
     const compiler = new AvenxCompiler({
       rootDir: root,
@@ -513,6 +518,7 @@ export function createFixtureProject(files = {}, options = {}) {
     readFile,
     existsFile,
     runAvenx,
+    invokeAvenx,
     build,
     cleanup,
   };
@@ -541,20 +547,20 @@ export async function withFixtureProject(files, callback) {
 // 1. $schema
 registerConfigTest(
   '$schema',
-  (fixture) => {
+  async (fixture) => {
     fixture.writeFile(
       'src/main.app.js',
       "import { AvenxApp } from 'avenx-core/runtime'; const app = new AvenxApp({ target: '#app' });",
     );
     fixture.writeFile('avenx.config.json', {});
-    const res1 = fixture.runAvenx(['build']);
+    const res1 = await fixture.invokeAvenx(['build']);
     assert.equal(res1.status, 0, res1.output);
     const bundleNoSchema = fixture.readFile('dist/bundle.js');
 
     fixture.writeFile('avenx.config.json', {
       $schema: './node_modules/avenx-core/schema/avenx.config.schema.json',
     });
-    const res2 = fixture.runAvenx(['build']);
+    const res2 = await fixture.invokeAvenx(['build']);
     assert.equal(res2.status, 0, res2.output);
     assert.ok(
       !res2.output.includes('Unknown configuration option "$schema"'),
@@ -569,13 +575,13 @@ registerConfigTest(
 // 2. srcDir
 registerConfigTest(
   'srcDir',
-  (fixture) => {
+  async (fixture) => {
     fixture.writeFile(
       'custom_src/main.app.js',
       "import { AvenxApp } from 'avenx-core/runtime'; const app = new AvenxApp({ target: '#app' }); const srcToken = 'SRC_DIR_CONFIGURED_SUCCESSFULLY';",
     );
     fixture.writeFile('avenx.config.json', { srcDir: 'custom_src' });
-    const res = fixture.runAvenx(['build']);
+    const res = await fixture.invokeAvenx(['build']);
     assert.equal(res.status, 0, res.output);
     const bundle = fixture.readFile('dist/bundle.js');
     assert.ok(bundle.includes('SRC_DIR_CONFIGURED_SUCCESSFULLY'), 'build must read from configured srcDir');
@@ -586,13 +592,13 @@ registerConfigTest(
 // 3. distDir
 registerConfigTest(
   'distDir',
-  (fixture) => {
+  async (fixture) => {
     fixture.writeFile(
       'src/main.app.js',
       "import { AvenxApp } from 'avenx-core/runtime'; const app = new AvenxApp({ target: '#app' });",
     );
     fixture.writeFile('avenx.config.json', { distDir: 'custom_dist' });
-    const res = fixture.runAvenx(['build']);
+    const res = await fixture.invokeAvenx(['build']);
     assert.equal(res.status, 0, res.output);
     assert.ok(fixture.existsFile('custom_dist/bundle.js'), 'artifacts must be emitted to configured distDir');
     assert.ok(!fixture.existsFile('dist/bundle.js'), 'default dist directory must not be created');
@@ -603,7 +609,7 @@ registerConfigTest(
 // 4. templatesDir
 registerConfigTest(
   'templatesDir',
-  (fixture) => {
+  async (fixture) => {
     fixture.writeFile(
       'custom_templates/component/component.js.template',
       '// TEMPLATES_DIR_OVERRIDE_TOKEN\nexport default class {{PascalCaseName}} {}',
@@ -615,7 +621,7 @@ registerConfigTest(
     fixture.writeFile('avenx.config.json', {
       templatesDir: 'custom_templates',
     });
-    const res = fixture.runAvenx(['generate', 'component', 'SpecialWidget']);
+    const res = await fixture.invokeAvenx(['generate', 'component', 'SpecialWidget']);
     assert.equal(res.status, 0, res.output);
     const generated = fixture.readFile('src/components/special-widget/special-widget.component.js');
     assert.ok(
@@ -629,9 +635,9 @@ registerConfigTest(
 // 5. scaffold.test
 registerConfigTest(
   'scaffold.test',
-  (fixture) => {
+  async (fixture) => {
     fixture.writeFile('avenx.config.json', { scaffold: { test: true } });
-    const res = fixture.runAvenx(['generate', 'component', 'TestEnabled']);
+    const res = await fixture.invokeAvenx(['generate', 'component', 'TestEnabled']);
     assert.equal(res.status, 0, res.output);
     assert.ok(
       fixture.existsFile('src/components/test-enabled/test-enabled.component.test.js'),
@@ -644,9 +650,9 @@ registerConfigTest(
 // 6. scaffold.style
 registerConfigTest(
   'scaffold.style',
-  (fixture) => {
+  async (fixture) => {
     fixture.writeFile('avenx.config.json', { scaffold: { style: false } });
-    const res = fixture.runAvenx(['generate', 'component', 'StyleDisabled']);
+    const res = await fixture.invokeAvenx(['generate', 'component', 'StyleDisabled']);
     assert.equal(res.status, 0, res.output);
     assert.ok(
       !fixture.existsFile('src/components/style-disabled/style-disabled.component.css'),
@@ -661,13 +667,13 @@ registerConfigTest(
 // 7. scaffold.template
 registerConfigTest(
   'scaffold.template',
-  (fixture) => {
+  async (fixture) => {
     fixture.writeFile(
       '.avenxtemplates/component/house/component.js.template',
       '// SCAFFOLD_TEMPLATE_MATRIX_TOKEN\n<template><p>{{PascalCaseName}}</p></template>',
     );
     fixture.writeFile('avenx.config.json', { scaffold: { template: 'house' } });
-    const res = fixture.runAvenx(['generate', 'component', 'TemplateConfigured']);
+    const res = await fixture.invokeAvenx(['generate', 'component', 'TemplateConfigured']);
     assert.equal(res.status, 0, res.output);
     const generated = fixture.readFile('src/components/template-configured/template-configured.component.js');
     assert.ok(
@@ -681,9 +687,9 @@ registerConfigTest(
 // 7. scaffold.componentsDir
 registerConfigTest(
   'scaffold.componentsDir',
-  (fixture) => {
+  async (fixture) => {
     fixture.writeFile('avenx.config.json', { scaffold: { componentsDir: 'src/features/shop' } });
-    const res = fixture.runAvenx(['generate', 'component', 'DirConfigured']);
+    const res = await fixture.invokeAvenx(['generate', 'component', 'DirConfigured']);
     assert.equal(res.status, 0, res.output);
     assert.ok(
       fixture.existsFile('src/features/shop/dir-configured/dir-configured.component.js'),
@@ -700,18 +706,18 @@ registerConfigTest(
 // 8. mode
 registerConfigTest(
   'mode',
-  (fixture) => {
+  async (fixture) => {
     fixture.writeFile(
       'src/main.app.js',
       "import { AvenxApp } from 'avenx-core/runtime'; const app = new AvenxApp({ target: '#app' });",
     );
     fixture.writeFile('avenx.config.json', { mode: 'production' });
-    const prodRes = fixture.runAvenx(['build']);
+    const prodRes = await fixture.invokeAvenx(['build']);
     assert.equal(prodRes.status, 0, prodRes.output);
     const prodJs = fixture.readFile('dist/bundle.js');
 
     fixture.writeFile('avenx.config.json', { mode: 'development' });
-    const devRes = fixture.runAvenx(['build']);
+    const devRes = await fixture.invokeAvenx(['build']);
     assert.equal(devRes.status, 0, devRes.output);
     const devJs = fixture.readFile('dist/bundle.js');
 
@@ -724,13 +730,13 @@ registerConfigTest(
 // 6. outputName
 registerConfigTest(
   'outputName',
-  (fixture) => {
+  async (fixture) => {
     fixture.writeFile(
       'src/main.app.js',
       "import { AvenxApp } from 'avenx-core/runtime'; const app = new AvenxApp({ target: '#app' });",
     );
     fixture.writeFile('avenx.config.json', { outputName: 'custom_bundle' });
-    const res = fixture.runAvenx(['build']);
+    const res = await fixture.invokeAvenx(['build']);
     assert.equal(res.status, 0, res.output);
     assert.ok(fixture.existsFile('dist/custom_bundle.js'), 'dist/<outputName>.js must be emitted');
     assert.ok(fixture.existsFile('dist/custom_bundle.css'), 'dist/<outputName>.css must be emitted');
@@ -973,7 +979,7 @@ app.register('Banner', Banner);
 // 13. alias
 registerConfigTest(
   'alias',
-  (fixture) => {
+  async (fixture) => {
     fixture.writeFile('src/shared/util.js', "export const message = 'ALIASED_MODULE_RESOLVED_OK';");
     fixture.writeFile(
       'src/main.app.js',
@@ -981,7 +987,7 @@ registerConfigTest(
     );
     fixture.writeFile('avenx.config.json', { alias: { '@': 'src' } });
 
-    const res = fixture.runAvenx(['build']);
+    const res = await fixture.invokeAvenx(['build']);
     assert.equal(res.status, 0, res.output);
     const bundle = fixture.readFile('dist/bundle.js');
     assert.ok(bundle.includes('ALIASED_MODULE_RESOLVED_OK'), 'aliased import must resolve into emitted bundle.js');
@@ -1272,7 +1278,7 @@ registerConfigTest(
 // 23. hooks.prebuild
 registerConfigTest(
   'hooks.prebuild',
-  (fixture) => {
+  async (fixture) => {
     const preFile = path.join(fixture.root, 'prebuild_done.txt').replace(/\\/g, '/');
     fixture.writeFile(
       'src/main.app.js',
@@ -1284,7 +1290,7 @@ registerConfigTest(
       },
     });
 
-    const res = fixture.runAvenx(['build']);
+    const res = await fixture.invokeAvenx(['build']);
     assert.equal(res.status, 0, res.output);
     assert.equal(fixture.readFile('prebuild_done.txt'), 'PRE_OK', 'prebuild hook must execute before build');
 
@@ -1312,7 +1318,7 @@ registerConfigTest(
 // 24. hooks.postbuild
 registerConfigTest(
   'hooks.postbuild',
-  (fixture) => {
+  async (fixture) => {
     const postFile = path.join(fixture.root, 'postbuild_done.txt').replace(/\\/g, '/');
     fixture.writeFile(
       'src/main.app.js',
@@ -1324,7 +1330,7 @@ registerConfigTest(
       },
     });
 
-    const res = fixture.runAvenx(['build']);
+    const res = await fixture.invokeAvenx(['build']);
     assert.equal(res.status, 0, res.output);
     assert.equal(
       fixture.readFile('postbuild_done.txt'),
@@ -1944,19 +1950,19 @@ app.mount('Item');
 // 40. bundleSizeWarningKb
 registerConfigTest(
   'bundleSizeWarningKb',
-  (fixture) => {
+  async (fixture) => {
     fixture.writeFile(
       'src/main.app.js',
       "import { AvenxApp } from 'avenx-core/runtime'; const app = new AvenxApp({ target: '#app' });",
     );
 
     fixture.writeFile('avenx.config.json', { bundleSizeWarningKb: 1 });
-    const small = fixture.runAvenx(['build']);
+    const small = await fixture.invokeAvenx(['build']);
     assert.equal(small.status, 0, small.output);
     assert.ok(small.output.includes('AVX_W01'), 'a 1 KB limit must report the bundle as over budget');
 
     fixture.writeFile('avenx.config.json', { bundleSizeWarningKb: 100000 });
-    const large = fixture.runAvenx(['build']);
+    const large = await fixture.invokeAvenx(['build']);
     assert.equal(large.status, 0, large.output);
     assert.ok(!large.output.includes('AVX_W01'), 'a 100000 KB limit must not report the bundle');
   },
@@ -1971,19 +1977,19 @@ for (const [name, failing, passing] of [
 ]) {
   registerConfigTest(
     `budgets.${name}`,
-    (fixture) => {
+    async (fixture) => {
       fixture.writeFile('src/pages/home.page.js', '<h1>Home</h1>');
       fixture.writeFile(
         'src/main.app.js',
         "import { AvenxApp } from 'avenx-core/runtime'; const app = new AvenxApp({ target: '#app' }); app.mountPage('Home');",
       );
       fixture.writeFile('avenx.config.json', { budgets: failing });
-      const over = fixture.runAvenx(['build']);
+      const over = await fixture.invokeAvenx(['build']);
       assert.notEqual(over.status, 0, `budgets.${name} must fail the build when exceeded`);
       assert.ok(over.output.includes(`budgets.${name}`), over.output);
 
       fixture.writeFile('avenx.config.json', { budgets: passing });
-      const under = fixture.runAvenx(['build']);
+      const under = await fixture.invokeAvenx(['build']);
       assert.equal(under.status, 0, under.output);
       assert.ok(!under.output.includes('AVX_W94'), under.output);
     },
@@ -1992,14 +1998,14 @@ for (const [name, failing, passing] of [
 }
 registerConfigTest(
   'budgets.warnAtPercent',
-  (fixture) => {
+  async (fixture) => {
     fixture.writeFile(
       'src/main.app.js',
       "import { AvenxApp } from 'avenx-core/runtime'; const app = new AvenxApp({ target: '#app' });",
     );
     for (const [warnAtPercent, expected] of [[0.001, true], [100, false]]) {
       fixture.writeFile('avenx.config.json', { budgets: { total: '10mb', warnAtPercent } });
-      const res = fixture.runAvenx(['build']);
+      const res = await fixture.invokeAvenx(['build']);
       assert.equal(res.status, 0, res.output);
       assert.equal(res.output.includes('AVX_W94'), expected, res.output);
     }
