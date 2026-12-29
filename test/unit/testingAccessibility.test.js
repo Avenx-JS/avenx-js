@@ -23,8 +23,16 @@ const dialog = root.querySelector('#named-dialog');
 const email = root.querySelector('#email');
 const button = root.querySelector('#save');
 const search = root.querySelector('#search');
+const genericLabel = document.createElement('div');
+genericLabel.id = 'generic-dialog-title';
+genericLabel.textContent = 'Privacy settings';
+const genericDialog = document.createElement('div');
+genericDialog.setAttribute('role', 'dialog');
+genericDialog.setAttribute('aria-labelledby', genericLabel.id);
+root.append(genericLabel, genericDialog);
 
 assert.equal(getAccessibleName(dialog), 'Delete account', 'aria-labelledby supplies a dialog name');
+assert.equal(getAccessibleName(genericDialog), 'Privacy settings', 'aria-labelledby reads text from a generic element');
 assert.equal(getAccessibleName(email), 'Email address', 'a native label supplies a form control name');
 assert.equal(getAccessibleRole(dialog), 'dialog', 'an explicit role is returned');
 assert.equal(getAccessibleRole(button), 'button', 'the implicit button role is returned');
