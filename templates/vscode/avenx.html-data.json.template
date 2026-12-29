@@ -573,7 +573,7 @@
     },
     {
       "name": "data-ax-bind",
-      "description": "Two-way binding between state and a form control or the plain text of a contenteditable element. A file input only writes to state, and an empty array clears it.",
+      "description": "Two-way binding between state and a form control or the plain text of a contenteditable element. A file input only writes to state, and an empty array clears it. Takes the modifiers `.number`, `.trim` and `.lazy`.",
       "references": [
         {
           "name": "Avenx documentation",

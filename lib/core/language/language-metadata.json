@@ -386,7 +386,7 @@
     },
     {
       "name": "data-ax-bind",
-      "description": "Two-way binding between state and a form control or the plain text of a contenteditable element. A file input only writes to state, and an empty array clears it.",
+      "description": "Two-way binding between state and a form control or the plain text of a contenteditable element. A file input only writes to state, and an empty array clears it. Takes the modifiers `.number`, `.trim` and `.lazy`.",
       "valueKind": "identifier",
       "docsUrl": "https://docs.avenx-js.com/core-concepts/directives"
     },
@@ -581,6 +581,20 @@
     {
       "name": "cmd",
       "description": "Alias for `meta`."
+    }
+  ],
+  "bindModifiers": [
+    {
+      "name": "number",
+      "description": "Writes a number, or null when the field is empty or does not hold one."
+    },
+    {
+      "name": "trim",
+      "description": "Writes the text without leading and trailing whitespace."
+    },
+    {
+      "name": "lazy",
+      "description": "Writes on `change` instead of on every `input`."
     }
   ],
   "styleBlocks": [
@@ -1217,6 +1231,24 @@
         "For a delay that changes at run time, use a watcher with its debounce or throttle option."
       ],
       "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_c40"
+    },
+    {
+      "code": "AVX_C41",
+      "name": "CompilerInvalidBindModifier",
+      "severity": "error",
+      "category": "compiler",
+      "summary": "A data-ax-bind modifier does not exist, or has no meaning on the bound control.",
+      "causes": [
+        "The modifier is misspelled, or is an event modifier such as .prevent or .debounce(300).",
+        ".number is on a control that does not hold a typed number: a select, a checkbox, a radio button, a contenteditable element, or an input of type file, color, email, url or a date or time type.",
+        ".lazy is on a contenteditable element, which fires no change event."
+      ],
+      "remedies": [
+        "Use only .number, .trim and .lazy, in any order.",
+        "To get a number from a select, convert the bound string in a computed value or an action.",
+        "To delay the work rather than the write, put .debounce(ms) on an @input listener beside the binding."
+      ],
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_c41"
     },
     {
       "code": "AVX_R01",

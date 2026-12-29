@@ -147,6 +147,56 @@ writes to state first, so the handler reads the new value:
 <input data-ax-bind="query" @input="search(query)" />
 ```
 
+### Modifiers: `.number`, `.trim` and `.lazy`
+
+Add a modifier after the directive name, as on an `@event`. Modifiers combine in
+any order:
+
+```html avenx-build name=bind-modifiers
+<state age="18" username="" search="" note="" />
+<input type="text" inputmode="numeric" aria-label="Age" data-ax-bind.number="age" />
+<input type="text" aria-label="User name" data-ax-bind.trim="username" />
+<input type="text" aria-label="Search" data-ax-bind.lazy="search" />
+<textarea aria-label="Note" data-ax-bind.trim.lazy="note"></textarea>
+<p>Next year: {{ age + 1 }}</p>
+```
+
+- **`.number`** writes a number, or `null` when the field is empty or does not
+  hold one, as `type="number"` does. `5x`, `1e`, `-`, `0x10` and `Infinity` all
+  write `null`. Spaces around the number are ignored, and `1.` is read as `1`.
+- **`.trim`** writes the text without leading and trailing whitespace.
+- **`.lazy`** writes on `change`, when the user leaves the field or presses
+  Enter, instead of on every keystroke. Use it for a value that starts expensive
+  work, such as a [resource](/core-concepts/resources/) request.
+
+**What the user typed stays in the field.** With `.trim` or `.number`, an update
+leaves the text alone as long as it stands for the value in state. The space
+between two words, or the point in `1.`, is not removed while the user is typing,
+and the caret does not move. The field keeps `"Ada "` while state holds `"Ada"`,
+so read the value from state: a native form submission sends the text in the field.
+With `.lazy`, an update keeps text that has not been written yet, unless the
+bound value itself changes.
+
+[Validation](/core-concepts/form-validation/) checks the converted value: the
+trimmed text for `.trim`, and the number for `.number`, so `min:18` compares
+numbers. A `.lazy` control is validated on `change` rather than on each keystroke.
+
+Not every modifier has a meaning on every control:
+
+| Control | `.number` | `.trim` | `.lazy` |
+| :--- | :--- | :--- | :--- |
+| `<textarea>` and text inputs (`text`, `search`, `tel`, `password`) | yes | yes | yes |
+| `type="email"`, `type="url"` | build error | yes | yes |
+| `type="number"`, `type="range"` | no effect, already a number | no effect | yes |
+| `type="date"`, `time`, `month`, `week`, `datetime-local`, `color` | build error | no effect, no surrounding whitespace | yes |
+| `<select>`, checkboxes, radio buttons, file inputs | build error | no effect | no effect, they already write on `change` |
+| A `contenteditable` element | build error | yes | build error, it fires no `change` |
+
+A select or a checkbox group writes the `value` attributes you wrote, which are
+strings. To use one as a number, convert it where you read it, for example in a
+`<computed>` value. A misspelled or unknown modifier is a build error too
+(`AVX_C41`).
+
 ### Resetting a form
 
 A `<button type="reset">` or `form.reset()` restores the initial values of
@@ -171,7 +221,7 @@ These bind through `value`. Text inputs and textareas listen for `input`; select
 <select data-ax-bind="state.city"></select>
 ```
 
-They write the string the DOM gives them, `event.target.value`. That includes the other typed inputs (`date`, `time`, `color`, `email`, and so on): a bound date input writes `"2026-11-13"`, not a `Date`.
+They write the string the DOM gives them, `event.target.value`. That includes the other typed inputs (`date`, `time`, `color`, `email`, and so on): a bound date input writes `"2026-11-13"`, not a `Date`. To write a number from a text input, add [`.number`](#modifiers-number-trim-and-lazy).
 
 ### Number and range inputs
 
@@ -277,6 +327,11 @@ Avenx leaves the DOM alone when the text already matches state. This keeps the c
 Use `contenteditable`, `contenteditable=""`, `contenteditable="true"` or `contenteditable="plaintext-only"` on the bound element itself. Outside the supported form controls, a missing, false or invalid setting fails the build with `AVX_C36`.
 
 ### What each control writes
+
+Without modifiers. For the controls that support them, `.lazy` changes `input` in
+the "Listens for" column to `change`, `.trim` trims the string, and `.number`
+writes a number or `null` instead of the string. See
+[Modifiers](#modifiers-number-trim-and-lazy).
 
 | Control | Reads | Listens for | Writes to state |
 | :--- | :--- | :--- | :--- |

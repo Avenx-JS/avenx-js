@@ -16,6 +16,20 @@ rest of that directory, and nothing replaced it, so the reference was dead.)
 Production-readiness cycle. No public API was removed and no documented feature
 was dropped. Behaviour changes are listed with their migration.
 
+### Added — `data-ax-bind` modifiers `.number`, `.trim` and `.lazy`, and `AVX_C41`
+
+`data-ax-bind.number` writes a number from a text input, or `null` when the field is
+empty or holds something else. `.trim` writes the text without surrounding whitespace,
+and `.lazy` writes on `change` instead of on every `input`. They combine in any order.
+Updates do not rewrite what the user is typing, and `data-ax-validate` checks the
+converted value. `.number` is refused on selects, checkboxes, radio buttons and other
+controls that do not hold a typed number, and `.lazy` on `contenteditable`. Both, and
+unknown modifiers, fail the build with `AVX_C41`. `language-metadata.json` lists the
+modifiers under `bindModifiers`. Bindings without a modifier behave as before. (#2287)
+
+**Migration:** none for working templates. `data-ax-bind` followed by a dot used to be
+ignored, leaving the control unbound; it now binds, or fails the build.
+
 ### Added — `key` on a component and `AVX_W101`
 
 `<UserEditor :key="user.id" />` rebuilds the component when the key changes: the old
