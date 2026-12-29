@@ -220,6 +220,7 @@ Vue templates heavily rely on built-in directives such as `v-model`, `v-show`, `
 | Vue Directive | Avenx-JS Equivalent | Behavior & Usage Notes |
 | :--- | :--- | :--- |
 | `v-model="text"` | `data-ax-bind="state.text"` | Two-way data binding for text inputs, textareas, and select elements. |
+| `v-model.number`, `.trim`, `.lazy` | `data-ax-bind.number`, `.trim`, `.lazy` | `.number` writes `null` for text that is not a number, and is refused on selects and checkboxes. |
 | `v-show="isVisible"` | `data-ax-show="state.isVisible"` | Toggles `display` property (`none` vs original) to show/hide DOM elements. |
 | `v-if="condition"` | `<@if condition>` | Chain with `<@elseif>` / `<@else>`; `</@if>` closes the chain. Bracket a top-level comparison: `<@if (n > 3)>`. |
 | `:class="{ active: isAct }"` | `data-ax-class="{ active: state.isAct }"` | Dynamically adds or removes CSS class names based on truthy expressions. |

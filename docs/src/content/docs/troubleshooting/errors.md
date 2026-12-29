@@ -5158,6 +5158,32 @@ Write one literal delay in whole milliseconds, from 1 to 2147483647, directly af
 the modifier. For a delay that changes at run time, use a
 [watcher](/core-concepts/reactivity/) with its `debounce` or `throttle` option.
 
+<span id="avx_c41" class="avx-code-anchor"></span>
+
+### AVX_C41 — COMPILER_INVALID_BIND_MODIFIER
+
+A modifier on `data-ax-bind` does not exist, or has no meaning on the control it is
+written on. Ignoring it would leave state with a value you asked not to get.
+
+```html avenx-build expect=AVX_C41
+<state size="1" />
+<select aria-label="Size" data-ax-bind.number="size">
+  <option value="1">Small</option>
+  <option value="2">Large</option>
+</select>
+```
+
+- The modifiers are `.number`, `.trim` and `.lazy`. Event modifiers such as
+  `.prevent` or `.debounce(300)` belong on an `@event` listener beside the binding.
+- `.number` works where the user types the number. It is refused on selects,
+  checkboxes, radio buttons, file, color, email, url and date or time inputs, and on
+  `contenteditable` elements. Convert the bound string in a `<computed>` value or an
+  action instead.
+- `.lazy` is refused on a `contenteditable` element, because it fires no `change`.
+
+See [Modifiers](/core-concepts/templates/#modifiers-number-trim-and-lazy) for what
+each control supports.
+
 <span id="avx_r39" class="avx-code-anchor"></span>
 
 ### AVX_R39 — ROUTER_UNAVAILABLE

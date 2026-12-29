@@ -242,7 +242,8 @@ when it runs:
   `event.target` still works.
 - **`data-ax-bind` does not wait.** It updates state on every event, before the
   handler runs. A debounced handler reads the final state, and a throttled `@input`
-  handler reads the value just entered.
+  handler reads the value just entered. To write only when the user leaves the field,
+  use [`data-ax-bind.lazy`](/core-concepts/templates/#modifiers-number-trim-and-lazy).
 - **Removal cancels it.** A waiting handler never runs after its component unmounts,
   or after its element is removed.
 - **With `.once`,** the binding is used up when the handler runs, not by the first
