@@ -7,6 +7,7 @@ import SettingsCard from './components/settings-card/settings-card.component.js'
 import AsyncPanel from './components/async-panel/async-panel.component.js';
 import ErrorPanel from './components/error-panel/error-panel.component.js';
 import ShellLayout from './components/shell-layout/shell-layout.component.js';
+import PortalCard from './components/portal-card/portal-card.component.js';
 
 /*
  * The parity fixture: every template construct the documentation lists,
@@ -27,6 +28,7 @@ app.register('ProfileCard', ProfileCard);
 app.register('SettingsCard', SettingsCard);
 app.register('AsyncPanel', AsyncPanel);
 app.register('ErrorPanel', ErrorPanel);
+app.register('PortalCard', PortalCard);
 
 app.initRouter({
   '/': 'Text',

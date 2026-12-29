@@ -1,6 +1,6 @@
 import { DIAGNOSTIC_CATALOGUE, getDiagnostic, suggestCodes } from '../../lib/core/diagnostics/catalogue.js';
 import { AvenxErrorCodes } from '../../lib/core/runtime/AvenxError.js';
-import { bold, cyan, red, yellow } from '../colors.js';
+import { bold, cyan, green, red, yellow } from '../colors.js';
 
 /** Categories in the order the catalogue presents them; any others follow alphabetically. */
 const CATEGORY_ORDER = ['compiler', 'runtime', 'styling', 'routing', 'accessibility', 'environment'];
@@ -15,6 +15,15 @@ const KNOWN_CODES = new Set(Object.values(AvenxErrorCodes));
  */
 function isConfigurable(code) {
   return code.startsWith('AVX_W') && KNOWN_CODES.has(code);
+}
+
+/**
+ * A catalogue entry as `--json` prints it, with `fixable` stated for every code.
+ * @param {object} diagnostic - The catalogue entry.
+ * @returns {object} The entry plus `fixable`.
+ */
+function toPayload(diagnostic) {
+  return { ...diagnostic, fixable: Boolean(diagnostic.fix) };
 }
 
 /**
@@ -52,7 +61,7 @@ export function explainDiagnostic(cli, rawCode, asJson = false) {
   }
 
   if (asJson) {
-    console.log(JSON.stringify(diagnostic, null, 2));
+    console.log(JSON.stringify(toPayload(diagnostic), null, 2));
     return;
   }
 
@@ -68,22 +77,27 @@ export function explainDiagnostic(cli, rawCode, asJson = false) {
   console.log(`\n${bold('How to Fix:')}`);
   diagnostic.remedies.forEach((r) => console.log(`  • ${r}`));
 
+  if (diagnostic.fix) {
+    console.log(`\n${bold('Automatic Fix:')} ${green('avenx check --fix')}\n  ${diagnostic.fix}`);
+  }
+
   console.log(`\n${bold('Documentation:')}\n  ${cyan(diagnostic.docsUrl)}\n`);
 }
 
 /**
  * Reads the filters given to `avenx explain --list`: a severity (`--severity <level>`
- * or positional "error"/"warning"), `--configurable`, a code letter ("C", "R" or "W",
+ * or positional "error"/"warning"), `--configurable`, `--fixable`, a code letter ("C", "R" or "W",
  * with or without the AVX_ prefix), `--category <name>` and `--search <text>`
  * (flag values also accept `=`).
  * @param {string[]} args
- * @returns {{severity: string|null, usedSeverityFlag: boolean, configurable: boolean, prefix: string|null, category: string|null, search: string|null, error: (string|undefined)}}
+ * @returns {{severity: string|null, usedSeverityFlag: boolean, configurable: boolean, fixable: boolean, prefix: string|null, category: string|null, search: string|null, error: (string|undefined)}}
  */
 function parseListFilters(args) {
   const filters = {
     severity: null,
     usedSeverityFlag: false,
     configurable: false,
+    fixable: false,
     prefix: null,
     category: null,
     search: null,
@@ -100,6 +114,8 @@ function parseListFilters(args) {
       filters.usedSeverityFlag = true;
     } else if (arg === '--configurable') {
       filters.configurable = true;
+    } else if (arg === '--fixable') {
+      filters.fixable = true;
     } else if (arg === '--category' || arg.startsWith('--category=')) {
       const value = arg === '--category' ? args[++i] : arg.slice('--category='.length);
       if (!value) return { ...filters, error: '--category needs a category name' };
@@ -125,9 +141,10 @@ function parseListFilters(args) {
 }
 
 /**
- * Executes `avenx explain --list [--json] [error|warning|C|R|W] [--category <name>] [--search <text>]`.
+ * Executes `avenx explain --list [--json] [error|warning|C|R|W] [--fixable] [--category <name>] [--search <text>]`.
  * Prints every catalogued code with its name, default severity, category, and
- * whether a `warnings` entry can configure it. `--json` emits the same entries
+ * whether a `warnings` entry can configure it, marking those `avenx check --fix`
+ * can correct. `--json` emits the same entries
  * as an array, each shaped like the single-code `--json` payload plus a
  * `configurable` flag.
  * @param {string[]} args - Arguments after `--list`'s command word, flags included.
@@ -162,8 +179,9 @@ export function listDiagnostics(args = [], asJson = false) {
     .filter((d) => !filters.prefix || d.code.startsWith(filters.prefix))
     .filter((d) => !filters.category || d.category === filters.category)
     .filter((d) => !filters.configurable || isConfigurable(d.code))
+    .filter((d) => !filters.fixable || d.fix)
     .filter((d) => !needle || [d.code, d.name, d.summary].some((field) => field.toLowerCase().includes(needle)))
-    .map((d) => ({ ...d, configurable: isConfigurable(d.code) }))
+    .map((d) => ({ ...toPayload(d), configurable: isConfigurable(d.code) }))
     .sort((a, b) => a.code.localeCompare(b.code));
 
   if (asJson) {
@@ -176,7 +194,7 @@ export function listDiagnostics(args = [], asJson = false) {
       console.log(`No diagnostics match ${JSON.stringify(filters.search)} (0 of ${catalogue.length}).`);
       return;
     }
-    if (filters.usedSeverityFlag || filters.configurable) {
+    if (filters.usedSeverityFlag || filters.configurable || filters.fixable) {
       console.log(`No diagnostics match those filters (0 of ${catalogue.length}).`);
       return;
     }
@@ -194,7 +212,7 @@ export function listDiagnostics(args = [], asJson = false) {
     console.log(`\n${bold(category.toUpperCase())} (${rows.length})`);
     for (const row of rows) {
       const configurable = row.configurable ? 'configurable' : 'not configurable';
-      console.log(`  ${row.code}  ${row.severity.padEnd(8)}  ${configurable.padEnd(16)}  ${row.name}`);
+      console.log(`  ${row.code}  ${row.severity.padEnd(8)}  ${configurable.padEnd(16)}  ${row.name}${row.fixable ? ' (fixable)' : ''}`);
     }
   }
 
@@ -204,7 +222,7 @@ export function listDiagnostics(args = [], asJson = false) {
 
   if (needle) {
     console.log(`\n${entries.length} of ${catalogue.length} diagnostics match ${JSON.stringify(filters.search)}.`);
-  } else if (filters.severity || filters.prefix || filters.category || filters.configurable) {
+  } else if (filters.severity || filters.prefix || filters.category || filters.configurable || filters.fixable) {
     console.log(`\n${entries.length} of ${catalogue.length} diagnostics match.`);
   }
 }

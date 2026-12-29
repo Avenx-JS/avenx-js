@@ -826,6 +826,29 @@ registerConfigTest(
   { step: 2 },
 );
 
+// Each i18n field changes whether the same missing translation blocks the build.
+for (const field of ['defaultLocale', 'locales']) {
+  registerConfigTest(
+    `i18n.${field}`,
+    (fixture) => {
+      fixture.writeFile('src/pages/home.page.js', '<p>{{ t("title") }}</p>');
+      fixture.writeFile('src/main.app.js', "import { AvenxApp } from 'avenx-core/runtime'; new AvenxApp().mountPage('Home');");
+      fixture.writeFile('empty.json', {});
+      fixture.writeFile('full.json', { title: 'Title' });
+      const i18n = { defaultLocale: 'en', locales: { en: 'empty.json', fr: 'full.json' } };
+      const build = () => fixture.build({ templateGlobals: ['t'], i18n });
+      assert.throws(build, (err) => err.code === 'AVX_W96' || String(err).includes('AVX_W96'));
+
+      if (field === 'defaultLocale') i18n.defaultLocale = 'fr';
+      else i18n.locales.en = 'full.json';
+      const { compiler } = build();
+      const missing = compiler.diagnostics.records.filter((r) => r.code === 'AVX_W96');
+      assert.equal(missing.length, field === 'defaultLocale' ? 1 : 0);
+    },
+    { step: 3 },
+  );
+}
+
 // 9. warnings
 registerConfigTest(
   'warnings',

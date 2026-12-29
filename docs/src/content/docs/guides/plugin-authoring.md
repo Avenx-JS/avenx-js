@@ -295,6 +295,8 @@ export default toastPlugin;
 
 ### Consuming the Plugin
 
+[`avenx add`](/cli-reference/commands/#20-avenx-add) covers the official plugins only, because their wiring is built into the CLI. A way for third-party plugins to declare theirs does not exist and is out of scope for that command, so document the install, the `app.use()` call and any `avenx.config.json` entries in your README.
+
 <!-- avenx-build-skip: App entry requiring an installed plugin package and its app component. -->
 
 ```javascript

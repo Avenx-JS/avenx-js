@@ -3,7 +3,7 @@
   "change" button moves all of them at once, so each construct is checked on
   its first render and on an update.
 -->
-<state name="'Ada'" markup="'<em>raw</em>'" locked="true" expanded="false" visible="false" theme="'theme-a'" active="false" color="'rgb(255, 0, 0)'" html="'<b>bold</b><script>window.__parityXss = true</script>'" radius="10" outsideOpen="false" outsideHits="0" />
+<state name="'Ada'" markup="'<em>raw</em>'" locked="true" expanded="false" visible="false" theme="'theme-a'" active="false" color="'rgb(255, 0, 0)'" html="'<b>bold</b><script>window.__parityXss = true</script>'" radius="10" outsideOpen="false" outsideHits="0" timedText="''" timedSeen="''" debounced="0" throttled="0" />
 
 <action name="change">
   name = 'Grace';
@@ -71,5 +71,15 @@
     </@if>
     <button data-testid="outside-other">other</button>
     <p data-testid="outside-state">{{ outsideOpen ? 'open' : 'closed' }}/{{ outsideHits }}</p>
+  </section>
+  <section data-construct="event-timing">
+    <input
+      data-testid="timing-input"
+      aria-label="Timed"
+      data-ax-bind="timedText"
+      @input.debounce(1000)="debounced = debounced + 1; timedSeen = timedText"
+      @keyup.throttle(1000)="throttled = throttled + 1"
+    />
+    <p data-testid="timing-state">{{ timedText }}/{{ timedSeen }}/{{ debounced }}/{{ throttled }}</p>
   </section>
 </main>

@@ -263,3 +263,53 @@ export function listGitScopeFiles(baseDir, scope, command) {
     .filter(isFile);
   return { files, against };
 }
+
+/**
+ * Lists files whose content on disk is not in git's index: edited since they
+ * were staged or committed, or never added. `git restore` cannot bring that
+ * content back, and `git add` would stage more than was staged before.
+ * @param {string} baseDir - The project root.
+ * @param {string[]} files - Absolute paths to look at.
+ * @returns {Set<string>|null} Those of `files` with such content, or null when
+ *   git cannot say: outside a repository, or without git.
+ */
+export function listUnstagedFiles(baseDir, files) {
+  /** @type {Set<string>} */
+  const unstaged = new Set();
+  try {
+    const tracked = new Set(splitPaths(baseDir, ['ls-files', '-z']));
+    const modified = new Set(splitPaths(baseDir, ['diff', '--name-only', '-z', '--relative', '--']));
+    for (const file of files) {
+      if (modified.has(file) || !tracked.has(file)) unstaged.add(file);
+    }
+  } catch {
+    return null;
+  }
+  return unstaged;
+}
+
+/**
+ * Runs a git command that prints NUL-separated paths.
+ * @param {string} baseDir - The project root.
+ * @param {string[]} args - Git arguments.
+ * @returns {string[]} The paths, absolute.
+ * @throws {Error} When git cannot be started or refuses.
+ */
+function splitPaths(baseDir, args) {
+  const result = runGit(baseDir, args);
+  if (!result.ok) throw new Error(result.stderr.trim());
+  return result.stdout
+    .split('\0')
+    .filter((file) => file !== '')
+    .map((file) => path.resolve(baseDir, file));
+}
+
+/**
+ * Stages one file as it is on disk.
+ * @param {string} baseDir - The project root.
+ * @param {string} file - Absolute path.
+ * @returns {boolean} Whether git accepted it.
+ */
+export function stageFile(baseDir, file) {
+  return runGit(baseDir, ['--literal-pathspecs', 'add', '--', path.relative(baseDir, file)]).ok;
+}

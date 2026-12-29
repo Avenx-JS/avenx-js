@@ -22,6 +22,7 @@ for (const config of [{}, { mode: 'development', style: { preprocessor: 'scss' }
   { server: { port: '${PORT}' }, mode: '$MODE' },
   { server: { headers: { 'X-Count': 2, 'Set-Cookie': ['a=1', 'b=2'] } } },
   { server: { https: true, cert: 'certs/dev.pem', key: '/etc/dev-key.pem' } },
+  { i18n: { defaultLocale: 'en', locales: { en: 'en.json', 'fr-CA': 'lazy/fr.json' } } },
   { server: { open: true } }, { server: { open: '/orders/4312' } },
   { budgets: { total: '1.5 MB', css: '$CSS_BUDGET', pages: { dashboard: '700kb' }, warnAtPercent: 80 } }]) {
   assert.ok(validate(config), JSON.stringify(validate.errors));
@@ -32,6 +33,7 @@ for (const config of [{ modes: 'development' }, { server: { ports: 3000 } },
   { incremental: 'true' }, { expressionCacheCapacity: 0 },
   { mode: 'development$SUFFIX' }, { server: { port: 'port ${PORT}' } },
   { server: { https: 'yes' } }, { server: { cert: '' } }, { server: { key: '   ' } },
+  { i18n: { locales: {} } }, { i18n: { defaultLocale: 'en', locales: { en: ' ' } } },
   { server: { open: 5 } }, { budgets: { total: 250 } }, { budgets: { css: '0kb' } },
   { budgets: { pages: { home: '40' } } }, { budgets: { warnAtPercent: 0 } }, { budgets: { js: '1kb' } }]) {
   assert.equal(validate(config), false, JSON.stringify(config));
