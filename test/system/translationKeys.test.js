@@ -26,8 +26,8 @@ function run(...args) {
   return result;
 }
 
-function configure(warnings = {}) {
-  write('avenx.config.json', { templateGlobals: ['t', 'tHtml', '$i18n'], i18n, warnings });
+function configure(warnings = {}, resources = i18n) {
+  write('avenx.config.json', { templateGlobals: ['t', 'tHtml', '$i18n'], i18n: resources, warnings });
 }
 
 try {
@@ -81,7 +81,7 @@ try {
   });
   write('lazy/fr.json', {
     welcome: 'Bonjour {nom}',
-    items: { one: '{count} article', other: '{count} articles' },
+    items: { one: '{count} article', many: '{count} articles', other: '{count} articles' },
     html: '<b>Aide</b>',
     ok: 'OK',
   });
@@ -127,6 +127,56 @@ try {
   assert.match(invalid.diagnostics[0].message, /lazy\/fr\.json/);
   configure({ AVX_W100: 'off' });
   assert.equal(run('check', '--json').status, 0);
+
+  // The same plural key needs different forms in English and Polish.
+  const locales = { en: 'en.json', 'pl-PL': 'pl.json' };
+  const resources = { defaultLocale: 'en', locales };
+  const items = { one: 'One', other: '{count} items', zero: 'Empty' };
+  const polish = { one: 'Jeden', many: '{count} produktów', other: '{count} produktu' };
+  write(page, '<main>{{ t("cart.items") }}</main>');
+  write('en.json', { cart: { items } });
+  write('pl.json', { 'cart.items': polish });
+  configure({}, resources);
+  const secondary = JSON.parse(run('check', '--json').stdout);
+  assert.equal(secondary.exitCode, 0);
+  assert.deepEqual(secondary.diagnostics.map((d) => d.code), ['AVX_W102']);
+  assert.match(secondary.diagnostics[0].message, /cart\.items.*pl-PL.*few/);
+  configure({}, { defaultLocale: 'pl-PL', locales });
+  for (const result of [run('check', '--json'), run('build')]) {
+    assert.equal(result.status, 1, result.stdout + result.stderr);
+    assert.match(result.stdout + result.stderr, /AVX_W102/);
+  }
+  configure({ AVX_W102: 'off' }, resources);
+  assert.deepEqual(JSON.parse(run('check', '--json').stdout).diagnostics, []);
+
+  // An exact zero is meaningful even when Intl never selects the zero category.
+  write('en.json', { cart: { items: { ...items, few: 'Several' } } });
+  write('pl.json', { 'cart.items': '{count} produktów' });
+  configure({}, resources);
+  const shape = JSON.parse(run('check', '--json').stdout);
+  assert.equal(shape.warningCount, 2);
+  const surplus = shape.diagnostics.find((d) => d.code === 'AVX_W103');
+  assert.match(surplus.message, /cart\.items.*en.*few/);
+  assert.doesNotMatch(surplus.message, /zero/);
+  assert.match(shape.diagnostics.find((d) => d.code === 'AVX_W104').message, /cart\.items.*pl-PL.*en/);
+  configure({ AVX_W103: 'off', AVX_W104: 'error' }, resources);
+  const strict = JSON.parse(run('check', '--json').stdout);
+  assert.deepEqual(strict.diagnostics.map((d) => [d.code, d.severity]), [['AVX_W104', 'error']]);
+
+  // Unsupported tags must not silently inherit the build machine's language.
+  const unsupported = { defaultLocale: 'zz', locales: { zz: 'zz.json' } };
+  write('zz.json', { 'cart.items': items, orders: items });
+  write(page, '<main>{{ t("cart.items") }} {{ t("orders") }}</main>');
+  configure({}, unsupported);
+  const unknown = JSON.parse(run('check', '--json').stdout);
+  assert.deepEqual(unknown.diagnostics.map((d) => d.code), ['AVX_W105']);
+  assert.match(unknown.diagnostics[0].message, /zz/);
+  configure({ AVX_W105: 'error' }, unsupported);
+  assert.equal(run('check', '--json').status, 1);
+
+  for (const code of ['AVX_W102', 'AVX_W103', 'AVX_W104', 'AVX_W105']) {
+    assert.equal(JSON.parse(run('explain', code, '--json').stdout).code, code);
+  }
 
   write('avenx.config.json', { templateGlobals: ['t'] });
   write(page, '<main>{{ t("unchecked") }}</main>');

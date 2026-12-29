@@ -95,6 +95,12 @@ including lazy locales. Missing default translations and unreadable resources
 fail by default. Other missing keys, unused messages, mismatched placeholders
 and dynamic lookups warn. Projects without this configuration are unchanged.
 
+Both commands now check cardinal plural forms. A missing category in the
+default locale fails the build. Other missing forms, unused categories,
+plural versus string mismatches and unavailable locale data produce warnings.
+To keep building while completing the default locale, set
+`"warnings": { "AVX_W102": "warn" }`. (#2664)
+
 ### Added — `avenx add <plugin>`
 
 `avenx add persistence`, `avenx add charts` and `avenx add i18n` install the plugin
