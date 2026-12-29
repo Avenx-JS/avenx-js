@@ -16,6 +16,22 @@ rest of that directory, and nothing replaced it, so the reference was dead.)
 Production-readiness cycle. No public API was removed and no documented feature
 was dropped. Behaviour changes are listed with their migration.
 
+### Added — custom and asynchronous validation rules
+
+`app.validationRule(name, rule)` registers a rule for `data-ax-validate`. The rule returns
+`true`, a message, or a promise of either. An asynchronous rule runs when the field loses
+focus or changes, on submit and from the new `this.$validate()`, which waits for the
+answers; it does not run while a synchronous rule of the field fails. Its field in
+`$validation.fields` also has `pending` and `error`, and a pending or unchecked field makes
+`isValid` false. An answer to an earlier value is ignored, and the rule's `signal` is aborted.
+Registration mistakes throw `AVX_R44`; a rule that breaks is reported as `AVX_R45`. `AVX_W90`
+recognises rules registered in the source directory or listed in the new `validationRules`
+option. (#2586)
+
+Two details change: `parseValidationRules()` reads the text after an unknown rule's colon as
+its argument instead of its message, and `$validate` is now a component member. Forms that
+use only built-in rules behave as before. The runtime grows by about 9 KB (2.5 KB gzipped).
+
 ### Added — `avenx check --fix`
 
 `avenx check --fix` corrects the diagnostics that have exactly one right answer:

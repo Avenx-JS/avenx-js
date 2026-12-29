@@ -3916,6 +3916,11 @@ recognise. Unknown rules are ignored at runtime. For example, replace
 `data-ax-validate="requird"` with `data-ax-validate="required"`. The compiler
 suggests a supported name when possible and skips interpolated values.
 
+Rules registered with `app.validationRule('name', …)` in the source directory are
+recognised. Declare a rule registered elsewhere, such as in an installed plugin,
+with [`validationRules`](/core-concepts/form-validation/#where-the-compiler-looks-for-rules)
+in `avenx.config.json`.
+
 Run `avenx explain AVX_W90` for details. To suppress this warning intentionally,
 set `"warnings": { "AVX_W90": "off" }` in `avenx.config.json`.
 
@@ -4032,6 +4037,8 @@ set `"warnings": { "AVX_W91": "off" }` in `avenx.config.json`.
 | `[AVX_R33]`<span id="avx_r33" class="avx-code-anchor"></span> | <{0}> failed to render and nothing handled the error, so it is showing nothing. | **Identifier:** `COMPONENT_RENDER_ABORTED`.<br />**Cause:** A component fails during rendering and neither a component/ancestor error capture hook nor an application error handler claims the failure. The component stays mounted but empty; failures already reported by a more specific diagnostic are not re-reported under this code.<br />**Resolution:** Inspect the recorded origin and cause, fix the failing render expression or hook, or handle the error with `onErrorCaptured`, an `<@errorBoundary>`, or `app.onError()`. |
 | `[AVX_R34]`<span id="avx_r34" class="avx-code-anchor"></span> | <{0}> needs {1}, and this bundle does not contain it. | **Identifier:** `RENDERER_UNAVAILABLE`.<br />**Cause:** A component requires the string renderer after a compilation fallback, but the running bundle has no usable renderer registered. The compiler normally links it when reporting `AVX_W47`; mismatched build artifacts or duplicate runtime copies can split its registry.<br />**Resolution:** Rebuild from a clean `dist/`, confirm the build reports `AVX_W47` if a fallback is needed, and ensure only one runtime copy is bundled. If a fresh bundle still fails, report it as a compiler/runtime defect. |
 | `[AVX_R41]` | Only the user can fill the file input bound to "{0}". Assign [] or null to clear it. | **Identifier:** `FILE_INPUT_REFUSED`.<br />**Cause:** State bound to a file input was set to something other than `[]`, `null` or the current selection.<br />**Resolution:** Assign `[]` or `null` to clear the input, and keep an edited file list in a separate state key. |
+| `[AVX_R44]` | Cannot register validation rule "{0}": {1}. | **Identifier:** `VALIDATION_RULE_INVALID`.<br />**Cause:** `app.validationRule()` received an invalid name, the name of a built-in rule, something other than a function, or a second rule under a registered name.<br />**Resolution:** Give each rule a name of its own and register it once. |
+| `[AVX_R45]` | Validation rule "{0}" gave no verdict for field "{1}": {2} | **Identifier:** `VALIDATION_RULE_FAILED`.<br />**Cause:** A registered rule threw, rejected, or returned something other than `true`, `false` or a message.<br />**Resolution:** Show the field's `error` and offer a retry; return a verdict on every path of the rule. |
 | `[AVX_R38]` | A nested component ({0}) was skipped because the component whose template it is written in is not mounted, so it does not render. | **Identifier:** `PAGE_MOUNT_POINT_OWNER_UNMOUNTED`.<br />**Cause:** The owning component is not mounted, so the nested component has no scope to resolve its props in. The owning component is reported separately. |
 | `[AVX_R37]` | <{0}> cannot render in this environment: {1}, and the string renderer it falls back to is not in this bundle. | **Identifier:** `COMPILED_TEMPLATE_ENVIRONMENT_UNSUPPORTED`.<br />**Cause:** The environment has no usable DOM — for example a test runner in its default `node` environment — so a compiled template's skeleton cannot be prepared, and the string renderer the component falls back to is not in the bundle.<br />**Resolution:** Run in a browser, or configure a DOM environment in the test runner: install `happy-dom` or `jsdom` and set `test: { environment: 'happy-dom' }` in the Vitest config. The bundle is not mislinked; do not rebuild for this code. |
 
@@ -5196,6 +5203,34 @@ Invalid <VirtualList> configuration: {0}
 **Cause:** A `<VirtualList>` received an `orientation` value other than `"vertical"` or `"horizontal"`, or received both `item-height` (`itemHeight`) and `item-width` (`itemWidth`). The component does not throw; it warns once per distinct problem, falls back to `"vertical"` for an unknown orientation, and ignores the size prop that does not match the active orientation.
 
 **Resolution:** Set `orientation` to `"vertical"` (the default) or `"horizontal"`. Pass only `item-height` for vertical lists or only `item-width` for horizontal lists.
+
+<span id="avx_r44" class="avx-code-anchor"></span>
+
+### AVX_R44 — VALIDATION_RULE_INVALID
+
+**Error Message**
+
+```text
+Cannot register validation rule "{0}": {1}.
+```
+
+**Cause:** `app.validationRule(name, rule)` cannot register the rule. The message gives the reason: the name is empty or contains a space, `|`, `:` or a brace; it belongs to a built-in rule; the rule is not a function; or another function is registered under the name. Case is ignored, so `unique` and `Unique` are one name.
+
+**Resolution:** Choose a name of its own for each rule and register it once, before mounting. See [Custom Validation Rules](/core-concepts/form-validation/#custom-validation-rules).
+
+<span id="avx_r45" class="avx-code-anchor"></span>
+
+### AVX_R45 — VALIDATION_RULE_FAILED
+
+**Warning Message**
+
+```text
+Validation rule "{0}" gave no verdict for field "{1}": {2}
+```
+
+**Cause:** A rule registered with `app.validationRule()` threw, its promise rejected (a failed request, for example), or it returned something other than `true`, `false` or a message. The value is neither valid nor invalid: the field's `error` holds the reason, `errors` stays empty, and the form is not submittable.
+
+**Resolution:** Show the `error` and offer a retry with `this.$validate()`. If the message says `received undefined`, a path of the rule has no `return`. See [When a request fails](/core-concepts/form-validation/#when-a-request-fails).
 
 <span id="avx_r38" class="avx-code-anchor"></span>
 

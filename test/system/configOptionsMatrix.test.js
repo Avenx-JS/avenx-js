@@ -801,6 +801,31 @@ registerConfigTest(
   { step: 2 },
 );
 
+registerConfigTest(
+  'validationRules',
+  (fixture) => {
+    fixture.writeFile(
+      'src/main.app.js',
+      "import { AvenxApp } from 'avenx-core/runtime'; const app = new AvenxApp({ target: '#app' });",
+    );
+    fixture.writeFile('src/comp.component.js', '<input aria-label="Name" data-ax-validate="unique:users" />');
+
+    for (const [validationRules, expected] of [
+      [[], true],
+      [['unique'], false],
+    ]) {
+      const compiler = new AvenxCompiler({ rootDir: fixture.root, validationRules, logging: { silent: true } });
+      compiler.build();
+      assert.equal(
+        compiler.diagnostics.records.some((r) => r.code === 'AVX_W90'),
+        expected,
+        `validationRules ${JSON.stringify(validationRules)}`,
+      );
+    }
+  },
+  { step: 2 },
+);
+
 // Each i18n field changes whether the same missing translation blocks the build.
 for (const field of ['defaultLocale', 'locales']) {
   registerConfigTest(

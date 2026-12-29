@@ -1846,6 +1846,40 @@
       "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_r42"
     },
     {
+      "code": "AVX_R44",
+      "name": "ValidationRuleInvalid",
+      "severity": "error",
+      "category": "runtime",
+      "summary": "app.validationRule() was given a name or a rule it cannot register.",
+      "causes": [
+        "The name is empty, is not a string, or contains a space, \"|\", \":\" or a brace.",
+        "The name belongs to a built-in rule such as required.",
+        "The rule is not a function.",
+        "Another rule is already registered under the name. Case is ignored."
+      ],
+      "remedies": [
+        "Give the rule a name of its own and pass a function.",
+        "Register each rule once, before mounting the application."
+      ],
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_r44"
+    },
+    {
+      "code": "AVX_R45",
+      "name": "ValidationRuleFailed",
+      "severity": "warning",
+      "category": "runtime",
+      "summary": "A registered validation rule threw, rejected or returned no verdict, so the field is neither valid nor invalid.",
+      "causes": [
+        "A request made by the rule failed, for example because the network is down.",
+        "The rule returned something other than true, false or a message. A missing return gives undefined."
+      ],
+      "remedies": [
+        "Show the error field of the $validation entry and offer a retry with this.$validate().",
+        "Make every path of the rule return true or a message."
+      ],
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_r45"
+    },
+    {
       "code": "AVX_W01",
       "name": "CompilerBundleSizeExceeded",
       "severity": "warning",
@@ -3251,6 +3285,7 @@
       ],
       "remedies": [
         "Correct the rule name or remove it. The warning suggests a supported name when possible.",
+        "List a rule that a plugin registers with app.validationRule() under \"validationRules\" in avenx.config.json.",
         "Silence this class with \"warnings\": { \"AVX_W90\": \"off\" } in avenx.config.json."
       ],
       "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_w90"

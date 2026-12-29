@@ -66,9 +66,12 @@ import { PUBLIC_GLOBALS, NAMESPACE_GLOBAL, NAMESPACE_MEMBERS } from '../../lib/c
  *
  * Raised from 495 to 505 for `<@portal trap-focus>` (#2584), which added the shared
  * focus-trap stack imported by `PortalBinding` and took the raw bundle to ~496.7 KB.
+ *
+ * Raised from 505 to 525 for custom and asynchronous validation rules (#2586), which
+ * add ~9.2 KB raw and took the raw bundle to ~510.8 KB. 525 restores ~2.8% headroom.
  * @type {number}
  */
-const PRODUCTION_SIZE_CEILING_KB = 505;
+const PRODUCTION_SIZE_CEILING_KB = 525;
 
 /**
  * Ceiling for the same bundle over the wire, in KB.
@@ -120,9 +123,13 @@ const PRODUCTION_SIZE_CEILING_KB = 505;
  * `prefers-reduced-motion` (#2428), `out-in` router transitions (#2435),
  * `<@defer media(...)>` (#2438), and router focus management (#2449), which brought
  * the gzipped bundle to ~109 KB. 115 restores ~5% headroom.
+ *
+ * Raised from 115 to 122 for `<@portal trap-focus>` (#2584) and custom/asynchronous
+ * validation rules (#2586), which brought the gzipped bundle to ~117.1 KB.
+ * 122 restores ~4% headroom across zlib versions.
  * @type {number}
  */
-const GZIPPED_CEILING_KB = 115;
+const GZIPPED_CEILING_KB = 122;
 
 /**
  * Source that must never appear in a production bundle.

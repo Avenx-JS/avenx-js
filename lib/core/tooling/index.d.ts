@@ -103,6 +103,8 @@ export interface CheckSourceOptions {
     rootDir?: string;
     /** Registered component and page names, so the unknown-tag check needs no directory scan. */
     componentNames?: Iterable<string>;
+    /** Names registered with `app.validationRule()`. Read from the source directory when both this and `componentNames` are omitted. */
+    validationRules?: Iterable<string>;
     /** Text of the matching .component.css / .page.css, when the editor has it. Never read from disk. */
     companionCss?: string | null;
 }

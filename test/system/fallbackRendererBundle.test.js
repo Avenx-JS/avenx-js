@@ -354,7 +354,11 @@ app.mount('Plain');
   // router transitions (#2435), `<@defer media(...)>` (#2438), and router focus management
   // (#2449) took the fallback bundle to ~124 KB gzipped; `<@portal trap-focus>` (#2584)
   // added the shared focus-trap stack (~3 KB gzipped), so 132 restores headroom.
-  const FALLBACK_GZIP_CEILING_KB = 132;
+  //
+  // Raised from 132 to 139 KB: custom and asynchronous validation rules (#2586) add
+  // ~2.5 KB gzipped, bringing the fallback bundle to ~133.8 KB gzipped.
+  // 139 restores ~4% headroom across zlib versions.
+  const FALLBACK_GZIP_CEILING_KB = 139;
   // Raised from 70 to 75 KB: PortalManager (#2408) joined the string-renderer fallback
   // bundle (~8 KB raw), bringing overhead over compiled-only from ~61 KB to ~69.8 KB.
   const FALLBACK_OVERHEAD_CEILING_KB = 78;

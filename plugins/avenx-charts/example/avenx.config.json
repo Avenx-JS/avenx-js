@@ -2,7 +2,7 @@
   "style": {
     "preprocessor": "css"
   },
-  "bundleSizeWarningKb": 640,
+  "bundleSizeWarningKb": 655,
   "warnings": {
     "AVX_W46": "off"
   }

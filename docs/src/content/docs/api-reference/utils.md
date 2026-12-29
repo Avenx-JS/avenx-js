@@ -1517,6 +1517,8 @@ Parses a pipe-delimited rule expression string (e.g. `"required|email|min:8|same
   - `arg`: Rule argument string or `null` if no parameter was passed (e.g. `'8'` for `'min:8'`).
   - `customMsg`: Custom error message string override or `null`.
 
+A rule that is not built in is read as one registered with [`app.validationRule()`](/api-reference/app/#validationrulename-rule-options): the text after its colon is the argument. `validateValue()` ignores such rules; only a component runs them.
+
 ```javascript
 const rules = parseValidationRules('required|email|min:8|same:password:Must match password');
 console.log(rules);
