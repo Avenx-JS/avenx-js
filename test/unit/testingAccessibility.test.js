@@ -39,6 +39,23 @@ assert.equal(getAccessibleRole(button), 'button', 'the implicit button role is r
 assert.equal(getAccessibleRole(search), 'searchbox', 'input type determines its implicit role');
 assert.equal(getAccessibleName(search), 'Search settings', 'aria-label supplies a name');
 
+const hiddenVisibilityParent = document.createElement('div');
+hiddenVisibilityParent.setAttribute('style', 'visibility: hidden');
+const visibleDescendant = document.createElement('button');
+visibleDescendant.setAttribute('style', 'visibility: visible');
+visibleDescendant.textContent = 'Visible child';
+hiddenVisibilityParent.append(visibleDescendant);
+assert.equal(
+  getAccessibleName(visibleDescendant),
+  'Visible child',
+  'a visible descendant can override an inherited hidden visibility value',
+);
+
+const skippedContent = document.createElement('button');
+skippedContent.setAttribute('style', 'content-visibility: hidden');
+skippedContent.textContent = 'Skipped content';
+assert.equal(getAccessibleName(skippedContent), '', 'content-visibility:hidden excludes an unreferenced name');
+
 const clean = expectNoViolations(root);
 assert.equal(clean.passed, true);
 assert.deepEqual(clean.violations, []);
