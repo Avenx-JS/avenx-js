@@ -2103,6 +2103,34 @@
       "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_w101"
     },
     {
+      "code": "AVX_W102",
+      "name": "A11yAriaRoleAttribute",
+      "severity": "warning",
+      "category": "accessibility",
+      "summary": "A rendered element has an ARIA property that is not supported by its role.",
+      "causes": [
+        "A state or property was applied to a role that does not support it, for example aria-checked on a dialog."
+      ],
+      "remedies": [
+        "Move the state or property to an element whose role supports it, or select the role that matches the element."
+      ],
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_w102"
+    },
+    {
+      "code": "AVX_W103",
+      "name": "A11yDialogName",
+      "severity": "warning",
+      "category": "accessibility",
+      "summary": "A rendered dialog has no accessible name.",
+      "causes": [
+        "A dialog has no non-empty aria-label or aria-labelledby that resolves to rendered text."
+      ],
+      "remedies": [
+        "Add an aria-label or point aria-labelledby at a rendered heading or other non-empty label."
+      ],
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_w103"
+    },
+    {
       "code": "AVX_W11",
       "name": "RouteTitleEvaluationFailed",
       "severity": "warning",

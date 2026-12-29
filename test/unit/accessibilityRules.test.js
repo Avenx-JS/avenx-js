@@ -675,6 +675,10 @@ console.log('🧪 Testing Static Accessibility Lint Rules...');
   assert.strictEqual(A11Y_WARNING_CODES.has('AVX_W85'), true);
   assert.strictEqual(A11Y_WARNING_CODES.has('AVX_W89'), true);
   assert.strictEqual(A11Y_WARNING_CODES.has('AVX_W95'), true);
+  assert.strictEqual(A11Y_WARNING_CODES.has('AVX_W102'), false, 'rendered-only checks are not compile-time warnings');
+  assert.strictEqual(A11Y_WARNING_CODES.has('AVX_W103'), false, 'rendered-only checks are not compile-time warnings');
+  assert.strictEqual(ACCESSIBILITY_RULES.ARIA_ROLE_ATTRIBUTE.runtimeOnly, true);
+  assert.strictEqual(ACCESSIBILITY_RULES.DIALOG_NAME.runtimeOnly, true);
   assert.strictEqual(A11Y_WARNING_CODES.size, 15);
   console.log('  ✅ A11Y_WARNING_CODES registry verified');
 }

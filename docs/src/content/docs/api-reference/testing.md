@@ -370,6 +370,27 @@ function mountTestComponent<C extends AvenxComponent>(
 
 `find` accepts only a selector. It checks the component's root element before searching its descendants; `findAll` returns every unique match.
 
+### Rendered accessibility assertions
+
+The testing entry point also exports `getAccessibleName`, `getAccessibleRole`, and `expectNoViolations`. They accept ordinary DOM elements, so they work with either a plain element or an element returned by `mountTestComponent`:
+
+<!-- avenx-build-skip: JavaScript testing API example, not an Avenx component template. -->
+```js
+import { expectNoViolations, getAccessibleName, getAccessibleRole } from 'avenx-core/testing';
+
+const dialog = wrapper.find('[role="dialog"]');
+console.log(getAccessibleName(dialog)); // "Delete account"
+console.log(getAccessibleRole(dialog)); // "dialog"
+const report = expectNoViolations(wrapper);
+console.log(report.skippedRules);
+```
+
+`getAccessibleName(element)` follows `aria-labelledby`, `aria-label`, associated native form labels, image alternatives, common name-from-content roles, and the `title` fallback. `getAccessibleRole(element)` returns the first valid explicit role token or a common implicit HTML role. These helpers cover common patterns, not every edge case of the Accessible Name and Description Computation or browser accessibility tree. In particular, they do not model CSS generated content or browser-localized default labels.
+
+`expectNoViolations(target)` runs the compiler's accessibility rules against the rendered nodes, then checks live ID references, duplicate IDs, rendered button and form-control names, unnamed dialogs, and role-specific ARIA properties for common widget roles. Pass a `MountTestComponentResult` to check its whole container, or pass an `Element`, `Document`, or `DocumentFragment` directly. It returns an `AccessibilityReport` when clean and throws `AccessibilityAssertionError` when violations are found; the error has `violations` and `report` properties with element descriptions and diagnostic codes.
+
+The report lists checks it skipped. Contrast, geometry, visibility and focus-order checks need browser layout and interaction. ARIA property compatibility is currently covered for common dialog, button, form, selection and value roles; other role/property combinations are not checked. A passing unit-level report is useful for rendered regressions, but it is not a full accessibility audit of an application.
+
 Unmounting calls `onBeforeLeave()` and `onLeave()` when defined, then runs `onUnmount()` and cleans up watchers during teardown. If `onBeforeLeave()` returns a promise, the component waits for it to resolve before continuing. To wait for teardown in a test, call `await wrapper.instance.unmount()`. The wrapper's `unmount()` returns `void`.
 
 ```javascript

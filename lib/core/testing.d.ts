@@ -99,6 +99,37 @@ export function mountTestComponent<C extends AvenxComponent<any> = AvenxComponen
     options?: MountTestComponentOptions
 ): Promise<MountTestComponentResult<C>>;
 
+export interface AccessibilityViolation {
+    code: string;
+    ruleId: string;
+    element: string;
+    node: Element | null;
+    message: string;
+}
+
+export interface AccessibilityReport {
+    passed: boolean;
+    checkedRules: string[];
+    skippedRules: string[];
+    violations: AccessibilityViolation[];
+}
+
+export class AccessibilityAssertionError extends Error {
+    violations: AccessibilityViolation[];
+    report: AccessibilityReport;
+}
+
+/** Returns the computed name for common ARIA and HTML naming patterns. */
+export function getAccessibleName(element: Element): string;
+
+/** Returns an explicit or common implicit WAI-ARIA role, or null when none applies. */
+export function getAccessibleRole(element: Element): string | null;
+
+/** Throws AccessibilityAssertionError when supported rendered-tree checks find violations. */
+export function expectNoViolations(
+    target: Element | Document | DocumentFragment | MountTestComponentResult<any>
+): AccessibilityReport;
+
 export function fireEvent(
     element: any,
     eventType: string,
