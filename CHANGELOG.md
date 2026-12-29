@@ -16,6 +16,16 @@ rest of that directory, and nothing replaced it, so the reference was dead.)
 Production-readiness cycle. No public API was removed and no documented feature
 was dropped. Behaviour changes are listed with their migration.
 
+### Added — rendered accessibility testing helpers
+
+`avenx-core/testing` now exports `getAccessibleName`, `getAccessibleRole` and
+`expectNoViolations` for common rendered-DOM accessibility regressions. The assertion
+reuses compiler accessibility checks and adds live ID reference, duplicate ID,
+accessible-name, unnamed-dialog and common ARIA role/property checks. Its report states
+which layout-dependent and incomplete-specification checks were skipped. (#2667)
+
+**Migration:** none.
+
 ### Added — `data-ax-bind` modifiers `.number`, `.trim` and `.lazy`, and `AVX_C41`
 
 `data-ax-bind.number` writes a number from a text input, or `null` when the field is
