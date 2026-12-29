@@ -3,6 +3,7 @@ import path from 'path';
 import { execSync } from 'child_process';
 import AvenxCompiler from '../../lib/compiler.js';
 import { reportAtlasDiagnostics } from '../../lib/compiler/atlas/diagnostics.js';
+import { reportTranslationDiagnostics } from '../../lib/compiler/rules/translations.js';
 import { reportRewindDiagnostics } from '../../lib/compiler/rewind/diagnostics.js';
 import { cyan, gray, green, red, yellow } from '../colors.js';
 import { UsageError } from '../fatal.js';
@@ -485,6 +486,7 @@ export function runCheckPass(cli, args = [], options = {}) {
 
     reportAtlasDiagnostics(model, checkConfig);
     reportRewindDiagnostics(model, checkConfig);
+    reportTranslationDiagnostics(model, checkConfig);
   } catch (err) {
     if (!err.__avenxRecorded) {
       diagnostics.push(createDiagnosticRecord('error', err));

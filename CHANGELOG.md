@@ -16,6 +16,14 @@ rest of that directory, and nothing replaced it, so the reference was dead.)
 Production-readiness cycle. No public API was removed and no documented feature
 was dropped. Behaviour changes are listed with their migration.
 
+### Added — optional template translation checks
+
+With `i18n.defaultLocale` and `i18n.locales` in `avenx.config.json`, `avenx check`
+and `avenx build` check literal template keys against local JSON resources,
+including lazy locales. Missing default translations and unreadable resources
+fail by default. Other missing keys, unused messages, mismatched placeholders
+and dynamic lookups warn. Projects without this configuration are unchanged.
+
 ### Added — `avenx add <plugin>`
 
 `avenx add persistence`, `avenx add charts` and `avenx add i18n` install the plugin
