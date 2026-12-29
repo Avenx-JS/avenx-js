@@ -187,6 +187,82 @@ this page documented that limitation as a rule and recommended composing every
 component as a sibling in a page. That is no longer necessary.
 :::
 
+## Resetting a Component with `key`
+
+When a prop changes, Avenx updates the mounted component in place. Its state, its
+timers and anything `onMount()` set up belong to the same instance as before. That is
+usually what you want, but not when the component now shows something else: a form that
+edits another user should not keep the draft of the previous one.
+
+Put a `key` on the tag to say which data the instance belongs to. When the key changes,
+the instance is destroyed and a new one is mounted in the same place:
+
+```html
+<!-- src/pages/team.page.js -->
+<UserEditor :key="selected.id" :user="selected" />
+```
+
+As long as the key stays the same, other props update the instance in place as usual.
+Several changes in one update cause one rebuild.
+
+### What happens on a rebuild
+
+1. `onUnmount()` runs on the old instance, then on the components inside it. Its
+   watchers, effects, bridge subscriptions, listeners and cleanup callbacks are disposed.
+2. A new instance is created with fresh state and the current props.
+3. `onBeforeMount()` and `onMount()` run on the new instance.
+
+- The host element stays in the document, with its attributes and position. Everything
+  the component rendered inside it is new, so focus inside the component is lost.
+- `$refs` of the parent point at the new content.
+- Slot content written by the parent is kept and moved into the new instance.
+  Components inside that slot content are rebuilt too.
+- The old instance never receives the props that came with the new key.
+
+### Which values can be a key
+
+Use a string or a number that identifies the data. Keys are compared with `===`, so `1`
+and `"1"` are different keys, and so are `null` and `undefined`. `NaN` counts as equal to
+itself. A key that differs on every evaluation, such as `Math.random()`, can rebuild the
+component on every update.
+
+An object, an array or a function is not a usable key: `:key="{ id }"` would be a new
+value each time. It counts as no key, the component is updated in place, and the console
+reports [`AVX_W101`](/troubleshooting/errors/#avx_w101--component_key_not_primitive). Join
+several values into a string instead: ``:key="`${user.id}/${tab}`"``.
+
+The value is also delivered as an ordinary prop, `this.props.key`.
+
+### `key` inside a `<@for>`
+
+The `key` of a `<@for>` and the `key` of a component are two different things:
+
+```html
+<@for user in users key="user.id">
+  <UserEditor :key="user.revision" :user="user" />
+</@for>
+```
+
+- `key="user.id"` on the `<@for>` identifies the **row**. It decides which row is reused
+  when the list changes order, and it never rebuilds a component in a row that stays.
+- `:key="user.revision"` on the component identifies the **instance** in that row. When
+  it changes, only that component is rebuilt, and the row does not move.
+
+You do not need to repeat the row key on the component: a row with a new key already gets
+a new component.
+
+### With `<transition>`
+
+If the component is directly inside a `<transition>`, the old instance plays the leave
+transition with the props it had. Then the new one is mounted and plays the enter
+transition. The two are never visible together. If the key changes again during the
+leave, one new instance is mounted, with the latest key.
+
+The `transition` attribute of a `<@for>` animates rows, not a component rebuilt inside one.
+
+To rebuild a whole page when a route parameter changes, see
+[In-Place Parameter Updates](/core-concepts/routing/#7-in-place-parameter-updates).
+
 ## Dynamic Components
 
 Use `<Component :is="{{ name }}" />` when one place in a template should render

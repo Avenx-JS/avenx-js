@@ -250,6 +250,18 @@ In this example:
 
 ---
 
+### Replacing a Keyed Component
+
+A component directly inside a `<transition>` is also animated when its [`key`](/core-concepts/components/#resetting-a-component-with-key) changes. The old instance leaves first, then the new one is mounted and enters:
+
+```html
+<transition name="fade">
+  <UserEditor :key="selected.id" :user="selected" />
+</transition>
+```
+
+---
+
 ## Page-Level Transitions
 
 Route changes can be animated by passing a `transition` option to `mountPage`. The old page's children are wrapped in an `ax-page-exit-wrapper` div that runs the leave transition, while the new page's children simultaneously run the enter transition.

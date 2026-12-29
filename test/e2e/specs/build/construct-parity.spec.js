@@ -589,6 +589,22 @@ const CONSTRUCTS = {
       await expect(bare.getByTestId('frame-footer')).toHaveText('footer fallback');
     },
   },
+  'component-key': {
+    hash: '#/components',
+    async steps({ page, section }) {
+      const drafts = section.getByTestId('draft');
+      await section.getByTestId('edit').first().click();
+      await section.getByTestId('edit').last().click();
+      await expect(drafts).toHaveText(['Quarterly: 1 edits', 'Quarterly: 1 edits']);
+      // The first card is keyed by the name and starts over. The second has a
+      // fixed key and is updated in place.
+      await page.getByTestId('rename').click();
+      await expect(drafts).toHaveText(['Annual: 0 edits', 'Annual: 1 edits']);
+      await expect(section.getByTestId('keyed-slot')).toHaveText('Annual');
+      await section.getByTestId('edit').first().click();
+      await expect(drafts.first()).toHaveText('Annual: 1 edits');
+    },
+  },
   'router-view': {
     hash: '#/shell/outlet',
     async steps({ page, section }) {
@@ -783,6 +799,22 @@ const CONSTRUCTS = {
       await page.getByTestId('rename').click();
       await expect(section.getByTestId('settings-card').first()).toHaveText('Settings for Grace');
       await expect(quoted.getByTestId('settings-card')).toHaveText('Settings for Grace');
+    },
+  },
+  'component-key-on-string-path': {
+    hash: '#/string-path',
+    async steps({ page, section }) {
+      const drafts = section.getByTestId('draft');
+      await section.getByTestId('edit').first().click();
+      await section.getByTestId('edit').last().click();
+      await expect(drafts).toHaveText(['Ada: 1 edits', 'Ada: 1 edits']);
+      // The first card is keyed by the name and starts over. The second has a
+      // fixed key and is updated in place.
+      await page.getByTestId('rename').click();
+      await expect(drafts).toHaveText(['Grace: 0 edits', 'Grace: 1 edits']);
+      await expect(section.getByTestId('keyed-slot')).toHaveText('Grace');
+      await section.getByTestId('edit').first().click();
+      await expect(drafts.first()).toHaveText('Grace: 1 edits');
     },
   },
 

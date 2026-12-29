@@ -86,6 +86,11 @@
     </div>
   </section>
 
+  <section data-construct="component-key-on-string-path">
+    <DraftCard :owner="owner" :key="owner"><i data-testid="keyed-slot">{{ owner }}</i></DraftCard>
+    <DraftCard :owner="owner" key="fixed" />
+  </section>
+
   <!-- Known gaps. -->
 
   <section data-construct="dynamic-attribute-update">

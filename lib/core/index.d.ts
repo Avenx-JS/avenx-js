@@ -757,6 +757,13 @@ export interface AvenxRouteDefinition {
   keepAlive?: boolean | { priority?: 'low' | 'normal' | 'high' };
 
   /**
+   * Rebuilds the page when a path parameter changes, instead of updating the
+   * parameters of the mounted instance. A change to the query string or the
+   * fragment never rebuilds it. Cannot be combined with `keepAlive` (AVX_R43).
+   */
+  remountOnParams?: boolean;
+
+  /**
    * Arbitrary data for this route, readable as `$route.meta`.
    */
   meta?: Record<string, any>;
@@ -1212,6 +1219,8 @@ export class AvenxApp {
       mode?: 'out-in' | 'simultaneous';
       keepAlive?: boolean;
       keepAlivePriority?: 'low' | 'normal' | 'high';
+      /** Rebuilds the page when a path parameter changes. Ignored with `keepAlive`. */
+      remountOnParams?: boolean;
     },
   ): void | Promise<void>;
 

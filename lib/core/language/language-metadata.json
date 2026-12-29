@@ -1846,6 +1846,22 @@
       "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_r42"
     },
     {
+      "code": "AVX_R43",
+      "name": "RouteRemountKeepAlive",
+      "severity": "error",
+      "category": "routing",
+      "summary": "A route sets remountOnParams while its page is kept alive.",
+      "causes": [
+        "The route sets both remountOnParams and keepAlive.",
+        "The route sets remountOnParams and the router options turn keepAlive on for every route."
+      ],
+      "remedies": [
+        "Set keepAlive: false on the route to rebuild its page when a path parameter changes.",
+        "Remove remountOnParams to keep the page instance."
+      ],
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_r43"
+    },
+    {
       "code": "AVX_R44",
       "name": "ValidationRuleInvalid",
       "severity": "error",
@@ -2037,6 +2053,22 @@
         "Check i18n.locales relative to the project root and supply a local JSON file even for a lazy locale."
       ],
       "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_w100"
+    },
+    {
+      "code": "AVX_W101",
+      "name": "ComponentKeyNotPrimitive",
+      "severity": "warning",
+      "category": "runtime",
+      "summary": "The key of a component is an object or a function, so it is ignored.",
+      "causes": [
+        "The key expression names a whole record, such as :key=\"user\", instead of its id.",
+        "The key expression builds an object or an array, which is a new value on every evaluation."
+      ],
+      "remedies": [
+        "Use a string or a number that identifies the data, such as :key=\"user.id\".",
+        "Join several values into one string, such as :key=\"`${user.id}/${tab}`\"."
+      ],
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_w101"
     },
     {
       "code": "AVX_W11",

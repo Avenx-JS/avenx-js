@@ -467,6 +467,7 @@ const app = new AvenxApp({
 | `[AVX_W99]`<span id="avx_w99" class="avx-code-anchor"></span> | Dynamic translation key at {0} cannot be checked statically. | **Identifier:** `COMPILER_DYNAMIC_TRANSLATION` |
 | `[AVX_W100]`<span id="avx_w100" class="avx-code-anchor"></span> | Cannot check locale "{0}" ({1}): {2} | **Identifier:** `COMPILER_TRANSLATION_RESOURCE` |
 | `[AVX_W94]`<span id="avx_w94" class="avx-code-anchor"></span> | Bundle size budget: {0} | **Identifier:** `COMPILER_BUNDLE_BUDGET`.<br />**Cause:** A size limit under `budgets` in `avenx.config.json` is exceeded or nearly used up, or a key under `budgets.pages` names no page.<br />**Resolution:** Reduce the contributors the message lists, turn on `codeSplitting`, or raise the limit. An exceeded budget fails a production build unless `warnings` sets `AVX_W94`. |
+| `[AVX_W101]`<span id="avx_w101" class="avx-code-anchor"></span> | The key on <{0}> is of type {1} and is ignored, so <{0}> is not rebuilt when it changes. Use a string or a number, such as an id. | **Identifier:** `COMPONENT_KEY_NOT_PRIMITIVE`.<br />**Cause:** The `key` on a component tag evaluates to an object, an array or a function.<br />**Resolution:** Use a string or a number that identifies the data, such as `:key="user.id"`. |
 | `[AVX_W92]`<span id="avx_w92" class="avx-code-anchor"></span> | Scoped selector ".{1}" in style block "{2}" of {0} cannot match any element in its template ({3}, line {4}). | **Identifier:** `COMPILER_UNMATCHED_NESTED_CLASS`.<br />**Cause:** A scoped selector in a used `<@css>` block matches no element in the component template: the class or element was removed or renamed, the selector is misspelled, or a simple nested class was written on a child or sibling rather than the element carrying `@css`. Pseudo-classes, pseudo-elements, media queries and compound selectors are matched on their base selector.<br />**Resolution:** Add the class or element to the template, correct the selector, or delete the rule. The check runs after preprocessing for Sass, Less and PostCSS. This is a reading of the static template, not a proof: selectors inside `:deep()`/`::v-deep`/`:global()`, `<@global>` blocks, unreadable dynamic classes, components with script, actions or imports, component tags, slots, events, structural directives, entity-encoded class values, malformed markup, `@keyframes`, custom properties and root elements are not reported. Silence the warning with `"warnings": { "AVX_W92": "off" }` in `avenx.config.json` when a class is added outside the component. |
 | `[AVX_R36]` | Child components are still being mounted after {0} passes. | **Identifier:** `COMPONENT_NESTING_LIMIT`.<br />**Cause:** Mounting a child renders its template, which can introduce mount points of its own, so a page reconciles children in repeated passes until a pass mounts nothing new. Each pass reaches one level deeper. Reaching the limit means the tree nests components more than 50 deep, or a component renders its own tag. Anything below that depth is missing from the page rather than wrong.<br />**Resolution:** Look first for a component whose template renders itself, directly or through a cycle; that is almost always the cause. Otherwise flatten the tree. See [Nesting Components](/core-concepts/components#nesting-components). |
 | `[AVX_R35]`<span id="avx_r35" class="avx-code-anchor"></span> | Refused to set the inline event-handler attribute "{0}". | **Identifier:** `SECURITY_BLOCKED_EVENT_ATTRIBUTE`.<br />**Cause:** At run time a dynamic attribute name (`:[expr]`) resolved to an `on*` handler, whose value would run as JavaScript.<br />**Resolution:** Use `@event="handler"` rather than assembling an `on*` name. A bound `on*` written literally is refused earlier, at build time (`AVX_C28`). |
@@ -3987,6 +3988,18 @@ To report an exceeded budget without failing the build, set
 fails on the early warning and on an unknown page. Development builds and watch
 sessions never fail on a budget.
 
+### AVX_W101 — COMPONENT_KEY_NOT_PRIMITIVE
+
+**Warning Message**
+
+```text
+The key on <{0}> is of type {1} and is ignored, so <{0}> is not rebuilt when it changes. Use a string or a number, such as an id.
+```
+
+**Cause:** The `key` on a component tag evaluates to an object, an array or a function. An expression that builds one gives a new value each time, which would rebuild the component on every update, so the key is ignored and the component is updated in place. The warning appears once per component.
+
+**Resolution:** Use a string or a number that identifies the data, such as `:key="user.id"` instead of `:key="user"`. Join several values into one string. See [Resetting a Component with `key`](/core-concepts/components/#resetting-a-component-with-key).
+
 <span id="avx_w91" class="avx-code-anchor"></span>
 
 ### AVX_W91 — COMPILER_FOR_TRANSITION_REQUIRES_KEY
@@ -4037,6 +4050,7 @@ set `"warnings": { "AVX_W91": "off" }` in `avenx.config.json`.
 | `[AVX_R33]`<span id="avx_r33" class="avx-code-anchor"></span> | <{0}> failed to render and nothing handled the error, so it is showing nothing. | **Identifier:** `COMPONENT_RENDER_ABORTED`.<br />**Cause:** A component fails during rendering and neither a component/ancestor error capture hook nor an application error handler claims the failure. The component stays mounted but empty; failures already reported by a more specific diagnostic are not re-reported under this code.<br />**Resolution:** Inspect the recorded origin and cause, fix the failing render expression or hook, or handle the error with `onErrorCaptured`, an `<@errorBoundary>`, or `app.onError()`. |
 | `[AVX_R34]`<span id="avx_r34" class="avx-code-anchor"></span> | <{0}> needs {1}, and this bundle does not contain it. | **Identifier:** `RENDERER_UNAVAILABLE`.<br />**Cause:** A component requires the string renderer after a compilation fallback, but the running bundle has no usable renderer registered. The compiler normally links it when reporting `AVX_W47`; mismatched build artifacts or duplicate runtime copies can split its registry.<br />**Resolution:** Rebuild from a clean `dist/`, confirm the build reports `AVX_W47` if a fallback is needed, and ensure only one runtime copy is bundled. If a fresh bundle still fails, report it as a compiler/runtime defect. |
 | `[AVX_R41]` | Only the user can fill the file input bound to "{0}". Assign [] or null to clear it. | **Identifier:** `FILE_INPUT_REFUSED`.<br />**Cause:** State bound to a file input was set to something other than `[]`, `null` or the current selection.<br />**Resolution:** Assign `[]` or `null` to clear the input, and keep an edited file list in a separate state key. |
+| `[AVX_R43]` | Route "{0}" sets remountOnParams, but its page is kept alive. Remove one, or set keepAlive: false on the route. | **Identifier:** `ROUTE_REMOUNT_KEEP_ALIVE`.<br />**Cause:** A route sets `remountOnParams` while `keepAlive` applies to it, from the route or from the router options.<br />**Resolution:** Remove one of the two, or set `keepAlive: false` on the route. |
 | `[AVX_R44]` | Cannot register validation rule "{0}": {1}. | **Identifier:** `VALIDATION_RULE_INVALID`.<br />**Cause:** `app.validationRule()` received an invalid name, the name of a built-in rule, something other than a function, or a second rule under a registered name.<br />**Resolution:** Give each rule a name of its own and register it once. |
 | `[AVX_R45]` | Validation rule "{0}" gave no verdict for field "{1}": {2} | **Identifier:** `VALIDATION_RULE_FAILED`.<br />**Cause:** A registered rule threw, rejected, or returned something other than `true`, `false` or a message.<br />**Resolution:** Show the field's `error` and offer a retry; return a verdict on every path of the rule. |
 | `[AVX_R38]` | A nested component ({0}) was skipped because the component whose template it is written in is not mounted, so it does not render. | **Identifier:** `PAGE_MOUNT_POINT_OWNER_UNMOUNTED`.<br />**Cause:** The owning component is not mounted, so the nested component has no scope to resolve its props in. The owning component is reported separately. |
@@ -5203,6 +5217,20 @@ Invalid <VirtualList> configuration: {0}
 **Cause:** A `<VirtualList>` received an `orientation` value other than `"vertical"` or `"horizontal"`, or received both `item-height` (`itemHeight`) and `item-width` (`itemWidth`). The component does not throw; it warns once per distinct problem, falls back to `"vertical"` for an unknown orientation, and ignores the size prop that does not match the active orientation.
 
 **Resolution:** Set `orientation` to `"vertical"` (the default) or `"horizontal"`. Pass only `item-height` for vertical lists or only `item-width` for horizontal lists.
+
+<span id="avx_r43" class="avx-code-anchor"></span>
+
+### AVX_R43 — ROUTE_REMOUNT_KEEP_ALIVE
+
+**Error Message**
+
+```text
+Route "{0}" sets remountOnParams, but its page is kept alive. Remove one, or set keepAlive: false on the route.
+```
+
+**Cause:** A route sets `remountOnParams`, which discards the page when a path parameter changes, while `keepAlive` applies to it, which keeps the page. `keepAlive` may be set on the route or for every route in the router options. The error is thrown when the router is created.
+
+**Resolution:** Remove one of the two. If `keepAlive` comes from the router options, set `keepAlive: false` on this route. See [In-Place Parameter Updates](/core-concepts/routing/#7-in-place-parameter-updates).
 
 <span id="avx_r44" class="avx-code-anchor"></span>
 

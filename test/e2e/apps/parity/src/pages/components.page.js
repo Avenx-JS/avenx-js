@@ -33,4 +33,9 @@
       </template>
     </FrameCard>
   </section>
+
+  <section data-construct="component-key">
+    <DraftCard :owner="title" :key="title"><i data-testid="keyed-slot">{{ title }}</i></DraftCard>
+    <DraftCard :owner="title" key="fixed" />
+  </section>
 </main>

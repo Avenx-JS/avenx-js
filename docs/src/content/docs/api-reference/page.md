@@ -115,7 +115,7 @@ onUpdate() {
 }
 ```
 
-See [In-Place Parameter Updates](/core-concepts/routing/#7-in-place-parameter-updates) in the Pages & Routing guide for the full pattern.
+See [In-Place Parameter Updates](/core-concepts/routing/#7-in-place-parameter-updates) in the Pages & Routing guide for the full pattern. To get a new instance for each parameter value instead, set [`remountOnParams`](/core-concepts/routing/#rebuilding-the-page-instead-remountonparams) on the route.
 :::
 
 ## Lifecycle
