@@ -63,9 +63,12 @@ import { PUBLIC_GLOBALS, NAMESPACE_GLOBAL, NAMESPACE_MEMBERS } from '../../lib/c
  * (#2409), `<transition appear>` (#2404), `prefers-reduced-motion` (#2428), `out-in` router
  * page transitions (#2435), `<@defer media(...)>` (#2438), and accessible router focus
  * management (#2449), which took the raw bundle to ~475 KB. 495 restores ~4% headroom.
+ *
+ * Raised from 495 to 505 for `<@portal trap-focus>` (#2584), which added the shared
+ * focus-trap stack imported by `PortalBinding` and took the raw bundle to ~496.7 KB.
  * @type {number}
  */
-const PRODUCTION_SIZE_CEILING_KB = 495;
+const PRODUCTION_SIZE_CEILING_KB = 505;
 
 /**
  * Ceiling for the same bundle over the wire, in KB.
