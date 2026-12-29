@@ -432,7 +432,7 @@ const app = new AvenxApp({
 | `[AVX_W48]`<span id="avx_w48" class="avx-code-anchor"></span> | {0} expression(s) could not be compiled. | **Identifier:** `COMPILER_EXPRESSION_NOT_COMPILED`.<br />**Cause:** The same expressions as `AVX_C27`, in a development build. The rest of the component renders; the expressions themselves fail with `AVX_R32` when evaluated.<br />**Resolution:** As for `AVX_C27`. |
 | `[AVX_W51]`<span id="avx_w51" class="avx-code-anchor"></span> | State "{1}" in <{0}> looks like an object or array initialiser but contains {2}, so it stays a string. | **Identifier:** `COMPILER_STATE_NOT_LITERAL`.<br />**Cause:** A `<state>` value starting with `[` or `{` is a JavaScript expression but not a constant literal — it refers to a variable, calls a function, spreads, or uses a computed key. State initialisers are evaluated at build time.<br />**Resolution:** Use constants only, set the value in `onMount`, or declare a `<computed>`. See [Attribute Coercion & Types](/core-concepts/components/#attribute-coercion--types). |
 | `[AVX_C28]`<span id="avx_c28" class="avx-code-anchor"></span> | <{0}> binds the inline event handler "{1}" to an interpolated value. | **Identifier:** `COMPILER_BOUND_EVENT_ATTRIBUTE`.<br />**Cause:** An `on*` attribute on an HTML element has an interpolated value (`onclick="{{ handler }}"`). Its value runs as JavaScript, so a state value would become code, and it does not run under a strict CSP.<br />**Resolution:** Use the event directive: `@click="handler"` or `@click="handler()"`. An `on*` attribute on a child component is a prop and is unaffected. See [Events](/core-concepts/events/). |
-| `[AVX_C29]`<span id="avx_c29" class="avx-code-anchor"></span> | <{0}> writes a dynamic attribute binding whose {1} is an interpolation. | **Identifier:** `COMPILER_INTERPOLATED_DYNAMIC_ATTRIBUTE`.<br />**Cause:** A dynamic attribute binding was written as `:[key]="{{ value }}"` or `:[{{ key }}]="value"`. Both slots of `:[name]="value"` are expressions, so the braces become part of the expression: it resolves to nothing and the attribute is never set, in development and in production alike.<br />**Resolution:** Drop the braces: `:[key]="value"`. To interpolate into an attribute whose name is fixed, write an ordinary attribute instead: `data-tone="{{ value }}"`. See [Dynamic attributes](/api-reference/utils/). |
+| `[AVX_C29]`<span id="avx_c29" class="avx-code-anchor"></span> | <{0}> writes a dynamic attribute binding whose {1} is an interpolation. | **Identifier:** `COMPILER_INTERPOLATED_DYNAMIC_ATTRIBUTE`.<br />**Cause:** A dynamic attribute binding was written as `:[key]="{{ value }}"` or `:[{{ key }}]="value"`. Both slots of `:[name]="value"` are expressions, so the braces become part of the expression: it resolves to nothing and the attribute is never set, in development and in production alike.<br />**Resolution:** Drop the braces: `:[key]="value"`, by hand or with `avenx check --fix`. To interpolate into an attribute whose name is fixed, write an ordinary attribute instead: `data-tone="{{ value }}"`. See [Dynamic attributes](/api-reference/utils/). |
 | `[AVX_C30]` | Unhandled template AST node type "{0}"{1} in {2}. | **Identifier:** `COMPILER_UNHANDLED_AST_NODE`.<br />**Cause:** A compiler pass over the template AST reached a node type it has no branch for — normally because a change to the template parser introduced a node kind an existing pass was never taught to read.<br />**Resolution:** Add an explicit branch for the reported node type to the pass named in the message. This is an internal invariant rather than a mistake in your template: a node type with no branch would otherwise be mis-handled silently and emit output that looks valid, so the build stops instead. |
 | `[AVX_C31]` | csp.strict is on, and {0} expression(s) could not be compiled to a function. | **Identifier:** `COMPILER_CSP_STRICT_EXPRESSION`.<br />**Cause:** The same expressions as `AVX_C27`, in a build with `"csp": { "strict": true }` — which refuses them in a development build too, because the fallback is the expression interpreter and interpreting a statement body needs the `Function` constructor.<br />**Resolution:** The message lists each expression with its component, file, line and reason. Rewrite it in the [expression language](/core-concepts/template-expressions/), or move the logic into an `<action>`. Dropping `csp.strict` goes back to `AVX_W48` in development. |
 | `[AVX_C32]` | csp.strict is on, but {0} still contains {1} at line {2}. | **Identifier:** `COMPILER_CSP_STRICT_DYNAMIC_CODE`.<br />**Cause:** The emitted bundle contains `eval`, the `Function` constructor or a `with` statement, so it would need `script-src 'unsafe-eval'`. It can come from a hand-written module in the project, from a dependency the bundle links, or — if neither — from framework code, which is a bug.<br />**Resolution:** The message names the artifact, the line and the source text. Rewrite the construct, or keep the dependency out of the bundle. Nothing was written, so the previous `dist/` is intact. |
@@ -456,12 +456,18 @@ const app = new AvenxApp({
 | `[AVX_W73]` | Unknown ARIA attribute "{0}" on element <{1}> (in component <{2}>). | **Identifier:** `COMPILER_A11Y_ARIA_UNKNOWN_ATTRIBUTE`.<br />**Cause:** An element specifies an unknown or misspelled `aria-*` attribute name.<br />**Resolution:** Check spelling against the WAI-ARIA 1.2 specification. Silence with `"warnings": { "AVX_W73": "off" }` in `avenx.config.json`. |
 | `[AVX_W74]` | Invalid value "{0}" for ARIA attribute "{1}" on element <{2}> (in component <{3}>). | **Identifier:** `COMPILER_A11Y_ARIA_INVALID_VALUE`.<br />**Cause:** An `aria-*` attribute receives a value that does not match its expected type (boolean, token, integer, number).<br />**Resolution:** Provide a valid value matching the ARIA specification type requirements (e.g. `aria-hidden="true"` or `"false"`). Silence with `"warnings": { "AVX_W74": "off" }` in `avenx.config.json`. |
 | `[AVX_W75]` | Focusable element <{0}> has aria-hidden="true" (in component <{1}>). | **Identifier:** `COMPILER_A11Y_ARIA_HIDDEN_FOCUSABLE`.<br />**Cause:** An interactive or focusable element (`<button>`, `<input>`, `<a>` with `href`, or element with non-negative `tabindex`) specifies `aria-hidden="true"`.<br />**Resolution:** Remove `aria-hidden="true"` from focusable elements or use `tabindex="-1"`. Silence with `"warnings": { "AVX_W75": "off" }` in `avenx.config.json`. |
-| `[AVX_W84]` | Element <{0}> uses the autofocus attribute (in component <{1}>). | **Identifier:** `COMPILER_A11Y_AUTOFOCUS`.<br />**Cause:** An element specifies the `autofocus` attribute, moving keyboard and screen-reader focus on load before the user has oriented.<br />**Resolution:** Remove `autofocus` and manage focus explicitly in `onMount` or an action. Silence with `"warnings": { "AVX_W84": "off" }` in `avenx.config.json` when intentional (such as a modal dialog). |
+| `[AVX_W84]` | Element <{0}> uses the autofocus attribute (in component <{1}>). | **Identifier:** `COMPILER_A11Y_AUTOFOCUS`.<br />**Cause:** An element specifies the `autofocus` attribute, moving keyboard and screen-reader focus on load before the user has oriented. Elements inside `<@portal trap-focus>` are exempt because `autofocus` selects initial modal focus.<br />**Resolution:** Remove `autofocus` and manage focus explicitly in `onMount` or an action. Use `<@portal trap-focus>` for modal dialogs, or silence with `"warnings": { "AVX_W84": "off" }` in `avenx.config.json` when intentional. |
 | `[AVX_W85]` | Element <{0}> uses the accesskey attribute (in component <{1}>). | **Identifier:** `COMPILER_A11Y_ACCESSKEY`.<br />**Cause:** An element specifies the `accesskey` attribute, whose shortcuts vary across browsers and often collide with assistive-technology or browser shortcuts.<br />**Resolution:** Remove `accesskey` and prefer visible controls or an explicit `@keydown` handler. Silence with `"warnings": { "AVX_W85": "off" }` in `avenx.config.json` if intentional. |
 | `[AVX_W89]` | {0}="{1}" on <{2}> in component <{3}> refers to id "{4}", which no element in this project's templates or index.html declares ({5}). | **Identifier:** `COMPILER_A11Y_IDREF_MISSING`.<br />**Cause:** An idref attribute (`for`, `aria-labelledby`, `aria-describedby`, `aria-controls`, `aria-owns`, `aria-details`, `aria-errormessage`, `aria-flowto` or `aria-activedescendant`) names an id that no template in the project and no `index.html` declares. Each token of a list is checked.<br />**Resolution:** Correct the reference or add the id to the element it names. Silence with `"warnings": { "AVX_W89": "off" }` (rule name `idref-target`) in `avenx.config.json` when the id is rendered outside Avenx. |
+| `[AVX_W95]` | {0} has no accessible name (in component <{1}>). | **Identifier:** `COMPILER_A11Y_CHART_NAME`.<br />**Cause:** A chart from `@avenx/charts` has no non-empty `title`, `aria-label` or `aria-labelledby`, so a screen reader announces only the kind of chart.<br />**Resolution:** Add a `title` saying what the chart shows. Silence with `"warnings": { "AVX_W95": "off" }` (rule name `chart-name`) in `avenx.config.json` if intentional. |
 | `[AVX_W88]` | Invalid <@defer> option in component "{0}": {1} The option is ignored. | **Identifier:** `COMPILER_DEFER_OPTION_INVALID`.<br />**Cause:** A `root-margin` is not one to four lengths in `px` or `%`, a `threshold` is not a number from 0 to 1, or either option is written on a `<@defer>` whose `when` trigger is not `visible`.<br />**Resolution:** Use a valid value such as `root-margin="200px"` or `threshold="0.25"`, and use the options only with `when="visible"`. Silence with `"warnings": { "AVX_W88": "off" }` in `avenx.config.json` if intentional. See the [<@defer> guide](/core-concepts/defer/). |
+| `[AVX_W96]`<span id="avx_w96" class="avx-code-anchor"></span> | Translation key "{0}" is missing from locale "{1}" ({2}), used at {3}. | **Identifier:** `COMPILER_MISSING_TRANSLATION` |
+| `[AVX_W97]`<span id="avx_w97" class="avx-code-anchor"></span> | Translation key "{0}" in locale "{1}" ({2}) has no literal template reference. | **Identifier:** `COMPILER_UNUSED_TRANSLATION` |
+| `[AVX_W98]`<span id="avx_w98" class="avx-code-anchor"></span> | Translation key "{0}" in locale "{1}" ({2}) uses {3}, but locale "{4}" uses {5}. | **Identifier:** `COMPILER_TRANSLATION_PLACEHOLDERS` |
+| `[AVX_W99]`<span id="avx_w99" class="avx-code-anchor"></span> | Dynamic translation key at {0} cannot be checked statically. | **Identifier:** `COMPILER_DYNAMIC_TRANSLATION` |
+| `[AVX_W100]`<span id="avx_w100" class="avx-code-anchor"></span> | Cannot check locale "{0}" ({1}): {2} | **Identifier:** `COMPILER_TRANSLATION_RESOURCE` |
 | `[AVX_W94]`<span id="avx_w94" class="avx-code-anchor"></span> | Bundle size budget: {0} | **Identifier:** `COMPILER_BUNDLE_BUDGET`.<br />**Cause:** A size limit under `budgets` in `avenx.config.json` is exceeded or nearly used up, or a key under `budgets.pages` names no page.<br />**Resolution:** Reduce the contributors the message lists, turn on `codeSplitting`, or raise the limit. An exceeded budget fails a production build unless `warnings` sets `AVX_W94`. |
-| `[AVX_W100]`<span id="avx_w100" class="avx-code-anchor"></span> | The key on <{0}> is of type {1} and is ignored, so <{0}> is not rebuilt when it changes. Use a string or a number, such as an id. | **Identifier:** `COMPONENT_KEY_NOT_PRIMITIVE`.<br />**Cause:** The `key` on a component tag evaluates to an object, an array or a function.<br />**Resolution:** Use a string or a number that identifies the data, such as `:key="user.id"`. |
+| `[AVX_W101]`<span id="avx_w101" class="avx-code-anchor"></span> | The key on <{0}> is of type {1} and is ignored, so <{0}> is not rebuilt when it changes. Use a string or a number, such as an id. | **Identifier:** `COMPONENT_KEY_NOT_PRIMITIVE`.<br />**Cause:** The `key` on a component tag evaluates to an object, an array or a function.<br />**Resolution:** Use a string or a number that identifies the data, such as `:key="user.id"`. |
 | `[AVX_W92]`<span id="avx_w92" class="avx-code-anchor"></span> | Scoped selector ".{1}" in style block "{2}" of {0} cannot match any element in its template ({3}, line {4}). | **Identifier:** `COMPILER_UNMATCHED_NESTED_CLASS`.<br />**Cause:** A scoped selector in a used `<@css>` block matches no element in the component template: the class or element was removed or renamed, the selector is misspelled, or a simple nested class was written on a child or sibling rather than the element carrying `@css`. Pseudo-classes, pseudo-elements, media queries and compound selectors are matched on their base selector.<br />**Resolution:** Add the class or element to the template, correct the selector, or delete the rule. The check runs after preprocessing for Sass, Less and PostCSS. This is a reading of the static template, not a proof: selectors inside `:deep()`/`::v-deep`/`:global()`, `<@global>` blocks, unreadable dynamic classes, components with script, actions or imports, component tags, slots, events, structural directives, entity-encoded class values, malformed markup, `@keyframes`, custom properties and root elements are not reported. Silence the warning with `"warnings": { "AVX_W92": "off" }` in `avenx.config.json` when a class is added outside the component. |
 | `[AVX_R36]` | Child components are still being mounted after {0} passes. | **Identifier:** `COMPONENT_NESTING_LIMIT`.<br />**Cause:** Mounting a child renders its template, which can introduce mount points of its own, so a page reconciles children in repeated passes until a pass mounts nothing new. Each pass reaches one level deeper. Reaching the limit means the tree nests components more than 50 deep, or a component renders its own tag. Anything below that depth is missing from the page rather than wrong.<br />**Resolution:** Look first for a component whose template renders itself, directly or through a cycle; that is almost always the cause. Otherwise flatten the tree. See [Nesting Components](/core-concepts/components#nesting-components). |
 | `[AVX_R35]`<span id="avx_r35" class="avx-code-anchor"></span> | Refused to set the inline event-handler attribute "{0}". | **Identifier:** `SECURITY_BLOCKED_EVENT_ATTRIBUTE`.<br />**Cause:** At run time a dynamic attribute name (`:[expr]`) resolved to an `on*` handler, whose value would run as JavaScript.<br />**Resolution:** Use `@event="handler"` rather than assembling an `on*` name. A bound `on*` written literally is refused earlier, at build time (`AVX_C28`). |
@@ -604,7 +610,7 @@ Compute or inject the changing value outside the deterministic block, then pass 
 
 **Message:** `Contract "{0}" is redundant in "{1}" because parent scope already enforces "{2}".`
 
-The validator reports a child declaration when a stricter parent already enforces it. For example, a `pure` child under a `static` parent is redundant.
+The validator reports a child declaration when a stricter parent already enforces it. For example, a `pure` child under a `static` parent is redundant. `avenx check --fix` removes the redundant attribute.
 
 **Incorrect**
 
@@ -3763,9 +3769,9 @@ Focusable element <{0}> has aria-hidden="true" (in component <{1}>). Remove aria
 Element {0} uses the autofocus attribute (in component <{1}>). Moving focus on load can disorient screen-reader and keyboard users; manage focus explicitly in onMount or an action instead, or silence with "warnings": { "AVX_W84": "off" } in avenx.config.json when intentional.
 ```
 
-**Cause:** An element specifies the `autofocus` attribute, which jumps keyboard and screen-reader focus on load before the user has oriented on the page.
+**Cause:** An element specifies the `autofocus` attribute, which jumps keyboard and screen-reader focus on load before the user has oriented on the page. Elements inside `<@portal trap-focus>` are exempt because `autofocus` explicitly chooses initial modal focus.
 
-**Resolution:** Remove `autofocus` and move focus explicitly in `onMount` or an action when the context calls for it. Silence with `"warnings": { "AVX_W84": "off" }` in `avenx.config.json` when intentional (for example, inside a modal dialog).
+**Resolution:** Remove `autofocus` and move focus explicitly in `onMount` or an action when the context calls for it. Use `<@portal trap-focus>` for modal dialogs, or silence with `"warnings": { "AVX_W84": "off" }` in `avenx.config.json` when intentional.
 
 **Incorrect**
 
@@ -3865,6 +3871,43 @@ category.
 <input type="email" aria-labelledby="email-label" />
 ```
 
+<span id="avx_w95" class="avx-code-anchor"></span>
+
+### AVX_W95 — COMPILER_A11Y_CHART_NAME
+
+**Warning Message**
+
+```text
+{0} has no accessible name (in component <{1}>). Add a title saying what the chart shows, or an aria-label or aria-labelledby. Silence with "warnings": { "AVX_W95": "off" } in avenx.config.json.
+```
+
+**Cause:** A chart from [`@avenx/charts`](/guides/charts/#accessibility) has no
+non-empty `title`, `aria-label` or `aria-labelledby`. A screen reader then
+announces only "Line chart", "Bar chart" or "Area chart".
+
+The check covers `<ChartLine>`, `<ChartBar>`, `<ChartArea>` and the `<chart.line>`
+shorthand. A component of your own with one of these names is not checked. Bound
+and interpolated names are accepted without evaluating them, and a chart with a
+dynamic attribute name (`:[name]`) is not reported.
+
+**Resolution:** Add a `title` that says what the chart shows. Configure
+`"warnings": { "AVX_W95": "off" }` to silence this warning, or `"error"` to reject
+it. The named rule is `chart-name`, in the `accessibility` category.
+
+**Incorrect**
+
+```html avenx-build kind=page name=unnamed-chart expect=AVX_W46,AVX_W95
+<state sales="[{ month: 'Jan', value: 120 }]" />
+<ChartLine :data="sales" x="month" y="value" />
+```
+
+**Correct**
+
+```html avenx-build kind=page name=named-chart expect=AVX_W46
+<state sales="[{ month: 'Jan', value: 120 }]" />
+<ChartLine :data="sales" x="month" y="value" title="Sales by month" />
+```
+
 <span id="avx_w90" class="avx-code-anchor"></span>
 
 ### AVX_W90 — COMPILER_UNKNOWN_VALIDATION_RULE
@@ -3874,12 +3917,47 @@ recognise. Unknown rules are ignored at runtime. For example, replace
 `data-ax-validate="requird"` with `data-ax-validate="required"`. The compiler
 suggests a supported name when possible and skips interpolated values.
 
+Rules registered with `app.validationRule('name', …)` in the source directory are
+recognised. Declare a rule registered elsewhere, such as in an installed plugin,
+with [`validationRules`](/core-concepts/form-validation/#where-the-compiler-looks-for-rules)
+in `avenx.config.json`.
+
 Run `avenx explain AVX_W90` for details. To suppress this warning intentionally,
 set `"warnings": { "AVX_W90": "off" }` in `avenx.config.json`.
 
 ```html avenx-build expect=AVX_W90
 <input type="email" aria-label="Email" data-ax-validate="requird|email" />
 ```
+
+### AVX_W96 — COMPILER_MISSING_TRANSLATION
+
+A literal template key has no translation. A missing default translation fails the check or build by default. A template changed without the corresponding edit to a locale file, or a dotted path is misspelled.
+
+Add the key to the named file or correct the template. Set AVX_W96 to "error" to require all locales. See [Checking translation keys](/guides/i18n/#checking-translation-keys).
+
+### AVX_W97 — COMPILER_UNUSED_TRANSLATION
+
+A locale defines a key that no template references literally. The last reference was deleted, or only an action, script or dynamic key uses the message.
+
+Check non-template and dynamic uses before deleting the key. Turn off AVX_W97 if those are common. See [Checking translation keys](/guides/i18n/#checking-translation-keys).
+
+### AVX_W98 — COMPILER_TRANSLATION_PLACEHOLDERS
+
+The placeholder names in two translations of a key differ. A translator changed a parameter name or omitted a substitution.
+
+Use the same names inside braces in every locale. Their order and repetitions may differ. See [Checking translation keys](/guides/i18n/#checking-translation-keys).
+
+### AVX_W99 — COMPILER_DYNAMIC_TRANSLATION
+
+At least one template computes a translation key at runtime. A translation call receives a variable or a computed expression instead of a string literal.
+
+Use literal keys where possible and test dynamic choices at runtime. This notice appears once per check or build. See [Checking translation keys](/guides/i18n/#checking-translation-keys).
+
+### AVX_W100 — COMPILER_TRANSLATION_RESOURCE
+
+A configured translation resource could not be read as a JSON object. This fails the check or build by default. The locale path does not exist or its file does not contain a JSON object.
+
+Check i18n.locales relative to the project root and supply a local JSON file even for a lazy locale. See [Checking translation keys](/guides/i18n/#checking-translation-keys).
 
 ### AVX_W94 — COMPILER_BUNDLE_BUDGET
 
@@ -3910,7 +3988,7 @@ To report an exceeded budget without failing the build, set
 fails on the early warning and on an unknown page. Development builds and watch
 sessions never fail on a budget.
 
-### AVX_W100 — COMPONENT_KEY_NOT_PRIMITIVE
+### AVX_W101 — COMPONENT_KEY_NOT_PRIMITIVE
 
 **Warning Message**
 
@@ -3972,7 +4050,9 @@ set `"warnings": { "AVX_W91": "off" }` in `avenx.config.json`.
 | `[AVX_R33]`<span id="avx_r33" class="avx-code-anchor"></span> | <{0}> failed to render and nothing handled the error, so it is showing nothing. | **Identifier:** `COMPONENT_RENDER_ABORTED`.<br />**Cause:** A component fails during rendering and neither a component/ancestor error capture hook nor an application error handler claims the failure. The component stays mounted but empty; failures already reported by a more specific diagnostic are not re-reported under this code.<br />**Resolution:** Inspect the recorded origin and cause, fix the failing render expression or hook, or handle the error with `onErrorCaptured`, an `<@errorBoundary>`, or `app.onError()`. |
 | `[AVX_R34]`<span id="avx_r34" class="avx-code-anchor"></span> | <{0}> needs {1}, and this bundle does not contain it. | **Identifier:** `RENDERER_UNAVAILABLE`.<br />**Cause:** A component requires the string renderer after a compilation fallback, but the running bundle has no usable renderer registered. The compiler normally links it when reporting `AVX_W47`; mismatched build artifacts or duplicate runtime copies can split its registry.<br />**Resolution:** Rebuild from a clean `dist/`, confirm the build reports `AVX_W47` if a fallback is needed, and ensure only one runtime copy is bundled. If a fresh bundle still fails, report it as a compiler/runtime defect. |
 | `[AVX_R41]` | Only the user can fill the file input bound to "{0}". Assign [] or null to clear it. | **Identifier:** `FILE_INPUT_REFUSED`.<br />**Cause:** State bound to a file input was set to something other than `[]`, `null` or the current selection.<br />**Resolution:** Assign `[]` or `null` to clear the input, and keep an edited file list in a separate state key. |
-| `[AVX_R43]`<span id="avx_r43" class="avx-code-anchor"></span> | Route "{0}" sets remountOnParams, but its page is kept alive. Remove one, or set keepAlive: false on the route. | **Identifier:** `ROUTE_REMOUNT_KEEP_ALIVE`.<br />**Cause:** A route sets `remountOnParams` while `keepAlive` applies to it, from the route or from the router options.<br />**Resolution:** Remove one of the two, or set `keepAlive: false` on the route. |
+| `[AVX_R43]` | Route "{0}" sets remountOnParams, but its page is kept alive. Remove one, or set keepAlive: false on the route. | **Identifier:** `ROUTE_REMOUNT_KEEP_ALIVE`.<br />**Cause:** A route sets `remountOnParams` while `keepAlive` applies to it, from the route or from the router options.<br />**Resolution:** Remove one of the two, or set `keepAlive: false` on the route. |
+| `[AVX_R44]` | Cannot register validation rule "{0}": {1}. | **Identifier:** `VALIDATION_RULE_INVALID`.<br />**Cause:** `app.validationRule()` received an invalid name, the name of a built-in rule, something other than a function, or a second rule under a registered name.<br />**Resolution:** Give each rule a name of its own and register it once. |
+| `[AVX_R45]` | Validation rule "{0}" gave no verdict for field "{1}": {2} | **Identifier:** `VALIDATION_RULE_FAILED`.<br />**Cause:** A registered rule threw, rejected, or returned something other than `true`, `false` or a message.<br />**Resolution:** Show the field's `error` and offer a retry; return a verdict on every path of the rule. |
 | `[AVX_R38]` | A nested component ({0}) was skipped because the component whose template it is written in is not mounted, so it does not render. | **Identifier:** `PAGE_MOUNT_POINT_OWNER_UNMOUNTED`.<br />**Cause:** The owning component is not mounted, so the nested component has no scope to resolve its props in. The owning component is reported separately. |
 | `[AVX_R37]` | <{0}> cannot render in this environment: {1}, and the string renderer it falls back to is not in this bundle. | **Identifier:** `COMPILED_TEMPLATE_ENVIRONMENT_UNSUPPORTED`.<br />**Cause:** The environment has no usable DOM — for example a test runner in its default `node` environment — so a compiled template's skeleton cannot be prepared, and the string renderer the component falls back to is not in the bundle.<br />**Resolution:** Run in a browser, or configure a DOM environment in the test runner: install `happy-dom` or `jsdom` and set `test: { environment: 'happy-dom' }` in the Vitest config. The bundle is not mislinked; do not rebuild for this code. |
 
@@ -4979,6 +5059,7 @@ Equivalent duration spellings such as `timer(100)` and `100 ms` are duplicates.
 Keep a reactive condition as the only value, for example `when="rows.length"`.
 The diagnostic includes the block's complete `when` value and the offending
 entry. See [Multiple Triggers](/core-concepts/defer/#multiple-triggers).
+`avenx check --fix` removes empty and repeated entries.
 
 <span id="avx_c35" class="avx-code-anchor"></span>
 
@@ -5026,15 +5107,17 @@ non-editable element.
 
 ### AVX_C37 — COMPILER_CONFLICTING_EVENT_MODIFIERS
 
-An event binding combines `.outside` with `.self`. `.outside` attaches a
-document-level listener that only fires when the event target is outside the
-element and its portalled descendants, while `.self` only fires when the event
-target is the element itself. The two conditions cannot both hold, so the
-compiler rejects the binding at build time.
+An event binding combines mutually exclusive modifiers: either `.outside` with
+`.self`, or `.window` with `.document`.
 
-Use `.outside` on the panel or dialog element to react to outside events, or
-use `.self` on a wrapping backdrop element if you only want clicks directly on
-that backdrop.
+- `.outside` listens on `document` for targets outside the element and its
+  portalled descendants, while `.self` only fires when the target is the element
+  itself — the two conditions cannot both hold.
+- `.window` attaches the listener to `window` and `.document` attaches it to
+  `document` — a single binding can only target one of them.
+
+Use `.outside` on the panel or dialog element (or `.self` on a wrapping backdrop
+element), and pick either `.window` or `.document` for global listeners.
 
 <span id="avx_c38" class="avx-code-anchor"></span>
 
@@ -5054,6 +5137,26 @@ Place at most one `<@default>` branch last inside `<@switch>`, and give every
 A `<@case>` or `<@default>` tag appears outside any `<@switch>` block.
 
 Move the branch directly inside a `<@switch subject>...</@switch>` block.
+
+<span id="avx_c40" class="avx-code-anchor"></span>
+
+### AVX_C40 — COMPILER_INVALID_EVENT_TIMING
+
+A `.debounce` or `.throttle` event modifier has no usable delay, or a binding has
+more than one of them. The runtime would otherwise ignore the modifier and run the
+handler on every event.
+
+```html avenx-build expect=AVX_C40
+<state saves="0" />
+<button @click.debounce="saves = saves + 1">Save</button>
+```
+
+These are refused as well: `.debounce(-1)`, `.debounce(1.5)`, `.debounce(300ms)`,
+`.debounce( 300 )` with spaces, and `.debounce(300).throttle(100)` on one binding.
+
+Write one literal delay in whole milliseconds, from 1 to 2147483647, directly after
+the modifier. For a delay that changes at run time, use a
+[watcher](/core-concepts/reactivity/) with its `debounce` or `throttle` option.
 
 <span id="avx_r39" class="avx-code-anchor"></span>
 
@@ -5101,6 +5204,22 @@ Only the user can fill the file input bound to "{0}". Assign [] or null to clear
 
 **Resolution:** Assign `[]` or `null` to clear the input. To edit a list of files, copy each selection into a separate state key and change that one. See [File inputs](/core-concepts/templates/#file-inputs).
 
+<span id="avx_r42" class="avx-code-anchor"></span>
+
+### AVX_R42: VIRTUAL_LIST_INVALID_PROPS
+
+**Warning Message**
+
+```text
+Invalid <VirtualList> configuration: {0}
+```
+
+**Cause:** A `<VirtualList>` received an `orientation` value other than `"vertical"` or `"horizontal"`, or received both `item-height` (`itemHeight`) and `item-width` (`itemWidth`). The component does not throw; it warns once per distinct problem, falls back to `"vertical"` for an unknown orientation, and ignores the size prop that does not match the active orientation.
+
+**Resolution:** Set `orientation` to `"vertical"` (the default) or `"horizontal"`. Pass only `item-height` for vertical lists or only `item-width` for horizontal lists.
+
+<span id="avx_r43" class="avx-code-anchor"></span>
+
 ### AVX_R43 — ROUTE_REMOUNT_KEEP_ALIVE
 
 **Error Message**
@@ -5112,6 +5231,34 @@ Route "{0}" sets remountOnParams, but its page is kept alive. Remove one, or set
 **Cause:** A route sets `remountOnParams`, which discards the page when a path parameter changes, while `keepAlive` applies to it, which keeps the page. `keepAlive` may be set on the route or for every route in the router options. The error is thrown when the router is created.
 
 **Resolution:** Remove one of the two. If `keepAlive` comes from the router options, set `keepAlive: false` on this route. See [In-Place Parameter Updates](/core-concepts/routing/#7-in-place-parameter-updates).
+
+<span id="avx_r44" class="avx-code-anchor"></span>
+
+### AVX_R44 — VALIDATION_RULE_INVALID
+
+**Error Message**
+
+```text
+Cannot register validation rule "{0}": {1}.
+```
+
+**Cause:** `app.validationRule(name, rule)` cannot register the rule. The message gives the reason: the name is empty or contains a space, `|`, `:` or a brace; it belongs to a built-in rule; the rule is not a function; or another function is registered under the name. Case is ignored, so `unique` and `Unique` are one name.
+
+**Resolution:** Choose a name of its own for each rule and register it once, before mounting. See [Custom Validation Rules](/core-concepts/form-validation/#custom-validation-rules).
+
+<span id="avx_r45" class="avx-code-anchor"></span>
+
+### AVX_R45 — VALIDATION_RULE_FAILED
+
+**Warning Message**
+
+```text
+Validation rule "{0}" gave no verdict for field "{1}": {2}
+```
+
+**Cause:** A rule registered with `app.validationRule()` threw, its promise rejected (a failed request, for example), or it returned something other than `true`, `false` or a message. The value is neither valid nor invalid: the field's `error` holds the reason, `errors` stays empty, and the form is not submittable.
+
+**Resolution:** Show the `error` and offer a retry with `this.$validate()`. If the message says `received undefined`, a path of the rule has no `return`. See [When a request fails](/core-concepts/form-validation/#when-a-request-fails).
 
 <span id="avx_r38" class="avx-code-anchor"></span>
 
@@ -5314,5 +5461,5 @@ A `<@suspense>` boundary declared a `delay` or `min-duration` attribute whose va
 
 **Resolution:**
 
-1. Pass a non-negative number in milliseconds such as `delay="100"` or `min-duration="400"`.
+1. Pass a non-negative number in milliseconds such as `delay="100"` or `min-duration="400"`. `avenx check --fix` removes the unit from a value such as `"100ms"`.
 2. To silence this warning, set `"warnings": { "AVX_W86": "off" }` in `avenx.config.json`.

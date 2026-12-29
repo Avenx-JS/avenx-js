@@ -30,11 +30,11 @@ function loadWith(userConfig) {
 try {
   // 1. A code that does not exist is reported, not silently accepted.
   {
-    const { config, warnings } = loadWith({ warnings: { AVX_W99: 'off' } });
-    assert.strictEqual(warnings.length, 1, 'AVX_W99 must produce exactly one warning');
-    assert.ok(warnings[0].includes('Unknown warning code "AVX_W99"'), warnings[0]);
+    const { config, warnings } = loadWith({ warnings: { AVX_W00: 'off' } });
+    assert.strictEqual(warnings.length, 1, 'AVX_W00 must produce exactly one warning');
+    assert.ok(warnings[0].includes('Unknown warning code "AVX_W00"'), warnings[0]);
     assert.ok(warnings[0].includes('No diagnostic uses this code'), warnings[0]);
-    assert.strictEqual(config.warnings.AVX_W99, 'off', 'The entry is kept as written; it is reported, not rewritten');
+    assert.strictEqual(config.warnings.AVX_W00, 'off', 'The entry is kept as written; it is reported, not rewritten');
   }
 
   // 2. A truncated code is reported and suggests the code it truncates.
@@ -96,9 +96,9 @@ try {
 
   // 9. In a mixed map, only the unknown key is reported.
   {
-    const { warnings } = loadWith({ warnings: { AVX_W55: 'off', AVX_W99: 'warn' } });
+    const { warnings } = loadWith({ warnings: { AVX_W55: 'off', AVX_W00: 'warn' } });
     assert.strictEqual(warnings.length, 1, 'Only the unknown key must be reported');
-    assert.ok(warnings[0].includes('"AVX_W99"'), warnings[0]);
+    assert.ok(warnings[0].includes('"AVX_W00"'), warnings[0]);
   }
 
   // Categories and named accessibility rules are accepted without warnings.

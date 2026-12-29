@@ -138,6 +138,15 @@ Use `data-ax-bind` to keep state in sync with an `<input>`, `<textarea>`, `<sele
 
 The compiler picks the DOM property from the control, so the same directive works across input types.
 
+### Listening on a bound control
+
+A bound control can have its own `@input` or `@change` listener. The binding
+writes to state first, so the handler reads the new value:
+
+```html
+<input data-ax-bind="query" @input="search(query)" />
+```
+
 ### Resetting a form
 
 A `<button type="reset">` or `form.reset()` restores the initial values of
@@ -148,6 +157,9 @@ on the reset event keeps the current edits.
 The `value` and `checked` attributes of bound inputs in a form hold the
 defaults. To read current values, use the corresponding DOM properties or
 the bound state. Use `:checked` to style a checked box or radio button.
+
+A reset does not fire `input` or `change`, so it does not run your listeners for
+those events.
 
 ### Text inputs, textareas and selects
 
@@ -247,7 +259,7 @@ When the user cancels the file picker, Avenx follows the browser. Most keep the 
 
 An input that is removed and created again, for example by `<@if>`, starts out empty even though state still holds the files. Hide it with `data-ax-show` to keep the selection.
 
-The binding owns the `change` event, so a plain `@change` on the same input is dropped. Write `type="file"` as a literal: with a type computed at runtime, the input is bound as a text input.
+Write `type="file"` as a literal: with a type computed at runtime, the input is bound as a text input.
 
 ### Editable text
 
@@ -976,4 +988,10 @@ When several `<@portal>` blocks target the same container (for example `#overlay
 ### Missing Targets & Accessibility Boundary
 
 - If a static `to="..."` selector matches no element in `index.html` or any compiled template, the compiler emits `AVX_W81`. If a target cannot be found at runtime, the framework reports `AVX_R40`.
-- **Focus management stays with the application:** `<@portal>` moves markup out of clipping (`overflow: hidden`) and stacking-context ancestors so overlays can paint unobstructed, but focus trapping, `aria-modal` semantics, keyboard dismissal (`Escape`), and returning focus on close must be implemented by the dialog component or application code.
+- **Opt-in focus trapping (`trap-focus`):** Add `trap-focus` to a `<@portal>` (for example `<@portal to="body" trap-focus>`) to manage dialog focus automatically while the portal has element content:
+  - Moves focus into the portalled content when it appears: the first eligible `[autofocus]` element wins, then the first tabbable element, otherwise the first portal root element (with a temporary `tabindex="-1"` removed on close).
+  - Traps `Tab` and `Shift+Tab` inside the portal subtree. The focusable set is computed at the moment of each key press, covering controls added, removed, disabled, hidden (`hidden`, `inert`, `display: none`, `visibility: hidden`, or disabled `<fieldset>`), `contenteditable`, and `iframe` elements.
+  - Maintains a trap stack so a nested `<@portal trap-focus>` takes over while open and hands focus and trapping back to the enclosing portal when closed.
+  - Restores focus to the previously focused element when the content is removed or the portal unmounts. If that element is gone, disabled, or hidden, focus falls back to: (1) the next active enclosing trap on the stack, (2) the first focusable element inside the nearest connected non-`body` ancestor of the portal's local anchor, or (3) `<main>` / `[role="main"]` (its first focusable descendant, or itself with `tabindex="-1"`).
+  - **`autofocus` and `AVX_W84`:** `autofocus` inside `<@portal trap-focus>` is honoured for initial modal focus and is exempt from `AVX_W84`. Outside `trap-focus` portals (including plain `<@portal>` blocks), `autofocus` still emits `AVX_W84`.
+  - **What remains with the application:** Portals without `trap-focus` do not touch focus. `trap-focus` deliberately does **not** handle `Escape` (because dismissal policy belongs to the dialog — use `@keydown.document.escape="close()"` declaratively instead) and does not add `role="dialog"` / `aria-modal="true"` / `aria-labelledby` semantics.

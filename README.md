@@ -658,11 +658,11 @@ that ships.
 
 A freshly scaffolded application with one component, production build, measured
 with `avenx init -y`, `avenx generate component hello`, and `avenx build`
-(verified 2026-12-27):
+(verified 2026-12-29):
 
 | Asset | Raw | Gzipped |
 | :--- | ---: | ---: |
-| `bundle.js` | 491.34 KB | 112.46 KB |
+| `bundle.js` | 510.26 KB | 117.11 KB |
 | `bundle.css` | 0.46 KB | 0.30 KB |
 
 That number is honest rather than flattering, and worth understanding: Avenx's
@@ -671,7 +671,7 @@ identifiers or remove dead branches, because doing that safely needs a full
 ECMAScript parser and a minifier that guesses produces a bundle that is smaller
 and wrong. Line numbers therefore survive into production stack traces. Unused
 modules *are* tree-shaken out of the graph — the same scaffolded build reports
-`97 modules · 35 shaken out` — and comments and indentation are what gzip
+`99 modules · 35 shaken out` — and comments and indentation are what gzip
 compresses best, so the gap on the wire is much narrower than on disk.
 
 <div align="right"><a href="#avenxjs">↑ back to top</a></div>
@@ -690,6 +690,7 @@ compresses best, so the gap on the wire is much narrower than on disk.
 | `avenx generate bridge <name>` | Generate a shared reactive bridge. |
 | `avenx generate guard <name>` | Generate a route guard. |
 | `avenx destroy <type> <name>` | Delete a component, page, bridge or guard and its registrations (alias `d`). |
+| `avenx add <plugin>` | Install and wire an official plugin: `persistence`, `charts` or `i18n` (`--list` describes them). |
 
 ### Build and serve
 
@@ -726,7 +727,7 @@ compresses best, so the gap on the wire is much narrower than on disk.
 | Option | Applies to | Description |
 | :--- | :--- | :--- |
 | `--dev` / `--prod` | `build` | Development build (readable runtime, inline CSS source maps) or production (the default). |
-| `--dry-run`, `-d` | `generate`, `destroy` | Preview without writing or deleting anything. |
+| `--dry-run`, `-d` | `generate`, `destroy`, `add` | Preview without writing or deleting anything. |
 | `--force`, `-f` | `generate` | Overwrite existing files. |
 | `--with-test` / `--no-test` | `generate component` | Generate or skip a colocated unit test. |
 | `--no-style` | `generate component`, `generate page` | Skip the stylesheet and the template's `@css` references. |
@@ -748,7 +749,7 @@ compresses best, so the gap on the wire is much narrower than on disk.
 | `--git` | `init` | Initialize a git repository and make the first commit. Off by default. |
 | `--yes`, `-y` | `init` | Skip interactive prompts and use default values. |
 | `--dev` / `--prod` | `build` | Development build (readable runtime, inline CSS source maps) or production (the default). |
-| `--dry-run`, `-d` | `generate`, `destroy` | Preview without writing or deleting anything. |
+| `--dry-run`, `-d` | `generate`, `destroy`, `add` | Preview without writing or deleting anything. |
 
 </details>
 
@@ -851,13 +852,13 @@ migration.
   Windows and macOS as well.
 
 The repository's own verification, as it stands on the default branch
-`main` (counts verified 2026-12-27):
+`main` (counts verified 2026-12-29):
 
 | Suite | Count | How to run |
 | :--- | ---: | --- |
-| Unit | 406 files | `npm run test:unit` |
+| Unit | 414 files | `npm run test:unit` |
 | Integration | 27 files | `npm run test:integration` |
-| System / CLI | 104 files | `npm run test:system` |
+| System / CLI | 107 files | `npm run test:system` |
 | Browser (E2E, Chromium) | ~230 test declarations | `npm run test:e2e` |
 | Plugins | 4 suites | `npm run test:plugins` |
 

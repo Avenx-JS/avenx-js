@@ -77,6 +77,7 @@ publication step; this local reference works without it.
 | `voidTags`                | `string[]`             | `[]`                | Extra tag names the compiler treats as void (self-closing), in addition to the built-in HTML void tags (`img`, `br`, `input`, etc.). Each entry must be a non-empty string.                                                                                                                                    |
 | `preprocessors`           | `function` or `object` | `{}`                | Synchronous template transform, or a map of transforms keyed by template language. Functions must be supplied from JavaScript, not JSON. See [Template preprocessors](#template-preprocessors-preprocessors).                                                                                                  |
 | `templateGlobals`         | `string[]`             | `[]`                | Identifiers a plugin publishes into every component's template scope through `app.mixin()`. Declaring them lets template validation accept `{{ t('home.title') }}` without weakening the check for anything else. See [Plugin-provided template globals](#plugin-provided-template-globals).                   |
+| `validationRules`         | `string[]`             | `[]`                | Names of [validation rules](/core-concepts/form-validation/#where-the-compiler-looks-for-rules) registered where the compiler does not look, such as in an installed plugin, so that `AVX_W90` does not report them. |
 | `warnings`                | `object`               | `{}`                | Map of warning codes, categories, or named accessibility rules to severity overrides (`"off"`, `"ignore"`, `"warn"`, or `"error"`).                                                                                                                                                                            |
 | `expressionCacheCapacity` | `number`               | `1000`              | Sets the maximum capacity of the compiled-expression cache, the cache of parsed expressions a build holds. Must be a positive integer. A larger capacity keeps more parsed expressions between builds, which can reduce recompilation at the cost of memory.                                                   |
 | `sourcesContent`          | `boolean`              | `true`              | Includes original source code in generated source maps. Set to `false` to omit the original source content.                                                                                                                                                                                                    |
@@ -878,7 +879,8 @@ rules and codes produce a warning, with a spelling suggestion when possible.
 Rule names are `img-alt`, `interactive-role`, `anchor-href`,
 `form-control-label`, `button-name`, `positive-tabindex`, `aria-unknown-role`,
 `aria-unknown-attribute`, `aria-invalid-value`, `aria-hidden-focusable`,
-`iframe-name` (`AVX_W83`) and `idref-target` (`AVX_W89`). The iframe rule requires a non-empty `title`,
+`iframe-name` (`AVX_W83`), `idref-target` (`AVX_W89`) and `chart-name`
+([`AVX_W95`](/troubleshooting/errors/#avx_w95--compiler_a11y_chart_name)). The iframe rule requires a non-empty `title`,
 `aria-label` or `aria-labelledby`; interpolated or bound names are accepted.
 It skips `aria-hidden="true"` frames, which remain subject to `AVX_W75`.
 This rule covers `<iframe>` only; `<object>` and `<embed>` are not checked.

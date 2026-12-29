@@ -16,14 +16,14 @@ rest of that directory, and nothing replaced it, so the reference was dead.)
 Production-readiness cycle. No public API was removed and no documented feature
 was dropped. Behaviour changes are listed with their migration.
 
-### Added — `key` on a component and `AVX_W100`
+### Added — `key` on a component and `AVX_W101`
 
 `<UserEditor :key="user.id" />` rebuilds the component when the key changes: the old
 instance is unmounted with everything it owns, and a new one is mounted in the same place
 with fresh state. While the key stays the same, props update the instance in place as
 before. Directly inside a `<transition>`, the old instance leaves before the new one
 enters. Keys are strings, numbers or other primitives. An object or a function is ignored
-with `AVX_W100`. This is separate from the `key` of a `<@for>`, which identifies a row. (#2603)
+with `AVX_W101`. This is separate from the `key` of a `<@for>`, which identifies a row. (#2603)
 
 **Migration:** `key` on a component used to be an ordinary prop. It is still delivered as
 `props.key`, but a component that is passed a prop of that name is now rebuilt when the
@@ -42,6 +42,91 @@ A component written directly as a `<@for>` row, in a template that uses the stri
 renderer, read its props outside the row, so the loop variable was undefined, and an
 update replaced what it had rendered. Its props now see the row, and updates reach it.
 Props of components inside a `<@portal>` are now updated there as well. (#2603)
+
+### Added — custom and asynchronous validation rules
+
+`app.validationRule(name, rule)` registers a rule for `data-ax-validate`. The rule returns
+`true`, a message, or a promise of either. An asynchronous rule runs when the field loses
+focus or changes, on submit and from the new `this.$validate()`, which waits for the
+answers; it does not run while a synchronous rule of the field fails. Its field in
+`$validation.fields` also has `pending` and `error`, and a pending or unchecked field makes
+`isValid` false. An answer to an earlier value is ignored, and the rule's `signal` is aborted.
+Registration mistakes throw `AVX_R44`; a rule that breaks is reported as `AVX_R45`. `AVX_W90`
+recognises rules registered in the source directory or listed in the new `validationRules`
+option. (#2586)
+
+Two details change: `parseValidationRules()` reads the text after an unknown rule's colon as
+its argument instead of its message, and `$validate` is now a component member. Forms that
+use only built-in rules behave as before. The runtime grows by about 9 KB (2.5 KB gzipped).
+
+### Added — `avenx check --fix`
+
+`avenx check --fix` corrects the diagnostics that have exactly one right answer:
+`AVX_C29`, `AVX_C34`, `AVX_W34` and `AVX_W86`. It reports what it changed and then what
+is left, and its exit code covers what is left. `--dry-run` prints a diff and writes
+nothing. It combines with paths, `--changed` and `--staged`, which stages the fixed files
+again and skips a file that also has unstaged changes. Before editing a file with changes
+that Git does not hold it asks on a terminal, unless `--force` is given, and never in CI.
+
+The diagnostic catalogue records what is fixable: `avenx explain <CODE>` shows it,
+`avenx explain --list --fixable` lists the codes, explain's JSON has `fixable` and `fix`,
+and `language-metadata.json` has `fix`. `AVX_C34` now names its file, so `--staged`,
+`--changed` and paths no longer drop it. (#2595)
+
+### Added — optional template translation checks
+
+With `i18n.defaultLocale` and `i18n.locales` in `avenx.config.json`, `avenx check`
+and `avenx build` check literal template keys against local JSON resources,
+including lazy locales. Missing default translations and unreadable resources
+fail by default. Other missing keys, unused messages, mismatched placeholders
+and dynamic lookups warn. Projects without this configuration are unchanged.
+
+### Added — `avenx add <plugin>`
+
+`avenx add persistence`, `avenx add charts` and `avenx add i18n` install the plugin
+with the project's package manager, register it in `main.app.js` and write the
+`avenx.config.json` entries the compiler needs. `avenx add --list` describes the
+plugins and `--dry-run` previews the changes. When `main.app.js` has no clear place
+for the code it is printed instead, and a failed install leaves the project files as
+they were. (#2596)
+
+### Added — `.debounce(ms)` and `.throttle(ms)` event modifiers and `AVX_C40`
+
+`@input.debounce(300)="search()"` runs the handler once, 300 ms after the last event.
+`@scroll.throttle(100)="track()"` runs it for the first event and then at most once every
+100 ms, with the latest event. Only the handler waits: `.prevent`, `.stop`, the filters and
+`data-ax-bind` still act on every event. A waiting handler is cancelled when its element is
+removed or its component unmounts. A missing or invalid delay, or two of these modifiers on
+one binding, fails the build with `AVX_C40`. (#2581)
+
+### Added — horizontal `<VirtualList>` and `AVX_R42`
+
+`orientation="horizontal"` makes `<VirtualList>` scroll and window along the X axis.
+`item-width` sets the default width, and real widths are measured as heights are in a
+vertical list. `scrollToIndex`, `overscan` and pagination work on both axes, also in
+right-to-left pages. An unknown `orientation`, or `item-height` together with
+`item-width`, logs `AVX_R42`. Vertical stays the default and is unchanged. (#2589)
+
+### Added — accessible names, summaries and data tables for `@avenx/charts`
+
+`title` names a chart for screen readers, `summary` describes it, and `data-table`
+adds a visually hidden table with one row per series. The table formats values like the
+axis labels, reads a missing value as "No data", and lists at most 100 points of 20
+series, saying in its caption when it leaves some out. Without `data-table` no table is
+rendered. (#2591)
+
+The new warning `AVX_W95` (rule name `chart-name`) reports a chart with no `title`,
+`aria-label` or `aria-labelledby`. Add a `title`, or silence it with
+`"warnings": { "AVX_W95": "off" }`. Like every accessibility warning it fails
+`avenx check --strict`.
+
+### Changed — line charts are exposed as one image
+
+The SVG of a line chart, and of a custom chart built on `BaseChart`, now has
+`role="img"`, as bar and area charts already had. Screen readers announce its name
+instead of reading the axis labels one by one. An unnamed line chart is called "Line
+chart". `aria-labelledby` and `aria-describedby` on a chart, which were ignored, now
+take effect. (#2591)
 
 ### Added — bundle size budgets and `AVX_W94`
 
@@ -98,9 +183,16 @@ scrolls as it did. To turn scrolling off, set `scrollBehavior: false`.
   so `required`, `min` and `max` count files. It used to see the browser's fake
   path string.
 - The binding used to treat a file input as a text input: it wrote the fake path
-  on `input`, and assigning a string in code threw. It now owns `change`, so a
-  plain `@change` on a bound file input no longer runs. Move that code to a
-  watcher, or remove the binding.
+  on `input`, and assigning a string in code threw. It now writes on `change`.
+
+### Fixed — `@input` and `@change` on a control bound with `data-ax-bind`
+
+The binding listens for `input` or `change` itself, and its listener replaced one
+the author wrote for the same event, without a warning. Both run now. The binding
+writes to state first, so the handler reads the new value. A listener such as
+`@input.stop`, which was not replaced, used to run before the binding and read the
+previous value. It now runs after it.
+
 ### Added — `@avenx/persistence` makes room when storage is full
 
 Once the storage quota was used up, every later write failed and nothing freed
@@ -121,7 +213,6 @@ Behaviour changes, none of which needs a migration:
   restored. They still do when storage has no quota at all.
 - State whose write failed is also tried again when the page is hidden, with or
   without `debounce`. (#2593)
->>>>>>> origin/main
 
 ### Added — AVX_W92 for an unmatched nested class rule
 
@@ -466,6 +557,18 @@ runtime table (`AVX_R12`–`AVX_R34` rendered as plain text).
   keeping any object the application stored there. Navigation delegates have
   a new optional method, `getHistoryIndex()`; a custom delegate that does not
   implement it keeps the previous behaviour. (#2492)
+
+### Fixed - redirects and denied navigations on a router with a `prefix`
+
+- A route-level `redirect` got the prefix twice. With `prefix: '/widget'`, a
+  redirect to `/second` went to `#/widget/widget/second`. It now goes to
+  `#/widget/second`.
+- After a stopped redirect loop, after a `replace` navigation that was denied or
+  failed, and after any denied or failed navigation with a delegate that reports
+  no history positions, the router sets the previous hash again. It left out the
+  prefix and the `#fragment`: `#/widget/c#notes` became `#/c`, and a router
+  without a prefix on the same page then went to its own `/c`. The hash is now put
+  back as it was. Without a `prefix`, only the fragment was lost.
 
 ### Fixed — `|` inside a `pattern` validation rule
 

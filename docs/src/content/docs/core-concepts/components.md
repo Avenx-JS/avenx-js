@@ -228,7 +228,7 @@ component on every update.
 
 An object, an array or a function is not a usable key: `:key="{ id }"` would be a new
 value each time. It counts as no key, the component is updated in place, and the console
-reports [`AVX_W100`](/troubleshooting/errors/#avx_w100--component_key_not_primitive). Join
+reports [`AVX_W101`](/troubleshooting/errors/#avx_w101--component_key_not_primitive). Join
 several values into a string instead: ``:key="`${user.id}/${tab}`"``.
 
 The value is also delivered as an ordinary prop, `this.props.key`.

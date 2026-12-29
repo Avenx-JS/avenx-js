@@ -1,6 +1,6 @@
 ---
 title: 'Form Validation & $validation'
-description: 'Learn how to use Avenx-JS declarative form validation with data-ax-validate, built-in validation rules, and the reactive this.state.$validation schema.'
+description: 'Learn how to use Avenx-JS declarative form validation with data-ax-validate, built-in and custom validation rules, asynchronous checks, and the reactive this.state.$validation schema.'
 ---
 
 Avenx-JS includes a built-in declarative form validation engine (`lib/core/validation/validator.js`) integrated directly into `AvenxComponent`. Form input elements specify validation constraints using the `data-ax-validate` attribute. On user interaction (`input`/`change` events) and component updates, Avenx-JS automatically evaluates rules and populates the reactive `this.state.$validation` state object.
@@ -9,7 +9,9 @@ Avenx-JS includes a built-in declarative form validation engine (`lib/core/valid
 
 A static `data-ax-validate` value with an unknown rule name (for example,
 `requird`) produces compiler warning `AVX_W90`. The warning suggests a known
-rule when possible. Interpolated values are not checked by this warning.
+rule when possible. Interpolated values are not checked by this warning. Rules
+your application registers are known too, see
+[Where the compiler looks for rules](#where-the-compiler-looks-for-rules).
 
 ## `data-ax-validate` Directive Syntax
 
@@ -139,6 +141,206 @@ numeric bounds, array length and text length as described above.
 
 ---
 
+## Custom Validation Rules
+
+`app.validationRule(name, rule)` registers a rule of your own. Register rules in
+the application entry (or in a plugin), before mounting:
+
+```javascript avenx-build
+import { AvenxApp } from 'avenx-core/runtime';
+
+const app = new AvenxApp({ target: '#app' });
+
+app.validationRule('startsWith', (value, arg) => value.startsWith(arg) || `Must start with ${arg}`);
+
+app.mountPage('Home');
+```
+
+Use it like a built-in rule. The text up to the next colon is the argument, and
+an inline message or `data-ax-validate-messages` replaces the message the rule
+returned:
+
+```html
+<input name="sku" data-ax-bind="sku" data-ax-validate="required|startsWith:SKU-" />
+<input name="ref" data-ax-bind="ref" data-ax-validate="startsWith:R-:Use the R- number" />
+```
+
+The rule receives the field's value, the argument (a string, or `null`) and
+`{ field, signal }`. What it returns means:
+
+| Result | Meaning |
+| :--- | :--- |
+| `true` | The value is valid. |
+| A string | The value is invalid, and the string is the message. |
+| `false` | The value is invalid, with the inline message or `Invalid value`. |
+| A promise | An [asynchronous rule](#asynchronous-rules). It resolves to one of the above. |
+| Anything else, or an exception | The rule is broken. The field is not valid, its [`error`](#when-a-request-fails) is set, and `AVX_R45` is logged. A forgotten `return` ends up here rather than passing. |
+
+A custom rule runs only when every rule before it passes. A synchronous one runs
+on every validation pass, like the built-in rules, so keep it cheap.
+
+A name may not contain spaces, `|`, `:` or braces, and its case is ignored. An
+invalid name, the name of a built-in rule, or a second function under a name
+already taken throws `AVX_R44`. Registering the same function again does nothing.
+
+### Where the compiler looks for rules
+
+So that `AVX_W90` still catches a typo, the compiler reads the names from
+`validationRule('name', …)` calls in the `.js` files of your source directory
+(components, pages and tests excepted). It cannot see a name held in a variable
+or a rule registered by an installed package. List those in `avenx.config.json`:
+
+```json avenx-build
+{
+  "validationRules": ["iban", "vatNumber"]
+}
+```
+
+---
+
+## Asynchronous Rules
+
+A rule may return a promise, so a check that needs a server can live in
+`data-ax-validate` as well:
+
+```javascript avenx-build
+import { AvenxApp } from 'avenx-core/runtime';
+
+const app = new AvenxApp({ target: '#app' });
+
+app.validationRule('unique', async (value, arg, { signal }) => {
+  const response = await fetch(`/api/${arg}/exists?v=${encodeURIComponent(value)}`, { signal });
+  if (!response.ok) throw new Error(`The server answered ${response.status}`);
+  return (await response.json()).exists ? 'That name is taken.' : true;
+});
+
+app.mountPage('Home');
+```
+
+```html avenx-build=validation name=sign-up
+<state username="" saving="false" done="false" />
+
+<action name="register">
+  if (saving) return;
+  saving = true;
+  if (await this.$validate()) {
+    await fetch('/api/users', { method: 'POST', body: JSON.stringify({ username }) });
+    done = true;
+  }
+  saving = false;
+</action>
+
+<action name="retry"> this.$validate(); </action>
+
+<form @submit.prevent="register()">
+  <label for="username">Username</label>
+  <input
+    id="username"
+    name="username"
+    data-ax-bind="username"
+    data-ax-validate="required|minLength:3|unique:users"
+  />
+
+  <p role="status">{{ state.$validation?.fields?.username?.pending ? 'Checking…' : '' }}</p>
+  <p role="alert">{{ state.$validation?.errors?.username?.[0] || '' }}</p>
+
+  <p data-ax-show="state.$validation?.fields?.username?.error">
+    We could not check that name.
+    <button type="button" @click="retry()">Try again</button>
+  </p>
+
+  <button type="submit" disabled="{{ saving }}">Sign up</button>
+  <p data-ax-show="done">Welcome!</p>
+</form>
+```
+
+### When they run
+
+Built-in rules run on every keystroke because they cost nothing. An asynchronous
+rule costs a request, so by default it runs only once the value is committed:
+
+- when the field loses focus, or on `change` (which includes pressing Enter);
+- when its form is submitted;
+- when you call `this.$validate()`.
+
+It never runs while mounting, and never while a synchronous rule of the same
+field fails. In `required|minLength:3|unique:users` no request is sent for `ab`.
+Several asynchronous rules run one after the other in pipe order and stop at the
+first that fails.
+
+A blank value (one `required` would reject) passes without a request. Add
+`required` to make the field mandatory.
+
+An `async` function is recognised when it is registered. A plain function that
+returns a promise is recognised from its first result, which is then discarded;
+pass `{ async: true }` as the third argument to avoid that extra call.
+
+### What `$validation` says meanwhile
+
+A field with an asynchronous rule has two more properties, `pending` and `error`:
+
+| The current value | `isValid` | `errors` | `pending` | `error` |
+| :--- | :--- | :--- | :--- | :--- |
+| fails a synchronous rule | `false` | the messages | `false` | `null` |
+| has not been checked yet | `false` | `[]` | `false` | `null` |
+| is being checked | `false` | `[]` | `true` | `null` |
+| passed | `true` | `[]` | `false` | `null` |
+| was rejected by the rule | `false` | the message | `false` | `null` |
+| could not be checked | `false` | `[]` | `false` | the reason |
+
+`$validation.isValid` is `true` only when every field's current value has passed,
+so a form with a pending or unchecked field is **not submittable**. To mark a
+field as wrong, look at `errors.length` rather than at `isValid === false`.
+
+An edit takes effect at once. The old verdict no longer applies, a running check
+is abandoned, and its answer is ignored however late it arrives. The same happens
+when the form is reset, when code changes the state, when the field is removed or
+disabled, when the page is put away by `keepAlive`, and when the component
+unmounts. `signal` is aborted at that point, so passing it to `fetch` cancels
+the request.
+
+A verdict is remembered for as long as the component lives: going back to a value
+that was already checked needs no new request. The answer must therefore depend
+only on the value and the argument. Pass anything else through the argument, as in
+`data-ax-validate="unique:{{ teamId }}"`. The server still has to check again when
+it saves.
+
+### Submitting
+
+A submit starts the outstanding checks, so a `@submit` handler sees `pending: true`
+and `isValid: false`. To wait for the answers, use `await this.$validate()`. It
+validates every field, starts only the checks that have no answer yet, and
+resolves to whether the form is valid. It resolves to `false` when the user edits
+a field during the wait or the component unmounts.
+
+Call `event.preventDefault()` (or use `@submit.prevent`) before the first `await`.
+
+Do not disable the submit button with `!isValid` in such a form: a prefilled value
+that has not been checked yet would leave the button disabled. Either let submit
+start the check, as above, or call `this.$validate()` in `onMount`. Do not disable
+the *input* while it is pending either. Disabled controls are not validated, so
+that abandons the check; use `readonly`.
+
+### When a request fails
+
+A rejected promise says nothing about the value, so it does not become a
+validation message. `errors` stays empty and `error` holds the reason as text,
+which lets the form say "we could not check that" and offer a retry. The request
+is sent again when the field next loses focus, on the next submit, or on
+`this.$validate()`.
+
+`fetch` does not reject for a status such as 500. Throw in that case, as the
+example does, or the rule would read an error page as an answer.
+
+### Limits
+
+- Each component checks its own fields. The `$validation` of a parent does not
+  include the asynchronous state of a nested component's fields.
+- Give every field its own name. Two controls that share a name share one entry,
+  as they do for synchronous rules.
+
+---
+
 ## Field Name Resolution
 
 The validator determines the key name for each field in `this.state.$validation` by checking attributes on the element in order of priority:
@@ -190,6 +392,12 @@ interface ValidationState {
     {
       isValid: boolean;
       errors: string[];
+
+      /** An asynchronous rule is running. Only on fields with custom rules. */
+      pending?: boolean;
+
+      /** Why a custom rule gave no verdict. Only on fields with custom rules. */
+      error?: string | null;
     }
   >;
 }
@@ -233,7 +441,11 @@ const errors = this.$validateElement(emailInput);
 console.log(errors); // ['Invalid email address']
 ```
 
-Calling `$validateElement` evaluates the element's rules against its current value, updates `this.state.$validation` reactively, and returns an array of active error messages.
+Calling `$validateElement` evaluates the element's rules against its current value, updates `this.state.$validation` reactively, and returns an array of active error messages. It does not start asynchronous rules.
+
+### Validating the Whole Form (`this.$validate()`)
+
+`this.$validate()` validates every field, runs the [asynchronous rules](#submitting) that have no answer for the current value, and returns a promise of `true` when the form is valid and `false` otherwise.
 
 ---
 

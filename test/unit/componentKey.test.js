@@ -456,7 +456,7 @@ const cases = [
         }
         assert.strictEqual(t.child(), first);
         assert.deepStrictEqual(t.texts('.id'), ['3']);
-        assert.strictEqual(warnings.filter((line) => line.includes('AVX_W100')).length, 1, warnings.join('\n'));
+        assert.strictEqual(warnings.filter((line) => line.includes('AVX_W101')).length, 1, warnings.join('\n'));
         t.app.unmount();
       } finally {
         logger.warn = warn;

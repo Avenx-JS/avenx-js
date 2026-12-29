@@ -1,8 +1,8 @@
 <!--
   Component constructs on a page that compiles to a render program: static
-  nesting to a grandchild, props, and the default, named, fallback and
-  <template slot> forms of slot projection. Scoped slots and <Component :is>
-  cannot be lowered and live on the string-path page.
+  nesting to a grandchild, props, the default, named, fallback and
+  <template slot> forms of slot projection, and <@portal>. Scoped slots and
+  <Component :is> cannot be lowered and live on the string-path page.
 -->
 <state title="'Quarterly'" />
 <action name="rename">title = 'Annual';</action>
@@ -13,6 +13,11 @@
 
   <section data-construct="nesting-and-props">
     <FrameCard title="{{ title }}" />
+  </section>
+
+  <section data-construct="portal">
+    <div data-testid="portal-target" id="parity-portal-target"></div>
+    <PortalCard title="{{ title }}" />
   </section>
 
   <section data-construct="slots">

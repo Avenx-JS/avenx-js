@@ -284,6 +284,28 @@ Removes a custom directive registration, the inverse of `directive`. Returns `tr
 app.unregisterDirective('focus');
 ```
 
+### `validationRule(name, rule, options?)`
+
+Registers a rule for `data-ax-validate`. Returns the `AvenxApp` instance for chaining. Register rules before mounting.
+
+```typescript
+validationRule(name: string, rule: ValidationRuleFunction, options?: { async?: boolean }): AvenxApp
+```
+
+| Param | Type | Description |
+| --- | --- | --- |
+| `name` | `string` | The name used in the attribute. Case is ignored. |
+| `rule` | `(value, arg, { field, signal }) => boolean \| string \| Promise<boolean \| string>` | Returns `true` for a valid value, or the message to show. |
+| `options.async` | `boolean` | Marks a plain function that returns a promise. `async` functions are recognised. |
+
+Throws `AVX_R44` for an invalid name, a built-in rule's name, a rule that is not a function, or a second function under a name already registered.
+
+```javascript
+app.validationRule('startsWith', (value, arg) => value.startsWith(arg) || `Must start with ${arg}`);
+```
+
+See [Custom Validation Rules](/core-concepts/form-validation/#custom-validation-rules) and [Asynchronous Rules](/core-concepts/form-validation/#asynchronous-rules).
+
 ### `registerBridge(name, bridgeData)`
 
 

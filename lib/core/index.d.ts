@@ -442,6 +442,13 @@ export class AvenxComponent<S extends Record<string, any> = Record<string, any>>
   $validateElement(el: Element): string[];
 
   /**
+   * Validates every field, starts the asynchronous rules that have no answer
+   * for the current value and waits for them. Resolves to whether the form is
+   * valid, and to `false` when the component is unmounted meanwhile.
+   */
+  $validate(): Promise<boolean>;
+
+  /**
    * Internal method to set mount target element.
    * @param target
    * @private
@@ -1059,6 +1066,11 @@ export class AvenxApp {
   directives: Map<string, any>;
 
   /**
+   * Registered validation rules by lower-case name.
+   */
+  validationRules: Map<string, { name: string; run: ValidationRuleFunction; async: boolean }>;
+
+  /**
    * Registered route guards dictionary.
    */
   guards: Record<string, typeof AvenxGuard | ((...args: any[]) => any)>;
@@ -1288,6 +1300,14 @@ export class AvenxApp {
    * @param name Directive name.
    */
   unregisterDirective(name: string): boolean;
+
+  /**
+   * Registers a rule for `data-ax-validate`.
+   * @param name Name used in the attribute. Case is ignored; a built-in rule's name is refused.
+   * @param rule Returns `true`, or a message when the value is invalid, or a promise of either.
+   * @param options `async: true` marks a plain function that returns a promise.
+   */
+  validationRule(name: string, rule: ValidationRuleFunction, options?: { async?: boolean }): this;
 }
 
 /** Releases a bridge subscription. Safe to call more than once. */
@@ -1874,6 +1894,41 @@ export function isDebugReactivityEnabled(): boolean;
 export interface ValidationRule {
   name: string;
   param?: string;
+}
+
+/** `true` for a valid value, or the message to show. `false` stands for the default message. */
+export type ValidationVerdict = boolean | string;
+
+/**
+ * A rule registered with `app.validationRule()`. The answer must depend only
+ * on `value` and `arg`: an asynchronous one is kept and reused for that pair.
+ */
+export type ValidationRuleFunction = (
+  value: any,
+  arg: string | null,
+  context: {
+    /** The field name, as in `$validation.fields`. */
+    field: string;
+    /** Aborted when the answer is no longer needed. Set for asynchronous rules. */
+    signal?: AbortSignal;
+  },
+) => ValidationVerdict | Promise<ValidationVerdict>;
+
+/** An entry of `state.$validation.fields`. */
+export interface ValidationField {
+  isValid: boolean;
+  errors: string[];
+  /** Whether an asynchronous rule is running. Only on fields with registered rules. */
+  pending?: boolean;
+  /** Why a registered rule gave no verdict, such as a failed request. */
+  error?: string | null;
+}
+
+/** The shape of `state.$validation`. */
+export interface ValidationState {
+  isValid: boolean;
+  errors: Record<string, string[]>;
+  fields: Record<string, ValidationField>;
 }
 
 /**

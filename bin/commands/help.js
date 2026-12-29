@@ -19,6 +19,7 @@ ${bold(cyan('Commands:'))}
   ${green('destroy page <name>')}       ${gray('Delete a page (alias: d p)')}
   ${green('destroy bridge <name>')}     ${gray('Delete a shared reactive bridge')}
   ${green('destroy guard <name>')}      ${gray('Delete a route guard')}
+  ${green('add <plugin>')}              ${gray('Install an official plugin and wire it into the app (persistence, charts, i18n)')}
   ${green('build (b)')}                 ${gray('Build for production: minified runtime, optimized output')}
   ${green('clean')}                     ${gray('Clear build output directory (--dry-run previews without deleting)')}
   ${green('check [paths...] (lint)')}   ${gray('Validate templates (or specific files/directories) without building')}
@@ -52,23 +53,25 @@ ${bold(cyan('Options:'))}
   ${green('--csp-strict')}              ${gray("Refuse any output needing 'unsafe-eval', in development builds too")}
   ${green('--code-splitting, --split')} ${gray('Emit each page as its own chunk in <distDir>/pages/ ("build" only)')}
   ${green('--dry-run, -d')}             ${gray('Preview actions without writing or deleting any files')}
-  ${green('--force, -f')}               ${gray('Force overwrite existing files during scaffold generation')}
+  ${green('--force, -f')}               ${gray('Force overwrite existing files during scaffold generation; with "check --fix", do not ask first')}
   ${green('--with-test')}               ${gray('Generate a colocated unit test file alongside the component or page')}
   ${green('--no-test')}                 ${gray('Skip generating unit test files')}
   ${green('--no-style')}                ${gray('Skip the stylesheet of a generated component or page')}
   ${green('--template, -t <name>')}     ${gray('Use a custom scaffold template for code generation')}
   ${green('--dir <path>')}              ${gray('generate/destroy: put a component, bridge or guard in <path>, inside srcDir')}
   ${green('--json, -j')}                ${gray('Machine-readable output for check, doctor, stats, atlas, atlas diff, impact, why, explain, inspect, env, trace list, trace view and trace diff (explain: --json only, with --list too; trace: list, view and diff only)')}
-  ${green('--list')}                    ${gray('explain: list every code with severity, category and whether warnings can configure it')}
+  ${green('--list')}                    ${gray('explain: list every code with severity, category and whether warnings can configure it; add: list the official plugins')}
   ${green('--category <name>')}         ${gray('explain --list: keep only one category (compiler, runtime, styling, routing, accessibility, environment)')}
   ${green('--search <text>')}           ${gray('explain --list: search code, name and summary (case-insensitive)')}
   ${green('--severity <level>')}        ${gray('explain --list: keep only one severity (error or warning)')}
   ${green('--configurable')}            ${gray('explain --list: keep only configurable warning codes')}
+  ${green('--fixable')}                 ${gray('explain --list: keep only codes "check --fix" can correct')}
   ${green('--depth=<n>')}               ${gray('How many hops "impact" and "why" follow (default: 12)')}
   ${green('--watch, -w')}               ${gray('Watch project component files for continuous template linting')}
   ${green('--max-warnings <n>')}        ${gray('Fail "check" (exit 2) when warnings exceed n (--max-warnings 0 fails on any warning)')}
   ${green('--strict, --strict-a11y')}   ${gray('Fail "check" on accessibility warnings')}
   ${green('--sarif')}                   ${gray('Emit SARIF 2.1.0 from "check" for code scanning annotations')}
+  ${green('--fix')}                     ${gray('"check": correct what has one right answer, then report the rest (--dry-run prints a diff)')}
   ${green('--staged')}                  ${gray('"check" and "format" read only the files staged in Git')}
   ${green('--changed[=<ref>]')}         ${gray('"check" and "format" read only files changed against the upstream or <ref>, committed or not')}
   ${green('--save [file]')}             ${gray('Save built asset sizes with "stats" (default: .avenx/size-baseline.json)')}

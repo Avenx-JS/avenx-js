@@ -483,6 +483,18 @@
       "description": "Runs when the event occurs outside the element and its portalled descendants."
     },
     {
+      "name": "window",
+      "description": "Attaches the listener to window instead of the element."
+    },
+    {
+      "name": "document",
+      "description": "Attaches the listener to document instead of the element."
+    },
+    {
+      "name": "middle",
+      "description": "Runs only for the middle mouse button (event.button === 1)."
+    },
+    {
       "name": "once",
       "description": "Runs at most once."
     },
@@ -497,6 +509,14 @@
     {
       "name": "exact",
       "description": "Rejects any system key not listed on the binding."
+    },
+    {
+      "name": "debounce",
+      "description": "Runs the handler once events stop for the given milliseconds, e.g. `.debounce(300)`."
+    },
+    {
+      "name": "throttle",
+      "description": "Runs the handler at most once per given milliseconds, e.g. `.throttle(100)`, first and last event included."
     },
     {
       "name": "enter",
@@ -1005,6 +1025,7 @@
         "Drop the braces: :[key]=\"value\".",
         "To interpolate into an attribute whose name is fixed, write an ordinary attribute instead: data-tone=\"{{ value }}\"."
       ],
+      "fix": "Removes the braces around a slot that holds a single {{ }} expression.",
       "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_c29"
     },
     {
@@ -1090,6 +1111,7 @@
         "Combine only idle, visible, hover, click, interaction and literal millisecond timers.",
         "Keep a reactive condition as the only trigger, and remove duplicate or empty list entries."
       ],
+      "fix": "Removes empty entries and repeats of an earlier trigger from the list.",
       "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_c34"
     },
     {
@@ -1135,14 +1157,15 @@
       "name": "CompilerConflictingEventModifiers",
       "severity": "error",
       "category": "compiler",
-      "summary": "An event binding combines mutually exclusive modifiers such as .outside and .self.",
+      "summary": "An event binding combines mutually exclusive modifiers such as .outside with .self or .window with .document.",
       "causes": [
         "Both .outside and .self appear on the same @event binding.",
-        ".outside matches events whose target is outside the element, whereas .self matches only when the target is the element itself, so the handler could never run."
+        "Both .window and .document appear on the same @event binding.",
+        "The two modifiers impose contradictory targets or matching rules."
       ],
       "remedies": [
-        "Use .outside on the panel or dialog itself to handle events outside it.",
-        "Use .self on an enclosing backdrop element instead if you only want clicks directly on that backdrop."
+        "Use .outside on the panel or dialog itself, or .self on an enclosing backdrop element.",
+        "Choose either .window (for window events like resize or scroll) or .document (for document events like keydown or click)."
       ],
       "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_c37"
     },
@@ -1175,6 +1198,25 @@
         "Move the <@case> or <@default> directly inside a <@switch subject>...</@switch> block."
       ],
       "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_c39"
+    },
+    {
+      "code": "AVX_C40",
+      "name": "CompilerInvalidEventTiming",
+      "severity": "error",
+      "category": "compiler",
+      "summary": "A .debounce or .throttle event modifier has no usable delay, or a binding has more than one of them.",
+      "causes": [
+        "The modifier has no delay, as in @input.debounce.",
+        "The delay is not a whole number of milliseconds from 1 to 2147483647: it is negative, zero, a fraction, a unit such as 300ms, or an expression.",
+        "The delay contains a space or its parentheses are not closed.",
+        "The same binding combines .debounce and .throttle, or repeats one of them."
+      ],
+      "remedies": [
+        "Write a literal delay directly after the modifier, such as @input.debounce(300) or @scroll.throttle(100).",
+        "Keep one timing modifier per binding.",
+        "For a delay that changes at run time, use a watcher with its debounce or throttle option."
+      ],
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_c40"
     },
     {
       "code": "AVX_R01",
@@ -1788,6 +1830,22 @@
       "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_r41"
     },
     {
+      "code": "AVX_R42",
+      "name": "VirtualListInvalidProps",
+      "severity": "warning",
+      "category": "runtime",
+      "summary": "A <VirtualList> received an unknown orientation or both item-height and item-width.",
+      "causes": [
+        "The orientation prop was set to a value other than \"vertical\" or \"horizontal\".",
+        "Both item-height (itemHeight) and item-width (itemWidth) were provided on the same <VirtualList>."
+      ],
+      "remedies": [
+        "Set orientation to \"vertical\" (the default) or \"horizontal\".",
+        "Pass only item-height for vertical lists or only item-width for horizontal lists."
+      ],
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_r42"
+    },
+    {
       "code": "AVX_R43",
       "name": "RouteRemountKeepAlive",
       "severity": "error",
@@ -1802,6 +1860,40 @@
         "Remove remountOnParams to keep the page instance."
       ],
       "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_r43"
+    },
+    {
+      "code": "AVX_R44",
+      "name": "ValidationRuleInvalid",
+      "severity": "error",
+      "category": "runtime",
+      "summary": "app.validationRule() was given a name or a rule it cannot register.",
+      "causes": [
+        "The name is empty, is not a string, or contains a space, \"|\", \":\" or a brace.",
+        "The name belongs to a built-in rule such as required.",
+        "The rule is not a function.",
+        "Another rule is already registered under the name. Case is ignored."
+      ],
+      "remedies": [
+        "Give the rule a name of its own and pass a function.",
+        "Register each rule once, before mounting the application."
+      ],
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_r44"
+    },
+    {
+      "code": "AVX_R45",
+      "name": "ValidationRuleFailed",
+      "severity": "warning",
+      "category": "runtime",
+      "summary": "A registered validation rule threw, rejected or returned no verdict, so the field is neither valid nor invalid.",
+      "causes": [
+        "A request made by the rule failed, for example because the network is down.",
+        "The rule returned something other than true, false or a message. A missing return gives undefined."
+      ],
+      "remedies": [
+        "Show the error field of the $validation entry and offer a retry with this.$validate().",
+        "Make every path of the rule return true or a message."
+      ],
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_r45"
     },
     {
       "code": "AVX_W01",
@@ -1950,6 +2042,20 @@
     },
     {
       "code": "AVX_W100",
+      "name": "CompilerTranslationResource",
+      "severity": "warning",
+      "category": "compiler",
+      "summary": "A configured translation resource could not be read as a JSON object. This fails the check or build by default.",
+      "causes": [
+        "The locale path does not exist or its file does not contain a JSON object."
+      ],
+      "remedies": [
+        "Check i18n.locales relative to the project root and supply a local JSON file even for a lazy locale."
+      ],
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_w100"
+    },
+    {
+      "code": "AVX_W101",
       "name": "ComponentKeyNotPrimitive",
       "severity": "warning",
       "category": "runtime",
@@ -1962,7 +2068,7 @@
         "Use a string or a number that identifies the data, such as :key=\"user.id\".",
         "Join several values into one string, such as :key=\"`${user.id}/${tab}`\"."
       ],
-      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_w100"
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_w101"
     },
     {
       "code": "AVX_W11",
@@ -2303,6 +2409,7 @@
       "remedies": [
         "Remove the redundant inner contract declaration."
       ],
+      "fix": "Removes a static, pure, deterministic or isolated attribute from an element inside a static scope.",
       "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_w34"
     },
     {
@@ -3111,11 +3218,11 @@
       "category": "accessibility",
       "summary": "An element uses the autofocus attribute, which moves focus on load.",
       "causes": [
-        "An element specifies the autofocus attribute, which jumps keyboard and screen-reader focus on page load before the user has oriented."
+        "An element specifies the autofocus attribute, which jumps keyboard and screen-reader focus on page load before the user has oriented. Elements inside <@portal trap-focus> are exempt because autofocus selects initial modal focus."
       ],
       "remedies": [
         "Remove autofocus and manage focus explicitly in onMount or an action when appropriate.",
-        "Silence with \"warnings\": { \"AVX_W84\": \"off\" } in avenx.config.json when intentional (such as a modal dialog)."
+        "Use <@portal trap-focus> for modal dialogs, or silence with \"warnings\": { \"AVX_W84\": \"off\" } in avenx.config.json when intentional."
       ],
       "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_w84"
     },
@@ -3147,6 +3254,7 @@
         "Provide a non-negative number in milliseconds, such as delay=\"100\" min-duration=\"400\".",
         "Silence this warning with \"warnings\": { \"AVX_W86\": \"off\" } in avenx.config.json."
       ],
+      "fix": "Removes the \"ms\" unit from a delay or min-duration such as \"200ms\".",
       "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_w86"
     },
     {
@@ -3209,6 +3317,7 @@
       ],
       "remedies": [
         "Correct the rule name or remove it. The warning suggests a supported name when possible.",
+        "List a rule that a plugin registers with app.validationRule() under \"validationRules\" in avenx.config.json.",
         "Silence this class with \"warnings\": { \"AVX_W90\": \"off\" } in avenx.config.json."
       ],
       "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_w90"
@@ -3278,6 +3387,77 @@
         "Set \"warnings\": { \"AVX_W94\": \"warn\" } to report an exceeded budget without failing the build."
       ],
       "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_w94"
+    },
+    {
+      "code": "AVX_W95",
+      "name": "CompilerA11yChartName",
+      "severity": "warning",
+      "category": "accessibility",
+      "summary": "A chart from @avenx/charts has no accessible name.",
+      "causes": [
+        "A ChartLine, ChartBar or ChartArea tag, or its <chart.line> shorthand, has no non-empty title, aria-label or aria-labelledby, so a screen reader announces only the kind of chart."
+      ],
+      "remedies": [
+        "Add a title saying what the chart shows, such as title=\"Revenue by month\", or provide aria-label or aria-labelledby.",
+        "Silence with \"warnings\": { \"AVX_W95\": \"off\" } (or the rule name \"chart-name\") in avenx.config.json if intentional."
+      ],
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_w95"
+    },
+    {
+      "code": "AVX_W96",
+      "name": "CompilerMissingTranslation",
+      "severity": "warning",
+      "category": "compiler",
+      "summary": "A literal template key has no translation. A missing default translation fails the check or build by default.",
+      "causes": [
+        "A template changed without the corresponding edit to a locale file, or a dotted path is misspelled."
+      ],
+      "remedies": [
+        "Add the key to the named file or correct the template. Set AVX_W96 to \"error\" to require all locales."
+      ],
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_w96"
+    },
+    {
+      "code": "AVX_W97",
+      "name": "CompilerUnusedTranslation",
+      "severity": "warning",
+      "category": "compiler",
+      "summary": "A locale defines a key that no template references literally.",
+      "causes": [
+        "The last reference was deleted, or only an action, script or dynamic key uses the message."
+      ],
+      "remedies": [
+        "Check non-template and dynamic uses before deleting the key. Turn off AVX_W97 if those are common."
+      ],
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_w97"
+    },
+    {
+      "code": "AVX_W98",
+      "name": "CompilerTranslationPlaceholders",
+      "severity": "warning",
+      "category": "compiler",
+      "summary": "The placeholder names in two translations of a key differ.",
+      "causes": [
+        "A translator changed a parameter name or omitted a substitution."
+      ],
+      "remedies": [
+        "Use the same names inside braces in every locale. Their order and repetitions may differ."
+      ],
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_w98"
+    },
+    {
+      "code": "AVX_W99",
+      "name": "CompilerDynamicTranslation",
+      "severity": "warning",
+      "category": "compiler",
+      "summary": "At least one template computes a translation key at runtime.",
+      "causes": [
+        "A translation call receives a variable or a computed expression instead of a string literal."
+      ],
+      "remedies": [
+        "Use literal keys where possible and test dynamic choices at runtime. This notice appears once per check or build."
+      ],
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_w99"
     }
   ]
 }
