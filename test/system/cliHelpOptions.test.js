@@ -109,6 +109,8 @@ const NOT_AVENX_FLAGS = new Set([
   '--relative',
   '--cached',
   '--literal-pathspecs',
+  // Argument `avenx add` passes to Yarn 1 (bin/plugins/packageManager.js).
+  '-W',
 ]);
 
 /**

@@ -352,8 +352,9 @@ app.mount('Plain');
   // Raised from 120 to 130 KB: compiled `<@portal>` (#2408), `<@suspense delay/min-duration>`
   // (#2409), `<transition appear>` (#2404), `prefers-reduced-motion` (#2428), `out-in`
   // router transitions (#2435), `<@defer media(...)>` (#2438), and router focus management
-  // (#2449) took the fallback bundle to ~124 KB gzipped. 130 restores ~4.5% headroom.
-  const FALLBACK_GZIP_CEILING_KB = 130;
+  // (#2449) took the fallback bundle to ~124 KB gzipped; `<@portal trap-focus>` (#2584)
+  // added the shared focus-trap stack (~3 KB gzipped), so 132 restores headroom.
+  const FALLBACK_GZIP_CEILING_KB = 132;
   // Raised from 70 to 75 KB: PortalManager (#2408) joined the string-renderer fallback
   // bundle (~8 KB raw), bringing overhead over compiled-only from ~61 KB to ~69.8 KB.
   const FALLBACK_OVERHEAD_CEILING_KB = 78;

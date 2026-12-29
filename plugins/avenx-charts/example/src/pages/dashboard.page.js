@@ -43,6 +43,8 @@
       `sales` a new value the compiled prop re-evaluates and the chart redraws.
       The other attributes are plain props — `x`/`y` name the keys to plot, and
       `grid dots fill legend tooltip` turn features on.
+      `title` names the chart for screen readers and `data-table` gives them the
+      numbers as a table; neither is visible.
 
       The plugin registers this component at runtime under the name `ChartLine`,
       so the compiler cannot see it while it reads the source — that is the one
@@ -54,8 +56,8 @@
       Avenx CLI and no preprocessor.
     -->
     <div @css chart>
-        <ChartLine :data="sales" x="month" y="value" grid dots fill legend tooltip />
-        <ChartBar :data="sales" x="month" y="value" aria-label="Monthly sales bar chart" grid legend tooltip />
+        <ChartLine :data="sales" x="month" y="value" title="Monthly sales" data-table grid dots fill legend tooltip />
+        <ChartBar :data="sales" x="month" y="value" title="Monthly sales as bars" grid legend tooltip />
     </div>
 
     <div @css row>

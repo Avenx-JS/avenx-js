@@ -20,6 +20,8 @@ import {
 } from '../../lib/core/renderer/portalTarget.js';
 import { collectStaticPortalTargets, hasStaticPortalTargetInTrees } from '../../lib/compiler/parser/validate/structure.js';
 import { parseHTML } from '../../lib/compiler/parser/htmlTree.js';
+import { findAccessibilityIssues } from '../../lib/compiler/rules/accessibility.js';
+import { getFocusableElements } from '../../lib/core/renderer/focusTrap.js';
 import { AvenxApp } from '../../lib/core/runtime/AvenxApp.js';
 import { AvenxPage } from '../../lib/core/runtime/AvenxPage.js';
 import { nextTick } from '../../lib/core/reactive/scheduler.js';
@@ -603,6 +605,432 @@ try {
     await nextTick();
     assert.equal(strInst.state.clicks, 1);
     console.log('  ✅ .outside event modifier with <@portal> on compiled and string paths');
+  }
+
+  // 10. <@portal trap-focus> focus trapping, restoration, nesting, autofocus/AVX_W84, and string parity (#2584)
+  {
+    const trapIr = buildTemplateIR('<@portal to="body" trap-focus><div><button>Ok</button></div></@portal>');
+    assert.equal(trapIr.refusal, null);
+    assert.equal(trapIr.ir.children[0].trapFocus, true);
+    const trapLowered = lowerToProgram(trapIr.ir);
+    assert.equal(trapLowered.refusal, null);
+    assert.equal(trapLowered.program.ops[0].tf, 1);
+
+    const trapFalseIr = buildTemplateIR('<@portal to="body" trap-focus="false"><div><button>Ok</button></div></@portal>');
+    assert.equal(trapFalseIr.ir.children[0].trapFocus, undefined);
+    const trapFalseLowered = lowerToProgram(trapFalseIr.ir);
+    assert.equal(trapFalseLowered.program.ops[0].tf, undefined);
+
+    const trapDesugared = processPortal('<@portal to="body" trap-focus><div><button>Ok</button></div></@portal>');
+    assert.match(trapDesugared, /data-ax-portal-trap-focus="true"/);
+    const trapFalseDesugared = processPortal('<@portal to="body" trap-focus="false"><div><button>Ok</button></div></@portal>');
+    assert.ok(!trapFalseDesugared.includes('data-ax-portal-trap-focus'));
+
+    // AVX_W84 exemption inside <@portal trap-focus> only
+    const trapW84 = findAccessibilityIssues(
+      '<@portal to="body" trap-focus><div role="dialog"><input autofocus aria-label="Name" /></div></@portal>',
+      { componentName: 'TrapDialog' },
+    );
+    assert.equal(trapW84.filter((i) => i.code === 'AVX_W84').length, 0, 'autofocus inside <@portal trap-focus> is exempt from AVX_W84');
+    const desugaredTrapW84 = findAccessibilityIssues(
+      '<template data-ax-portal="true" data-ax-portal-trap-focus="true"><div role="dialog"><input autofocus aria-label="Name" /></div></template>',
+      { componentName: 'TrapDialog' },
+    );
+    assert.equal(desugaredTrapW84.filter((i) => i.code === 'AVX_W84').length, 0, 'desugared trap-focus portal is exempt from AVX_W84');
+    const plainPortalW84 = findAccessibilityIssues(
+      '<@portal to="body"><div role="dialog"><input autofocus aria-label="Name" /></div></@portal>',
+      { componentName: 'PlainPortal' },
+    );
+    assert.equal(plainPortalW84.filter((i) => i.code === 'AVX_W84').length, 1, 'plain <@portal> still emits AVX_W84');
+    const falsePortalW84 = findAccessibilityIssues(
+      '<@portal to="body" trap-focus="false"><div role="dialog"><input autofocus aria-label="Name" /></div></@portal>',
+      { componentName: 'FalsePortal' },
+    );
+    assert.equal(falsePortalW84.filter((i) => i.code === 'AVX_W84').length, 1, 'trap-focus="false" still emits AVX_W84');
+
+    const dispatchKey = (key, shiftKey = false) => {
+      const ev = new KeyboardEvent('keydown', { key, shiftKey, bubbles: true, cancelable: true });
+      document.dispatchEvent(ev);
+      return ev;
+    };
+
+    // Compiled path: <@if showDialog> inside <@portal trap-focus>, dynamic controls, Escape ignored, restoration + fallback
+    setupDom('<main><button id="main-btn">Main</button></main>');
+    const CompiledTrap = compileComponent(
+      `
+<state open="false" extra="false" showConfirm="false" />
+<section id="host">
+  <button id="open-btn" @click="open = true">Open</button>
+  <button id="fallback-btn">Fallback</button>
+  <@portal to="body" trap-focus>
+    <@if open>
+      <div id="dlg" role="dialog" aria-modal="true">
+        <button id="first-btn" @click="showConfirm = true">Delete</button>
+        <input id="auto-input" autofocus aria-label="Name" />
+        <@if extra>
+          <div id="ce-box" contenteditable="true">edit</div>
+        </@if>
+        <button id="last-btn" @click="open = false">Close</button>
+        <@portal to="body" trap-focus>
+          <@if showConfirm>
+            <div id="confirm-dlg" role="alertdialog" aria-modal="true">
+              <button id="confirm-yes">Yes</button>
+              <button id="confirm-no" @click="showConfirm = false">Cancel</button>
+            </div>
+          </@if>
+        </@portal>
+      </div>
+    </@if>
+  </@portal>
+</section>
+`,
+      'CompiledTrapPortal',
+    );
+    assert.ok(CompiledTrap.__axProgram, 'CompiledTrapPortal uses compiled render program');
+
+    const trapApp = new AvenxApp({ target: '#app', logging: { silent: true } });
+    trapApp.register('CompiledTrapPortal', CompiledTrap);
+    trapApp.mount('CompiledTrapPortal', '#app');
+    const trapInst = trapApp.activePage;
+
+    const openBtn = document.querySelector('#open-btn');
+    openBtn.focus();
+    assert.equal(document.activeElement, openBtn, 'closed trap portal does not move focus');
+
+    trapInst.state.open = true;
+    await nextTick();
+    assert.equal(document.activeElement.id, 'auto-input', 'autofocus wins initial focus inside trap-focus portal');
+
+    // Escape is deliberately NOT handled by trap-focus
+    const escEv = dispatchKey('Escape');
+    assert.equal(escEv.defaultPrevented, false, 'trap-focus does not intercept Escape');
+    assert.equal(trapInst.state.open, true, 'Escape does not close dialog');
+
+    // Tab wraps from last -> first; Shift+Tab wraps from first -> last
+    const firstBtn = document.querySelector('#first-btn');
+    const lastBtn = document.querySelector('#last-btn');
+    lastBtn.focus();
+    const tabWrap = dispatchKey('Tab');
+    assert.equal(tabWrap.defaultPrevented, true);
+    assert.equal(document.activeElement, firstBtn);
+    const shiftWrap = dispatchKey('Tab', true);
+    assert.equal(shiftWrap.defaultPrevented, true);
+    assert.equal(document.activeElement, lastBtn);
+
+    // Dynamic control changes are read at keydown time (disable last, add contenteditable, hide input)
+    lastBtn.setAttribute('disabled', '');
+    trapInst.state.extra = true;
+    await nextTick();
+    const ceBox = document.querySelector('#ce-box');
+    const autoInput = document.querySelector('#auto-input');
+    autoInput.style.display = 'none';
+    const iframe = document.createElement('iframe');
+    document.querySelector('#dlg').appendChild(iframe);
+    assert.deepEqual(
+      getFocusableElements([document.querySelector('#dlg')]),
+      [firstBtn, ceBox, iframe],
+      'live focusable set includes added contenteditable and iframe, excludes disabled lastBtn and hidden autoInput',
+    );
+    ceBox.focus();
+    assert.equal(dispatchKey('Tab').defaultPrevented, false, 'middle control allows natural Tab navigation');
+    iframe.focus();
+    const iframeWrap = dispatchKey('Tab');
+    assert.equal(iframeWrap.defaultPrevented, true);
+    assert.equal(document.activeElement, firstBtn, 'disabled lastBtn and hidden autoInput are skipped');
+    const backToIframe = dispatchKey('Tab', true);
+    assert.equal(backToIframe.defaultPrevented, true);
+    assert.equal(document.activeElement, iframe);
+
+    // Nested trap-focus portal takes over and hands trap back on close
+    firstBtn.focus();
+    trapInst.state.showConfirm = true;
+    await nextTick();
+    const confirmYes = document.querySelector('#confirm-yes');
+    const confirmNo = document.querySelector('#confirm-no');
+    assert.equal(document.activeElement, confirmYes, 'nested portal moves focus to its first focusable control');
+    confirmNo.focus();
+    assert.equal(dispatchKey('Tab').defaultPrevented, true);
+    assert.equal(document.activeElement, confirmYes, 'nested trap keeps Tab inside confirm dialog');
+    trapInst.state.showConfirm = false;
+    await nextTick();
+    assert.equal(document.activeElement, firstBtn, 'closing nested portal restores focus to outer dialog trigger');
+    assert.equal(dispatchKey('Tab', true).defaultPrevented, true);
+    assert.equal(document.activeElement, iframe, 'outer trap resumes handling Shift+Tab');
+
+    // Closing outer dialog restores focus to original trigger button
+    trapInst.state.open = false;
+    await nextTick();
+    assert.equal(document.activeElement, openBtn, 'closing outer portal restores focus to previous trigger');
+
+    // Fallback when trigger is removed while open: focuses sensible non-body fallback
+    openBtn.focus();
+    trapInst.state.open = true;
+    await nextTick();
+    openBtn.remove();
+    trapInst.state.open = false;
+    await nextTick();
+    assert.notEqual(document.activeElement, document.body, 'removed trigger does not fall back to body');
+    assert.equal(document.activeElement.id, 'fallback-btn', 'removed trigger falls back to sibling focusable in anchor ancestor');
+
+    // Fallback to <main> when owning container has no focusable elements left
+    const fallbackBtn = document.querySelector('#fallback-btn');
+    fallbackBtn.focus();
+    trapInst.state.open = true;
+    await nextTick();
+    fallbackBtn.remove();
+    trapInst.state.open = false;
+    await nextTick();
+    assert.equal(document.activeElement.id, 'main-btn', 'falls back to <main> focusable when anchor ancestor has none');
+
+    trapInst.unmount();
+
+    // Container fallback when dialog has zero focusable children + removes temporary tabindex on close
+    setupDom('<button id="plain-trigger">Trigger</button>');
+    const EmptyTrap = compileComponent(
+      `
+<state open="false" />
+<div>
+  <button id="t" @click="open = true">T</button>
+  <@portal to="body" trap-focus>
+    <@if open>
+      <div id="empty-dlg" role="dialog" aria-modal="true"><p>Notice</p></div>
+    </@if>
+  </@portal>
+</div>
+`,
+      'EmptyTrapPortal',
+    );
+    const emptyApp = new AvenxApp({ target: '#app', logging: { silent: true } });
+    emptyApp.register('EmptyTrapPortal', EmptyTrap);
+    emptyApp.mount('EmptyTrapPortal', '#app');
+    const emptyInst = emptyApp.activePage;
+    document.querySelector('#t').focus();
+    emptyInst.state.open = true;
+    await nextTick();
+    const emptyDlg = document.querySelector('#empty-dlg');
+    assert.equal(document.activeElement, emptyDlg, 'focuses container when no focusable children exist');
+    assert.equal(emptyDlg.getAttribute('tabindex'), '-1');
+    assert.equal(dispatchKey('Tab').defaultPrevented, true);
+    assert.equal(document.activeElement, emptyDlg);
+    emptyInst.state.open = false;
+    await nextTick();
+    assert.equal(emptyDlg.hasAttribute('tabindex'), false, 'removes temporary tabindex on close');
+    assert.equal(document.activeElement.id, 't');
+    emptyInst.unmount();
+
+    // Portal without trap-focus leaves focus alone and does not intercept Tab
+    setupDom('<button id="outside-b">Outside</button>');
+    const NoTrap = compileComponent(
+      `
+<state open="false" />
+<div>
+  <button id="nt-trigger" @click="open = true">Open</button>
+  <@portal to="body">
+    <@if open>
+      <div id="nt-dlg"><button id="nt-btn">Inside</button></div>
+    </@if>
+  </@portal>
+</div>
+`,
+      'NoTrapPortal',
+    );
+    const ntApp = new AvenxApp({ target: '#app', logging: { silent: true } });
+    ntApp.register('NoTrapPortal', NoTrap);
+    ntApp.mount('NoTrapPortal', '#app');
+    const ntInst = ntApp.activePage;
+    const ntTrigger = document.querySelector('#nt-trigger');
+    ntTrigger.focus();
+    ntInst.state.open = true;
+    await nextTick();
+    assert.equal(document.activeElement, ntTrigger, 'portal without trap-focus does not steal focus');
+    assert.equal(dispatchKey('Tab').defaultPrevented, false, 'portal without trap-focus does not intercept Tab');
+    ntInst.unmount();
+
+    // String-renderer fallback path <@portal to="body" trap-focus>
+    setupDom('<main><button id="sm-main">Main</button></main>');
+    const StringTrap = compileComponent(
+      `
+<state open="true" />
+<div>
+  <template></template>
+  <@portal to="body" trap-focus>
+    <div id="s-dlg" role="dialog" aria-modal="true">
+      <button id="s-first">First</button>
+      <button id="s-last" @click="open = false">Last</button>
+    </div>
+  </@portal>
+</div>
+`,
+      'StringTrapPortal',
+    );
+    assert.equal(StringTrap.__axProgram, undefined, 'StringTrapPortal uses string-renderer fallback');
+    const smMain = document.querySelector('#sm-main');
+    smMain.focus();
+    const sTrapApp = new AvenxApp({ target: '#app', logging: { silent: true } });
+    sTrapApp.register('StringTrapPortal', StringTrap);
+    sTrapApp.mount('StringTrapPortal', '#app');
+    const sTrapInst = sTrapApp.activePage;
+    await nextTick();
+    const sFirst = document.querySelector('#s-first');
+    const sLast = document.querySelector('#s-last');
+    assert.equal(document.activeElement, sFirst, 'string path trap-focus moves focus on mount');
+    assert.equal(dispatchKey('Escape').defaultPrevented, false, 'string path ignores Escape');
+    sLast.focus();
+    assert.equal(dispatchKey('Tab').defaultPrevented, true);
+    assert.equal(document.activeElement, sFirst);
+    assert.equal(dispatchKey('Tab', true).defaultPrevented, true);
+    assert.equal(document.activeElement, sLast);
+    sTrapInst.unmount();
+    assert.equal(document.activeElement, smMain, 'unmounting string trap restores previous focus');
+
+    // Focusability rules: disabled <fieldset> (with first <legend> exception), hidden, inert, negative/positive tabindex
+    setupDom(`
+      <div id="focus-root">
+        <fieldset id="fs-enabled">
+          <button id="fs-enabled-btn">Enabled Fieldset</button>
+        </fieldset>
+        <fieldset id="fs-no-legend" disabled>
+          <button id="fs-no-legend-btn">Disabled No Legend</button>
+        </fieldset>
+        <fieldset id="fs-with-legend" disabled>
+          <legend id="fs-first-legend" tabindex="0">
+            <button id="fs-first-legend-btn">First Legend Button</button>
+          </legend>
+          <legend id="fs-second-legend" tabindex="0">
+            <button id="fs-second-legend-btn">Second Legend Button</button>
+          </legend>
+          <button id="fs-disabled-btn">Disabled Fieldset Button</button>
+        </fieldset>
+        <button id="hidden-btn" hidden>Hidden</button>
+        <div hidden><button id="hidden-child">Hidden Child</button></div>
+        <button id="inert-btn" inert>Inert</button>
+        <div inert><button id="inert-child">Inert Child</button></div>
+        <button id="neg-tab" tabindex="-1">Negative</button>
+        <button id="pos-2a" tabindex="2">Pos 2A</button>
+        <button id="zero-tab" tabindex="0">Zero</button>
+        <button id="pos-1" tabindex="1">Pos 1</button>
+        <button id="pos-2b" tabindex="2">Pos 2B</button>
+      </div>
+    `);
+    const focusRoot = document.querySelector('#focus-root');
+    assert.deepEqual(
+      getFocusableElements([focusRoot]).map((el) => el.id),
+      [
+        'pos-1',
+        'pos-2a',
+        'pos-2b',
+        'fs-enabled-btn',
+        'fs-first-legend',
+        'fs-first-legend-btn',
+        'zero-tab',
+      ],
+      'filters disabled fieldset (except first legend), hidden, inert, and negative tabindex; sorts positive tabindex ahead in order',
+    );
+
+    // Nested sibling traps: closing outer while inner is open, and closing inner after its trigger is removed
+    setupDom('<main><button id="nest-main">Main</button></main>');
+    const SiblingTraps = compileComponent(
+      `
+<state outerOpen="false" innerOpen="false" />
+<div>
+  <button id="outer-trigger" @click="outerOpen = true">Open Outer</button>
+  <button id="inner-trigger" @click="innerOpen = true">Open Inner</button>
+  <@portal to="body" trap-focus>
+    <@if outerOpen>
+      <div id="outer-dlg" role="dialog" aria-modal="true">
+        <button id="outer-first">Outer First</button>
+        <button id="nested-trigger" @click="innerOpen = true">Open Confirm</button>
+        <button id="outer-last">Outer Last</button>
+      </div>
+    </@if>
+  </@portal>
+  <@portal to="body" trap-focus>
+    <@if innerOpen>
+      <div id="inner-dlg" role="alertdialog" aria-modal="true">
+        <button id="inner-first">Inner First</button>
+        <button id="inner-last">Inner Last</button>
+      </div>
+    </@if>
+  </@portal>
+</div>
+`,
+      'SiblingTrapPortals',
+    );
+    assert.ok(SiblingTraps.__axProgram, 'SiblingTrapPortals uses compiled render program');
+
+    const sibApp = new AvenxApp({ target: '#app', logging: { silent: true } });
+    sibApp.register('SiblingTrapPortals', SiblingTraps);
+    sibApp.mount('SiblingTrapPortals', '#app');
+    const sibInst = sibApp.activePage;
+
+    const outerTrigger = document.querySelector('#outer-trigger');
+    const innerTrigger = document.querySelector('#inner-trigger');
+
+    // Closing outer trap while inner trap is still open leaves inner active and keeps its focus
+    outerTrigger.focus();
+    sibInst.state.outerOpen = true;
+    await nextTick();
+    assert.equal(document.activeElement.id, 'outer-first');
+
+    innerTrigger.focus();
+    sibInst.state.innerOpen = true;
+    await nextTick();
+    assert.equal(document.activeElement.id, 'inner-first');
+
+    sibInst.state.outerOpen = false;
+    await nextTick();
+    assert.equal(document.querySelector('#outer-dlg'), null, 'outer dialog closed');
+    assert.ok(document.querySelector('#inner-dlg'), 'inner dialog remains open');
+    assert.equal(document.activeElement.id, 'inner-first', 'closing non-top outer trap does not steal focus from inner trap');
+    document.querySelector('#inner-last').focus();
+    assert.equal(dispatchKey('Tab').defaultPrevented, true);
+    assert.equal(document.activeElement.id, 'inner-first', 'inner trap continues wrapping Tab after outer closes');
+
+    sibInst.state.innerOpen = false;
+    await nextTick();
+    assert.equal(document.activeElement, innerTrigger, 'closing inner trap restores its own trigger focus');
+
+    // Closing nested trap after its trigger was removed restores focus to the outer dialog
+    outerTrigger.focus();
+    sibInst.state.outerOpen = true;
+    await nextTick();
+    const nestedTrigger = document.querySelector('#nested-trigger');
+    nestedTrigger.focus();
+    sibInst.state.innerOpen = true;
+    await nextTick();
+    assert.equal(document.activeElement.id, 'inner-first');
+
+    nestedTrigger.remove();
+    sibInst.state.innerOpen = false;
+    await nextTick();
+    assert.equal(document.activeElement.id, 'outer-first', 'closing nested trap with removed trigger returns focus to outer dialog');
+    assert.equal(dispatchKey('Tab', true).defaultPrevented, true);
+    assert.equal(document.activeElement.id, 'outer-last', 'outer trap resumes handling Shift+Tab');
+
+    sibInst.state.outerOpen = false;
+    await nextTick();
+    assert.equal(document.activeElement, outerTrigger);
+    sibInst.unmount();
+
+    // A radio group is one tab stop, and a closed <details> hides everything but its summary
+    const edgeHost = document.createElement('div');
+    edgeHost.innerHTML = `
+      <button id="edge-btn">A</button>
+      <input type="radio" name="edge" id="edge-r1" />
+      <input type="radio" name="edge" id="edge-r2" checked />
+      <details><summary id="edge-summary">More</summary><button id="edge-hidden">B</button></details>`;
+    document.body.appendChild(edgeHost);
+    const edgeIds = () => getFocusableElements([edgeHost]).map((el) => el.id);
+    assert.deepEqual(edgeIds(), ['edge-btn', 'edge-r2', 'edge-summary'], 'only the checked radio and the summary are tab stops');
+    edgeHost.querySelector('#edge-r2').checked = false;
+    assert.deepEqual(edgeIds(), ['edge-btn', 'edge-r1', 'edge-summary'], 'an unchecked group is still one tab stop');
+    edgeHost.querySelector('#edge-r2').focus();
+    assert.deepEqual(edgeIds(), ['edge-btn', 'edge-r2', 'edge-summary'], 'the focused radio stands for its group');
+    edgeHost.querySelector('details').setAttribute('open', '');
+    assert.ok(edgeIds().includes('edge-hidden'), 'an open <details> exposes its controls');
+    edgeHost.remove();
+    
+    console.log('  ✅ <@portal trap-focus> on compiled and string paths (#2584)');
   }
 
   console.log('✅ All portal tests passed!');

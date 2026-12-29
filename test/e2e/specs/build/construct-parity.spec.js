@@ -1,8 +1,9 @@
 import fs from 'fs';
 import path from 'path';
+import { CONTROL_FLOW, DIRECTIVES } from '../../../../lib/core/language/vocabulary.js';
 import { RESERVED_DIRECTIVE_NAMES } from '../../../../lib/core/renderer/constants.js';
 import { test, expect } from '../../support/fixtures.js';
-import { APPS_DIR } from '../../support/apps.js';
+import { APPS_DIR, REPO_ROOT } from '../../support/apps.js';
 
 /**
  * Every documented template construct, from both bundles, compared one by one.
@@ -32,8 +33,9 @@ import { APPS_DIR } from '../../support/apps.js';
  *    and neither raised an error a test could see.
  *
  * Adding a construct: give it a `data-construct` section in the fixture and an
- * entry in CONSTRUCTS. The coverage test at the bottom fails if the two lists
- * disagree.
+ * entry in CONSTRUCTS. The coverage tests at the bottom fail if the two lists
+ * disagree, or if a directive module, or a block or directive of the
+ * vocabulary, is neither in DIRECTIVE_CHECKS nor in EXEMPT_DIRECTIVES.
  */
 const BUILDS = [
   { label: 'production', entry: 'index.html' },
@@ -103,6 +105,18 @@ function serialise(root, omit) {
 const rows = (section, testId = 'row') => section.getByTestId(testId);
 
 /**
+ * Types three characters well within one delay. The bound state holds all of
+ * them, the debounced handler runs once and reads the last value, and the
+ * throttled one runs for the first key and again for the last.
+ * @param {{section: import('@playwright/test').Locator}} context - The construct section.
+ * @returns {Promise<void>}
+ */
+async function typeQuickly({ section }) {
+  await section.getByTestId('timing-input').pressSequentially('abc');
+  await expect(section.getByTestId('timing-state')).toHaveText('abc/abc/1/2');
+}
+
+/**
  * Starts recording every class any element in a section carries, including
  * elements inserted later.
  *
@@ -147,6 +161,20 @@ async function recordClasses(section) {
 const recordedClasses = (page) => page.evaluate(() => [...(window.__parityClasses || [])]);
 
 /**
+ * A bound input keeps the author's own `@input`, which reads the new value. A
+ * form reset writes the state back without running it.
+ * @param {{section: import('@playwright/test').Locator}} context - The form.
+ */
+async function listenOnBoundInput({ section }) {
+  const heard = section.getByTestId('heard');
+  await expect(heard).toHaveText('Ada/');
+  await section.getByLabel('Name').fill('Grace');
+  await expect(heard).toHaveText('Grace/Grace');
+  await section.getByRole('button', { name: 'Reset' }).click();
+  await expect(heard).toHaveText('Ada/Grace');
+}
+
+/**
  * Exercise the same edits on a compiled page and on the string renderer.
  * @param {{section: import('@playwright/test').Locator}} context - The editable and its peer.
  */
@@ -183,6 +211,30 @@ async function editText({ section }) {
   await expect(heading).toBeFocused();
   await expect(heading).toHaveText('<b>Grace</b>');
   await expect(heading.locator('b')).toHaveCount(0);
+}
+
+/**
+ * Leaves the page through the router, which unmounts the owner of its
+ * portals, and comes back. `<body>` outlives the page, so portalled content
+ * that was not removed with its owner would still be in it.
+ * @param {import('@playwright/test').Page} page - The page.
+ * @returns {Promise<void>}
+ */
+async function unmountPortalOwner(page) {
+  const inBody = page.locator('body > [data-testid="portalled-to-body"]');
+  const { hash } = new URL(page.url());
+  const go = (route) =>
+    page.evaluate((to) => {
+      window.location.hash = to;
+    }, route);
+  // Right on the first load as well, not only after coming back.
+  await expect(page.getByTestId('portal-target').getByTestId('portalled')).toHaveCount(1);
+  await expect(inBody).toHaveCount(1);
+  await go('#/forms');
+  await expect(page.getByTestId('heading')).toHaveText('Forms');
+  await expect(page.getByTestId('portalled-to-body')).toHaveCount(0);
+  await go(hash);
+  await expect(inBody).toHaveCount(1);
 }
 
 /**
@@ -377,11 +429,21 @@ const CONSTRUCTS = {
       await expect(section.getByTestId('after-switch')).toHaveText('after the switch');
     },
   },
+  contracts: {
+    hash: '#/control',
+    async steps({ page, section }) {
+      await expect(rows(section, 'contract')).toHaveText(['static', 'isolated 0', 'pure 0', 'deterministic 0']);
+      await page.getByTestId('inc').click();
+      await expect(rows(section, 'contract')).toHaveText(['static', 'isolated 1', 'pure 1', 'deterministic 1']);
+    },
+  },
 
   // ---- Forms (#/forms) -----------------------------------------------------
   editable: { hash: '#/forms', steps: editText },
   'interpolated-editable-on-string-path': { hash: '#/string-path', steps: editText },
   'editable-on-string-path': { hash: '#/string-path', steps: editText },
+  'bind-with-listener': { hash: '#/forms', steps: listenOnBoundInput },
+  'bind-with-listener-on-string-path': { hash: '#/string-path', steps: listenOnBoundInput },
   bind: {
     hash: '#/forms',
     async steps({ section }) {
@@ -474,6 +536,38 @@ const CONSTRUCTS = {
       await page.getByTestId('rename').click();
       await expect(section.getByTestId('frame-title')).toHaveText('Annual');
       await expect(section.getByTestId('badge-label')).toHaveText('badge: Annual');
+    },
+  },
+  portal: {
+    hash: '#/components',
+    async steps({ page, section }) {
+      await unmountPortalOwner(page);
+      // In the declared target, next to the owner, and nowhere else.
+      const inTarget = section.getByTestId('portal-target').getByTestId('portalled');
+      await expect(inTarget).toHaveText('portalled from Quarterly');
+      await expect(page.getByTestId('portalled')).toHaveCount(1);
+      // Still the owner's markup: a prop change reaches it there.
+      await page.getByTestId('rename').click();
+      await expect(inTarget).toHaveText('portalled from Annual');
+      await expect(page.getByTestId('portalled-to-body')).toHaveText('in the body from Annual');
+      // The owner's own <@if> takes it out of the target, and puts it back once.
+      await section.getByTestId('toggle-portal').click();
+      await expect(page.getByTestId('portalled')).toHaveCount(0);
+      await section.getByTestId('toggle-portal').click();
+      await expect(inTarget).toHaveText('portalled from Annual');
+      await expect(page.getByTestId('portalled')).toHaveCount(1);
+    },
+  },
+  'portal-on-string-path': {
+    hash: '#/string-path',
+    async steps({ page, section }) {
+      await unmountPortalOwner(page);
+      const inTarget = section.getByTestId('portal-target').getByTestId('portalled');
+      await expect(inTarget).toHaveText('portalled from Ada');
+      await page.getByTestId('rename').click();
+      await expect(inTarget).toHaveText('portalled from Grace');
+      await expect(page.getByTestId('portalled-to-body')).toHaveText('in the body from Grace');
+      await expect(page.getByTestId('portalled')).toHaveCount(1);
     },
   },
   slots: {
@@ -752,6 +846,14 @@ const CONSTRUCTS = {
       await expect(section.getByTestId('outside-state')).toHaveText('closed/1');
     },
   },
+  'event-timing': {
+    hash: '',
+    steps: typeQuickly,
+  },
+  'event-timing-on-string-path': {
+    hash: '#/string-path',
+    steps: typeQuickly,
+  },
 };
 
 test.describe('every documented construct renders the same from both bundles', () => {
@@ -811,6 +913,93 @@ test.describe('every documented construct renders the same from both bundles', (
   }
 });
 
+/**
+ * What the framework implements, by name, each with the checks above that are
+ * about it. The names come from two lists outside this suite: the modules in
+ * lib/compiler/parser/directives/, and the blocks and `data-ax-*` directives
+ * in lib/core/language/vocabulary.js. Neither is enough alone: `<@if>` has no
+ * module, and `<transition>` is not in the vocabulary. A module stands for the
+ * construct it handles, not for its own output: a page that compiles is built
+ * from the template as it was before every pass except `bindDirectives`.
+ *
+ * The fixture and CONSTRUCTS both live in this suite, so comparing the two
+ * cannot notice a directive that is in neither, as `<@portal>` once was. A new
+ * name in one of those lists fails the last test below until it is mapped
+ * here, or listed in EXEMPT_DIRECTIVES with the reason it is not compared.
+ * @type {Object<string, string[]>}
+ */
+const DIRECTIVE_CHECKS = {
+  'bindDirectives.js': [
+    'bind',
+    'bind-with-listener',
+    'bind-with-listener-on-string-path',
+    'editable',
+    'editable-on-string-path',
+    'interpolated-editable-on-string-path',
+    'textarea-on-string-path',
+  ],
+  'componentTags.js': [
+    'nesting-and-props',
+    'slots',
+    'dynamic-component',
+    'template-slot-on-string-path',
+    'virtual-list',
+  ],
+  'deadlock.js': ['deadlock'],
+  'defer.js': ['defer-idle', 'defer-timer', 'defer-interaction', 'defer-expression', 'defer-visible'],
+  'errorBoundary.js': ['error-boundary'],
+  'eventDelegation.js': [
+    'event-outside',
+    'event-outside-on-string-path',
+    'event-timing',
+    'event-timing-on-string-path',
+  ],
+  'forLoops.js': ['for-array', 'for-object', 'for-map', 'for-set', 'for-range'],
+  'portal.js': ['portal', 'portal-on-string-path'],
+  'scopedSlots.js': ['scoped-slot'],
+  'slotProps.js': ['scoped-slot'],
+  'suspense.js': ['suspense'],
+  'switchBlocks.js': ['switch', 'switch-on-string-path'],
+  'transitions.js': ['transition', 'transition-on-show'],
+  '@if': ['if-chain'],
+  '@switch': ['switch', 'switch-on-string-path'],
+  '@for': ['for-array', 'for-object', 'for-map', 'for-set', 'for-range'],
+  '@defer': ['defer-idle', 'defer-timer', 'defer-interaction', 'defer-expression', 'defer-visible'],
+  '@suspense': ['suspense'],
+  '@errorBoundary': ['error-boundary'],
+  '@deadlock': ['deadlock'],
+  '@static': ['contracts'],
+  '@isolated': ['contracts'],
+  '@pure': ['contracts'],
+  '@deterministic': ['contracts'],
+  '@portal': ['portal', 'portal-on-string-path'],
+  'data-ax-show': ['show', 'transition-on-show'],
+  'data-ax-class': ['class'],
+  'data-ax-style': ['style', 'style-on-string-path'],
+  'data-ax-html': ['html'],
+  'data-ax-bind': [
+    'bind',
+    'bind-with-listener',
+    'bind-with-listener-on-string-path',
+    'editable',
+    'editable-on-string-path',
+    'interpolated-editable-on-string-path',
+    'textarea-on-string-path',
+  ],
+  'data-ax-validate': ['validate'],
+  'data-ax-ref': ['ref'],
+};
+
+/**
+ * Names from the same two lists that are deliberately not compared here, each
+ * with the reason.
+ * @type {Object<string, string>}
+ */
+const EXEMPT_DIRECTIVES = {
+  'index.js': 'the pass pipeline: it orders the other modules and adds no construct of its own',
+  'data-ax-key': 'an internal marker (AVX_W77): a template writes `key` on <@for>, as the for-* checks do',
+};
+
 test.describe('parity fixture coverage', () => {
   test('only the development bundle includes the deadlock source location', () => {
     // The compiled render program can omit the marker from the live DOM
@@ -839,5 +1028,28 @@ test.describe('parity fixture coverage', () => {
     scan(srcDir);
 
     expect([...found].sort()).toEqual(Object.keys(CONSTRUCTS).sort());
+  });
+
+  test('every directive module, block and directive has a check here, or is exempt with a reason', () => {
+    const modules = fs
+      .readdirSync(path.join(REPO_ROOT, 'lib', 'compiler', 'parser', 'directives'))
+      .filter((file) => file.endsWith('.js'));
+    // An arm such as <@else> belongs to its block and is not listed on its own.
+    const arms = new Set(CONTROL_FLOW.flatMap((block) => block.children ?? []));
+    const blocks = CONTROL_FLOW.filter((block) => !arms.has(block.name));
+    const names = [...modules, ...[...blocks, ...DIRECTIVES].map((entry) => entry.name)];
+
+    // Both ways: a name missing here fails, and so does one that is gone from
+    // the framework. A name that is mapped and exempt appears twice and fails.
+    expect([...Object.keys(DIRECTIVE_CHECKS), ...Object.keys(EXEMPT_DIRECTIVES)].sort()).toEqual(names.sort());
+    for (const [name, checks] of Object.entries(DIRECTIVE_CHECKS)) {
+      expect(checks.length, `${name} is mapped to no check`).toBeGreaterThan(0);
+      for (const check of checks) {
+        expect(Object.keys(CONSTRUCTS), `${name} is mapped to "${check}", which is not a check here`).toContain(check);
+      }
+    }
+    for (const [name, reason] of Object.entries(EXEMPT_DIRECTIVES)) {
+      expect(reason.trim(), `${name} is exempt without a reason`).not.toBe('');
+    }
   });
 });

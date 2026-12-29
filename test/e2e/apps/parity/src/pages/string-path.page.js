@@ -14,7 +14,7 @@
   drives them under test.fail(), so a fix turns the run red until the pin is
   removed.
 -->
-<state attrName="'data-tone'" attrValue="'warm'" color="'rgb(255, 0, 0)'" refReport="'unread'" username="''" currentView="ProfileCard" owner="'Ada'" note="'typed before mount'" optIn="true" cityCode="'b'" period="null" status="'idle'" outsideArmed="false" outsideHits="0" />
+<state attrName="'data-tone'" attrValue="'warm'" color="'rgb(255, 0, 0)'" refReport="'unread'" username="''" currentView="ProfileCard" owner="'Ada'" note="'typed before mount'" optIn="true" cityCode="'b'" period="null" status="'idle'" outsideArmed="false" outsideHits="0" timedText="''" timedSeen="''" debounced="0" throttled="0" heard="''" />
 
 <action name="change">attrValue = 'cool'; color = 'rgb(0, 0, 255)';</action>
 <action name="readRef">refReport = this.$refs.probe.dataset.mark + '/' + this.$refs.probe.tagName.toLowerCase();</action>
@@ -68,6 +68,17 @@
     <div data-testid="scoped-empty"><ScopedList /></div>
   </section>
 
+  <!-- The page owns these itself: a child component would compile to a render program. -->
+  <section data-construct="portal-on-string-path">
+    <div data-testid="portal-target" id="parity-string-portal-target"></div>
+    <@portal to="#parity-string-portal-target">
+      <p data-testid="portalled">portalled from {{ owner }}</p>
+    </@portal>
+    <@portal to="body">
+      <p data-testid="portalled-to-body">in the body from {{ owner }}</p>
+    </@portal>
+  </section>
+
   <section data-construct="dynamic-component">
     <Component :is="{{ currentView }}" owner="{{ owner }}" />
     <div data-testid="quoted-dynamic">
@@ -88,6 +99,12 @@
   <section data-construct="textarea-on-string-path">
     <textarea data-testid="note" data-ax-bind="note" aria-label="note"></textarea>
   </section>
+
+  <form data-construct="bind-with-listener-on-string-path">
+    <input aria-label="Name" data-ax-bind="owner" @input="heard = owner" />
+    <button type="reset">Reset</button>
+    <p data-testid="heard">{{ owner }}/{{ heard }}</p>
+  </form>
 
   <section data-construct="template-slot-on-string-path">
     <FrameCard data-props-title="'wrapped'">
@@ -122,5 +139,15 @@
     </div>
     <button data-testid="outside-other">other</button>
     <p data-testid="outside-state">{{ outsideArmed ? 'open' : 'closed' }}/{{ outsideHits }}</p>
+  </section>
+  <section data-construct="event-timing-on-string-path">
+    <input
+      data-testid="timing-input"
+      aria-label="Timed"
+      data-ax-bind="timedText"
+      @input.debounce(1000)="debounced = debounced + 1; timedSeen = timedText"
+      @keyup.throttle(1000)="throttled = throttled + 1"
+    />
+    <p data-testid="timing-state">{{ timedText }}/{{ timedSeen }}/{{ debounced }}/{{ throttled }}</p>
   </section>
 </main>

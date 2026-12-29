@@ -4,4 +4,5 @@ const app = new AvenxApp({ target: '#app' });
 
 app.initRouter({
   '': 'VirtualList',
+  '/horizontal': 'Horizontal',
 });

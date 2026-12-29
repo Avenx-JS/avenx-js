@@ -1,6 +1,7 @@
 <!--
   Control flow: the <@if> chain, and keyed <@for> over every documented
   source -- array, object, Map, Set and numeric range -- with <@empty>.
+  The four contract blocks are here too: each renders a wrapper <div>.
 -->
 <state status="'idle'" count="0" items="[{ id: 1, label: 'one' }, { id: 2, label: 'two' }]" settings="{ theme: 'dark', size: 'large' }" pairs="null" tags="null" range="3" />
 
@@ -103,5 +104,12 @@
       <@default><span data-testid="switch-branch">Other</span></@default>
     </@switch>
     <p data-testid="after-switch">after the switch</p>
+  </section>
+
+  <section data-construct="contracts">
+    <@static><p data-testid="contract">static</p></@static>
+    <@isolated><p data-testid="contract">isolated {{ count }}</p></@isolated>
+    <@pure><p data-testid="contract">pure {{ count }}</p></@pure>
+    <@deterministic><p data-testid="contract">deterministic {{ count }}</p></@deterministic>
   </section>
 </main>
