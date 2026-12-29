@@ -68,6 +68,17 @@
     <div data-testid="scoped-empty"><ScopedList /></div>
   </section>
 
+  <!-- The page owns these itself: a child component would compile to a render program. -->
+  <section data-construct="portal-on-string-path">
+    <div data-testid="portal-target" id="parity-string-portal-target"></div>
+    <@portal to="#parity-string-portal-target">
+      <p data-testid="portalled">portalled from {{ owner }}</p>
+    </@portal>
+    <@portal to="body">
+      <p data-testid="portalled-to-body">in the body from {{ owner }}</p>
+    </@portal>
+  </section>
+
   <section data-construct="dynamic-component">
     <Component :is="{{ currentView }}" owner="{{ owner }}" />
     <div data-testid="quoted-dynamic">

@@ -272,13 +272,13 @@ collector; `test/unit/expressionCollectorCoverage.test.js` pins the fix.
 | Construct group | Page | Engine | Constructs |
 | :--- | :--- | :--- | :--- |
 | Text and attributes | `#/` | compiled | interpolation, raw interpolation, boolean attribute coercion, `data-ax-show`, `-class` (string and object), `-style`, `-html` (sanitised), SVG |
-| Control flow | `#/control` | compiled | `<@if>` / `<@elseif>` / `<@else>`; keyed `<@for>` over an array, object, `Map`, `Set` and numeric range, each with `<@empty>` |
+| Control flow | `#/control` | compiled | `<@if>` / `<@elseif>` / `<@else>`; keyed `<@for>` over an array, object, `Map`, `Set` and numeric range, each with `<@empty>`; the contract blocks `<@static>`, `<@isolated>`, `<@pure>` and `<@deterministic>` |
 | Forms | `#/forms` | compiled | `data-ax-bind` on text, textarea, number, range, date, select, multiple select, boolean checkbox, checkbox group and radio |
-| Components | `#/components` | compiled | static nesting to a grandchild, props, default / named / fallback slots, the `<template slot>` wrapper |
+| Components | `#/components` | compiled | static nesting to a grandchild, props, default / named / fallback slots, the `<template slot>` wrapper, `<@portal>` into an element of the page and into `<body>` |
 | Async | `#/async` | both | `<@defer>` on `idle`, `timer(ms)`, `interaction`, an expression and `visible`; `<resource>`, `<@suspense>`, `<@deadlock>` (in `<AsyncPanel>`); `<@errorBoundary>` (in `<ErrorPanel>`) |
 | Motion | `#/motion` | string | `<transition>` on a keyed list row, `<VirtualList>` |
 | Routing | `#/shell/outlet` | string | a layout's router view (`data-ax-router-view`) |
-| String renderer | `#/string-path` | string | dynamic attribute names, `data-ax-ref`, `data-ax-validate`, scoped slots, `<Component :is>`, and the string renderer's pinned gaps |
+| String renderer | `#/string-path` | string | dynamic attribute names, `data-ax-ref`, `data-ax-validate`, scoped slots, `<Component :is>`, `<@portal>` from the page itself, and the string renderer's pinned gaps |
 
 Each construct is placed on a page that compiles to a render program wherever
 it can be. The constructs the IR refuses (`AVX_W47`) are grouped on pages that
@@ -286,7 +286,11 @@ render through the string renderer. So each engine is compared across both
 build modes, and a compiled construct is not silently moved to the string path
 by an unrelated neighbour. Adding a construct takes a `data-construct` section
 in the fixture and an entry in the spec's `CONSTRUCTS`. A coverage test fails
-if the two lists disagree.
+if the two lists disagree. A second one takes the directive modules in
+`lib/compiler/parser/directives/`, and the blocks and `data-ax-*` directives in
+`lib/core/language/vocabulary.js`. It fails when one of them is neither mapped
+to a check in `DIRECTIVE_CHECKS` nor listed in `EXEMPT_DIRECTIVES` with a
+reason, so a new one in either list cannot skip the suite unnoticed.
 
 Writing the fixture against the documentation turned up a few places where
 the documentation and the framework disagree. They hold identically in both
