@@ -1012,6 +1012,24 @@ try {
     assert.equal(document.activeElement, outerTrigger);
     sibInst.unmount();
 
+    // A radio group is one tab stop, and a closed <details> hides everything but its summary
+    const edgeHost = document.createElement('div');
+    edgeHost.innerHTML = `
+      <button id="edge-btn">A</button>
+      <input type="radio" name="edge" id="edge-r1" />
+      <input type="radio" name="edge" id="edge-r2" checked />
+      <details><summary id="edge-summary">More</summary><button id="edge-hidden">B</button></details>`;
+    document.body.appendChild(edgeHost);
+    const edgeIds = () => getFocusableElements([edgeHost]).map((el) => el.id);
+    assert.deepEqual(edgeIds(), ['edge-btn', 'edge-r2', 'edge-summary'], 'only the checked radio and the summary are tab stops');
+    edgeHost.querySelector('#edge-r2').checked = false;
+    assert.deepEqual(edgeIds(), ['edge-btn', 'edge-r1', 'edge-summary'], 'an unchecked group is still one tab stop');
+    edgeHost.querySelector('#edge-r2').focus();
+    assert.deepEqual(edgeIds(), ['edge-btn', 'edge-r2', 'edge-summary'], 'the focused radio stands for its group');
+    edgeHost.querySelector('details').setAttribute('open', '');
+    assert.ok(edgeIds().includes('edge-hidden'), 'an open <details> exposes its controls');
+    edgeHost.remove();
+    
     console.log('  ✅ <@portal trap-focus> on compiled and string paths (#2584)');
   }
 
