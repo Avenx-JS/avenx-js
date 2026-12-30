@@ -18,19 +18,13 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { format } from 'node:util';
 import Ajv from 'ajv';
-import { AvenxCLI } from '../../bin/cli.js';
-import { setColorEnabled } from '../../bin/colors.js';
 import { buildConfigSchema } from '../../lib/configSchema.js';
+import { invokeCli } from '../helpers/invoke-cli.js';
 
 const bin = fileURLToPath(new URL('../../bin/avenx.js', import.meta.url));
 const root = fs.mkdtempSync(path.join(fs.realpathSync.native(os.tmpdir()), 'avenx-generate-dir-'));
 const outside = fs.mkdtempSync(path.join(fs.realpathSync.native(os.tmpdir()), 'avenx-generate-dir-outside-'));
-
-// As in a started CLI below: no colors, and no terminal to ask a question in.
-setColorEnabled(false);
-process.stdin.isTTY = false;
 
 /**
  * Starts the CLI in a given project, in a process of its own.
@@ -48,46 +42,14 @@ function startIn(cwd, ...args) {
 }
 
 /**
- * Runs `generate` or `destroy` in a given project, in this process. There are
+ * Runs `generate` or `destroy` in the test project, in this process. There are
  * more than 70 such calls below, and starting Node for each of them took this
  * file past the runner's 60 s limit on Windows.
- * @param {string} cwd - Project directory.
- * @param {string} command - The command.
- * @param {...string} args - Its arguments.
- * @returns {Promise<{status: number, output: string}>} Exit status and combined output.
- */
-async function invokeIn(cwd, command, ...args) {
-  const { log, warn, error } = console;
-  const { exit } = process;
-  let stdout = '';
-  let stderr = '';
-  console.log = (...values) => {
-    stdout += `${format(...values)}\n`;
-  };
-  console.warn = console.error = (...values) => {
-    stderr += `${format(...values)}\n`;
-  };
-  // An exit would end this file early, and the runner counts exit code 0 as a pass.
-  process.exit = (code) => {
-    throw new Error(`avenx ${command} called process.exit(${code}):\n${stdout}${stderr}`);
-  };
-  try {
-    await new AvenxCLI({ baseDir: cwd }).run(command, args);
-    return { status: process.exitCode ?? 0, output: stdout + stderr };
-  } finally {
-    process.exitCode = undefined;
-    process.exit = exit;
-    Object.assign(console, { log, warn, error });
-  }
-}
-
-/**
- * Runs `generate` or `destroy` in the test project, in this process.
  * @param {...string} args - The command and its arguments.
  * @returns {Promise<{status: number, output: string}>} Exit status and combined output.
  */
 function invoke(...args) {
-  return invokeIn(root, ...args);
+  return invokeCli(root, ...args);
 }
 
 /**
@@ -519,20 +481,20 @@ try {
         JSON.stringify({ ...JSON.parse(fs.readFileSync(configPath, 'utf8')), srcDir: 'app' }),
       );
 
-      const generated = await invokeIn(appRoot, 'g', 'Widget', '--dir', 'app/features/y');
+      const generated = await invokeCli(appRoot, 'g', 'Widget', '--dir', 'app/features/y');
       assert.equal(generated.status, 0, generated.output);
       assert.ok(fs.existsSync(path.join(appRoot, 'app/features/y/widget/widget.component.js')));
       const main = () => fs.readFileSync(path.join(appRoot, 'app/main.app.js'), 'utf8');
       assert.ok(main().includes("import Widget from './features/y/widget/widget.component.js';"), main());
 
-      const outsideApp = await invokeIn(appRoot, 'g', 'Other', '--dir', 'src/features/y');
+      const outsideApp = await invokeCli(appRoot, 'g', 'Other', '--dir', 'src/features/y');
       assert.equal(outsideApp.status, 1);
       assert.match(outsideApp.output, /is outside the source directory\. Use a folder inside app\//);
 
       const built = startIn(appRoot, 'build');
       assert.equal(built.status, 0, built.output);
 
-      const destroyed = await invokeIn(appRoot, 'd', 'component', 'Widget', '--dir', 'app/features/y');
+      const destroyed = await invokeCli(appRoot, 'd', 'component', 'Widget', '--dir', 'app/features/y');
       assert.equal(destroyed.status, 0, destroyed.output);
       assert.equal(fs.existsSync(path.join(appRoot, 'app/features/y/widget')), false);
       assert.doesNotMatch(main(), /Widget/);

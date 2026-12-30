@@ -15,6 +15,7 @@ import { fileURLToPath } from 'node:url';
 import { buildHtmlData, buildLanguageMetadata, serializeGenerated } from '../../lib/core/language/metadata.js';
 import { DIAGNOSTIC_CATALOGUE } from '../../lib/core/diagnostics/catalogue.js';
 import { EVENT_MODIFIERS } from '../../lib/core/events/modifiers.js';
+import { BIND_MODIFIERS } from '../../lib/core/utils/templateUtils.js';
 import { RESERVED_DIRECTIVE_NAMES } from '../../lib/core/renderer/constants.js';
 import { VALID_CONTRACTS } from '../../lib/compiler/parser/declarations.js';
 
@@ -75,6 +76,7 @@ const contract = metadata.declarations.find((d) => d.name === 'contract');
 assert.deepEqual(contract.attributes.map((a) => a.name).sort(), [...VALID_CONTRACTS].sort(), '<contract> attributes are VALID_CONTRACTS');
 
 assert.deepEqual(metadata.eventModifiers.map((m) => m.name), [...EVENT_MODIFIERS], 'event modifiers are EVENT_MODIFIERS');
+assert.deepEqual(metadata.bindModifiers.map((m) => m.name), [...BIND_MODIFIERS], 'bind modifiers are BIND_MODIFIERS');
 
 for (const directive of metadata.directives) {
   const reserved = directive.name.replace(/^data-ax-/, '');
