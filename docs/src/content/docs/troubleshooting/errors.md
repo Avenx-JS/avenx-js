@@ -460,6 +460,8 @@ const app = new AvenxApp({
 | `[AVX_W85]` | Element <{0}> uses the accesskey attribute (in component <{1}>). | **Identifier:** `COMPILER_A11Y_ACCESSKEY`.<br />**Cause:** An element specifies the `accesskey` attribute, whose shortcuts vary across browsers and often collide with assistive-technology or browser shortcuts.<br />**Resolution:** Remove `accesskey` and prefer visible controls or an explicit `@keydown` handler. Silence with `"warnings": { "AVX_W85": "off" }` in `avenx.config.json` if intentional. |
 | `[AVX_W89]` | {0}="{1}" on <{2}> in component <{3}> refers to id "{4}", which no element in this project's templates or index.html declares ({5}). | **Identifier:** `COMPILER_A11Y_IDREF_MISSING`.<br />**Cause:** An idref attribute (`for`, `aria-labelledby`, `aria-describedby`, `aria-controls`, `aria-owns`, `aria-details`, `aria-errormessage`, `aria-flowto` or `aria-activedescendant`) names an id that no template in the project and no `index.html` declares. Each token of a list is checked.<br />**Resolution:** Correct the reference or add the id to the element it names. Silence with `"warnings": { "AVX_W89": "off" }` (rule name `idref-target`) in `avenx.config.json` when the id is rendered outside Avenx. |
 | `[AVX_W95]` | {0} has no accessible name (in component <{1}>). | **Identifier:** `COMPILER_A11Y_CHART_NAME`.<br />**Cause:** A chart from `@avenx/charts` has no non-empty `title`, `aria-label` or `aria-labelledby`, so a screen reader announces only the kind of chart.<br />**Resolution:** Add a `title` saying what the chart shows. Silence with `"warnings": { "AVX_W95": "off" }` (rule name `chart-name`) in `avenx.config.json` if intentional. |
+| `[AVX_W102]` | Rendered element {0} uses ARIA attribute "{1}", which is not supported by role "{2}". | **Identifier:** `A11Y_ARIA_ROLE_ATTRIBUTE`.<br />**Cause:** A rendered widget state or property is applied to a role that does not support it.<br />**Resolution:** Move the attribute to a supported role or choose the role that matches the element. This finding is produced by `expectNoViolations`; it is not a compile-time warning. |
+| `[AVX_W103]` | Rendered dialog {0} has no accessible name. | **Identifier:** `A11Y_DIALOG_NAME`.<br />**Cause:** The rendered dialog has no non-empty `aria-label` or `aria-labelledby` result.<br />**Resolution:** Add an `aria-label` or point `aria-labelledby` at a rendered element with a non-empty name. This finding is produced by `expectNoViolations`; it is not a compile-time warning. |
 | `[AVX_W88]` | Invalid <@defer> option in component "{0}": {1} The option is ignored. | **Identifier:** `COMPILER_DEFER_OPTION_INVALID`.<br />**Cause:** A `root-margin` is not one to four lengths in `px` or `%`, a `threshold` is not a number from 0 to 1, or either option is written on a `<@defer>` whose `when` trigger is not `visible`.<br />**Resolution:** Use a valid value such as `root-margin="200px"` or `threshold="0.25"`, and use the options only with `when="visible"`. Silence with `"warnings": { "AVX_W88": "off" }` in `avenx.config.json` if intentional. See the [<@defer> guide](/core-concepts/defer/). |
 | `[AVX_W96]`<span id="avx_w96" class="avx-code-anchor"></span> | Translation key "{0}" is missing from locale "{1}" ({2}), used at {3}. | **Identifier:** `COMPILER_MISSING_TRANSLATION` |
 | `[AVX_W97]`<span id="avx_w97" class="avx-code-anchor"></span> | Translation key "{0}" in locale "{1}" ({2}) has no literal template reference. | **Identifier:** `COMPILER_UNUSED_TRANSLATION` |
@@ -5489,3 +5491,19 @@ A `<@suspense>` boundary declared a `delay` or `min-duration` attribute whose va
 
 1. Pass a non-negative number in milliseconds such as `delay="100"` or `min-duration="400"`. `avenx check --fix` removes the unit from a value such as `"100ms"`.
 2. To silence this warning, set `"warnings": { "AVX_W86": "off" }` in `avenx.config.json`.
+
+<span id="avx_w102" class="avx-code-anchor"></span>
+
+### AVX_W102 — A11Y_ARIA_ROLE_ATTRIBUTE
+
+`expectNoViolations` found an ARIA state or property on a rendered role that does not support it. The current runtime matrix checks common dialog, button, form, selection and value roles. It reports other role/property combinations as skipped in the returned report rather than claiming full WAI-ARIA coverage.
+
+Move the property to a role that supports it or choose a role that describes the rendered control. This diagnostic is emitted by the testing API, not by the compiler.
+
+<span id="avx_w103" class="avx-code-anchor"></span>
+
+### AVX_W103 — A11Y_DIALOG_NAME
+
+`expectNoViolations` found a rendered `dialog` or `alertdialog` without a non-empty accessible name. Dialog contents are not used as the dialog's name by this check.
+
+Add an `aria-label`, or set `aria-labelledby` to the `id` of a rendered heading or other element with a non-empty accessible name. This diagnostic is emitted by the testing API, not by the compiler.
