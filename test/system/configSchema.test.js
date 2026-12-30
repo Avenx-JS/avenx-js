@@ -24,7 +24,8 @@ for (const config of [{}, { mode: 'development', style: { preprocessor: 'scss' }
   { server: { https: true, cert: 'certs/dev.pem', key: '/etc/dev-key.pem' } },
   { i18n: { defaultLocale: 'en', locales: { en: 'en.json', 'fr-CA': 'lazy/fr.json' } } },
   { server: { open: true } }, { server: { open: '/orders/4312' } },
-  { budgets: { total: '1.5 MB', css: '$CSS_BUDGET', pages: { dashboard: '700kb' }, warnAtPercent: 80 } }]) {
+  { budgets: { total: '1.5 MB', css: '$CSS_BUDGET', pages: { dashboard: '700kb' }, warnAtPercent: 80 } },
+  { budgets: { total: { max: '1mb', growth: '2%' }, css: { growth: '$CSS_GROWTH' }, pages: { home: { growth: '0kb' } }, baseline: 'sizes.json' } }]) {
   assert.ok(validate(config), JSON.stringify(validate.errors));
 }
 for (const config of [{ modes: 'development' }, { server: { ports: 3000 } },
@@ -35,7 +36,9 @@ for (const config of [{ modes: 'development' }, { server: { ports: 3000 } },
   { server: { https: 'yes' } }, { server: { cert: '' } }, { server: { key: '   ' } },
   { i18n: { locales: {} } }, { i18n: { defaultLocale: 'en', locales: { en: ' ' } } },
   { server: { open: 5 } }, { budgets: { total: 250 } }, { budgets: { css: '0kb' } },
-  { budgets: { pages: { home: '40' } } }, { budgets: { warnAtPercent: 0 } }, { budgets: { js: '1kb' } }]) {
+  { budgets: { pages: { home: '40' } } }, { budgets: { warnAtPercent: 0 } }, { budgets: { js: '1kb' } },
+  { budgets: { total: {} } }, { budgets: { total: { growth: 2 } } }, { budgets: { css: { growth: '-1%' } } },
+  { budgets: { pages: { home: { max: '1kb', grwth: '2%' } } } }, { budgets: { total: '2%' } }, { budgets: { baseline: ' ' } }]) {
   assert.equal(validate(config), false, JSON.stringify(config));
 }
 

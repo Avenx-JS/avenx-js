@@ -75,6 +75,7 @@ ${bold(cyan('Options:'))}
   ${green('--staged')}                  ${gray('"check" and "format" read only the files staged in Git')}
   ${green('--changed[=<ref>]')}         ${gray('"check" and "format" read only files changed against the upstream or <ref>, committed or not')}
   ${green('--save [file]')}             ${gray('Save built asset sizes with "stats" (default: .avenx/size-baseline.json)')}
+  ${green('--build')}                   ${gray('With "stats --save", build first without checking growth budgets, to accept an increase')}
   ${green('--compare [file]')}          ${gray('Compare built asset sizes against a saved baseline')}
   ${green('--max-increase <n%>')}       ${gray('Fail "stats --compare" if total raw, minified or gzip growth exceeds n%')}
   ${green('--top <n>')}                 ${gray('Show only the n largest units in "stats" and say how many were left out')}

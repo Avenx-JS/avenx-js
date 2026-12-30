@@ -885,6 +885,8 @@ pages.Home: 608.35 KB of 620.00 KB (98.1%), 11.65 KB left (138.46 KB gzipped)
 
 `stats` only reports: the exit code stays 0. `avenx build` is what fails, and a build that fails on a budget leaves the previous output in place, so `stats` then still describes that earlier build. With `--json` the same data is in a `budgets` object: `available`, `measure` (`"raw"`), `results` (each with `name`, `status`, `limitBytes`, `bytes`, `gzipBytes`, `marginBytes`, `percent` and `files`) and `unknownPages`. When there is no usable build it holds `available: false` and a `message`. The key is absent when no budgets are configured.
 
+With [growth budgets](/getting-started/configuration#growth-budgets), the report also shows each size in the baseline and now. In the JSON that is `budgets.growth`: `baseline`, `results` (each with `name`, `status`, `budget`, `baselineBytes`, `bytes`, `growthBytes`, `percent`, `allowedBytes` and `changes`), and a `note` or `problem` when nothing could be compared.
+
 #### Ranking and truncating the table
 
 On a large project the table is longer than the question it answers, which is usually "which ones are the big ones". Two flags shape the human table: `npx avenx stats --top 10` and `npx avenx stats --top 10 --sort css`.
@@ -911,10 +913,29 @@ npx avenx stats --compare --max-increase 5%
 ```
 
 `--save [file]` and `--compare [file]` use `.avenx/size-baseline.json` when the
-path is omitted. Pass a different path to keep a baseline under version control.
-Paths are relative to the project root; `--save` creates missing parent
+path is omitted, or [`budgets.baseline`](/getting-started/configuration#growth-budgets)
+when that is configured. Commit the file to share it. Paths are relative to the project root; `--save` creates missing parent
 directories. A missing build, unreadable baseline or invalid threshold exits 1.
 The two operations cannot be combined.
+
+The file is JSON with one size on each line, sorted by file name, and holds no
+dates or machine paths. It records the build `mode`, and `--compare` refuses a
+baseline from the other mode. The growth budgets of `avenx build` read the same
+file. When one is configured, `--save` also records the files each page loads,
+and `--save` and `--compare` measure only the files of the last build instead of
+every script and stylesheet under `distDir`.
+
+`avenx build` fails when a page grew past its growth budget, and leaves the old
+output in place. To accept the increase, build and save in one step:
+
+```bash
+npx avenx stats --save --build
+```
+
+`--build` runs a normal build, hooks included, without the growth budgets. Size
+limits still apply, and nothing is saved when the build fails. It works with
+`--dev` and `--prod`, but not with `--json`. See
+[Accepting an intended increase](/getting-started/configuration#accepting-an-intended-increase).
 
 The comparison lists raw, minified and gzipped bytes for each asset and their
 totals, including added and removed files. `raw` is the emitted file's size and
@@ -951,6 +972,10 @@ npx avenx s [options]
 | Flag / Option | Alias | Description                                                          |
 | ------------- | ----- | -------------------------------------------------------------------- |
 | `--json`      | `-j`  | Outputs structured JSON containing `summary`, `items`, `bundle`, and `budgets` when configured. |
+| `--save [file]` |     | Saves the sizes of the built files as a baseline. |
+| `--build`     |       | With `--save`: builds first, without the growth budgets. |
+| `--compare [file]` |  | Compares the built files with a baseline. |
+| `--max-increase <n%>` | | With `--compare`: fails when a total grew by more than n%. |
 | `--dev`       |       | Requests composition from a development build.                       |
 | `--prod`      |       | Requests composition from a production build.                        |
 
