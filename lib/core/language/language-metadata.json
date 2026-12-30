@@ -2103,6 +2103,62 @@
       "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_w101"
     },
     {
+      "code": "AVX_W102",
+      "name": "CompilerMissingPluralForms",
+      "severity": "warning",
+      "category": "compiler",
+      "summary": "A plural message lacks one or more cardinal categories. Missing forms in the default locale fail the check or build by default.",
+      "causes": [
+        "A translation copied from another language may have fewer forms than this language needs."
+      ],
+      "remedies": [
+        "Add the listed forms to the message. Set AVX_W102 to \"error\" to require them in every locale."
+      ],
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_w102"
+    },
+    {
+      "code": "AVX_W103",
+      "name": "CompilerUnusedPluralForms",
+      "severity": "warning",
+      "category": "compiler",
+      "summary": "A plural message defines a category its language never selects.",
+      "causes": [
+        "A translation tool may have copied categories from the source language."
+      ],
+      "remedies": [
+        "Remove the listed forms after checking the locale. Keep an explicit zero if the message needs separate wording for a count of zero."
+      ],
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_w103"
+    },
+    {
+      "code": "AVX_W104",
+      "name": "CompilerTranslationKind",
+      "severity": "warning",
+      "category": "compiler",
+      "summary": "One locale uses a plural message where another uses a plain string.",
+      "causes": [
+        "A translation was flattened into a string or a plural conversion was incomplete."
+      ],
+      "remedies": [
+        "Use the same message shape in both files. A language with only one category can use a plural message containing just other."
+      ],
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_w104"
+    },
+    {
+      "code": "AVX_W105",
+      "name": "CompilerPluralLocale",
+      "severity": "warning",
+      "category": "compiler",
+      "summary": "The build cannot determine the required plural forms for this locale.",
+      "causes": [
+        "The locale tag is invalid or this Node.js installation lacks plural data for its language."
+      ],
+      "remedies": [
+        "Check the locale tag and run the build with ICU data for that language."
+      ],
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_w105"
+    },
+    {
       "code": "AVX_W11",
       "name": "RouteTitleEvaluationFailed",
       "severity": "warning",

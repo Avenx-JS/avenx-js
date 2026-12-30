@@ -466,6 +466,10 @@ const app = new AvenxApp({
 | `[AVX_W98]`<span id="avx_w98" class="avx-code-anchor"></span> | Translation key "{0}" in locale "{1}" ({2}) uses {3}, but locale "{4}" uses {5}. | **Identifier:** `COMPILER_TRANSLATION_PLACEHOLDERS` |
 | `[AVX_W99]`<span id="avx_w99" class="avx-code-anchor"></span> | Dynamic translation key at {0} cannot be checked statically. | **Identifier:** `COMPILER_DYNAMIC_TRANSLATION` |
 | `[AVX_W100]`<span id="avx_w100" class="avx-code-anchor"></span> | Cannot check locale "{0}" ({1}): {2} | **Identifier:** `COMPILER_TRANSLATION_RESOURCE` |
+| `[AVX_W102]`<span id="avx_w102" class="avx-code-anchor"></span> | Translation key "{0}" in locale "{1}" ({2}) lacks the required plural forms {3}. | **Identifier:** `COMPILER_MISSING_PLURAL_FORMS` |
+| `[AVX_W103]`<span id="avx_w103" class="avx-code-anchor"></span> | Translation key "{0}" in locale "{1}" ({2}) has unused plural forms {3}. | **Identifier:** `COMPILER_UNUSED_PLURAL_FORMS` |
+| `[AVX_W104]`<span id="avx_w104" class="avx-code-anchor"></span> | Translation key "{0}" in locale "{1}" ({2}) is {3}. In locale "{4}" it is {5}. | **Identifier:** `COMPILER_TRANSLATION_KIND` |
+| `[AVX_W105]`<span id="avx_w105" class="avx-code-anchor"></span> | Cannot check plural forms for locale "{0}" ({1}). Intl.PluralRules has no matching language data. | **Identifier:** `COMPILER_PLURAL_LOCALE` |
 | `[AVX_W94]`<span id="avx_w94" class="avx-code-anchor"></span> | Bundle size budget: {0} | **Identifier:** `COMPILER_BUNDLE_BUDGET`.<br />**Cause:** A size limit under `budgets` in `avenx.config.json` is exceeded or nearly used up, or a key under `budgets.pages` names no page.<br />**Resolution:** Reduce the contributors the message lists, turn on `codeSplitting`, or raise the limit. An exceeded budget fails a production build unless `warnings` sets `AVX_W94`. |
 | `[AVX_W101]`<span id="avx_w101" class="avx-code-anchor"></span> | The key on <{0}> is of type {1} and is ignored, so <{0}> is not rebuilt when it changes. Use a string or a number, such as an id. | **Identifier:** `COMPONENT_KEY_NOT_PRIMITIVE`.<br />**Cause:** The `key` on a component tag evaluates to an object, an array or a function.<br />**Resolution:** Use a string or a number that identifies the data, such as `:key="user.id"`. |
 | `[AVX_W92]`<span id="avx_w92" class="avx-code-anchor"></span> | Scoped selector ".{1}" in style block "{2}" of {0} cannot match any element in its template ({3}, line {4}). | **Identifier:** `COMPILER_UNMATCHED_NESTED_CLASS`.<br />**Cause:** A scoped selector in a used `<@css>` block matches no element in the component template: the class or element was removed or renamed, the selector is misspelled, or a simple nested class was written on a child or sibling rather than the element carrying `@css`. Pseudo-classes, pseudo-elements, media queries and compound selectors are matched on their base selector.<br />**Resolution:** Add the class or element to the template, correct the selector, or delete the rule. The check runs after preprocessing for Sass, Less and PostCSS. This is a reading of the static template, not a proof: selectors inside `:deep()`/`::v-deep`/`:global()`, `<@global>` blocks, unreadable dynamic classes, components with script, actions or imports, component tags, slots, events, structural directives, entity-encoded class values, malformed markup, `@keyframes`, custom properties and root elements are not reported. Silence the warning with `"warnings": { "AVX_W92": "off" }` in `avenx.config.json` when a class is added outside the component. |
@@ -3958,6 +3962,30 @@ Use literal keys where possible and test dynamic choices at runtime. This notice
 A configured translation resource could not be read as a JSON object. This fails the check or build by default. The locale path does not exist or its file does not contain a JSON object.
 
 Check i18n.locales relative to the project root and supply a local JSON file even for a lazy locale. See [Checking translation keys](/guides/i18n/#checking-translation-keys).
+
+### AVX_W102 — COMPILER_MISSING_PLURAL_FORMS
+
+A plural message lacks one or more cardinal categories. Missing forms in the default locale fail the check or build by default. A translation copied from another language may have fewer forms than this language needs.
+
+Add the listed forms to the message. Set AVX_W102 to "error" to require them in every locale. See [Checking translation keys](/guides/i18n/#checking-translation-keys).
+
+### AVX_W103 — COMPILER_UNUSED_PLURAL_FORMS
+
+A plural message defines a category its language never selects. A translation tool may have copied categories from the source language.
+
+Remove the listed forms after checking the locale. Keep an explicit zero if the message needs separate wording for a count of zero. See [Checking translation keys](/guides/i18n/#checking-translation-keys).
+
+### AVX_W104 — COMPILER_TRANSLATION_KIND
+
+One locale uses a plural message where another uses a plain string. A translation was flattened into a string or a plural conversion was incomplete.
+
+Use the same message shape in both files. A language with only one category can use a plural message containing just other. See [Checking translation keys](/guides/i18n/#checking-translation-keys).
+
+### AVX_W105 — COMPILER_PLURAL_LOCALE
+
+The build cannot determine the required plural forms for this locale. The locale tag is invalid or this Node.js installation lacks plural data for its language.
+
+Check the locale tag and run the build with ICU data for that language. See [Checking translation keys](/guides/i18n/#checking-translation-keys).
 
 ### AVX_W94 — COMPILER_BUNDLE_BUDGET
 
