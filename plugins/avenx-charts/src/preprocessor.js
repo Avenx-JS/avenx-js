@@ -27,7 +27,7 @@ export function parseChartAttributes(attrStr) {
 
     // Read attribute name
     const nameStart = i;
-    while (i < len && /[a-zA-Z0-9_:.\-[\]]/.test(attrStr[i])) i++;
+    while (i < len && /[@a-zA-Z0-9_:.\-[\]]/.test(attrStr[i])) i++;
     if (i === nameStart) {
       i++;
       continue;

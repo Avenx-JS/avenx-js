@@ -128,7 +128,8 @@ zero. Negative values extend in the opposite direction to positive values.
 - `bar-padding` controls the gap between categories; the default is `0.2`.
 - `title` names the chart for assistive technology; see
   [Accessibility](#accessibility). With `tooltip` set,
-  focus the chart and use arrow keys, Home, or End to inspect categories.
+  focus the chart and use arrow keys, Home, or End to inspect categories. A chart
+  whose events you handle has more keys; see [Keyboard navigation](#keyboard-navigation).
 
 `grid`, `legend` and `tooltip` work like their line chart equivalents. The
 preprocessor accepts the `chart.bar` shorthand wherever it accepts
@@ -163,7 +164,8 @@ the same events as a line chart, and fills the space between the line and zero.
 - `title` names the chart for assistive technology; see
   [Accessibility](#accessibility). With `tooltip` set,
   focus the chart and use the left and right arrow keys, Home, or End to inspect
-  the points.
+  the points. A chart whose events you handle has more keys; see
+  [Keyboard navigation](#keyboard-navigation).
 
 The opacity of the fill is the theme value `areaOpacity`. This page stacks two
 series:
@@ -231,12 +233,13 @@ The shorthand is optional. The `ChartLine` tag above compiles under every build 
 | `title` | `string` | none | Names the chart for screen readers. It is not drawn. See [Accessibility](#accessibility). |
 | `summary` | `string` | none | Describes what the chart shows, read after its name. It is not drawn. |
 | `data-table` | `boolean` | `false` | Adds a visually hidden table of the data for screen readers. Bind it as `:data-table`. |
+| `keyboard` | `boolean` | automatic | Switches [keyboard navigation](#keyboard-navigation) on or off yourself. By default it follows from the events you handle. |
 | `theme` | `'light'`, `'dark'` or `object` | `'light'` | See [Theming](#theming). |
 | `width` | `number` | container width, or 600 | Chart width in pixels. By default the chart follows its container. |
 | `height` | `number` | `320` | Chart height in pixels. |
 | `margin` | `object` | `{ top: 24, right: 24, bottom: 38, left: 52 }` | Plot margins. You can override only some sides. |
 
-Boolean props (`fill`, `dots`, `connect-gaps`, `grid`, `legend`, `tooltip`, `data-table`) are switched on by `true`, `'true'`, `1`, `'1'` or a bare attribute.
+Boolean props (`fill`, `dots`, `connect-gaps`, `grid`, `legend`, `tooltip`, `data-table`, `keyboard`) are switched on by `true`, `'true'`, `1`, `'1'` or a bare attribute.
 
 ### Missing values
 
@@ -286,8 +289,9 @@ The chart emits standard component events with `$emit`, so you listen with the `
 
 | Event | Payload | When |
 |---|---|---|
-| `hover` | `{ index, data, x }` | The pointer moves to a new data point. Only fires when `tooltip` is on. |
-| `leave` | `{}` | The pointer leaves the chart. |
+| `point-click` | `{ index, data, x, series, value }` | A data point is clicked, or activated with Enter or Space. `data` is the row, `x` its label and `series` the key of the series. |
+| `hover` | `{ index, data, x }` | The pointer or the keyboard moves to a new category. Only fires when `tooltip` is on. |
+| `leave` | `{}` | The pointer or the keyboard focus leaves the chart. |
 | `series-toggle` | `{ key, hidden }` | A legend entry is clicked. |
 
 <!-- avenx-build-skip: Template fragment requiring surrounding state and action handlers. -->
@@ -296,11 +300,35 @@ The chart emits standard component events with `$emit`, so you listen with the `
 <ChartLine :data="sales" x="month" y="value" tooltip legend @hover="onHover()" @series-toggle="onToggle()" />
 ```
 
+Use `point-click` to filter a table, open a detail panel or drill down. A click does
+not have to hit the point exactly: it selects the category the tooltip would show, and
+in it the closest series that has a value. A category without any value does nothing.
+
+```html avenx-build kind=page name=chart-drill-down expect=AVX_W46
+<state sales="[
+    { month: 'Jan', north: 1200, south: 800 },
+    { month: 'Feb', north: 2400, south: 950 }
+]" picked="'Nothing selected'" />
+
+<action name="pick">
+    const { x, series, value } = args[0];
+    picked = x + ', ' + series + ': ' + value;
+</action>
+
+<ChartBar :data="sales" x="month" :y="['north', 'south']" title="Sales by region"
+    @point-click="pick(event.detail)" />
+<p>{{ picked }}</p>
+```
+
+The chart above can be operated from the keyboard without further work. See
+[Keyboard navigation](#keyboard-navigation).
+
 ## Accessibility
 
 To a screen reader a chart is one image: its SVG has `role="img"`, so the axis
-labels and shapes inside it are not read. The words that replace it are yours to
-write:
+labels and shapes inside it are not read. A chart whose events you handle is a control
+instead, see [Keyboard navigation](#keyboard-navigation), and its labels are not read
+either. The words that replace them are yours to write:
 
 ```html avenx-build=charts kind=page name=accessible-chart
 <state sales="[
@@ -344,11 +372,66 @@ table with the numbers comes after the chart.
 - For more than 100 points, pass aggregated data to the chart or link to the full
   figures.
 - Choose series colors with enough contrast, and do not rely on color alone.
-- Legend entries respond to a click only, and data points cannot be focused one by
-  one. Do not make either the only way to reach information.
+- Legend entries respond to a click only. Do not make them the only way to reach
+  information.
 
 Pass a value that changes with the bound form, such as `:title="heading"` or
 `:data-table="showTable"`.
+
+### Keyboard navigation
+
+A chart becomes a control with keyboard navigation when your template listens to
+`@point-click` or `@click` on it, or to `@hover` while `tooltip` is on. It is then a
+single tab stop. Inside it, these keys move between the points:
+
+| Key | What it does |
+|---|---|
+| <kbd>←</kbd> <kbd>→</kbd> | Previous or next point of the same series. |
+| <kbd>↑</kbd> <kbd>↓</kbd> | Previous or next series at the same position. |
+| <kbd>Home</kbd> <kbd>End</kbd> | First or last point. |
+| <kbd>Page Up</kbd> <kbd>Page Down</kbd> | Back or forward by a tenth of the points, and by at least 10. |
+| <kbd>Enter</kbd> <kbd>Space</kbd> | Activates the point: `point-click` with the payload a click gives, and a native `click`. |
+
+The order of the points depends on the chart:
+
+- **Line and area charts** follow the rows of the data, from left to right.
+- **Bar charts** go from category to category, and stay in the same series. Up and Down
+  reach the other bars of the group or the stack.
+- **Horizontal bar charts** swap the arrow keys, because their categories run
+  downwards: Up and Down move between categories, Left and Right between series.
+- **Custom charts** built on `BaseChart` work like a line chart. If yours draws
+  something other than a point at `xCoord` and `yCoord`, override
+  `getMarkBounds(index, key)`, and `isHorizontal()` if its categories run downwards.
+
+Series follow the order of `y`. Series switched off in the legend are skipped. The
+keys stop at the ends and do not wrap around.
+
+- **What is announced.** Each move reads the series, the label and the value, such as
+  "North, Feb: 2.5k". The name of the chart is read once, when it gets the focus.
+- **Missing values** are not skipped, so that the series stay comparable. They read "No
+  data", and Enter does nothing on them.
+- **What is shown.** A ring in two contrasting colors surrounds the point. It uses system
+  colors, so it follows the user's palette in forced-colors mode. With `tooltip`, the
+  tooltip opens on the point as well.
+- **New data.** The chart keeps the focus and the position. If the point is gone, the
+  focus moves to the last one that is left, which is announced. A new value of the same
+  point is not announced.
+- **Dense series.** Page Up and Page Down cross a series of any length in about ten
+  presses. For hundreds of points that is still slow, so pass aggregated data, or offer
+  the same action in a list or a search field.
+- **The data table** adds no tab stop. It is for reading, the chart is for acting.
+- Shortcuts with Ctrl, Alt, Shift or Cmd are left to the browser, and so are Up and Down
+  in a chart with one series.
+
+A chart nobody listens to stays an image and is not a tab stop. Bar and area charts
+with `tooltip` are the exception: they can be focused to move the tooltip with the arrow
+keys, Home and End.
+
+The chart reads the handlers from the template. If you add a listener with
+`addEventListener`, or handle the event on a parent element, add `keyboard` to the chart.
+`:keyboard="false"` switches the navigation off, for example when `@click` has nothing to
+do with the points. Enter and Space then no longer reach the handler, so offer the same
+action elsewhere.
 
 ## Theming
 

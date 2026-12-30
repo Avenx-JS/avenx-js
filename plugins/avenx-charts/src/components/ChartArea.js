@@ -19,21 +19,6 @@ export class ChartArea extends ChartLine {
    */
   constructor(bridges, props = {}) {
     super(bridges, props);
-    this.onChartKeyDown = this.onChartKeyDown.bind(this);
-  }
-
-  /** Installs the same pointer and legend listeners as a line chart, plus keyboard navigation. */
-  attachEventListeners() {
-    super.attachEventListeners();
-    this.$refs.svg?.addEventListener('keydown', this.onChartKeyDown);
-    this.$refs.svg?.addEventListener('blur', this.onPointerLeave);
-  }
-
-  /** Removes the listeners installed by attachEventListeners. */
-  detachEventListeners() {
-    super.detachEventListeners();
-    this.$refs.svg?.removeEventListener('keydown', this.onChartKeyDown);
-    this.$refs.svg?.removeEventListener('blur', this.onPointerLeave);
   }
 
   /**
@@ -43,14 +28,11 @@ export class ChartArea extends ChartLine {
     return 'Area chart';
   }
 
-  /** Draws the chart and makes it focusable while its tooltip can be used from the keyboard. */
-  renderChart() {
-    if (!this.getData().length) this.plotData = [];
-    super.renderChart();
-    const svg = this.$refs.svg;
-    if (!svg) return;
-    if (this.isPropTrue('tooltip') && this.plotData.length) svg.setAttribute('tabindex', '0');
-    else svg.removeAttribute('tabindex');
+  /**
+   * @returns {boolean} Whether the arrow keys move the tooltip of a chart nobody listens to.
+   */
+  hasTooltipKeys() {
+    return this.isPropTrue('tooltip') && this.plotData.length > 0;
   }
 
   /**
@@ -133,29 +115,5 @@ export class ChartArea extends ChartLine {
     return `
           <path d="${d}" fill="${escapeHtml(series.color)}" fill-opacity="${escapeHtml(this.activeTheme.areaOpacity)}" class="ax-chart-area" />
         `;
-  }
-
-  /**
-   * Steps through the points with the arrow keys, Home and End.
-   * @param {KeyboardEvent} event - Current key press.
-   */
-  onChartKeyDown(event) {
-    if (!this.isPropTrue('tooltip') || !this.plotData.length) return;
-    const current = this.state.activePointIndex;
-    const last = this.plotData.length - 1;
-    const target = {
-      Home: 0,
-      End: last,
-      ArrowLeft: Math.max(0, current - 1),
-      ArrowRight: Math.min(last, current + 1),
-    }[event.key];
-    if (target === undefined) return;
-    const rect = this.$refs.svg.getBoundingClientRect();
-    if (!rect.width || !rect.height) return;
-    event.preventDefault();
-    this.onPointerMove({
-      clientX: rect.left + (rect.width * this.plotData[target].xCoord) / this.viewBoxWidth,
-      clientY: rect.top + rect.height / 2,
-    });
   }
 }

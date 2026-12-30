@@ -62,8 +62,8 @@ export function buildBarLayout(data, series, layout, options) {
       const valuePos = Math.min(start, end);
       const valueSize = Math.abs(end - start);
       return horizontal
-        ? { x: valuePos, y: band, width: valueSize, height: thickness, color: part.color }
-        : { x: band, y: valuePos, width: thickness, height: valueSize, color: part.color };
+        ? { key: part.key, x: valuePos, y: band, width: valueSize, height: thickness, color: part.color }
+        : { key: part.key, x: band, y: valuePos, width: thickness, height: valueSize, color: part.color };
     });
     return { ...point, categoryCoord, seriesCoords, bars };
   });

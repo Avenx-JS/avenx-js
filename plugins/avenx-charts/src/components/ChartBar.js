@@ -18,21 +18,6 @@ export class ChartBar extends BaseChart {
    */
   constructor(bridges, props = {}) {
     super(bridges, props);
-    this.onChartKeyDown = this.onChartKeyDown.bind(this);
-  }
-
-  /** Installs the same pointer/legend listeners as a line chart plus keyboard navigation. */
-  attachEventListeners() {
-    super.attachEventListeners();
-    this.$refs.svg?.addEventListener('keydown', this.onChartKeyDown);
-    this.$refs.svg?.addEventListener('blur', this.onPointerLeave);
-  }
-
-  /** Removes listeners installed by attachEventListeners. */
-  detachEventListeners() {
-    super.detachEventListeners();
-    this.$refs.svg?.removeEventListener('keydown', this.onChartKeyDown);
-    this.$refs.svg?.removeEventListener('blur', this.onPointerLeave);
   }
 
   /**
@@ -42,14 +27,34 @@ export class ChartBar extends BaseChart {
     return 'Bar chart';
   }
 
-  /** Draws the chart and makes it focusable while its tooltip can be used from the keyboard. */
+  /**
+   * @returns {boolean} Whether the arrow keys move the tooltip of a chart nobody listens to.
+   */
+  hasTooltipKeys() {
+    return this.isPropTrue('tooltip') && this.plotData.length > 0;
+  }
+
+  /**
+   * @returns {boolean} Whether the categories run from top to bottom.
+   */
+  isHorizontal() {
+    return this.props.orientation === 'horizontal';
+  }
+
+  /**
+   * @param {number} index - Category index.
+   * @param {string} key - Series key.
+   * @returns {{x: number, y: number, width: number, height: number}|null} The bar, or null when it is missing.
+   */
+  getMarkBounds(index, key) {
+    return this.plotData[index]?.bars.find((bar) => bar.key === key) ?? null;
+  }
+
+  /** Draws the chart and keeps an open tooltip in step with it. */
   renderChart() {
-    if (!this.getData().length) this.plotData = [];
     super.renderChart();
     const svg = this.$refs.svg;
     if (!svg) return;
-    if (this.isPropTrue('tooltip') && this.plotData.length) svg.setAttribute('tabindex', '0');
-    else svg.removeAttribute('tabindex');
 
     if (this.state.tooltipVisible) {
       const active = this.plotData[this.state.activePointIndex];
@@ -257,31 +262,5 @@ export class ChartBar extends BaseChart {
    */
   updateTooltipDOM(activeItem, mouseX, mouseY) {
     super.updateTooltipDOM(activeItem, mouseX, mouseY);
-  }
-
-  /**
-   * Steps through categories in visual order, sharing the pointer tooltip path.
-   * @param {KeyboardEvent} event - Current key press.
-   */
-  onChartKeyDown(event) {
-    if (!this.isPropTrue('tooltip') || !this.plotData.length) return;
-    const horizontal = this.barModel.horizontal;
-    const old = this.state.activePointIndex;
-    const last = this.plotData.length - 1;
-    const backward = horizontal ? 'ArrowUp' : 'ArrowLeft';
-    const forward = horizontal ? 'ArrowDown' : 'ArrowRight';
-    let next;
-    if (event.key === 'Home') next = 0;
-    else if (event.key === 'End') next = last;
-    else if (event.key === backward) next = Math.max(0, old - 1);
-    else if (event.key === forward) next = Math.min(last, old + 1);
-    else return;
-    const rect = this.$refs.svg.getBoundingClientRect();
-    if (!rect.width || !rect.height) return;
-    event.preventDefault();
-    const { categoryCoord } = this.plotData[next];
-    const clientX = rect.left + rect.width * (horizontal ? 0.5 : categoryCoord / this.viewBoxWidth);
-    const clientY = rect.top + rect.height * (horizontal ? categoryCoord / this.viewBoxHeight : 0.5);
-    this.onPointerMove({ clientX, clientY });
   }
 }
