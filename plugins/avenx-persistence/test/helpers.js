@@ -183,6 +183,81 @@ export function limitedStorage(limit) {
 }
 
 /**
+ * Wraps a synchronous adapter so that every method answers with a promise, and
+ * a throw becomes a rejection.
+ * @param {object} [inner] - The adapter to wrap. Defaults to a fresh memory adapter.
+ * @returns {object} The asynchronous adapter.
+ */
+export function promiseStorage(inner = memoryStorage()) {
+  return {
+    getItem: async (key) => inner.getItem(key),
+    setItem: async (key, value) => inner.setItem(key, value),
+    removeItem: async (key) => inner.removeItem(key),
+  };
+}
+
+/**
+ * Builds an asynchronous adapter whose operations wait until the test settles
+ * them, in any order. The write index answers by itself, so that a scenario
+ * only deals with entries.
+ * @param {object} [inner] - What it stores into. Defaults to a fresh memory adapter.
+ * @returns {object} The adapter, with `inner`, and `waiting` listing the open operations.
+ */
+export function manualStorage(inner = memoryStorage()) {
+  const waiting = [];
+  const answer = (method, key, value) => {
+    if (key.endsWith(INDEX_KEY)) {
+      return Promise.resolve(inner[method](key, value));
+    }
+    return new Promise((resolve, reject) => {
+      const operation = { method, key, value };
+      const close = () => waiting.splice(waiting.indexOf(operation), 1);
+      operation.succeed = () => {
+        close();
+        resolve(inner[method](key, value));
+      };
+      operation.fail = (error) => {
+        close();
+        reject(error);
+      };
+      waiting.push(operation);
+    });
+  };
+  return {
+    inner,
+    waiting,
+    getItem: (key) => answer('getItem', key),
+    setItem: (key, value) => answer('setItem', key, value),
+    removeItem: (key) => answer('removeItem', key),
+  };
+}
+
+/**
+ * Waits for a condition, without assuming how long it takes.
+ * @param {Function} condition - Returns something truthy when it holds.
+ * @param {string} what - What is being waited for, for the failure message.
+ * @returns {Promise<any>} What the condition returned.
+ */
+export async function until(condition, what) {
+  for (let attempt = 0; attempt < 2000; attempt++) {
+    const result = condition();
+    if (result) return result;
+    await new Promise((resolve) => setImmediate(resolve));
+  }
+  throw new Error(`Timed out waiting for ${what}`);
+}
+
+/**
+ * Lets everything that is not waiting for a timer or the test itself run.
+ * @returns {Promise<void>}
+ */
+export async function turns() {
+  for (let turn = 0; turn < 5; turn++) {
+    await new Promise((resolve) => setImmediate(resolve));
+  }
+}
+
+/**
  * Builds the error a browser raises when storage is full.
  * @returns {Error} A quota error.
  */

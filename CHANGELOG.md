@@ -16,6 +16,19 @@ rest of that directory, and nothing replaced it, so the reference was dead.)
 Production-readiness cycle. No public API was removed and no documented feature
 was dropped. Behaviour changes are listed with their migration.
 
+### Added — asynchronous storage adapters and `indexedDbStorage()` for `@avenx/persistence`
+
+The methods of a `storage` adapter may return promises, so state can be kept in IndexedDB
+or on a server without a copy in memory. `indexedDbStorage()` is included. `whenHydrated()`
+waits for stored state before mounting; without it, bridges show their declared state until
+the read is over. A state key changed in the meantime keeps the user's value. Writes to one
+key are made in order, and quota errors go through the existing eviction. After a failed
+read, stored data is not overwritten: the next change reads again first, and the new
+degraded reason `read` says so. `sync: true` is not available for these adapters. (#2662)
+
+**Migration:** none. Synchronous adapters behave as before. `app.$persistence.flush()` and
+`clear()` now return a promise, which only asynchronous adapters need.
+
 ### Added — `data-ax-bind` modifiers `.number`, `.trim` and `.lazy`, and `AVX_C41`
 
 `data-ax-bind.number` writes a number from a text input, or `null` when the field is

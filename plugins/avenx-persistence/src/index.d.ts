@@ -16,6 +16,20 @@ export interface StorageAdapter {
 }
 
 /**
+ * A place that answers later, such as IndexedDB or a server. State is restored
+ * when `getItem` resolves: see `whenHydrated()`.
+ *
+ * `setItem` should resolve once the value is stored, and reject when it is not,
+ * with an error named `QuotaExceededError` when storage is full. Every promise
+ * must settle: changes are held back while a read is under way.
+ */
+export interface AsyncStorageAdapter {
+    getItem(key: string): Promise<string | null>;
+    setItem(key: string, value: string): Promise<void>;
+    removeItem(key: string): Promise<void>;
+}
+
+/**
  * Which part of the persistence lifecycle a failure came from.
  */
 export type PersistenceFailurePhase =
@@ -53,9 +67,11 @@ export type PersistencePriority = 'low' | 'normal' | 'high';
  * - `write`: storage rejected the write for another reason.
  * - `serialize`: the state could not be turned into a string.
  * - `evicted`: the stored copy was evicted to make room for another bridge.
+ * - `read`: an asynchronous adapter could not read the stored state, so changes
+ *   are held back rather than written over it. The next one reads again.
  * - `unavailable`: the browser's storage is unusable, so state is only held in memory.
  */
-export type PersistenceDegradedReason = 'quota' | 'write' | 'serialize' | 'evicted' | 'unavailable';
+export type PersistenceDegradedReason = 'quota' | 'write' | 'serialize' | 'evicted' | 'read' | 'unavailable';
 
 /**
  * The argument handed to an `onStatusChange` callback.
@@ -83,7 +99,7 @@ export interface PersistenceEnvelope<S = Record<string, any>> {
  */
 export interface PersistenceOptions<S = Record<string, any>> {
     /** Storage adapter. Defaults to `browserLocalStorage()`. */
-    storage?: StorageAdapter;
+    storage?: StorageAdapter | AsyncStorageAdapter;
     /** Prefix applied to the storage key. Defaults to `'avenx:'`. */
     prefix?: string;
     /** Schema version of the persisted state. Defaults to `1`. */
@@ -142,10 +158,16 @@ export interface PersistenceHandle {
     keys(): string[];
     /** Lists the keys whose current state is not safely stored. Empty while persistence works. */
     degraded(): string[];
-    /** Writes pending changes immediately rather than at the end of the tick. */
-    flush(key?: string): void;
-    /** Removes persisted data. Live state is left untouched. */
-    clear(key?: string): void;
+    /**
+     * Writes pending changes immediately rather than at the end of the tick. The
+     * promise resolves when an asynchronous adapter is done, and never rejects.
+     */
+    flush(key?: string): Promise<void>;
+    /**
+     * Removes persisted data. Live state is left untouched. The promise resolves
+     * when an asynchronous adapter is done, and never rejects.
+     */
+    clear(key?: string): Promise<void>;
 }
 
 /**
@@ -175,6 +197,19 @@ export function persist<S extends Record<string, any> = Record<string, any>>(
 ): () => void;
 
 /**
+ * Waits until the stored state of asynchronous adapters is in the bridges.
+ *
+ * The bridges passed in are initialized first, because a bridge starts reading
+ * on first use. Every read under way is waited for. A read that fails counts as
+ * over, so this rejects only when a bridge's own `setup()` throws.
+ *
+ * ```javascript
+ * whenHydrated(cart, prefs).then(() => app.mount('App'));
+ * ```
+ */
+export function whenHydrated(...bridges: object[]): Promise<void>;
+
+/**
  * Official Avenx persistence plugin. Install it to set application-wide
  * defaults and to get `app.$persistence`.
  */
@@ -193,5 +228,30 @@ export function browserSessionStorage(): StorageAdapter;
 
 /** Creates an in-memory adapter. Nothing it holds survives the page. */
 export function memoryStorage(): StorageAdapter;
+
+/**
+ * Where `indexedDbStorage()` keeps its entries.
+ */
+export interface IndexedDbStorageOptions {
+    /** Database name. Defaults to `'avenx-persistence'`. */
+    name?: string;
+    /** Object store name. Defaults to `'state'`. */
+    store?: string;
+    /** Database version, a positive integer. Defaults to `1`. Not the `version` of persisted state. */
+    version?: number;
+    /**
+     * Called while the database is created or upgraded, after the object store
+     * exists. Only work on `transaction` may be waited for here.
+     */
+    upgrade?: (db: IDBDatabase, oldVersion: number, newVersion: number, transaction: IDBTransaction) => void;
+    /** How long to wait for other tabs to close an older version, in milliseconds. Defaults to `3000`. */
+    blockedTimeout?: number;
+}
+
+/**
+ * Creates an adapter over IndexedDB, falling back to memory where there is none.
+ * The database is opened on first use.
+ */
+export function indexedDbStorage(options?: IndexedDbStorageOptions): AsyncStorageAdapter | StorageAdapter;
 
 export default avenxPersistence;

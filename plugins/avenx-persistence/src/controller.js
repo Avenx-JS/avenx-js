@@ -14,12 +14,28 @@
  * Every write goes through the bridge's own `this` facade — the one `setup()`
  * receives — so "state is only written from inside the bridge" still holds
  * with the plugin installed.
+ *
+ * Storage may answer with promises. The two directions then overlap, and two
+ * rules keep them apart. While the stored state is still being read nothing is
+ * written, and a key the user changed in the meantime keeps the user's value.
+ * And a controller has at most one storage operation of its own under way, with
+ * the newest state waiting behind it, so its writes land in order.
  * @module @avenx/persistence/controller
  */
 
+import { after, drive, EVERY_ENTRY, isAsyncStorage, isThenable, locked, markAsync } from './async.js';
 import { queueJob, watchEffect } from './runtime.js';
 import { notifyStatus, report, warnOnce } from './diagnostics.js';
-import { entrySize, evict, findEvictable, forgetWrites, isQuotaError, putBack, recordWrite } from './quota.js';
+import {
+  entrySize,
+  evict,
+  findEvictable,
+  forgetWrites,
+  INDEX_KEY,
+  isQuotaError,
+  putBack,
+  recordWrite,
+} from './quota.js';
 import { getPluginDefaults, listControllers } from './registry.js';
 import { browserLocalStorage, describeUnsupportedSyncStorage, isFallbackStorage } from './storage.js';
 import { clone, isPlainObject, packEnvelope, readEnvelope, snapshot } from './serialize.js';
@@ -43,7 +59,27 @@ const BUILT_IN_DEFAULTS = {
  * The degraded reasons that leave state waiting for storage to accept it.
  * @type {Array<string|null>}
  */
-const UNSTORED = ['quota', 'write', 'evicted'];
+const UNSTORED = ['quota', 'write', 'evicted', 'read'];
+
+/**
+ * One read of the stored state.
+ * @typedef {object} Hydration
+ * @property {object} config - The configuration it started with.
+ * @property {Promise<void>|null} done - Resolves when it is over, however it ended. Null while it never had to wait.
+ * @property {boolean} cancelled - Set when the result must not be used any more.
+ * @property {boolean} saveAfter - Set when a save was asked for that had to wait for it.
+ * @property {{keys: string[], state: object, touched: Set<string>}|null} leftBehind - What the
+ *   bridge held when it was disposed before the read was over.
+ */
+
+/**
+ * One state to store.
+ * @typedef {object} WriteJob
+ * @property {object} config - The configuration it was made with.
+ * @property {string} text - The envelope without its timestamp, to compare by.
+ * @property {string} stored - The text to store.
+ * @property {number|null} savedAt - The timestamp in it, with a `ttl`.
+ */
 
 /**
  * Reports whether state is too old to restore. State without a usable
@@ -119,6 +155,49 @@ export class PersistenceController {
    * @type {{needed: number, available: number}|null}
    */
   #futileEviction = null;
+  /**
+   * The read of the stored state that is under way.
+   * @type {Hydration|null}
+   */
+  #hydration = null;
+  /**
+   * A read that outlived its bridge and still has the bridge's last changes to store.
+   * @type {Hydration|null}
+   */
+  #leftover = null;
+  /**
+   * True after an asynchronous read failed. What storage holds is then unknown,
+   * and saving would replace it with defaults nobody chose, so a save reads again first.
+   * @type {boolean}
+   */
+  #unread = false;
+  /**
+   * The state keys changed since the bridge started, until the stored state is read.
+   * @type {Set<string>}
+   */
+  #touched = new Set();
+  /** @type {Function[]} */
+  #stopTracking = [];
+  /**
+   * The removal that comes next, before any write.
+   * @type {{config: object, clearing: boolean}|null}
+   */
+  #nextRemoval = null;
+  /**
+   * The newest state not handed to storage yet. A newer one replaces it.
+   * @type {WriteJob|null}
+   */
+  #nextWrite = null;
+  /**
+   * The text storage is being asked to hold right now, null for a removal.
+   * @type {{text: string|null}|null}
+   */
+  #current = null;
+  /**
+   * The asynchronous run that is working off the two fields above.
+   * @type {{promise: Promise<void>|null}|null}
+   */
+  #run = null;
   /** @type {Function} */
   #saveJob;
   /** @type {ReturnType<typeof setTimeout>|null} */
@@ -232,10 +311,11 @@ export class PersistenceController {
 
   /**
    * The context handed to the diagnostics reporter.
+   * @param {object} [config] - The configuration to report under. Defaults to the current one.
    * @returns {object} The reporting context.
    */
-  #context() {
-    return { key: this.key, onError: this.#resolve().onError };
+  #context(config = this.#resolve()) {
+    return { key: this.key, onError: config.onError };
   }
 
   /**
@@ -262,22 +342,23 @@ export class PersistenceController {
   }
 
   /**
-   * Serializes the current state, or returns null when serialization failed.
-   * @param {number} [savedAt] - The timestamp to store with it.
+   * Serializes state, or returns null when that failed.
+   * @param {object} config - The resolved configuration.
+   * @param {number|null} [savedAt] - The timestamp to store with it.
+   * @param {Function} [read] - Returns a detached copy of the state. Defaults to the bridge's current state.
    * @returns {string|null} The envelope text, or null.
    */
-  #serializeCurrent(savedAt) {
-    const config = this.#resolve();
+  #serialize(config, savedAt = null, read = () => snapshot(this.owner, this.keys)) {
     let text;
     try {
-      text = config.serialize(packEnvelope(snapshot(this.owner, this.keys), config.version, savedAt));
+      text = config.serialize(packEnvelope(read(), config.version, savedAt === null ? undefined : savedAt));
     } catch (error) {
-      report(this.#context(), 'serialize', 'state could not be serialized and was not persisted', error);
+      report(this.#context(config), 'serialize', 'state could not be serialized and was not persisted', error);
       return null;
     }
     if (typeof text !== 'string') {
       report(
-        this.#context(),
+        this.#context(config),
         'serialize',
         `serialize() returned ${typeof text} instead of a string; nothing was persisted`,
       );
@@ -370,6 +451,12 @@ export class PersistenceController {
     if (this.#removeSyncListener || !config.sync) {
       return;
     }
+    if (isAsyncStorage(config.storage)) {
+      warnOnce(
+        'sync: true has no effect with an asynchronous storage adapter because browsers send no "storage" event for it; use browserLocalStorage() for cross-tab sync',
+      );
+      return;
+    }
     const unsupported = describeUnsupportedSyncStorage(config.storage);
     if (unsupported) {
       warnOnce(
@@ -459,6 +546,9 @@ export class PersistenceController {
    * restored values into state is itself a state change, and a watcher that
    * already existed would answer it by saving what it had just read back — the
    * feedback loop this ordering removes by construction.
+   *
+   * With an asynchronous adapter the read is only started here. The watcher
+   * then exists before the stored state arrives, and is told to ignore it.
    */
   start() {
     if (this.#stopWatcher) {
@@ -468,8 +558,12 @@ export class PersistenceController {
     this.#savedAt = null;
     this.#initialState = config.ttl && config.sync ? snapshot(this.owner, this.keys) : null;
 
+    this.#unread = false;
     if (config.restore) {
-      this.restore();
+      this.#hydrate();
+    } else if (this.#leftover) {
+      // This bridge never reads, so it would not notice being overwritten.
+      this.#leftover.cancelled = true;
     }
 
     this.#priming = true;
@@ -494,7 +588,9 @@ export class PersistenceController {
       this.#attachLifecycleListeners();
     }
     this.#attachSyncListener();
-    this.#settle();
+    if (!this.#hydration) {
+      this.#settle();
+    }
   }
 
   /**
@@ -506,7 +602,13 @@ export class PersistenceController {
       return;
     }
     this.#detachSyncListener();
-    this.save();
+    if (!this.#unread || this.#touched.size > 0) {
+      this.save();
+    }
+    if (this.#hydration) {
+      this.#leaveHydration();
+    }
+    this.#untrack();
     // After the save, which attaches these listeners when it fails.
     this.#detachLifecycleListeners();
     this.#stopWatcher();
@@ -522,63 +624,204 @@ export class PersistenceController {
    * change, `flush()`, the page being hidden and the bridge's disposal each
    * try again. There is no timer behind it, so a store that never accepts
    * anything costs one attempt per change and not a loop.
+   *
+   * The state is serialized during this call even when an earlier write is
+   * still under way, because a disposed bridge is reset right after it.
+   * @returns {Promise<void>|undefined} Resolves, and never rejects, when an
+   *   asynchronous adapter is done. Undefined when there is nothing to wait for.
    */
   save() {
     if (this.#cleared) {
-      return;
+      return this.#idle();
     }
     this.#clearDebounceTimer();
     if (!this.#stopWatcher) {
       // Not watching: either persistence has not started, or the bridge was
       // disposed. Writing here would store the definition's defaults over data
       // the next page load still wants.
-      return;
+      return this.#idle();
+    }
+    if (this.#unread && !this.#hydration) {
+      this.#hydrate();
+    }
+    if (this.#hydration) {
+      // Writing now would replace stored values nobody has seen yet.
+      this.#hydration.saveAfter = true;
+      return this.#idle();
+    }
+    if (this.#unread) {
+      return this.#idle();
     }
     const config = this.#resolve();
-    const text = this.#serializeCurrent();
+    const text = this.#serialize(config);
     if (text === null) {
       this.#setDegraded('serialize');
-      return;
+      return this.#idle();
     }
-    if (text === this.#lastWritten) {
+    if (text === this.#latestText()) {
       // Also reached when a change that could not be stored was undone.
+      if (!this.#run) {
+        this.#settle();
+      }
+      return this.#idle();
+    }
+    const savedAt = config.ttl ? Date.now() : null;
+    const stored = savedAt === null ? text : this.#serialize(config, savedAt);
+    if (stored === null) {
+      this.#setDegraded('serialize');
+      return this.#idle();
+    }
+    this.#nextWrite = { config, text, stored, savedAt };
+    return this.#work();
+  }
+
+  /**
+   * What storage will hold once everything asked of it so far has succeeded.
+   * @returns {string|null} The envelope text, or null when that is nothing or unknown.
+   */
+  #latestText() {
+    if (this.#nextWrite) {
+      return this.#nextWrite.text;
+    }
+    if (this.#nextRemoval) {
+      return null;
+    }
+    return this.#current ? this.#current.text : this.#lastWritten;
+  }
+
+  /**
+   * Works off the waiting removal and write, unless that is already happening.
+   * @returns {Promise<void>|undefined} Resolves when nothing is left to do, or undefined when it is done already.
+   */
+  #work() {
+    if (!this.#run) {
+      const { storage } = (this.#nextWrite || this.#nextRemoval).config;
+      const run = { promise: null };
+      const result = drive(this.#steps(run));
+      if (isThenable(result)) {
+        run.promise = result;
+        this.#run = run;
+        this.#noteAsync(storage);
+      }
+    }
+    return this.#run ? this.#run.promise : undefined;
+  }
+
+  /**
+   * The steps behind {@link PersistenceController##work}.
+   * @param {object} run - The run these steps belong to.
+   * @yields {any} Whatever storage returned.
+   */
+  *#steps(run) {
+    try {
+      while (this.#nextRemoval || this.#nextWrite) {
+        if (this.#nextRemoval) {
+          const removal = this.#nextRemoval;
+          this.#nextRemoval = null;
+          this.#current = { text: null };
+          yield* this.#remove(removal);
+        } else {
+          const job = this.#nextWrite;
+          this.#nextWrite = null;
+          this.#current = job;
+          yield* this.#store(job);
+        }
+      }
+    } finally {
+      this.#current = null;
+      if (this.#run === run) {
+        this.#run = null;
+      }
+    }
+  }
+
+  /**
+   * Takes note that an adapter answers with promises, which nothing showed
+   * until now if it was not asked to read first.
+   * @param {object} storage - The storage adapter.
+   */
+  #noteAsync(storage) {
+    if (markAsync(storage) && this.#removeSyncListener) {
+      this.#detachSyncListener();
+      this.#attachSyncListener();
+    }
+  }
+
+  /**
+   * Waits for the writes and removals that are still under way, including
+   * those of a bridge that was disposed during its first read.
+   * @returns {Promise<void>|undefined} Resolves when they are over, or undefined when there are none.
+   */
+  #written() {
+    if (this.#leftover) {
+      return this.#leftover.done.then(() => this.#written());
+    }
+    return this.#run ? this.#run.promise : undefined;
+  }
+
+  /**
+   * Waits for everything this controller has under way.
+   * @returns {Promise<void>|undefined} Resolves when it is over, or undefined when there is nothing.
+   */
+  #idle() {
+    return this.#hydration ? this.#hydration.done.then(() => this.#idle()) : this.#written();
+  }
+
+  /**
+   * The read of the stored state, for an application that waits for it.
+   * @returns {Promise<void>|null} Resolves, and never rejects, when it is over. Null when none is under way.
+   */
+  get hydrating() {
+    return this.#hydration ? this.#hydration.done : null;
+  }
+
+  /**
+   * Stores one state and reports how that went.
+   * @param {WriteJob} job - The state to store.
+   * @yields {any} Whatever storage returned.
+   */
+  *#store(job) {
+    const { config, text } = job;
+    if (this.#config === config && text === this.#lastWritten) {
+      // The write that was under way when this was queued changed nothing in the end.
+      this.#current = null;
       this.#settle();
       return;
     }
-    const savedAt = config.ttl ? Date.now() : null;
-    const stored = savedAt === null ? text : this.#serializeCurrent(savedAt);
-    if (stored === null) {
-      this.#setDegraded('serialize');
-      return;
-    }
-
     const unchangedSinceEviction = text === this.#evictedText;
-    const { error, evicted } = this.#write(stored, config, !unchangedSinceEviction);
-    if (!error) {
-      this.#lastWritten = text;
-      this.#savedAt = savedAt;
-      this.#storedRaw = stored;
-    }
+    const { error, evicted } = yield* this.#write(job, !unchangedSinceEviction);
 
     // Callbacks run last: one that saves or clears must find this write settled.
+    this.#current = null;
     for (const entry of evicted) {
       this.#reportEviction(entry, config);
     }
+    const isCurrent = this.#config === config;
     if (!error) {
-      this.#settle();
+      // Another bridge's eviction can have removed it again by now.
+      if (isCurrent && this.#lastWritten === text) {
+        this.#settle();
+      }
       return;
     }
-    this.#attachLifecycleListeners();
+    if (isCurrent && this.#stopWatcher) {
+      this.#attachLifecycleListeners();
+    }
     if (unchangedSinceEviction) {
       // The eviction was reported, and there is still no room. Nothing is new.
       return;
     }
-    if (isQuotaError(error)) {
-      report(this.#context(), 'quota', 'storage quota exceeded; this change was not persisted', error);
-      this.#setDegraded('quota');
-    } else {
-      report(this.#context(), 'write', 'storage rejected the write; this change was not persisted', error);
-      this.#setDegraded('write');
+    const full = isQuotaError(error);
+    report(
+      this.#context(config),
+      full ? 'quota' : 'write',
+      full
+        ? 'storage quota exceeded; this change was not persisted'
+        : 'storage rejected the write; this change was not persisted',
+      error,
+    );
+    if (isCurrent) {
+      this.#setDegraded(full ? 'quota' : 'write');
     }
   }
 
@@ -596,63 +839,99 @@ export class PersistenceController {
    * allows and tries exactly once more. Whatever still fits afterwards is put
    * back: everything when the second attempt failed too, and otherwise the
    * entries that turned out not to be in the way.
-   * @param {string} stored - The text to store.
-   * @param {object} config - The resolved configuration.
+   * @param {WriteJob} job - The state to store.
    * @param {boolean} mayEvict - Whether other entries may be evicted for it.
+   * @yields {any} Whatever storage returned.
    * @returns {{error: any, evicted: object[]}} The failure, or null, and the entries now gone.
    */
-  #write(stored, config, mayEvict) {
+  *#write(job, mayEvict) {
+    const { config, stored } = job;
     const { storage, storageKey, prefix } = config;
     try {
-      storage.setItem(storageKey, stored);
-      recordWrite(storage, prefix, this.#entry(config));
-      return { error: null, evicted: [] };
+      yield locked(storage, storageKey, () =>
+        after(storage.setItem(storageKey, stored), () => this.#acknowledge(job)),
+      );
     } catch (error) {
       if (!mayEvict || !isQuotaError(error)) {
         return { error: error || new Error('unknown storage error'), evicted: [] };
       }
-
-      const known = listControllers()
-        .map((controller) => controller.describeEntry(storage, prefix))
-        .filter(Boolean);
-      const candidates = findEvictable(storage, prefix, this.#entry(config), known);
-      const available = candidates.reduce((sum, entry) => sum + entrySize(entry.storageKey, entry.raw), 0);
-      let current = null;
-      try {
-        current = storage.getItem(storageKey);
-      } catch {
-        // Unreadable counts as absent, which only asks for more room.
-      }
-      // Some space is always needed, even by a write that does not grow: it failed.
-      const needed = Math.max(1, entrySize(storageKey, stored) - entrySize(storageKey, current));
-      const futile = this.#futileEviction;
-      if (futile && needed >= futile.needed && available <= futile.available) {
-        return { error, evicted: [] };
-      }
-
-      const removed = evict(storage, candidates, needed);
-      if (removed.length === 0) {
-        // Nothing to evict: a store with no quota at all, or one filled by
-        // others. A second attempt would fail the same way.
-        return { error, evicted: [] };
-      }
-      let failure = null;
-      try {
-        storage.setItem(storageKey, stored);
-        // Before putting anything back, while there is room for the index.
-        recordWrite(storage, prefix, this.#entry(config));
-      } catch (retryError) {
-        failure = retryError || error;
-        this.#futileEviction = { needed, available };
-      }
-      const lost = putBack(storage, removed);
-      forgetWrites(
-        storage,
-        prefix,
-        lost.map((entry) => entry.key),
-      );
-      return { error: failure, evicted: lost };
+      return yield locked(storage, EVERY_ENTRY, () => drive(this.#writeWithEviction(job, error)));
     }
+    yield locked(storage, prefix + INDEX_KEY, () => drive(recordWrite(storage, prefix, this.#entry(config))));
+    return { error: null, evicted: [] };
+  }
+
+  /**
+   * Records what storage holds now. Runs before any other operation on the
+   * entry can start, so that an eviction finds the record up to date.
+   * @param {WriteJob} job - The state that was stored.
+   */
+  #acknowledge(job) {
+    if (this.#config === job.config) {
+      this.#lastWritten = job.text;
+      this.#savedAt = job.savedAt;
+      this.#storedRaw = job.stored;
+    }
+  }
+
+  /**
+   * Makes room and tries a write again. Nothing else may use the storage meanwhile.
+   * @param {WriteJob} job - The state to store.
+   * @param {any} error - Why the first attempt failed.
+   * @yields {any} Whatever storage returned.
+   * @returns {{error: any, evicted: object[]}} The failure, or null, and the entries now gone.
+   */
+  *#writeWithEviction(job, error) {
+    const { config, stored } = job;
+    const { storage, storageKey, prefix } = config;
+    const known = listControllers()
+      .map((controller) => controller.describeEntry(storage, prefix))
+      .filter(Boolean);
+    const candidates = yield* findEvictable(storage, prefix, this.#entry(config), known);
+    const available = candidates.reduce((sum, entry) => sum + entrySize(entry.storageKey, entry.raw), 0);
+    let current = null;
+    try {
+      current = yield storage.getItem(storageKey);
+    } catch {
+      // Unreadable counts as absent, which only asks for more room.
+    }
+    // Some space is always needed, even by a write that does not grow: it failed.
+    const needed = Math.max(1, entrySize(storageKey, stored) - entrySize(storageKey, current));
+    const futile = this.#futileEviction;
+    if (futile && needed >= futile.needed && available <= futile.available) {
+      return { error, evicted: [] };
+    }
+
+    const removed = yield* evict(storage, candidates, needed);
+    if (removed.length === 0) {
+      // Nothing to evict: a store with no quota at all, or one filled by
+      // others. A second attempt would fail the same way.
+      return { error, evicted: [] };
+    }
+    let failure = null;
+    try {
+      yield storage.setItem(storageKey, stored);
+      this.#acknowledge(job);
+      // Before putting anything back, while there is room for the index.
+      yield* recordWrite(storage, prefix, this.#entry(config));
+    } catch (retryError) {
+      failure = retryError || error;
+      this.#futileEviction = { needed, available };
+    }
+    const lost = yield* putBack(storage, removed);
+    yield* forgetWrites(
+      storage,
+      prefix,
+      lost.map((entry) => entry.key),
+    );
+    // Still inside this operation: the evicted bridge's next write must come after.
+    const evicted = lost.map((entry) => {
+      const owner = listControllers().find(
+        (controller) => controller.key === entry.key && controller.describeEntry(storage, prefix),
+      );
+      return { ...entry, owner, wasStored: owner ? owner.forgetStored() : false };
+    });
+    return { error: failure, evicted };
   }
 
   /**
@@ -664,33 +943,39 @@ export class PersistenceController {
    */
   #reportEviction(entry, config) {
     const message = `storage is full; this persisted data (priority "${entry.priority}") was evicted to make room for "${this.key}"`;
-    const owner = listControllers().find(
-      (controller) => controller.key === entry.key && controller.describeEntry(config.storage, config.prefix),
-    );
-    if (owner) {
-      owner.handleEviction(message);
+    if (entry.owner) {
+      entry.owner.handleEviction(message, entry.wasStored);
     } else {
       report({ key: entry.key, onError: config.onError }, 'evicted', message);
     }
   }
 
   /**
-   * Takes note that this bridge's stored data was evicted. Live state is left
-   * alone. It is stored again by the next change, which may evict in turn, or
-   * without evicting anything when it is flushed, hidden or disposed unchanged:
-   * otherwise it would push out the newer entry that replaced it.
-   * @param {string} message - The report to make.
+   * Takes note that this bridge's stored data was evicted.
+   * @returns {boolean} Whether that was a copy of its state. Data this bridge
+   *   neither restored nor wrote is not: losing it leaves the state exactly as
+   *   stored, or unstored, as before.
    */
-  handleEviction(message) {
+  forgetStored() {
     const wasStored = this.#lastWritten !== null;
     if (wasStored) {
       this.#evictedText = this.#lastWritten;
       this.#lastWritten = null;
     }
+    return wasStored;
+  }
+
+  /**
+   * Reports that this bridge's stored data was evicted. Live state is left
+   * alone. It is stored again by the next change, which may evict in turn, or
+   * without evicting anything when it is flushed, hidden or disposed unchanged:
+   * otherwise it would push out the newer entry that replaced it.
+   * @param {string} message - The report to make.
+   * @param {boolean} wasStored - What `forgetStored()` returned.
+   */
+  handleEviction(message, wasStored) {
     report(this.#context(), 'evicted', message);
-    // Data this bridge neither restored nor wrote is not a copy of its state:
-    // losing it leaves the state exactly as stored, or unstored, as before.
-    if (wasStored && this.#stopWatcher) {
+    if (wasStored && this.#stopWatcher && this.#lastWritten === null) {
       this.#attachLifecycleListeners();
       this.#setDegraded('evicted');
     }
@@ -699,62 +984,249 @@ export class PersistenceController {
   /**
    * Reads persisted state and writes it back into the bridge.
    *
-   * Every failure below leaves the bridge with the defaults its definition
-   * declared, which is the same state a first-time visitor gets.
-   * @returns {boolean} True when state was restored.
+   * Every failure leaves the bridge with the defaults its definition declared,
+   * which is the same state a first-time visitor gets. A synchronous adapter is
+   * done when this returns. Otherwise the bridge carries on with its defaults,
+   * and what the user changes until the state arrives is remembered by key.
    */
-  restore() {
+  #hydrate() {
     const config = this.#resolve();
+    const { storage, storageKey } = config;
+    /** @type {Hydration} */
+    const hydration = { config, done: null, cancelled: false, saveAfter: false, leftBehind: null };
+    const read = () => locked(storage, storageKey, () => drive(this.#read(hydration)));
 
-    let raw;
-    try {
-      raw = config.storage.getItem(config.storageKey);
-    } catch (error) {
-      report(this.#context(), 'read', 'storage could not be read; the application default state was kept', error);
-      return false;
+    // A bridge disposed and used again must find what it wrote last.
+    const earlier = this.#written();
+    this.#hydration = hydration;
+    const result = earlier ? earlier.then(read) : read();
+    if (!isThenable(result)) {
+      return;
     }
-    if (raw === null || raw === undefined) {
-      return false;
-    }
-
-    return this.#applyRaw(raw, config);
+    hydration.done = result.then(() => {});
+    this.#noteAsync(storage);
+    this.#track();
   }
 
   /**
-   * Deserializes, validates, version-checks, and applies a raw envelope string.
-   * Shared by initial `restore()` and incoming cross-tab `storage` events.
+   * The steps of one read. What follows from the result happens before any
+   * other operation on this entry starts.
+   * @param {Hydration} hydration - The read.
+   * @yields {any} Whatever storage returned.
+   */
+  *#read(hydration) {
+    const { config } = hydration;
+    let raw = null;
+    let failure = null;
+    if (!hydration.cancelled) {
+      try {
+        raw = yield config.storage.getItem(config.storageKey);
+      } catch (error) {
+        failure = error || new Error('unknown storage error');
+      }
+    }
+
+    // First, so that nothing below can leave the bridge waiting.
+    if (this.#hydration === hydration) {
+      this.#hydration = null;
+    }
+    if (this.#leftover === hydration) {
+      this.#leftover = null;
+    }
+    if (hydration.cancelled) {
+      return;
+    }
+    if (failure) {
+      this.#handleFailedRead(hydration, failure);
+    } else if (hydration.leftBehind) {
+      this.#storeLeftBehind(hydration, raw);
+    } else {
+      this.#finishHydration(hydration, raw);
+    }
+  }
+
+  /**
+   * Reports a failed read. A synchronous store that cannot be read is taken as
+   * empty. An asynchronous one can fail for a moment, a blocked upgrade or a
+   * lost connection, so its data is not written off: changes are held back, and
+   * the next save reads again and merges.
+   * @param {Hydration} hydration - The read.
+   * @param {any} error - Why it failed.
+   */
+  #handleFailedRead(hydration, error) {
+    const { config, done, leftBehind } = hydration;
+    let outcome = 'the application default state was kept';
+    if (leftBehind) {
+      outcome = 'the changes made before the bridge was disposed were not persisted';
+    } else if (done || this.#unread) {
+      outcome += ', and changes are not persisted until it can be';
+      this.#unread = true;
+    }
+    report(this.#context(config), 'read', `storage could not be read; ${outcome}`, error);
+    if (this.#unread) {
+      this.#attachLifecycleListeners();
+      this.#setDegraded('read');
+    }
+  }
+
+  /**
+   * Applies what a read returned, except to the keys changed since it began.
+   * @param {Hydration} hydration - The read.
+   * @param {string|null|undefined} raw - The stored text.
+   */
+  #finishHydration(hydration, raw) {
+    const touched = new Set(this.#touched);
+    this.#unread = false;
+    this.#untrack();
+    if (raw !== null && raw !== undefined) {
+      const wasPriming = this.#priming;
+      this.#priming = true;
+      try {
+        this.#applyRaw(raw, hydration.config, touched);
+      } finally {
+        this.#priming = wasPriming;
+      }
+    }
+    if (touched.size > 0) {
+      // Storage does not hold this mixture.
+      this.#lastWritten = null;
+    }
+    if (hydration.done === null) {
+      return;
+    }
+    if (hydration.saveAfter) {
+      this.save();
+    } else {
+      this.#settle();
+    }
+  }
+
+  /**
+   * Lets go of a read whose bridge is being disposed. The bridge is about to be
+   * reset, so what the user changed is kept here until the read is over.
+   */
+  #leaveHydration() {
+    const hydration = this.#hydration;
+    this.#hydration = null;
+    this.#unread = false;
+    if (this.#touched.size === 0) {
+      hydration.cancelled = true;
+      return;
+    }
+    hydration.leftBehind = {
+      keys: this.keys,
+      state: snapshot(this.owner, this.keys),
+      touched: new Set(this.#touched),
+    };
+    this.#leftover = hydration;
+  }
+
+  /**
+   * Stores what a disposed bridge held, completed with the stored values of the
+   * keys that were not changed.
+   * @param {Hydration} hydration - The read that outlived the bridge.
+   * @param {string|null|undefined} raw - The stored text.
+   */
+  #storeLeftBehind({ config, leftBehind }, raw) {
+    const { keys, state, touched } = leftBehind;
+    const envelope = raw === null || raw === undefined ? null : this.#decode(raw, config);
+    if (envelope) {
+      for (const key of keys) {
+        if (!touched.has(key) && Object.prototype.hasOwnProperty.call(envelope.data, key)) {
+          state[key] = envelope.data[key];
+        }
+      }
+    }
+    const savedAt = config.ttl ? Date.now() : null;
+    const read = () => clone(state);
+    const text = this.#serialize(config, null, read);
+    const stored = text === null || savedAt === null ? text : this.#serialize(config, savedAt, read);
+    if (stored !== null) {
+      this.#nextWrite = { config, text, stored, savedAt };
+      this.#work();
+    }
+  }
+
+  /**
+   * Starts noting which state keys change. One effect per key, because an
+   * effect does not say what it was that changed.
+   */
+  #track() {
+    if (this.#stopTracking.length > 0) {
+      return;
+    }
+    this.#touched.clear();
+    for (const key of this.keys) {
+      let first = true;
+      const effect = () => {
+        const value = this.owner[key];
+        if (!first) {
+          this.#touched.add(key);
+        }
+        first = false;
+        return value;
+      };
+      this.#stopTracking.push(watchEffect(effect, { deep: true, name: `avenx-persistence:${this.key}.${key}` }));
+    }
+  }
+
+  /**
+   * Stops noting changes, and forgets the ones noted.
+   */
+  #untrack() {
+    for (const stop of this.#stopTracking) {
+      stop();
+    }
+    this.#stopTracking = [];
+    this.#touched.clear();
+  }
+
+  /**
+   * Decodes a raw envelope string and applies it. Shared by the initial read
+   * and incoming cross-tab `storage` events.
    * @param {string} raw - The raw serialized envelope text.
    * @param {object} config - The resolved configuration.
+   * @param {Set<string>} [except] - State keys to leave as they are.
    * @returns {boolean} True when state was applied.
    */
-  #applyRaw(raw, config) {
+  #applyRaw(raw, config, except) {
+    const envelope = this.#decode(raw, config);
+    if (!envelope) {
+      return false;
+    }
+    this.#savedAt = config.ttl ? envelope.savedAt : null;
+    this.#storedRaw = raw;
+    return this.#apply(envelope.data, except);
+  }
+
+  /**
+   * Deserializes, validates and version-checks a raw envelope string.
+   * @param {string} raw - The raw serialized envelope text.
+   * @param {object} config - The resolved configuration.
+   * @returns {{data: object, savedAt: number|undefined}|null} Usable state, or null when there is none.
+   */
+  #decode(raw, config) {
     let parsed;
     try {
       parsed = config.deserialize(raw);
     } catch (error) {
-      report(this.#context(), 'deserialize', 'persisted data could not be deserialized and was ignored', error);
-      return false;
+      report(this.#context(config), 'deserialize', 'persisted data could not be deserialized and was ignored', error);
+      return null;
     }
 
     const envelope = readEnvelope(parsed);
     if (!envelope.ok) {
-      report(this.#context(), 'malformed', `persisted data was ignored: ${envelope.reason}`);
-      return false;
+      report(this.#context(config), 'malformed', `persisted data was ignored: ${envelope.reason}`);
+      return null;
     }
 
     if (config.ttl && isExpired(envelope.savedAt, config.ttl)) {
       this.#discardExpired(envelope, config);
-      return false;
+      return null;
     }
 
     const data = this.#reconcileVersion(envelope, config);
-    if (!data) {
-      return false;
-    }
-
-    this.#savedAt = config.ttl ? envelope.savedAt : null;
-    this.#storedRaw = raw;
-    return this.#apply(data);
+    return data ? { data, savedAt: envelope.savedAt } : null;
   }
 
   /**
@@ -770,13 +1242,9 @@ export class PersistenceController {
     } else if (savedAt > Date.now()) {
       reason = 'has a timestamp in the future';
     }
-    report(this.#context(), 'expired', `persisted data ${reason}; it was discarded`);
-    try {
-      config.storage.removeItem(config.storageKey);
-      forgetWrites(config.storage, config.prefix, [this.key]);
-    } catch (error) {
-      report(this.#context(), 'write', 'storage rejected the removal; persisted data may remain', error);
-    }
+    report(this.#context(config), 'expired', `persisted data ${reason}; it was discarded`);
+    this.#nextRemoval = { config, clearing: false };
+    this.#work();
   }
 
   /**
@@ -792,7 +1260,7 @@ export class PersistenceController {
 
     if (typeof config.migrate !== 'function') {
       report(
-        this.#context(),
+        this.#context(config),
         'version',
         `persisted data was written for version ${envelope.version} but this application expects ${config.version}; it was discarded`,
       );
@@ -804,7 +1272,7 @@ export class PersistenceController {
       migrated = config.migrate(envelope.state, envelope.version, config.version);
     } catch (error) {
       report(
-        this.#context(),
+        this.#context(config),
         'migrate',
         `migrate() threw while upgrading from version ${envelope.version}; the data was discarded`,
         error,
@@ -813,7 +1281,7 @@ export class PersistenceController {
     }
     if (!isPlainObject(migrated)) {
       report(
-        this.#context(),
+        this.#context(config),
         'migrate',
         `migrate() declined to upgrade version ${envelope.version}; the data was discarded`,
       );
@@ -829,9 +1297,10 @@ export class PersistenceController {
    * renamed or removed is dropped rather than resurrected, which is what stops
    * an older release's data from reappearing as state nothing reads.
    * @param {object} data - The state to restore.
+   * @param {Set<string>} [except] - State keys to leave as they are.
    * @returns {boolean} True when at least one key was written.
    */
-  #apply(data) {
+  #apply(data, except = new Set()) {
     let restored = 0;
     let unknown = 0;
 
@@ -841,7 +1310,7 @@ export class PersistenceController {
       }
     }
     for (const key of this.keys) {
-      if (!Object.prototype.hasOwnProperty.call(data, key)) {
+      if (except.has(key) || !Object.prototype.hasOwnProperty.call(data, key)) {
         continue;
       }
       try {
@@ -866,26 +1335,56 @@ export class PersistenceController {
 
     // Whatever storage holds, the state now serializes to this. Recording it
     // means the change the restore just made is not written straight back.
-    this.#lastWritten = this.#serializeCurrent();
+    this.#lastWritten = this.#serialize(this.#resolve());
     return restored > 0;
   }
 
   /**
    * Removes this key's persisted data. State is left untouched: clearing is
    * about what a reload will find, not about what the application is showing.
+   *
+   * A write under way is followed by the removal, one still waiting is dropped,
+   * and so is a read: data that was to be discarded must not appear after all.
+   * @returns {Promise<void>|undefined} Resolves, and never rejects, when an
+   *   asynchronous adapter is done. Undefined when there is nothing to wait for.
    */
   clear() {
     this.#clearDebounceTimer();
     this.#cleared = true;
-    const config = this.#resolve();
-    try {
-      config.storage.removeItem(config.storageKey);
-      forgetWrites(config.storage, config.prefix, [this.key]);
-    } catch (error) {
-      report(this.#context(), 'write', 'storage rejected the removal; persisted data may remain', error);
+    for (const hydration of [this.#hydration, this.#leftover]) {
+      if (hydration) {
+        hydration.cancelled = true;
+      }
     }
-    this.#lastWritten = null;
-    // Nothing is meant to be stored now, so nothing is failing to be.
-    this.#settle();
+    this.#hydration = null;
+    this.#leftover = null;
+    this.#unread = false;
+    this.#untrack();
+    this.#nextWrite = null;
+    this.#nextRemoval = { config: this.#resolve(), clearing: true };
+    return this.#work();
+  }
+
+  /**
+   * Removes the stored entry.
+   * @param {object} removal - What to remove.
+   * @param {object} removal.config - The resolved configuration.
+   * @param {boolean} removal.clearing - True for `clear()`, false for data that was found unusable.
+   * @yields {any} Whatever storage returned.
+   */
+  *#remove({ config, clearing }) {
+    const { storage, storageKey, prefix } = config;
+    try {
+      yield locked(storage, storageKey, () => storage.removeItem(storageKey));
+      yield locked(storage, prefix + INDEX_KEY, () => drive(forgetWrites(storage, prefix, [this.key])));
+    } catch (error) {
+      report(this.#context(config), 'write', 'storage rejected the removal; persisted data may remain', error);
+    }
+    this.#current = null;
+    if (clearing && this.#config === config) {
+      this.#lastWritten = null;
+      // Nothing is meant to be stored now, so nothing is failing to be.
+      this.#settle();
+    }
   }
 }

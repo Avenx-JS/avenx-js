@@ -25,6 +25,15 @@ function select(key) {
 }
 
 /**
+ * Waits for several operations, of which synchronous ones are over already.
+ * @param {Array<Promise<void>|undefined>} operations - What the controllers returned.
+ * @returns {Promise<void>} Resolves when all of them are over.
+ */
+function settled(operations) {
+  return Promise.all(operations).then(() => {});
+}
+
+/**
  * Builds the `app.$persistence` handle.
  *
  * Deliberately small. Everything about *what* is persisted is declared on the
@@ -57,23 +66,25 @@ function createHandle() {
     /**
      * Writes pending changes immediately instead of at the end of the tick.
      * Useful from a `pagehide` or `visibilitychange` handler.
+     *
+     * A synchronous adapter is done when this returns. For an asynchronous one
+     * the promise tells when; it never rejects, because failures are reported
+     * through `onError` and `degraded()`.
      * @param {string} [key] - A single key, or omit for every persisted bridge.
+     * @returns {Promise<void>} Resolves when storage has answered.
      */
     flush(key) {
-      for (const controller of select(key)) {
-        controller.save();
-      }
+      return settled(select(key).map((controller) => controller.save()));
     },
 
     /**
      * Removes persisted data. Live state is left alone: this decides what the
      * next reload finds, not what the application is currently showing.
      * @param {string} [key] - A single key, or omit for every persisted bridge.
+     * @returns {Promise<void>} Resolves when storage has answered. Never rejects.
      */
     clear(key) {
-      for (const controller of select(key)) {
-        controller.clear();
-      }
+      return settled(select(key).map((controller) => controller.clear()));
     },
   };
 }

@@ -173,7 +173,8 @@ stuck spinner, and anything you would rather not leave on the device at all.
 
 The `storage` option takes any object with the three methods Web Storage
 already defines — `getItem`, `setItem`, `removeItem` — so `window.localStorage`
-qualifies as it stands, and so does a custom backend:
+qualifies as it stands, and so does a custom backend. The methods may also return
+promises: see [Asynchronous storage](#asynchronous-storage).
 
 <!-- avenx-build-skip: Import and method fragment to place in a bridge module. -->
 
@@ -190,11 +191,217 @@ setup() {
 | `browserLocalStorage()`   | Survives reloads and a closed browser. **The default.**  |
 | `browserSessionStorage()` | Survives reloads; ends with the tab.                     |
 | `memoryStorage()`         | Ends with the page. For tests and server-side rendering. |
+| `indexedDbStorage()`      | Survives reloads and a closed browser. For state that outgrows Web Storage. [Asynchronous](#indexeddb). |
 
 If the browser has storage switched off, or gives it no quota at all as some
 private browsing modes do, the two browser adapters warn once and fall back to
 memory. The application keeps working; it just stops surviving reloads. Storage
 that is merely full is still used: see [When storage is full](#when-storage-is-full).
+
+## Asynchronous storage
+
+Web Storage holds a few megabytes and answers at once. Larger stores, such as
+IndexedDB or a server, answer later. Their adapters have the same three methods,
+returning promises:
+
+<!-- avenx-build-skip: Adapter fragment requiring an application server. -->
+
+```javascript
+const serverStorage = {
+  async getItem(key) {
+    const response = await fetch(`/state/${encodeURIComponent(key)}`);
+    if (response.status === 404) return null; // nothing stored
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    return response.text();
+  },
+  async setItem(key, value) {
+    const response = await fetch(`/state/${encodeURIComponent(key)}`, { method: 'PUT', body: value });
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+  },
+  async removeItem(key) {
+    const response = await fetch(`/state/${encodeURIComponent(key)}`, { method: 'DELETE' });
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+  },
+};
+```
+
+There is nothing to switch on. The plugin sees the promises and waits for them,
+and synchronous adapters work exactly as before. An adapter has to keep to this:
+
+- `getItem` resolves with the stored string, or `null` when there is none. It
+  **rejects** when it could not find out. Those are different answers: after `null`,
+  the next change is stored as new data.
+- `setItem` resolves once the value is stored, and rejects when it was not. Use an
+  error named `QuotaExceededError` when the store is full, and the plugin
+  [makes room](#when-storage-is-full) as it does for `localStorage`.
+- Every promise settles. Nothing is written while a read is under way, so one that
+  never ends keeps changes from being saved. Give network requests a timeout.
+
+The plugin does not need a method that lists the keys.
+
+### Waiting for stored state
+
+A bridge starts reading when it is first used. Until the read is over it holds the
+state it declares, and then changes to the stored state. If the page is already
+visible, the user sees that: a light theme that turns dark, or an empty cart that
+fills up. To avoid it, wait for the bridges the first page shows before you mount:
+
+<!-- avenx-build-skip: App fragment requiring an application and its bridges. -->
+
+```javascript
+import { avenxPersistence, indexedDbStorage, whenHydrated } from '@avenx/persistence';
+import cart from './global/cart.bridge.js';
+import prefs from './global/prefs.bridge.js';
+
+app.use(avenxPersistence, { storage: indexedDbStorage() });
+
+whenHydrated(cart, prefs).then(() => app.mount('App'));
+```
+
+`whenHydrated()` initializes the bridges you pass and resolves when no read is under
+way any more. Install the plugin first, so that they use its `storage`. A read that
+fails counts as over, so a broken store does not keep the application from starting.
+
+| | Waiting | Not waiting |
+| --- | --- | --- |
+| First paint | Later, by the time the reads take | Immediate |
+| First content | The stored state | The declared state, then the stored state |
+
+You can mix the two: wait for a theme, and let a list deeper in the page fill in
+later. A bridge you did not pass in starts reading when a component first uses it.
+To show that it is loading, call `whenHydrated(bridge)` in that component.
+
+### Changes made before the read is over
+
+**A change made by the user is never overwritten by the stored value.** This is
+decided for each state key. If the user picks a theme while `{ theme, items }` is
+being read, `theme` keeps the new value and `items` is restored. The result is then
+stored.
+
+The values themselves are not merged. If an action pushes to `items` before it was
+restored, that is a change to `items`, so the new list with one entry replaces the
+stored one. For state that is added to, wait with `whenHydrated()` before you allow
+changes.
+
+`clear()` ends a read under way, and what it finds is not used.
+
+### If the read fails
+
+The bridge keeps its declared state, and the failure is reported with the phase
+`read`. The stored data may still be there, so the plugin does not write over it:
+the next change, `flush()` or the page being hidden reads again, merges as above, and
+then saves. Until that works, `degraded()` lists the key and `onStatusChange`
+reports the reason `read`.
+
+### Writes and closing the page
+
+Writes to one key are made one after another. While one is under way the newest state
+waits, and states in between are skipped. A debounced write works the same way, and
+`flush()` and `clear()` return a promise that resolves when the store has answered:
+
+<!-- avenx-build-skip: App fragment requiring an installed persistence plugin. -->
+
+```javascript
+async function signOut() {
+  await app.$persistence.clear();
+  location.assign('/goodbye');
+}
+```
+
+That promise never rejects. A failed write is reported through `onError`,
+`onStatusChange` and `degraded()`, as for a synchronous adapter.
+
+**A write that is under way when the page closes may be lost.** `localStorage` has
+stored a value by the time `setItem` returns. An asynchronous store has not, and the
+browser does not wait for it when a tab is closed. Expect this:
+
+- A change whose write finished before the tab was closed is stored.
+- A write still under way, or handed over in `pagehide`, often completes with
+  IndexedDB, but no browser guarantees it. A write waiting behind another one, or a
+  network request, usually does not. The entry then keeps its previous value. With
+  IndexedDB it is never half written.
+- A change made before the first read was over is lost when the page closes before
+  that, because nothing is written until then.
+
+The plugin starts pending writes when the page is hidden, which gives them the best
+chance. Keep `debounce` short, and use `localStorage` for something small that must
+survive a tab closed right after the change.
+
+### IndexedDB
+
+`indexedDbStorage()` is an adapter over IndexedDB. Browsers allow it a share of the
+free disk space, usually hundreds of megabytes or more:
+
+<!-- avenx-build-skip: App fragment requiring an application instance. -->
+
+```javascript
+import { avenxPersistence, indexedDbStorage } from '@avenx/persistence';
+
+app.use(avenxPersistence, { storage: indexedDbStorage() });
+```
+
+| Option           | Default               | Meaning                                                              |
+| ---------------- | --------------------- | -------------------------------------------------------------------- |
+| `name`           | `'avenx-persistence'` | The database.                                                        |
+| `store`          | `'state'`             | The object store in it. Created when it does not exist.              |
+| `version`        | `1`                   | The database version.                                                |
+| `upgrade`        | —                     | Called with `(db, oldVersion, newVersion, transaction)` during an upgrade. |
+| `blockedTimeout` | `3000`                | How long to wait for other tabs to make way for an upgrade, in ms.   |
+
+Call it once and share the result, as above, so that all bridges use one connection.
+Without IndexedDB, for example on a server, it warns and falls back to memory.
+
+**You rarely need `version` here.** It describes the database, not your state. When
+the shape of a bridge's state changes, use the bridge's own
+[`version` and `migrate`](#versions-and-stale-state), which work the same with every
+adapter. Raise the database version to add another object store, or to rename the one
+in use:
+
+<!-- avenx-build-skip: Adapter fragment without an application. -->
+
+```javascript
+const storage = indexedDbStorage({
+  version: 2,
+  upgrade(db, oldVersion) {
+    if (oldVersion < 2) {
+      db.createObjectStore('drafts');
+    }
+  },
+});
+```
+
+The adapter's own store exists by the time `upgrade` runs, and its entries are kept.
+`upgrade` cannot wait for anything but its transaction. If it throws, the upgrade is
+undone and the error is reported.
+
+All tabs of an origin share the database version, and a tab with an older one open
+blocks the upgrade. Tabs running this adapter close their connection when asked. A tab
+still running the old release cannot use the upgraded database: its writes are
+reported as failed until it is reloaded. If something else keeps the old version open
+for longer than `blockedTimeout`, the read fails as described above, and is tried again
+with the next change.
+
+### Moving from localStorage
+
+Changing the adapter does not move existing data. The new store is empty, so users
+start from the declared state. To keep their data, let a wrapper fall back to the old
+store:
+
+<!-- avenx-build-skip: Adapter fragment without an application. -->
+
+```javascript
+const db = indexedDbStorage();
+const storage = {
+  getItem: async (key) => (await db.getItem(key)) ?? localStorage.getItem(key),
+  setItem: (key, value) => db.setItem(key, value),
+  removeItem: async (key) => {
+    await db.removeItem(key);
+    localStorage.removeItem(key);
+  },
+};
+```
+
+Remove the wrapper once most users have been back.
 
 ## Versions and stale state
 
@@ -367,6 +574,7 @@ app.use(avenxPersistence, {
 | `write`       | Storage rejected the write for another reason.                             |
 | `serialize`   | The state could not be turned into a string.                               |
 | `evicted`     | The stored copy was evicted to make room for another bridge.               |
+| `read`        | An [asynchronous adapter](#if-the-read-fails) could not read the stored state, so changes are held back. |
 | `unavailable` | Storage is blocked or has no quota, so state is held in memory only.       |
 | `null`        | `degraded` is `false`: the state is stored.                                |
 
@@ -385,11 +593,10 @@ app.$persistence.flush('draft');
 
 Eviction keeps important state safe when storage fills up. It does not make Web
 Storage suitable for large data. Shorten lists that only grow, such as a search
-history, in the action that adds to them. For large payloads use a larger backend,
-such as IndexedDB, through a custom [`storage`](#where-it-is-stored) adapter.
-Adapters are synchronous, so one over IndexedDB keeps a copy in memory and writes
-in the background. It then has to handle a failed background write itself: the
-plugin only sees errors that `setItem` throws.
+history, in the action that adds to them. For large payloads use
+[`indexedDbStorage()`](#indexeddb). It is asynchronous, which changes when stored
+state arrives and what survives a closed tab: see
+[Asynchronous storage](#asynchronous-storage).
 
 ## Debouncing writes
 
@@ -448,6 +655,14 @@ bridge is disposed.
 same origin). Passing `sync: true` with `browserSessionStorage()` or
 `memoryStorage()` logs a warning and has no effect.
 
+**It is not available for asynchronous adapters, including `indexedDbStorage()`.**
+Browsers send the `storage` event for `localStorage` only. A `BroadcastChannel`
+could announce a change to other tabs, but not replace that event. The plugin cannot
+tell which tabs share a custom adapter's store, and the value would have to be read
+again, while the user goes on making changes. So `sync: true` logs a
+warning there too, and the last tab to write wins. Keep state that has to match
+between tabs in a bridge of its own on `browserLocalStorage()`.
+
 ## Reaching persistence directly
 
 <!-- avenx-build-skip: App fragment requiring an installed persistence plugin. -->
@@ -457,6 +672,9 @@ app.$persistence.flush(); // write pending changes now
 app.$persistence.clear('cart'); // discard stored data; live state is untouched
 app.$persistence.clear(); // discard everything this application persists
 ```
+
+Both return a promise. With a synchronous adapter the work is done when the call
+returns, and there is no need to wait for it.
 
 `flush()` belongs in a `pagehide` handler, because the queued write runs at the
 end of the tick and a page that is going away may not get one:

@@ -20,6 +20,10 @@
  * Tabs share the index and can overwrite each other's update of it. The worst
  * outcome is an entry missing from the list, which makes it less likely to be
  * evicted, never more, and its next write lists it again.
+ *
+ * The functions that reach storage are generators, so that they serve
+ * asynchronous adapters too. Run them with `drive()`, or `yield*` them. The
+ * caller holds the lock on the index, or on every entry (see `async.js`).
  * @module @avenx/persistence/quota
  */
 
@@ -86,12 +90,13 @@ export function isQuotaError(error) {
  * empty: nothing is known to be ours, so nothing is evicted on its account.
  * @param {object} storage - The storage adapter.
  * @param {string} prefix - The storage key prefix.
+ * @yields {any} Whatever storage returned.
  * @returns {IndexEntry[]} The entries, least recently written first.
  */
-function readStoredIndex(storage, prefix) {
+function* readStoredIndex(storage, prefix) {
   let parsed;
   try {
-    parsed = JSON.parse(storage.getItem(prefix + INDEX_KEY));
+    parsed = JSON.parse(yield storage.getItem(prefix + INDEX_KEY));
   } catch {
     return [];
   }
@@ -111,10 +116,11 @@ function readStoredIndex(storage, prefix) {
  * Reads the index together with the writes it has not caught up with.
  * @param {object} storage - The storage adapter.
  * @param {string} prefix - The storage key prefix.
+ * @yields {any} Whatever storage returned.
  * @returns {IndexEntry[]} The entries, least recently written first.
  */
-function readIndex(storage, prefix) {
-  const stored = readStoredIndex(storage, prefix);
+function* readIndex(storage, prefix) {
+  const stored = yield* readStoredIndex(storage, prefix);
   const newer = unrecorded.get(storage);
   if (!newer) {
     return stored;
@@ -128,15 +134,16 @@ function readIndex(storage, prefix) {
  * @param {object} storage - The storage adapter.
  * @param {string} prefix - The storage key prefix.
  * @param {IndexEntry[]} entries - The entries, least recently written first.
+ * @yields {any} Whatever storage returned.
  * @returns {boolean} False when storage refused.
  */
-function writeIndex(storage, prefix, entries) {
+function* writeIndex(storage, prefix, entries) {
   try {
     if (entries.length === 0) {
-      storage.removeItem(prefix + INDEX_KEY);
+      yield storage.removeItem(prefix + INDEX_KEY);
     } else {
       const index = entries.map(({ key, priority, opaque }) => (opaque ? [key, priority, 1] : [key, priority]));
-      storage.setItem(prefix + INDEX_KEY, JSON.stringify({ avenx: 1, index }));
+      yield storage.setItem(prefix + INDEX_KEY, JSON.stringify({ avenx: 1, index }));
     }
   } catch {
     return false;
@@ -160,9 +167,10 @@ function writeIndex(storage, prefix, entries) {
  * @param {object} storage - The storage adapter.
  * @param {string} prefix - The storage key prefix.
  * @param {IndexEntry} written - The entry that was written.
+ * @yields {any} Whatever storage returned.
  */
-export function recordWrite(storage, prefix, written) {
-  const known = readIndex(storage, prefix);
+export function* recordWrite(storage, prefix, written) {
+  const known = yield* readIndex(storage, prefix);
   const last = known[known.length - 1];
   const newer = unrecorded.get(storage) || new Map();
   if (
@@ -176,7 +184,7 @@ export function recordWrite(storage, prefix, written) {
   }
   const entries = known.filter((entry) => entry.key !== written.key);
   entries.push(written);
-  if (!writeIndex(storage, prefix, entries)) {
+  if (!(yield* writeIndex(storage, prefix, entries))) {
     unrecorded.set(storage, newer);
     // Deleting first moves the entry to the end of the map's order.
     newer.delete(prefix + written.key);
@@ -189,8 +197,9 @@ export function recordWrite(storage, prefix, written) {
  * @param {object} storage - The storage adapter.
  * @param {string} prefix - The storage key prefix.
  * @param {string[]} keys - The persistence keys that were removed.
+ * @yields {any} Whatever storage returned.
  */
-export function forgetWrites(storage, prefix, keys) {
+export function* forgetWrites(storage, prefix, keys) {
   if (keys.length === 0) {
     return;
   }
@@ -198,10 +207,10 @@ export function forgetWrites(storage, prefix, keys) {
   if (newer) {
     keys.forEach((key) => newer.delete(prefix + key));
   }
-  const entries = readIndex(storage, prefix);
+  const entries = yield* readIndex(storage, prefix);
   const kept = entries.filter((entry) => !keys.includes(entry.key));
   if (kept.length !== entries.length) {
-    writeIndex(storage, prefix, kept);
+    yield* writeIndex(storage, prefix, kept);
   }
 }
 
@@ -233,10 +242,11 @@ function isOwnEnvelope(raw) {
  * @param {string} prefix - The storage key prefix.
  * @param {IndexEntry} incoming - The entry being written.
  * @param {IndexEntry[]} known - The entries of bridges initialized on this page.
+ * @yields {any} Whatever storage returned.
  * @returns {Array<{key: string, storageKey: string, priority: string, raw: string}>} The candidates.
  */
-export function findEvictable(storage, prefix, incoming, known) {
-  const indexed = readIndex(storage, prefix);
+export function* findEvictable(storage, prefix, incoming, known) {
+  const indexed = yield* readIndex(storage, prefix);
   const unlisted = known.filter((own) => !indexed.some((entry) => entry.key === own.key));
   const candidates = [];
 
@@ -251,7 +261,7 @@ export function findEvictable(storage, prefix, incoming, known) {
     const storageKey = prefix + entry.key;
     let raw;
     try {
-      raw = storage.getItem(storageKey);
+      raw = yield storage.getItem(storageKey);
     } catch {
       continue;
     }
@@ -282,9 +292,10 @@ export function entrySize(storageKey, raw) {
  * @param {object} storage - The storage adapter.
  * @param {object[]} candidates - The entries that may go, in eviction order.
  * @param {number} needed - How much space to free.
+ * @yields {any} Whatever storage returned.
  * @returns {object[]} The entries that were removed.
  */
-export function evict(storage, candidates, needed) {
+export function* evict(storage, candidates, needed) {
   const removed = [];
   let freed = 0;
   for (const candidate of candidates) {
@@ -292,7 +303,7 @@ export function evict(storage, candidates, needed) {
       break;
     }
     try {
-      storage.removeItem(candidate.storageKey);
+      yield storage.removeItem(candidate.storageKey);
     } catch {
       continue;
     }
@@ -308,13 +319,14 @@ export function evict(storage, candidates, needed) {
  * eviction order.
  * @param {object} storage - The storage adapter.
  * @param {object[]} removed - The entries to put back, in eviction order.
+ * @yields {any} Whatever storage returned.
  * @returns {object[]} The entries that did not fit, in eviction order.
  */
-export function putBack(storage, removed) {
+export function* putBack(storage, removed) {
   const lost = new Set();
   for (const entry of [...removed].reverse()) {
     try {
-      storage.setItem(entry.storageKey, entry.raw);
+      yield storage.setItem(entry.storageKey, entry.raw);
     } catch {
       lost.add(entry);
     }
