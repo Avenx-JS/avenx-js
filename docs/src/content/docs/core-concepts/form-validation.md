@@ -139,14 +139,28 @@ Avenx-JS includes these built-in validation rules:
 | `afterOrEqual` | `YYYY-MM-DD`, `today`, or `stateProp` | `string` | Requires a strict `YYYY-MM-DD` date later than or equal (`>=`) to the literal date, local calendar `today`, or `this.state[stateProp]`. | `Must be on or after <arg>` |
 
 The explicit length rules, `integer`, `between`, `in`, and the date rules allow a blank text field;
-add `required` to make it mandatory. Date comparisons compare calendar dates without
-`Date(string)` parsing or UTC shifts, evaluate `today` in the local calendar (taking
-precedence over a state property of the same name), fail when a referenced date is missing,
-blank, or invalid, and skip reporting a non-date input twice when `date` is also in the list.
+add `required` to make it mandatory. For the date comparison rules, a valid rule skips blank input
+unless `required` is present, whereas a missing/empty argument or an invalid digit-led literal
+argument (such as `before:` or `before:2026-02-31`) still errors even when the input is blank.
+Literal comparison arguments must be date-only (`YYYY-MM-DD`): because `:` separates the argument
+from an inline custom error message, a datetime literal such as `before:2026-05-10T00:00:00Z` splits
+at the second colon into an invalid date argument (`2026-05-10T00`) and treats the suffix (`00:00Z`)
+as the custom error message. Date comparisons compare calendar dates without `Date(string)` parsing
+or UTC shifts, evaluate `today` (case-insensitive) in the local calendar ahead of any state property
+named `today`, look up field-name references as own properties of `this.state` (ignoring inherited
+prototype properties such as `toString`), fail when a referenced field is missing, blank, or invalid
+while the validated field is non-blank, and skip reporting a non-date input twice when `date` is also
+in the list.
 `accepted` specifically requires a true
 checkbox value: in contrast, `required` also works on other controls and checks
 presence (including rejecting unchecked checkboxes). `min` and `max` still support
 numeric bounds, array length and text length as described above.
+
+**Migration from custom date rules:** applications that registered a custom rule named `date`,
+`before`, `after`, `beforeOrEqual`, or `afterOrEqual` (case-insensitive) with `app.validationRule()`
+now throw `AVX_R44`; rename the custom rule (or remove it to use the built-in rule). Because `date`
+is now a built-in no-argument rule, `date:x` treats `x` as an inline custom error message rather
+than a rule argument.
 
 ---
 

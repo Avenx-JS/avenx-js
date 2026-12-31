@@ -25,6 +25,13 @@ impossible dates and datetime strings. `before` and `after` are exclusive and
 against a literal `YYYY-MM-DD` date, local `today`, or another state field name
 without `Date(string)` parsing or UTC shifts. (#2660)
 
+**Migration:** applications that registered a custom rule named `date`, `before`,
+`after`, `beforeOrEqual`, or `afterOrEqual` (case-insensitive) via
+`app.validationRule()` now throw `AVX_R44` because those names are built in;
+rename the custom rule (or remove it to use the built-in rule). Because `date`
+is now a built-in rule without an argument, `date:x` treats `x` as an inline
+custom error message rather than a rule argument.
+
 ### Added — `data-ax-bind` modifiers `.number`, `.trim` and `.lazy`, and `AVX_C41`
 
 `data-ax-bind.number` writes a number from a text input, or `null` when the field is

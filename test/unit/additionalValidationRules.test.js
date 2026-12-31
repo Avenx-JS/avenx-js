@@ -75,8 +75,14 @@ function testDateRuleAndParsing() {
   assert.deepStrictEqual(parseValidationRules('date:Enter a date'), [
     { name: 'date', arg: null, customMsg: 'Enter a date' },
   ]);
+  assert.deepStrictEqual(parseValidationRules('date:2026-05-10'), [
+    { name: 'date', arg: null, customMsg: '2026-05-10' },
+  ]);
   assert.deepStrictEqual(parseValidationRules('date::Enter A\\|B'), [
     { name: 'date', arg: null, customMsg: 'Enter A|B' },
+  ]);
+  assert.deepStrictEqual(parseValidationRules('before:2026-05-10T00:00:00Z'), [
+    { name: 'before', arg: '2026-05-10T00', customMsg: '00:00Z' },
   ]);
   assert.deepStrictEqual(parseValidationRules('beforeOrEqual:today:Too late'), [
     { name: 'beforeOrEqual', arg: 'today', customMsg: 'Too late' },
@@ -200,20 +206,26 @@ function testDateComparisonsAndReferences() {
   assert.deepStrictEqual(check('2026-05-10', 'before'), ['Must be before a valid date']);
   assert.deepStrictEqual(check('', 'before'), ['Must be before a valid date']);
   assert.deepStrictEqual(check('2026-05-10', 'after:'), ['Must be after a valid date']);
+  assert.deepStrictEqual(check('', 'after:'), ['Must be after a valid date']);
   assert.deepStrictEqual(check('2026-05-10', 'beforeOrEqual:'), ['Must be on or before a valid date']);
   assert.deepStrictEqual(check('2026-05-10', 'afterOrEqual'), ['Must be on or after a valid date']);
   assert.deepStrictEqual(check('2026-02-10', 'before:2026-02-31'), ['Must be before 2026-02-31']);
   assert.deepStrictEqual(check('', 'before:2026-02-31'), ['Must be before 2026-02-31']);
   assert.deepStrictEqual(check('2026-02-10', 'after:2026-02-29'), ['Must be after 2026-02-29']);
   assert.deepStrictEqual(check('2026-05-01', 'before:2026/05/10'), ['Must be before 2026/05/10']);
+  assert.deepStrictEqual(check('', 'before:2026/05/10'), ['Must be before 2026/05/10']);
   assert.deepStrictEqual(check('2026-05-01', 'before:2026-5-10'), ['Must be before 2026-5-10']);
-  assert.deepStrictEqual(
-    validateValue('2026-05-01', [{ name: 'before', arg: '2026-05-10T00:00:00Z', customMsg: null }]),
-    ['Must be before 2026-05-10T00:00:00Z'],
-  );
+  // Colon syntax splits datetime literals after the second colon into invalid arg + custom message.
+  assert.deepStrictEqual(check('2026-05-01', 'before:2026-05-10T00:00:00Z'), ['00:00Z']);
+  assert.deepStrictEqual(check('', 'before:2026-05-10T00:00:00Z'), ['00:00Z']);
+  assert.deepStrictEqual(check('2026-05-01', 'before:2026-05-10T00'), ['Must be before 2026-05-10T00']);
+  assert.deepStrictEqual(check('', 'after:startDate', { state: { startDate: '' } }), []);
+  assert.deepStrictEqual(check('', 'after:missingField', { state: {} }), []);
   assert.deepStrictEqual(check('2026-05-10', 'after:startDate'), ['Must be after startDate']);
   assert.deepStrictEqual(check('2026-05-10', 'after:missingField', ordered), ['Must be after missingField']);
   assert.deepStrictEqual(check('2026-05-10', 'after:toString', { state: {} }), ['Must be after toString']);
+  const inheritedState = Object.create({ startDate: '2026-05-01' });
+  assert.deepStrictEqual(check('2026-05-10', 'after:startDate', { state: inheritedState }), ['Must be after startDate']);
   assert.deepStrictEqual(check('2026-05-10', 'after:startDate', { state: { startDate: '' } }), ['Must be after startDate']);
   assert.deepStrictEqual(
     check('2026-05-10', 'after:startDate', { state: { startDate: '2026-02-31' } }),
@@ -224,8 +236,9 @@ function testDateComparisonsAndReferences() {
     ['Must be after startDate'],
   );
 
-  // Inline and customMessages overrides (including case-insensitive rule spellings).
+  // Inline and customMessages overrides (including case-insensitive rule spellings and date:x).
   assert.deepStrictEqual(check('2026-02-31', 'date:Bad date'), ['Bad date']);
+  assert.deepStrictEqual(check('2026-02-31', 'date:2026-05-10'), ['2026-05-10']);
   assert.deepStrictEqual(check('2026-05-10', 'before:2026-05-10:Too late'), ['Too late']);
   assert.deepStrictEqual(check('2026-05-11', 'BEFOREOREQUAL:2026-05-10', {
     customMessages: { beforeOrEqual: 'No later than deadline' },
