@@ -69,9 +69,12 @@ import { PUBLIC_GLOBALS, NAMESPACE_GLOBAL, NAMESPACE_MEMBERS } from '../../lib/c
  *
  * Raised from 505 to 525 for custom and asynchronous validation rules (#2586), which
  * add ~9.2 KB raw and took the raw bundle to ~510.8 KB. 525 restores ~2.8% headroom.
+ *
+ * Raised from 525 to 535 for `$validation` interaction state (`touched`, `dirty`,
+ * `submitted`, and `$resetValidation()`, #2659), which took the raw bundle to ~527.8 KB.
  * @type {number}
  */
-const PRODUCTION_SIZE_CEILING_KB = 525;
+const PRODUCTION_SIZE_CEILING_KB = 535;
 
 /**
  * Ceiling for the same bundle over the wire, in KB.
