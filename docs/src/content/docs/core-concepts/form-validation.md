@@ -132,9 +132,18 @@ Avenx-JS includes these built-in validation rules:
 | `in` | Comma-separated choices | `string` | Requires an exact match. Spaces around a comma are ignored; spaces inside an entry such as `extra large` are retained. | `Must be one of: <choices>` |
 | `different` | `stateProp` | `any` | Checks strict inequality (`!==`) against `this.state[stateProp]`, the same way `same` finds its target. | `Must differ from <stateProp>` |
 | `accepted` | None | Checkbox `boolean` | Only a checked checkbox passes. Other values such as the text string `"true"` do not pass. | `Must be accepted` |
+| `date` | None | `string` | Requires a strict `YYYY-MM-DD` Gregorian calendar date (rejecting impossible dates such as `2026-02-31` and datetime strings). Empty strings pass unless `required` is present. | `Must be a valid date` |
+| `before` | `YYYY-MM-DD`, `today`, or `stateProp` | `string` | Requires a strict `YYYY-MM-DD` date strictly earlier (`<`) than the literal date, local calendar `today`, or `this.state[stateProp]`. | `Must be before <arg>` |
+| `after` | `YYYY-MM-DD`, `today`, or `stateProp` | `string` | Requires a strict `YYYY-MM-DD` date strictly later (`>`) than the literal date, local calendar `today`, or `this.state[stateProp]`. | `Must be after <arg>` |
+| `beforeOrEqual` | `YYYY-MM-DD`, `today`, or `stateProp` | `string` | Requires a strict `YYYY-MM-DD` date earlier than or equal (`<=`) to the literal date, local calendar `today`, or `this.state[stateProp]`. | `Must be on or before <arg>` |
+| `afterOrEqual` | `YYYY-MM-DD`, `today`, or `stateProp` | `string` | Requires a strict `YYYY-MM-DD` date later than or equal (`>=`) to the literal date, local calendar `today`, or `this.state[stateProp]`. | `Must be on or after <arg>` |
 
-The explicit length rules, `integer`, `between`, and `in` allow a blank text field;
-add `required` to make it mandatory. `accepted` specifically requires a true
+The explicit length rules, `integer`, `between`, `in`, and the date rules allow a blank text field;
+add `required` to make it mandatory. Date comparisons compare calendar dates without
+`Date(string)` parsing or UTC shifts, evaluate `today` in the local calendar (taking
+precedence over a state property of the same name), fail when a referenced date is missing,
+blank, or invalid, and skip reporting a non-date input twice when `date` is also in the list.
+`accepted` specifically requires a true
 checkbox value: in contrast, `required` also works on other controls and checks
 presence (including rejecting unchecked checkboxes). `min` and `max` still support
 numeric bounds, array length and text length as described above.

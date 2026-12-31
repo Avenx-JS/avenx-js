@@ -1578,6 +1578,11 @@ Evaluates a value against an array of parsed validation rules and returns an arr
 | `in` | Comma-separated choices | Requires an exact match with one of the listed choices. |
 | `different` | `targetProp` | Requires strict inequality with `context.state[targetProp]`. |
 | `accepted` | — | Requires a checked checkbox (boolean `true`). |
+| `date` | — | Requires a strict `YYYY-MM-DD` calendar date (rejects impossible dates and datetime strings). |
+| `before` | `YYYY-MM-DD`, `today`, or `targetProp` | Requires a strict `YYYY-MM-DD` date strictly before (`<`) the target calendar date. |
+| `after` | `YYYY-MM-DD`, `today`, or `targetProp` | Requires a strict `YYYY-MM-DD` date strictly after (`>`) the target calendar date. |
+| `beforeOrEqual` | `YYYY-MM-DD`, `today`, or `targetProp` | Requires a strict `YYYY-MM-DD` date on or before (`<=`) the target calendar date. |
+| `afterOrEqual` | `YYYY-MM-DD`, `today`, or `targetProp` | Requires a strict `YYYY-MM-DD` date on or after (`>=`) the target calendar date. |
 
 ```javascript
 const rules = parseValidationRules('required|email');

@@ -16,6 +16,15 @@ rest of that directory, and nothing replaced it, so the reference was dead.)
 Production-readiness cycle. No public API was removed and no documented feature
 was dropped. Behaviour changes are listed with their migration.
 
+### Added — built-in date validation rules
+
+`data-ax-validate` now supports `date`, `before`, `after`, `beforeOrEqual`, and
+`afterOrEqual`. `date` validates strict `YYYY-MM-DD` calendar dates and rejects
+impossible dates and datetime strings. `before` and `after` are exclusive and
+`beforeOrEqual` and `afterOrEqual` are inclusive, comparing by calendar date
+against a literal `YYYY-MM-DD` date, local `today`, or another state field name
+without `Date(string)` parsing or UTC shifts. (#2660)
+
 ### Added — `data-ax-bind` modifiers `.number`, `.trim` and `.lazy`, and `AVX_C41`
 
 `data-ax-bind.number` writes a number from a text input, or `null` when the field is
