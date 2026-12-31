@@ -16,6 +16,25 @@ rest of that directory, and nothing replaced it, so the reference was dead.)
 Production-readiness cycle. No public API was removed and no documented feature
 was dropped. Behaviour changes are listed with their migration.
 
+### Added — property bindings with `.prop` and `AVX_W109`
+
+`.rows="state.rows"` assigns a DOM property instead of an attribute, so a custom element can
+receive an object, an array or a function. The value keeps its identity. It is assigned again
+only when it changed, which includes a change in place such as `state.rows.push(row)`, and an
+element that is defined after it was rendered receives the latest value through its setter. It
+also works on native elements; on a component it is the same as `:rows`. Properties that would
+run or parse the value, such as `.innerHTML` and `.onclick`, fail the build with `AVX_C26`,
+and URL properties refuse `javascript:` URLs.
+
+`AVX_W109` warns when `:attr` on an element with a hyphen in its name is bound to a value the
+compiler knows to be an object, an array or a function. `language-metadata.json` lists the
+prefixes `:` and `.` under `bindingPrefixes`. (#2672)
+
+**Migration:** an attribute whose name starts with a dot used to be rendered as written and
+did nothing. It is now a binding. `data-ax-dom-props` is a reserved directive name. `:attr`
+behaves as before; if a custom element reads JSON from an attribute, write
+`JSON.stringify(...)`, or silence `AVX_W109`.
+
 ### Added — `data-ax-bind` modifiers `.number`, `.trim` and `.lazy`, and `AVX_C41`
 
 `data-ax-bind.number` writes a number from a text input, or `null` when the field is

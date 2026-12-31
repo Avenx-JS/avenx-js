@@ -1050,3 +1050,152 @@ When several `<@portal>` blocks target the same container (for example `#overlay
   - Restores focus to the previously focused element when the content is removed or the portal unmounts. If that element is gone, disabled, or hidden, focus falls back to: (1) the next active enclosing trap on the stack, (2) the first focusable element inside the nearest connected non-`body` ancestor of the portal's local anchor, or (3) `<main>` / `[role="main"]` (its first focusable descendant, or itself with `tabindex="-1"`).
   - **`autofocus` and `AVX_W84`:** `autofocus` inside `<@portal trap-focus>` is honoured for initial modal focus and is exempt from `AVX_W84`. Outside `trap-focus` portals (including plain `<@portal>` blocks), `autofocus` still emits `AVX_W84`.
   - **What remains with the application:** Portals without `trap-focus` do not touch focus. `trap-focus` deliberately does **not** handle `Escape` (because dismissal policy belongs to the dialog — use `@keydown.document.escape="close()"` declaratively instead) and does not add `role="dialog"` / `aria-modal="true"` / `aria-labelledby` semantics.
+
+## 17. Property Bindings & Custom Elements (`.prop`)
+
+`.name="expression"` assigns a **DOM property**. `:name="expression"` sets an
+**attribute**, and an attribute is text: an array bound with `:rows` reaches a custom
+element as `"[object Object]"`. Use `.` to give an element an object, an array, a function
+or a `Date`.
+
+```html avenx-build kind=page name=property-bindings
+<state rows="[{ id: 1, name: 'Ada' }]" dense="true" />
+
+<main>
+  <h1>People</h1>
+  <data-grid .rows="state.rows" .dense="state.dense" aria-label="People"></data-grid>
+</main>
+```
+
+The value is an expression, as in `data-ax-show`; no braces are needed. It is assigned when
+the element is rendered and again when the value changes.
+
+### A complete example
+
+The element is ordinary browser code. It takes `rows` through a setter and reports a choice
+with a `CustomEvent`:
+
+```js
+// src/elements/data-grid.js
+class DataGrid extends HTMLElement {
+  #rows = [];
+
+  set rows(rows) {
+    this.#rows = rows ?? [];
+    this.#render();
+  }
+
+  get rows() {
+    return this.#rows;
+  }
+
+  #render() {
+    this.replaceChildren(
+      ...this.#rows.map((row) => {
+        const button = document.createElement('button');
+        button.textContent = row.name;
+        button.addEventListener('click', () => {
+          this.dispatchEvent(new CustomEvent('row-select', { detail: row, bubbles: true }));
+        });
+        return button;
+      }),
+    );
+  }
+}
+
+customElements.define('data-grid', DataGrid);
+```
+
+Import it from `src/main.app.js` with `import './elements/data-grid.js';`. The page binds the
+data and listens to the event:
+
+```html avenx-build kind=page name=people-grid
+<state rows="[{ id: 1, name: 'Ada' }, { id: 2, name: 'Grace' }]" selected="null" />
+
+<action name="choose">selected = args[0];</action>
+<action name="add">rows.push({ id: rows.length + 1, name: 'Person ' + (rows.length + 1) });</action>
+
+<main>
+  <h1>People</h1>
+  <button @click="add()">Add</button>
+  <data-grid .rows="state.rows" @row-select="choose(event.detail)"></data-grid>
+  <p>{{ selected ? selected.name : 'Nobody selected' }}</p>
+</main>
+```
+
+### Listening to a `CustomEvent`
+
+`@row-select` listens to the event of that name. The variable is `event` (there is no
+`$event`), and what the element sent is in `event.detail`. An object that came from a
+property binding comes back as the same object, so `event.detail === state.rows[0]` holds.
+
+Dispatch the event with `bubbles: true`. A template that uses the string renderer listens on
+the root of the component, and an event that does not bubble never gets there.
+
+### Which value the element receives
+
+The element receives the value itself, never a copy or a string. State arrives as the
+reactive object that an action or a child component sees, so a change the element makes to it
+is a change to the state. Three things follow:
+
+- An element must not change the value inside its setter. That is a write to state during a
+  render and is refused with `AVX_R11`. If it sorts its input, pass a copy:
+  `.rows="[...state.rows]"`.
+- `structuredClone()` and `postMessage()` refuse reactive objects. Convert the value first,
+  for example with `JSON.parse(JSON.stringify(rows))`.
+- `undefined` is not assigned until the binding has had another value, so the element keeps
+  its default. After that, `undefined` is assigned like any other value. `null` is always
+  assigned.
+
+### When the property is assigned again
+
+An unchanged value is not assigned again, however often the component renders.
+
+- State that is changed in place counts as changed, at any depth: after
+  `state.rows.push(row)` or `state.rows[0].name = 'Eve'` the same array is assigned again and
+  the setter runs. An element that ignores a value with the same reference, as Lit's default
+  `hasChanged` does, needs a new array: `state.rows = [...state.rows, row]`.
+- A literal such as `.options="{ dense: true }"` or a filtered array counts as unchanged
+  while its contents are the same, up to three levels deep.
+- An object that is not state, such as a class instance, only counts as changed when it is
+  replaced.
+- A function written in the template may be assigned again on any render. Use an action,
+  `.format="formatRow"`, if that matters to the element.
+
+### Elements that are defined later
+
+The definition of an element may load after the page has rendered. The binding then assigns
+the latest value through the class's setter as soon as the element is defined. An element that
+has been unmounted by then is left alone.
+
+### Property names
+
+The name keeps its case, so `.rowData` assigns `rowData`. `.row-data` assigns `rowData` as
+well.
+
+### On other elements
+
+- **Native elements:** any property works, for example `.indeterminate="state.partial"` or
+  `.currentTime="0"`. For a property that holds text, `null` and `undefined` become an empty
+  string. `.value` and `.checked` only write to the control; use
+  [`data-ax-bind`](#3-two-way-bindings-data-ax-bind) to read it as well. Having both on one
+  element fails the build with `AVX_C26`.
+- **Components and `<slot>`:** `.user="..."` is the same as `:user="..."`, since a prop takes
+  any value.
+
+### Refused properties
+
+A property binding is not a way around the framework's protection:
+
+- Handler properties such as `.onclick` fail the build with `AVX_C26`. Use `@click`.
+- So do `.innerHTML`, `.outerHTML`, `.innerText`, `.outerText`, `.textContent` and `.srcdoc`,
+  also on a custom element. Use `data-ax-html`, `{{ }}` or `srcdoc="{{ }}"`.
+- `.href`, `.src` and the other URL properties refuse `javascript:` URLs like the attributes
+  do. On a custom element, a value for them that is not a string or a `URL` passes unchanged.
+
+### A warning for attributes
+
+`:rows="state.rows"` on an element with a hyphen in its name is reported as
+[`AVX_W109`](/troubleshooting/errors/#avx_w109--compiler_object_attribute) when the compiler can tell that the value is an
+object, an array or a function. The attribute is still set as before. If the element does read
+JSON from the attribute, write `:rows="JSON.stringify(state.rows)"`.

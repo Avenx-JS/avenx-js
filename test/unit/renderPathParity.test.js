@@ -242,12 +242,12 @@ function normalise(markup) {
     markup
       // Framework bookkeeping the compiled path consumes and the string path
       // leaves in the document. `data-ax-show`, `data-ax-class`,
-      // `data-ax-html` and `data-props-*` hold expression source that a
-      // program has already turned into ops, and `data-ax-static` is an
+      // `data-ax-html`, `data-ax-dom-props` and `data-props-*` hold expression
+      // source that a program has already turned into ops, and `data-ax-static` is an
       // instruction to a diff engine that is not running. Their absence is the
       // intended difference, asserted on its own in testBookkeepingIsConsumed;
       // comparing them here would drown the differences that matter.
-      .replace(/\s+data-ax-(show|class|html|static)="[^"]*"/g, '')
+      .replace(/\s+data-ax-(show|class|html|static|dom-props)="[^"]*"/g, '')
       .replace(/\s+data-props-[\w-]+="[^"]*"/g, '')
       // The string renderer leaves its list bookkeeping in the document: the
       // `<template data-ax-for>` holding the un-rendered body, the
@@ -770,6 +770,33 @@ async function testListParity() {
       component.state.rows = [];
       await component.$nextTick();
       component.state.rows = [{ id: 9, label: 'z' }];
+      await component.$nextTick();
+    },
+  );
+}
+
+/**
+ * `.prop` on native elements, whose reflected attributes show up in the markup. What a
+ * custom element's setter receives is compared in propBinding.test.js.
+ */
+async function testPropBindingParity() {
+  await parity(
+    'property bindings',
+    `<state rows='[{"id":1,"tip":"a"},{"id":2,"tip":"b"}]' url="/a" kind="x" other="1" />
+<div>{{ other }}<a .href="url" .title="kind">x</a>
+<ul><@for row in rows key="row.id"><li .title="row.tip" .id="'r' + row.id">{{ row.id }}</li></@for></ul></div>`,
+    async (component, host) => {
+      assert.equal(host.querySelector('a').title, 'x', 'two paths that both ignore the binding would agree too');
+      component.state.other = 2;
+      await component.$nextTick();
+      component.state.rows[0].tip = 'changed';
+      component.state.rows.push({ id: 3, tip: 'c' });
+      await component.$nextTick();
+      component.state.rows = [component.state.rows[2], component.state.rows[0]];
+      component.state.url = 'javascript:alert(1)';
+      component.state.kind = 'z';
+      await component.$nextTick();
+      component.state.other = 3;
       await component.$nextTick();
     },
   );
@@ -1472,6 +1499,7 @@ await testBoundControlListenerParity();
 await testCustomDirectiveCompiledPath();
 await testCustomDirectiveExpressionWithoutDebugTable();
 await testListParity();
+await testPropBindingParity();
 await testNestedBlocksThroughTheCompiler();
 await testSlotFallbackParity();
 await testUnregisteredDirectiveAttributeParity();

@@ -424,7 +424,7 @@ const app = new AvenxApp({
 | `[AVX_C23]`<span id="avx_c23" class="avx-code-anchor"></span> | The build decided this application needs {0}, and the bundle it produced does not contain it. | **Identifier:** `COMPILER_MISSING_RUNTIME_CAPABILITY`.<br />**Cause:** The compiler requires a runtime capability (such as the string renderer for a fallback template), but validation of the generated bundle finds no evidence that the capability was linked. Duplicated runtime modules or a split renderer registry, sometimes caused by linked or workspace dependencies, can contribute. The staged build is rejected without replacing the previous output.<br />**Resolution:** Rebuild after cleaning `dist/` and check that `avenx-core` resolves to a single runtime copy. If the generated bundle still lacks the capability, report the build and source that reproduce it; this is a compiler defect. |
 | `[AVX_C24]`<span id="avx_c24" class="avx-code-anchor"></span> | Invalid style directive in <{0}>: {1} | **Identifier:** `COMPILER_INVALID_STYLE_DIRECTIVE`.<br />**Cause:** An `@css` attribute has no block name after it (`<div @css>`) or is given a value (`@css="card"`); a `<@css />` tag names no block; or a `<@css> … </@css>` stylesheet block was written inside the template instead of the component stylesheet.<br />**Resolution:** Write `@css blockName` on the element, or `<@css blockName />`, and declare the block inside `<@css>` in the matching `.component.css` / `.page.css`. See [Styling](/core-concepts/styling/). |
 | `[AVX_C25]`<span id="avx_c25" class="avx-code-anchor"></span> | The template front-end left {1} in <{0}> after rewriting it. | **Identifier:** `COMPILER_TEMPLATE_REWRITE_INCOMPLETE`.<br />**Cause:** After scoped styles and two-way bindings were applied, an `@css` attribute, a `<@css />` tag or a `data-ax-bind` attribute was still present. Emitting it would render a component that silently lost its styling or binding.<br />**Resolution:** This is a compiler defect, not a template mistake. Nothing was written; please report it with the template. |
-| `[AVX_C26]`<span id="avx_c26" class="avx-code-anchor"></span> | Malformed template in <{0}>: {1} | **Identifier:** `COMPILER_MALFORMED_TEMPLATE`.<br />**Cause:** A tag is never closed with `>` (usually an attribute quote that never closes), a `<!--` comment has no `-->`, or an `<action>` / `<resource>` declaration has no closing tag. Everything after it would be read as part of that tag or comment.<br />**Resolution:** Close the tag, quote or comment at the location shown. |
+| `[AVX_C26]`<span id="avx_c26" class="avx-code-anchor"></span> | Malformed template in <{0}>: {1} | **Identifier:** `COMPILER_MALFORMED_TEMPLATE`.<br />**Cause:** A tag is never closed with `>` (usually an attribute quote that never closes), a `<!--` comment has no `-->`, or an `<action>` / `<resource>` declaration has no closing tag. Everything after it would be read as part of that tag or comment. Or a [property binding](/core-concepts/templates/#17-property-bindings--custom-elements-prop) cannot work: it names a refused property such as `.innerHTML` or `.onclick`, has no expression, or binds the value of a control that `data-ax-bind` also binds.<br />**Resolution:** Close the tag, quote or comment at the location shown. For a property binding, use what the message suggests. |
 | `[AVX_W49]`<span id="avx_w49" class="avx-code-anchor"></span> | Style block "{1}" used in <{0}> is not declared in its stylesheet. | **Identifier:** `COMPILER_UNKNOWN_STYLE_BLOCK`.<br />**Cause:** `@css name` or `<@css name />` names a block the component stylesheet does not declare — a typo, a missing stylesheet, or a block that lives in another component.<br />**Resolution:** Declare the block inside `<@css>` or correct the name. The element renders without the class. |
 | `[AVX_W50]`<span id="avx_w50" class="avx-code-anchor"></span> | <@css {1} /> in <{0}> has no element to style. | **Identifier:** `COMPILER_STYLE_DIRECTIVE_NO_TARGET`.<br />**Cause:** A `<@css name />` tag follows text, an interpolation or a directive rather than an element, or is the first thing in the template.<br />**Resolution:** Place it as the first child of the element it styles or immediately after that element, or use the `@css name` attribute on the element. |
 | `[AVX_C27]`<span id="avx_c27" class="avx-code-anchor"></span> | {0} expression(s) cannot be compiled, and a production build has no interpreter to run them. | **Identifier:** `COMPILER_EXPRESSION_NOT_EXECUTABLE`.<br />**Cause:** A template expression, computed value, directive, event handler or action body could not be compiled — for example a destructuring arrow parameter, a regular-expression literal, `delete`, invalid JavaScript in a handler, or `<@defer when="visible; interaction">`. A production bundle links no interpreter, so the expression would throw `AVX_R32` when evaluated.<br />**Resolution:** The message lists each expression with its component, file, line and reason. Rewrite it in the [expression language](/core-concepts/template-expressions/), or move the logic into an `<action>`. `avenx build --dev` still builds, reporting `AVX_W48`. |
@@ -470,6 +470,7 @@ const app = new AvenxApp({
 | `[AVX_W103]`<span id="avx_w103" class="avx-code-anchor"></span> | Translation key "{0}" in locale "{1}" ({2}) has unused plural forms {3}. | **Identifier:** `COMPILER_UNUSED_PLURAL_FORMS` |
 | `[AVX_W104]`<span id="avx_w104" class="avx-code-anchor"></span> | Translation key "{0}" in locale "{1}" ({2}) is {3}. In locale "{4}" it is {5}. | **Identifier:** `COMPILER_TRANSLATION_KIND` |
 | `[AVX_W105]`<span id="avx_w105" class="avx-code-anchor"></span> | Cannot check plural forms for locale "{0}" ({1}). Intl.PluralRules has no matching language data. | **Identifier:** `COMPILER_PLURAL_LOCALE` |
+| `[AVX_W109]`<span id="avx_w109" class="avx-code-anchor"></span> | "{0}" on <{1}> in <{3}> is bound to {2}. An attribute is text, so the element receives a string and not the value. | **Identifier:** `COMPILER_OBJECT_ATTRIBUTE`.<br />**Cause:** `:rows="state.rows"` on a custom element sets an attribute, and the bound value is an object, an array or a function.<br />**Resolution:** Bind the property: `.rows="state.rows"`. See [AVX_W109](#avx_w109--compiler_object_attribute). |
 | `[AVX_W94]`<span id="avx_w94" class="avx-code-anchor"></span> | Bundle size budget: {0} | **Identifier:** `COMPILER_BUNDLE_BUDGET`.<br />**Cause:** A size limit under `budgets` in `avenx.config.json` is exceeded or nearly used up, or a key under `budgets.pages` names no page.<br />**Resolution:** Reduce the contributors the message lists, turn on `codeSplitting`, or raise the limit. An exceeded budget fails a production build unless `warnings` sets `AVX_W94`. |
 | `[AVX_W101]`<span id="avx_w101" class="avx-code-anchor"></span> | The key on <{0}> is of type {1} and is ignored, so <{0}> is not rebuilt when it changes. Use a string or a number, such as an id. | **Identifier:** `COMPONENT_KEY_NOT_PRIMITIVE`.<br />**Cause:** The `key` on a component tag evaluates to an object, an array or a function.<br />**Resolution:** Use a string or a number that identifies the data, such as `:key="user.id"`. |
 | `[AVX_W92]`<span id="avx_w92" class="avx-code-anchor"></span> | Scoped selector ".{1}" in style block "{2}" of {0} cannot match any element in its template ({3}, line {4}). | **Identifier:** `COMPILER_UNMATCHED_NESTED_CLASS`.<br />**Cause:** A scoped selector in a used `<@css>` block matches no element in the component template: the class or element was removed or renamed, the selector is misspelled, or a simple nested class was written on a child or sibling rather than the element carrying `@css`. Pseudo-classes, pseudo-elements, media queries and compound selectors are matched on their base selector.<br />**Resolution:** Add the class or element to the template, correct the selector, or delete the rule. The check runs after preprocessing for Sass, Less and PostCSS. This is a reading of the static template, not a proof: selectors inside `:deep()`/`::v-deep`/`:global()`, `<@global>` blocks, unreadable dynamic classes, components with script, actions or imports, component tags, slots, events, structural directives, entity-encoded class values, malformed markup, `@keyframes`, custom properties and root elements are not reported. Silence the warning with `"warnings": { "AVX_W92": "off" }` in `avenx.config.json` when a class is added outside the component. |
@@ -3986,6 +3987,38 @@ Use the same message shape in both files. A language with only one category can 
 The build cannot determine the required plural forms for this locale. The locale tag is invalid or this Node.js installation lacks plural data for its language.
 
 Check the locale tag and run the build with ICU data for that language. See [Checking translation keys](/guides/i18n/#checking-translation-keys).
+
+### AVX_W109 — COMPILER_OBJECT_ATTRIBUTE
+
+**Warning Message**
+
+```text
+":rows" on <data-grid> in <Home> is bound to an array. An attribute is text, so the element receives a string and not the value. Bind the property instead: .rows="state.rows"
+```
+
+**Cause:** `:name` sets an attribute. On a custom element (a tag with a hyphen), an object or an array arrives as text such as `"[object Object]"`.
+
+```html avenx-build kind=page name=object-attribute expect=AVX_W109
+<state rows="[{ id: 1 }]" />
+<main>
+  <h1>Grid</h1>
+  <data-grid :rows="state.rows"></data-grid>
+</main>
+```
+
+**Resolution:** Bind the property with a dot. See [Property Bindings & Custom Elements](/core-concepts/templates/#17-property-bindings--custom-elements-prop).
+
+```html avenx-build kind=page name=object-property
+<state rows="[{ id: 1 }]" />
+<main>
+  <h1>Grid</h1>
+  <data-grid .rows="state.rows"></data-grid>
+</main>
+```
+
+If the element reads JSON from the attribute, write `:rows="JSON.stringify(state.rows)"`.
+
+The warning only appears when the type is certain: a literal, a function, a state key declared with an object or an array, or an expression made of these. A prop, a loop variable, a call or a key that starts as `null` is not reported. `class`, `style`, `key`, `data-*` and `aria-*` are left out. Silence it with `"warnings": { "AVX_W109": "off" }` in `avenx.config.json`.
 
 ### AVX_W94 — COMPILER_BUNDLE_BUDGET
 

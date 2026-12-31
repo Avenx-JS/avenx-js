@@ -161,6 +161,34 @@ async function recordClasses(section) {
 const recordedClasses = (page) => page.evaluate(() => [...(window.__parityClasses || [])]);
 
 /**
+ * A custom element receives the array itself, is told when it changes in place and not
+ * otherwise, and returns the same object in `event.detail`. One that is defined after the
+ * page rendered catches up.
+ * @param {{page: import('@playwright/test').Page, section: import('@playwright/test').Locator}} context - The page and section.
+ */
+async function bindProperties({ page, section }) {
+  const list = section.getByTestId('list');
+  const late = section.getByTestId('late');
+  await expect(list.getByRole('button')).toHaveText(['first', 'second']);
+  await expect(late.getByRole('button')).toHaveCount(0);
+
+  await list.getByRole('button', { name: 'first' }).click();
+  await expect(section.getByTestId('picked')).toHaveText('first');
+  await expect(section.getByTestId('same')).toHaveText('true');
+  // The click rendered the page again. The rows are the same, so nothing was assigned.
+  await expect(list).toHaveAttribute('data-writes', '1');
+
+  await section.getByTestId('add-row').click();
+  await expect(list.getByRole('button')).toHaveText(['first', 'second', 'third']);
+  await expect(list).toHaveAttribute('data-writes', '2');
+  await expect(section.getByTestId('row-list')).toHaveText(['first', 'second', 'third']);
+
+  await page.evaluate(() => window.defineLateList());
+  await expect(late.getByRole('button')).toHaveText(['first', 'second', 'third']);
+  await expect(late).toHaveAttribute('data-writes', '1');
+}
+
+/**
  * A bound input keeps the author's own `@input`, which reads the new value. A
  * form reset writes the state back without running it.
  * @param {{section: import('@playwright/test').Locator}} context - The form.
@@ -786,6 +814,8 @@ const CONSTRUCTS = {
       await expect(section.getByTestId('scoped-row')).toHaveText('second x3');
     },
   },
+  'prop-binding': { hash: '#/components', steps: bindProperties },
+  'prop-binding-on-string-path': { hash: '#/string-path', steps: bindProperties },
   'dynamic-component': {
     hash: '#/string-path',
     async steps({ page, section }) {
@@ -981,6 +1011,8 @@ const DIRECTIVE_CHECKS = {
   'defer.js': ['defer-idle', 'defer-timer', 'defer-interaction', 'defer-expression', 'defer-visible'],
   'errorBoundary.js': ['error-boundary'],
   'eventDelegation.js': [
+    'prop-binding',
+    'prop-binding-on-string-path',
     'event-outside',
     'event-outside-on-string-path',
     'event-timing',
