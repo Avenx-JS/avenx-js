@@ -4,8 +4,9 @@
  * An adapter is anything with `getItem`, `setItem` and `removeItem` — the
  * shape the platform already defines for Web Storage. `window.localStorage`
  * is therefore a valid adapter as it stands, and so is a small object over
- * IndexedDB, a cookie jar, or a server-backed store. The persistence logic
- * only ever sees this interface, so a different backend never reaches it.
+ * a cookie jar. The methods may also return promises, as those of an adapter
+ * over a server or IndexedDB have to (see `indexedDb.js` for the latter). The
+ * persistence logic only ever sees this interface.
  * @module @avenx/persistence/storage
  */
 
@@ -35,17 +36,17 @@ const MEMORY_STORAGES = new WeakSet();
 const FALLBACK_STORAGES = new WeakSet();
 
 /**
- * Creates the in-memory stand-in for an unusable Web Storage area.
+ * Creates the in-memory stand-in for storage that cannot be used.
  * @returns {object} The storage adapter.
  */
-function fallbackStorage() {
+export function fallbackStorage() {
   const adapter = memoryStorage();
   FALLBACK_STORAGES.add(adapter);
   return adapter;
 }
 
 /**
- * Reports whether an adapter stands in for a Web Storage area that could not be used.
+ * Reports whether an adapter stands in for storage that could not be used.
  * @param {object} storage - The storage adapter.
  * @returns {boolean} True when what it holds is lost although the application asked for more.
  */

@@ -14,7 +14,7 @@ It is an extension of Avenx state, not a second store. Your data stays in the br
 - **Driven by Avenx reactivity**: changes are detected with the same `watchEffect` machinery a template uses. No polling, no manual subscriptions, no duplicated state.
 - **Economical writes**: a burst of mutations in one tick becomes a single write, and a write that would reproduce what storage already holds is skipped.
 - **No feedback loops by construction**: restoration completes before the change watcher exists, so restored values are never written straight back.
-- **Pluggable storage**: the adapter interface is the one the platform already defines, so `localStorage`, `sessionStorage` and any custom backend are interchangeable.
+- **Pluggable storage**: the adapter interface is the one the platform already defines, so `localStorage`, `sessionStorage` and any custom backend are interchangeable. Adapters may return promises, and one over IndexedDB is included.
 - **Fails quietly, reports loudly**: a blocked, broken or full store never breaks the application, and every failure reaches the Avenx logger and an optional `onError` callback with a phase precise enough to act on.
 - **Versioned**: persisted state carries the schema version it was written for, so data from an earlier release is discarded or migrated rather than silently restored into an application that no longer understands it.
 
@@ -200,10 +200,10 @@ A storage adapter is any object with the three methods Web Storage already defin
 }
 ```
 
-`window.localStorage` and `window.sessionStorage` therefore satisfy the interface as they stand. Three resolvers ship with the plugin:
+`window.localStorage` and `window.sessionStorage` therefore satisfy the interface as they stand. Four adapters ship with the plugin:
 
 ```javascript
-import { browserLocalStorage, browserSessionStorage, memoryStorage } from '@avenx/persistence';
+import { browserLocalStorage, browserSessionStorage, indexedDbStorage, memoryStorage } from '@avenx/persistence';
 ```
 
 | Adapter                   | Lifetime                                                       |
@@ -211,6 +211,7 @@ import { browserLocalStorage, browserSessionStorage, memoryStorage } from '@aven
 | `browserLocalStorage()`   | Survives reloads and a closed browser. **The default.**        |
 | `browserSessionStorage()` | Survives reloads; ends with the tab.                           |
 | `memoryStorage()`         | Ends with the page. Useful in tests and server-side rendering. |
+| `indexedDbStorage()`      | Survives reloads and a closed browser. Asynchronous, for large state. |
 
 Both browser resolvers probe the area with a test write. If it is missing, blocked, or has no quota at all (some private browsing modes), they warn once and return an in-memory adapter instead — the application keeps working, it just stops surviving reloads. An area that is merely full is still used, because what it holds can be restored and [room can be made](#full-storage).
 
@@ -228,7 +229,27 @@ setup() {
 }
 ```
 
-Adapters are synchronous, because saving has to be able to run in a `pagehide` handler. A backend that is asynchronous underneath — IndexedDB, a server — is written as an adapter that keeps a synchronous mirror and flushes in the background.
+### Asynchronous adapters
+
+The three methods may return promises, as they have to over IndexedDB or a server. `getItem` rejects when it could not read, rather than resolving with `null`; `setItem` rejects when the value was not stored.
+
+State then arrives after the bridge was first used. Wait for it before mounting, or the page shows the declared state first and changes when the read is over:
+
+```javascript
+import { avenxPersistence, indexedDbStorage, whenHydrated } from '@avenx/persistence';
+import cart from './global/cart.bridge.js';
+
+app.use(avenxPersistence, { storage: indexedDbStorage() });
+whenHydrated(cart).then(() => app.mount('App'));
+```
+
+- A state key the user changed while the read was under way keeps the user's value. The others are restored.
+- Writes to one key are made in order, and the newest waiting state replaces older ones.
+- After a failed read nothing is written over the stored data. The next change reads again first.
+- A write still under way when the tab is closed may be lost.
+- `sync: true` has no effect, because browsers send `storage` events for `localStorage` only.
+
+`indexedDbStorage({ name, store, version, upgrade, blockedTimeout })` creates its object store, runs `upgrade` when `version` is raised, and makes way for upgrades from other tabs. The [guide](https://docs.avenx-js.com/guides/persistence/#asynchronous-storage) covers all of this in detail.
 
 ---
 
@@ -325,6 +346,8 @@ window.addEventListener('pagehide', () => app.$persistence.flush());
 
 `clear()` is what you call on sign-out. It decides what the next reload finds; it does not change what the application is currently showing. It cancels queued and debounced writes for the cleared keys. Later changes are saved as usual, including a reset through the bridge's own actions.
 
+`flush()` and `clear()` return a promise that resolves when an asynchronous adapter is done and never rejects. With a synchronous one the work is done when the call returns.
+
 A bridge registers itself the first time it is used, so all four see only the bridges the application has actually touched. A persisted bridge nothing has read yet has nothing stored to clear either, so the two line up — but it is why `keys()` can be shorter than the number of `persist()` calls in the source.
 
 ---
@@ -343,7 +366,7 @@ app.use(avenxPersistence, {
 
 | Phase         | What happened                                                                     | What the application sees                                                 |
 | ------------- | --------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
-| `read`        | The store threw when read.                                                        | Declared defaults.                                                        |
+| `read`        | The store threw or rejected when read.                                            | Declared defaults. An asynchronous store is read again on the next change. |
 | `write`       | The store rejected a write.                                                       | State is correct; this change was not stored. Retried on the next change. |
 | `quota`       | The store is full, and [evicting](#full-storage) did not help.                    | As `write`. Reported separately so it can be handled separately.          |
 | `evicted`     | This key's stored data was removed to make room for another entry.                | State is correct; the stored copy is gone. Stored again on the next change. |
@@ -380,9 +403,9 @@ setup() {
 }
 ```
 
-`onStatusChange` receives `{ key, degraded, reason }` when state stops being stored (`reason` is `quota`, `write`, `serialize`, `evicted` or `unavailable`) and when it is stored again (`reason` is `null`). State that could not be stored is kept and tried again on the next change, on `flush()`, when the page is hidden and when the bridge is disposed.
+`onStatusChange` receives `{ key, degraded, reason }` when state stops being stored (`reason` is `quota`, `write`, `serialize`, `evicted`, `read` or `unavailable`) and when it is stored again (`reason` is `null`). State that could not be stored is kept and tried again on the next change, on `flush()`, when the page is hidden and when the bridge is disposed.
 
-The [guide](https://docs.avenx-js.com/guides/persistence/#when-storage-is-full) has the full policy. For large payloads, use an adapter over a larger backend such as IndexedDB.
+The [guide](https://docs.avenx-js.com/guides/persistence/#when-storage-is-full) has the full policy. For large payloads, use `indexedDbStorage()`.
 
 ---
 
@@ -400,7 +423,7 @@ The plugin will not make that decision unsafe on your behalf: serialization is d
 
 - **Bridges only.** Persistence attaches to shared application state, which in Avenx is a bridge. Component state is per-instance and deliberately not persisted; lift anything that should outlive a reload into a bridge.
 - **JSON-representable state by default.** `Date`, `Map`, `Set` and class instances are not restored as themselves unless you provide a `serialize`/`deserialize` pair that handles them.
-- **Synchronous adapters.** See [Storage adapters](#storage-adapters).
+- **Asynchronous adapters have no cross-tab sync, and may lose a write when the tab closes.** See [Asynchronous adapters](#asynchronous-adapters).
 - **One key per bridge.** Two bridges may not share a key; they would overwrite each other on every save, so it is refused.
 - **Restoration is startup-only.** State is read once when the bridge initializes. The plugin does not watch storage for changes made by other tabs.
 - **State keys, not getters.** A bridge's getters are derived, so they are recomputed rather than stored. They are identified by writing each declared value back over itself — assigning to a getter is refused, assigning an unchanged value is a no-op — which happens once, before the change watcher exists.
