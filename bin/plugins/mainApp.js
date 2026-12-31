@@ -361,3 +361,88 @@ export function planMainApp(source, plugin) {
   if (!isCleanEdit(tree, source, after, added)) return manual('the edit could not be checked');
   return { status: 'edit', after, added };
 }
+
+/**
+ * Parses a module, or returns null if it does not parse.
+ * @param {string} source - Module source.
+ * @returns {object|null} An ESTree Program node.
+ */
+function tryParse(source) {
+  try {
+    return parseModule(source);
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Inserts lines behind a line. If the source does not parse any more, because that
+ * is in the middle of a statement, they go behind the whole statement.
+ * @param {string} source - The source.
+ * @param {number} index - The line to insert behind, -1 for the top of the file.
+ * @param {string[]} added - The lines to insert.
+ * @returns {string} The edited source.
+ */
+function insertBehind(source, index, added) {
+  const lines = source.split('\n');
+  const insertAt = (line) => [...lines.slice(0, line + 1), ...added, ...lines.slice(line + 1)].join('\n');
+  // Every list of statements, outer ones first.
+  const lists = [];
+  walk(tryParse(source), (node) => lists.push(...[node.body, node.consequent].filter(Array.isArray)));
+
+  let line = index;
+  while (tryParse(insertAt(line)) === null) {
+    const pos = lines.slice(0, line + 1).join('\n').length;
+    const statement = lists.flatMap((list) => list.filter((item) => item.start < pos && pos < item.end)).at(-1);
+    // Something else is wrong, for example a syntax error that was there before.
+    if (!statement) break;
+    line = source.slice(0, statement.end).split('\n').length - 1;
+  }
+  return insertAt(line);
+}
+
+/**
+ * Adds the import and the `app.register()` call of a generated component to `main.app.js`.
+ *
+ * The import goes behind the last import, the call behind the last `app.register()`
+ * or, without one, behind `new AvenxApp()`. In a file that imports the component
+ * already, only a missing `app.register()` call is added.
+ * @param {string} source - The file's contents.
+ * @param {string} className - The component's class name, which is also its tag.
+ * @param {string} importPath - The specifier to import it from.
+ * @returns {{after: string, added: string[]}} The edited source, and the statements that are new in it.
+ */
+export function addComponent(source, className, importPath) {
+  const body = tryParse(source)?.body ?? [];
+  const imports = body.filter((node) => node.type === 'ImportDeclaration');
+  const imported = imports.flatMap((node) => node.specifiers.map((spec) => spec.local.name));
+  const isImported = imported.includes(className);
+  const code = body.filter((node) => !imports.includes(node));
+  let isUsed = false;
+  let isRegistered = false;
+  walk(code, (node) => {
+    if (node.type === 'Identifier' && node.name === className) isUsed = true;
+    if (node.type !== 'CallExpression' || node.callee.type !== 'MemberExpression') return;
+    const { object } = node.callee;
+    // `app` or, for example, `this.app`.
+    if (memberName(node.callee) !== 'register' || (object.name ?? object.property?.name) !== 'app') return;
+    const [name, component] = node.arguments;
+    const isOther = component?.name !== className && imported.includes(component?.name);
+    // A computed name, as in a loop, can be this one, but not with another import behind it.
+    if (name?.value === className || (typeof name?.value !== 'string' && !isOther)) isRegistered = true;
+  });
+  if (isImported && isUsed && isRegistered) return { after: source, added: [] };
+
+  const importStatement = `import ${className} from '${importPath}';`;
+  const registerStatement = `app.register('${className}', ${className});`;
+  let after = source;
+  const lastLine = (test) => after.split('\n').findLastIndex(test);
+  const lastImport = lastLine((line) => line.startsWith('import '));
+  if (!isImported) after = insertBehind(after, lastImport, [importStatement]);
+
+  const registration = lastLine((line) => line.includes('app.register('));
+  const creation = lastLine((line) => line.includes('new AvenxApp'));
+  if (registration !== -1) after = insertBehind(after, registration, [registerStatement]);
+  else after = insertBehind(after, creation === -1 ? after.split('\n').length - 1 : creation, ['', registerStatement]);
+  return { after, added: isImported ? [registerStatement] : [importStatement, registerStatement] };
+}

@@ -335,11 +335,28 @@ try {
     );
     await refuse(/already imports Card from/, 'g', 'Card');
     // The same folder again is the existing --force path, and is not refused.
-    assert.match(
-      await run('g', 'Card', '--dir', 'src/features/checkout', '--force', '--dry-run'),
-      /\[Dry Run\] No files were written/,
-    );
-    console.log('  ✅ a second Card in another folder is refused instead of imported twice');
+    const again = ['g', 'Card', '--dir', 'src/features/checkout', '--force'];
+    const main = mainApp();
+    const preview = await run(...again, '--dry-run');
+    assert.match(preview, /\[Dry Run\] src\/main\.app\.js already uses 'Card'\.\n/);
+    assert.match(preview, /\[Dry Run\] No files were written/);
+
+    // The line to add is printed as well if the file may lack it.
+    for (const [call, hasName] of [
+      ["app.register('Card', Card);", true],
+      ['app.register("Card", Card);', true],
+      ['for (const [name, item] of Object.entries({ Card })) app.register(name, item);', false],
+    ]) {
+      const source = main.replace("app.register('Card', Card);", call);
+      fs.writeFileSync(path.join(root, 'src/main.app.js'), source);
+      const output = await run(...again);
+      assert.match(output, /src\/main\.app\.js already uses 'Card', so it was not changed\.\n/);
+      const hint = /\n {3}If it is not registered there yet, add: app\.register\('Card', Card\);\n/;
+      assert.equal(hint.test(output), !hasName, call);
+      assert.equal(mainApp(), source);
+    }
+    fs.writeFileSync(path.join(root, 'src/main.app.js'), main);
+    console.log('  ✅ a second Card in another folder is refused, the same one is registered once');
   }
 
   // --- generate test finds what --dir wrote ---------------------------------

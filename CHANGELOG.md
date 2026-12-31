@@ -16,6 +16,15 @@ rest of that directory, and nothing replaced it, so the reference was dead.)
 Production-readiness cycle. No public API was removed and no documented feature
 was dropped. Behaviour changes are listed with their migration.
 
+### Fixed - what `avenx generate component` writes to `main.app.js`
+
+- In a project whose `new AvenxApp({ ... })` options are on several lines, the first
+  component was registered inside those options, which is a syntax error. A line that
+  would end up in the middle of a statement now goes behind the whole statement.
+- Generating a component again, for example with `--force`, added its import and its
+  `app.register()` call a second time, and the application stopped with `AVX_C03`. Lines
+  that are there already are not added again now.
+
 ### Added — `data-ax-bind` modifiers `.number`, `.trim` and `.lazy`, and `AVX_C41`
 
 `data-ax-bind.number` writes a number from a text input, or `null` when the field is
