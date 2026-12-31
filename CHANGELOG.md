@@ -65,6 +65,18 @@ with `AVX_W101`. This is separate from the `key` of a `<@for>`, which identifies
 `props.key`, but a component that is passed a prop of that name is now rebuilt when the
 value changes. Rename the prop if the component should be updated in place.
 
+### Fixed — updates to an element while a transition runs on it
+
+Changing `class` or `data-ax-class` on an element during an enter, leave or move transition
+wiped the transition's classes and cut the animation. The new classes are now applied beside
+them, and only the author's classes remain when the transition ends. A class the author wrote
+that has the name of a transition class is no longer removed.
+
+`data-ax-show` on an element that turns visible again before its leave has ended no longer
+stays hidden. In the string renderer it now runs the enter transition, a hidden element no
+longer reappears and leaves again on each render, and rendering during a leave no longer adds
+a second copy. A `style` written while a list row moves is no longer replaced by the old one.
+
 ### Added — `remountOnParams` for routes and `AVX_R43`
 
 A route with `remountOnParams: true` rebuilds its page when a path parameter changes.
@@ -116,6 +128,12 @@ and `avenx build` check literal template keys against local JSON resources,
 including lazy locales. Missing default translations and unreadable resources
 fail by default. Other missing keys, unused messages, mismatched placeholders
 and dynamic lookups warn. Projects without this configuration are unchanged.
+
+Both commands now check cardinal plural forms. A missing category in the
+default locale fails the build. Other missing forms, unused categories,
+plural versus string mismatches and unavailable locale data produce warnings.
+To keep building while completing the default locale, set
+`"warnings": { "AVX_W102": "warn" }`. (#2664)
 
 ### Added — `avenx add <plugin>`
 

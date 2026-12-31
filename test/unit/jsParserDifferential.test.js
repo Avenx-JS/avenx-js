@@ -12,10 +12,11 @@
  * Two deterministic corpora gate pull requests. Generated and damaged sources
  * run separately in test/fuzz/jsParser.test.js on the nightly/on-demand tier.
  *
- * 1. **The repository itself.** Every `.js` file under `lib/`, `bin/`,
- *    `scripts/`, `test/` and `templates/` — including the built bundles
- *    checked in under `test/e2e`, which is the closest thing to the output the
- *    `csp.strict` check has to parse in a real build.
+ * 1. **The repository itself**, compared by test/helpers/parserCorpus.js: every
+ *    `.js` file under `lib/`, `bin/`, `scripts/`, `test/`, `templates/`,
+ *    `plugins/` and `benches/`. That includes the bundles earlier tests have
+ *    built, the closest thing to the output the `csp.strict` check has to
+ *    parse in a real build.
  * 2. **A hand-written corpus** of syntax that does not appear in this
  *    repository: `with`, labels, legacy octals, `new.target`, import
  *    attributes, nested templates, private-name `in`, getters in patterns.
@@ -26,10 +27,10 @@
  */
 // @avenx-no-dev-runtime
 import assert from 'node:assert';
-import fs from 'node:fs';
+import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { differential, listJsFiles } from '../helpers/parserOracle.js';
+import { differential } from '../helpers/parserOracle.js';
 
 const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 
@@ -39,25 +40,13 @@ console.log('\n🔬 JavaScript parser differential tests (oracle: acorn)\n');
 // 1. The repository's own JavaScript.
 // ---------------------------------------------------------------------------
 
-const corpusDirs = ['lib', 'bin', 'scripts', 'test', 'templates', 'plugins', 'benches'];
-const skipDirs = new Set(['node_modules', '.git', 'coverage', 'test-project', 'interactive-test-project', 'scratch']);
-const files = corpusDirs.flatMap((dir) => listJsFiles(path.join(rootDir, dir), { skip: skipDirs }));
-assert.ok(files.length > 200, `the corpus should cover the repository, found ${files.length} files`);
-
-let bytes = 0;
-for (const file of files) {
-  let source;
-  try {
-    source = fs.readFileSync(file, 'utf8');
-  } catch (err) {
-    if (err.code === 'ENOENT') continue;
-    throw err;
-  }
-  bytes += source.length;
-  const difference = differential(source, { sourceType: 'module', locations: true });
-  assert.strictEqual(difference, null, `${path.relative(rootDir, file)}: ${difference}`);
-}
-console.log(`  ✅ ${files.length} repository files (${(bytes / 1e6).toFixed(1)} MB) parse identically.`);
+// In a process of its own, without coverage: see the helper. The runner's own time limit
+// would stop only this test and leave that process running, so it gets a shorter one.
+execFileSync(process.execPath, [path.join(rootDir, 'test/helpers/parserCorpus.js')], {
+  stdio: 'inherit',
+  timeout: 50000,
+  env: { ...process.env, NODE_V8_COVERAGE: '' },
+});
 
 // ---------------------------------------------------------------------------
 // 2. Syntax the repository does not happen to contain.

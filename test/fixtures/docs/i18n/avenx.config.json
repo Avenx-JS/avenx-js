@@ -1,5 +1,6 @@
 {
   "srcDir": "src",
   "distDir": "dist",
-  "templateGlobals": ["t", "tHtml", "n", "d", "rel", "locale", "$i18n"]
+  "templateGlobals": ["t", "tHtml", "n", "d", "rel", "locale", "$i18n"],
+  "bundleSizeWarningKb": 620
 }
