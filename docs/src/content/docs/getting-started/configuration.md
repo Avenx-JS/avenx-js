@@ -82,7 +82,7 @@ publication step; this local reference works without it.
 | `expressionCacheCapacity` | `number`               | `1000`              | Sets the maximum capacity of the compiled-expression cache, the cache of parsed expressions a build holds. Must be a positive integer. A larger capacity keeps more parsed expressions between builds, which can reduce recompilation at the cost of memory.                                                   |
 | `sourcesContent`          | `boolean`              | `true`              | Includes original source code in generated source maps. Set to `false` to omit the original source content.                                                                                                                                                                                                    |
 | `bundleSizeWarningKb`     | `number`               | `600`               | Size in kilobytes above which `AVX_W01` reports a JavaScript or CSS asset. Must be greater than zero. |
-| `budgets`                 | `object`               | —                   | Size limits a production build must stay within: `total`, `css`, and one per page. See [Size budgets](#size-budgets-budgets). |
+| `budgets`                 | `object`               | —                   | Size and growth limits a production build must stay within: `total`, `css`, and one per page. See [Size budgets](#size-budgets-budgets). |
 | `incremental`             | `boolean`              | `false`             | Lets `avenx serve`, `avenx watch` and `avenx check --watch` reuse the compilation of a file that has not changed, so a rebuild after one edit does not recompile the project. Deliberately inert during `avenx build` (which always runs cold). See [Incremental rebuilds](#incremental-rebuilds-incremental). |
 | `csp.strict`              | `boolean`              | `false`             | Refuses to emit anything that would need `script-src 'unsafe-eval'`, in a development build as well as a production one. See [CSP-strict builds](#csp-strict-builds-cspstrict).                                                                                                                                |
 
@@ -439,6 +439,9 @@ A budget is a size limit that `avenx build` enforces: a production build that ex
 | `budgets.css`           | The stylesheet.                                                                                                     |
 | `budgets.pages`         | What each page loads, keyed by the page's name (`UserProfile`) or its file name without `.page.js` (`user-profile`). |
 | `budgets.warnAtPercent` | Share of a budget, in percent, above which the build warns before the limit is reached. Defaults to `90`; `100` turns the early warning off. |
+| `budgets.baseline`      | The file [growth budgets](#growth-budgets) compare with, relative to the project root or absolute. Defaults to `.avenx/size-baseline.json`. |
+
+`total`, `css` and each page take either a size, or an object with `max` (the same size), `growth` (see [Growth budgets](#growth-budgets)) or both.
 
 A size is a string with a unit, `b`, `kb` or `mb`, such as `"250kb"` or `"1.5mb"`. A kilobyte is 1024 bytes, as in the rest of the build output. An invalid size stops every command when the configuration is loaded, with the key that holds it. A size equal to the limit is within it.
 
@@ -479,7 +482,74 @@ A key under `budgets.pages` that matches no page is reported by every build, bec
 | `"error"`            | The early warning and an unknown page fail as well.                                        |
 | `"off"` / `"ignore"` | Nothing is reported or enforced. The sizes are still listed under **Size budgets**.       |
 
-`avenx check` does not build, so it does not check budgets. To limit growth between two builds rather than absolute size, use [`avenx stats --compare --max-increase`](/cli-reference/commands#save-and-compare-a-built-bundle).
+`avenx check` does not build, so it does not check budgets.
+
+### Growth budgets
+
+A limit catches a page that is too heavy. `growth` catches a page that is getting heavier: it is how much a build may add to the sizes stored in a baseline file.
+
+```json avenx-build
+{
+  "codeSplitting": true,
+  "budgets": {
+    "total": { "max": "900kb", "growth": "2%" },
+    "pages": {
+      "Home": { "max": "750kb", "growth": "5kb" }
+    }
+  }
+}
+```
+
+`growth` is a percentage of the baseline size (`"2%"`) or a size (`"5kb"`). Growth equal to the budget is within it, and `"0%"` allows none. A percentage of an empty baseline allows nothing, so use a size there. Leave `max` out to limit only growth. `warnAtPercent` applies to `max` only.
+
+Create the baseline once and commit it:
+
+```bash
+npx avenx build
+npx avenx stats --save      # writes .avenx/size-baseline.json
+```
+
+From then on `avenx build` compares every production build with it, and fails with `AVX_W94` when something grew past its budget. The message gives the baseline size, the current size, the growth, the budget and the files that changed:
+
+```text
+[AVX_W94] Bundle size budget: budgets.pages.Home grew too much: 571.08 KB in the baseline, 577.21 KB now, +6.13 KB (+1.1%), over the growth budget of 5.00 KB.
+  Changed files (raw):
+       +6.13 KB  pages/home.page.js
+  If this growth is intended, run avenx stats --save --build to update .avenx/size-baseline.json.
+```
+
+#### Accepting an intended increase
+
+```bash
+npx avenx stats --save --build
+git add .avenx/size-baseline.json
+```
+
+`--build` runs the build without the growth budgets and saves its sizes. It is needed because a build that fails leaves the previous output in `distDir`, so `avenx stats --save` alone would save the old sizes again. The `max` limits still apply. Commit the file with the change that caused the increase: it has one size on each line, so a reviewer sees which files grew and by how much. If two branches both changed it, resolve the conflict by running the command again.
+
+`avenx build` never writes the baseline. Also save it again after a release that made the app smaller, or the saved size leaves room to grow back, and after upgrading `avenx-core`, because the runtime is part of every page.
+
+#### What is compared
+
+Growth is measured like the limits: raw size, with each page charged for everything it loads. Raw size does not depend on the zlib of a Node release. The baseline also stores gzipped sizes for `avenx stats --compare`, and those can differ by a few bytes when another machine writes the file, but no build fails because of them. Raw size does follow the source files, line endings included. If some machines check out CRLF, add `* text=auto eol=lf` to `.gitattributes`.
+
+| Situation                                                  | Result of a production build                                              |
+| :--------------------------------------------------------- | :------------------------------------------------------------------------ |
+| There is no baseline file                                  | Passes, with a note                                                       |
+| A page is not in the baseline                              | Passes, with a note; the page is compared after the next save             |
+| The file is damaged, or was saved by a version of Avenx or a configuration that did not record what growth needs | Fails, as `AVX_W94` |
+| The baseline was saved from a development build            | Fails, as `AVX_W94`                                                       |
+| Several pages grew because of a file they share            | Fails once, naming the shared files and listing the pages                 |
+
+The last row matters because a file that several pages load, such as `<outputName>.js` or a layout, counts in full for each of them. When that alone takes pages past their budget, they are reported as one finding about shared code. It also says how much the whole build changed, which tells code that was added from code that only moved out of a page into a shared file.
+
+Growth budgets follow the `AVX_W94` [severity](#severity) like the limits. `avenx build --dev`, `avenx serve` and `avenx watch` do not check growth. With `--prod`, the last two warn and never fail.
+
+#### A baseline from CI
+
+A committed file needs no infrastructure, but it only says what was last accepted. To compare with the current default branch instead, let a job on that branch run `avenx stats --save --build` and store the file as an artifact or in a cache, and download it to `budgets.baseline` before `avenx build` in a pull request. Leave the file out of version control in that case. While the artifact does not exist yet, the build passes with a note. There is no file to commit to accept an increase, so run the pull request with `"warnings": { "AVX_W94": "warn" }` or raise the budget; the next build of the default branch updates the baseline.
+
+To check the growth of the whole output without a budget, use [`avenx stats --compare --max-increase`](/cli-reference/commands#save-and-compare-a-built-bundle). It reads the same file.
 
 ## CSS Preprocessor & Style Settings (`style`)
 

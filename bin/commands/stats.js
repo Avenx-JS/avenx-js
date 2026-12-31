@@ -384,7 +384,7 @@ export function orderStatsItems(items, { top, sort = 'file' } = {}) {
  * @param {string[]} [args] - Command arguments.
  */
 export function runStats(cli, args = []) {
-  if (args.some((arg) => /^(--save|--compare|--max-increase)(=|$)/.test(arg))) {
+  if (args.some((arg) => /^(--save|--compare|--max-increase|--build)(=|$)/.test(arg))) {
     return runBundleStats(cli, args);
   }
   const isJson = args.includes('--json') || args.includes('-j');

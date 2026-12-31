@@ -470,7 +470,7 @@ const app = new AvenxApp({
 | `[AVX_W103]`<span id="avx_w103" class="avx-code-anchor"></span> | Translation key "{0}" in locale "{1}" ({2}) has unused plural forms {3}. | **Identifier:** `COMPILER_UNUSED_PLURAL_FORMS` |
 | `[AVX_W104]`<span id="avx_w104" class="avx-code-anchor"></span> | Translation key "{0}" in locale "{1}" ({2}) is {3}. In locale "{4}" it is {5}. | **Identifier:** `COMPILER_TRANSLATION_KIND` |
 | `[AVX_W105]`<span id="avx_w105" class="avx-code-anchor"></span> | Cannot check plural forms for locale "{0}" ({1}). Intl.PluralRules has no matching language data. | **Identifier:** `COMPILER_PLURAL_LOCALE` |
-| `[AVX_W94]`<span id="avx_w94" class="avx-code-anchor"></span> | Bundle size budget: {0} | **Identifier:** `COMPILER_BUNDLE_BUDGET`.<br />**Cause:** A size limit under `budgets` in `avenx.config.json` is exceeded or nearly used up, or a key under `budgets.pages` names no page.<br />**Resolution:** Reduce the contributors the message lists, turn on `codeSplitting`, or raise the limit. An exceeded budget fails a production build unless `warnings` sets `AVX_W94`. |
+| `[AVX_W94]`<span id="avx_w94" class="avx-code-anchor"></span> | Bundle size budget: {0} | **Identifier:** `COMPILER_BUNDLE_BUDGET`.<br />**Cause:** A size limit under `budgets` in `avenx.config.json` is exceeded or nearly used up, a key under `budgets.pages` names no page, or a `growth` budget is exceeded or its size baseline cannot be used.<br />**Resolution:** Reduce the contributors the message lists, turn on `codeSplitting`, or raise the limit. Accept intended growth with `avenx stats --save --build`. An exceeded budget fails a production build unless `warnings` sets `AVX_W94`. |
 | `[AVX_W101]`<span id="avx_w101" class="avx-code-anchor"></span> | The key on <{0}> is of type {1} and is ignored, so <{0}> is not rebuilt when it changes. Use a string or a number, such as an id. | **Identifier:** `COMPONENT_KEY_NOT_PRIMITIVE`.<br />**Cause:** The `key` on a component tag evaluates to an object, an array or a function.<br />**Resolution:** Use a string or a number that identifies the data, such as `:key="user.id"`. |
 | `[AVX_W92]`<span id="avx_w92" class="avx-code-anchor"></span> | Scoped selector ".{1}" in style block "{2}" of {0} cannot match any element in its template ({3}, line {4}). | **Identifier:** `COMPILER_UNMATCHED_NESTED_CLASS`.<br />**Cause:** A scoped selector in a used `<@css>` block matches no element in the component template: the class or element was removed or renamed, the selector is misspelled, or a simple nested class was written on a child or sibling rather than the element carrying `@css`. Pseudo-classes, pseudo-elements, media queries and compound selectors are matched on their base selector.<br />**Resolution:** Add the class or element to the template, correct the selector, or delete the rule. The check runs after preprocessing for Sass, Less and PostCSS. This is a reading of the static template, not a proof: selectors inside `:deep()`/`::v-deep`/`:global()`, `<@global>` blocks, unreadable dynamic classes, components with script, actions or imports, component tags, slots, events, structural directives, entity-encoded class values, malformed markup, `@keyframes`, custom properties and root elements are not reported. Silence the warning with `"warnings": { "AVX_W92": "off" }` in `avenx.config.json` when a class is added outside the component. |
 | `[AVX_R36]` | Child components are still being mounted after {0} passes. | **Identifier:** `COMPONENT_NESTING_LIMIT`.<br />**Cause:** Mounting a child renders its template, which can introduce mount points of its own, so a page reconciles children in repeated passes until a pass mounts nothing new. Each pass reaches one level deeper. Reaching the limit means the tree nests components more than 50 deep, or a component renders its own tag. Anything below that depth is missing from the page rather than wrong.<br />**Resolution:** Look first for a component whose template renders itself, directly or through a cycle; that is almost always the cause. Otherwise flatten the tree. See [Nesting Components](/core-concepts/components#nesting-components). |
@@ -3998,18 +3998,30 @@ in `avenx.config.json` needs attention. The message says which of these it is:
 - **is at N%**: the files are within the limit but past `budgets.warnAtPercent`.
 - **names no page**: a key under `budgets.pages` is misspelled, or its page was
   renamed or deleted, so that budget is not checked.
+- **grew too much**: the files grew more than a
+  [`growth` budget](/getting-started/configuration#growth-budgets) allows,
+  compared with the stored size baseline. When the cause is a file that several
+  pages load, those pages are reported together as **code shared between pages**.
+- **the size baseline cannot be used**: the file is damaged, or was saved from a
+  development build or without the pages growth budgets need. A file that does
+  not exist is not an error.
 
 ```text
 [AVX_W94] Bundle size budget: budgets.pages.dashboard is exceeded: 540.10 KB raw, 123.18 KB gzipped, 5.10 KB over the 535.00 KB limit.
   Largest contributors (raw):
      530.51 KB  avenx-core runtime
        5.57 KB  pages/dashboard.page.js
+[AVX_W94] Bundle size budget: budgets.pages.dashboard grew too much: 533.97 KB in the baseline, 540.10 KB now, +6.13 KB (+1.1%), over the growth budget of 5.00 KB.
+  Changed files (raw):
+       +6.13 KB  pages/dashboard.page.js
+  If this growth is intended, run avenx stats --save --build to update .avenx/size-baseline.json.
 ```
 
 **Resolution:** reduce the contributors, set `"codeSplitting": true` so that a
 page is not charged for the code of the other pages, or raise the limit if the
 size is expected. To see what grew, compare with a saved baseline:
-`avenx stats --compare`.
+`avenx stats --compare`. If growth is intended, or the baseline cannot be used,
+run `avenx stats --save --build` and commit the file it writes.
 
 To report an exceeded budget without failing the build, set
 `"warnings": { "AVX_W94": "warn" }`; `"off"` stops checking, and `"error"` also

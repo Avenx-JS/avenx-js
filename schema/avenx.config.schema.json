@@ -457,9 +457,42 @@
             {
               "type": "string",
               "pattern": "^\\$\\{?[A-Za-z_][A-Za-z0-9_]*\\}?$"
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "minProperties": 1,
+              "properties": {
+                "max": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "pattern": "^\\s*(?=[\\d.]*[1-9])\\d+(\\.\\d+)?\\s*([kK]|[mM])?[bB]\\s*$"
+                    },
+                    {
+                      "type": "string",
+                      "pattern": "^\\$\\{?[A-Za-z_][A-Za-z0-9_]*\\}?$"
+                    }
+                  ],
+                  "description": "Largest size, the same as giving the size alone."
+                },
+                "growth": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "pattern": "^\\s*\\d+(\\.\\d+)?\\s*(%|([kK]|[mM])?[bB])\\s*$"
+                    },
+                    {
+                      "type": "string",
+                      "pattern": "^\\$\\{?[A-Za-z_][A-Za-z0-9_]*\\}?$"
+                    }
+                  ],
+                  "description": "Largest increase over the size baseline, as a percentage (\"2%\") or a size (\"5kb\")."
+                }
+              }
             }
           ],
-          "description": "Largest raw size of all emitted JavaScript and CSS, such as \"900kb\"."
+          "description": "Largest raw size of all emitted JavaScript and CSS, such as \"900kb\", or an object with max and growth."
         },
         "css": {
           "anyOf": [
@@ -470,9 +503,42 @@
             {
               "type": "string",
               "pattern": "^\\$\\{?[A-Za-z_][A-Za-z0-9_]*\\}?$"
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "minProperties": 1,
+              "properties": {
+                "max": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "pattern": "^\\s*(?=[\\d.]*[1-9])\\d+(\\.\\d+)?\\s*([kK]|[mM])?[bB]\\s*$"
+                    },
+                    {
+                      "type": "string",
+                      "pattern": "^\\$\\{?[A-Za-z_][A-Za-z0-9_]*\\}?$"
+                    }
+                  ],
+                  "description": "Largest size, the same as giving the size alone."
+                },
+                "growth": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "pattern": "^\\s*\\d+(\\.\\d+)?\\s*(%|([kK]|[mM])?[bB])\\s*$"
+                    },
+                    {
+                      "type": "string",
+                      "pattern": "^\\$\\{?[A-Za-z_][A-Za-z0-9_]*\\}?$"
+                    }
+                  ],
+                  "description": "Largest increase over the size baseline, as a percentage (\"2%\") or a size (\"5kb\")."
+                }
+              }
             }
           ],
-          "description": "Largest raw size of the emitted CSS, such as \"40kb\"."
+          "description": "Largest raw size of the emitted CSS, such as \"40kb\", or an object with max and growth."
         },
         "pages": {
           "type": "object",
@@ -485,6 +551,39 @@
               {
                 "type": "string",
                 "pattern": "^\\$\\{?[A-Za-z_][A-Za-z0-9_]*\\}?$"
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "minProperties": 1,
+                "properties": {
+                  "max": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^\\s*(?=[\\d.]*[1-9])\\d+(\\.\\d+)?\\s*([kK]|[mM])?[bB]\\s*$"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^\\$\\{?[A-Za-z_][A-Za-z0-9_]*\\}?$"
+                      }
+                    ],
+                    "description": "Largest size, the same as giving the size alone."
+                  },
+                  "growth": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^\\s*\\d+(\\.\\d+)?\\s*(%|([kK]|[mM])?[bB])\\s*$"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^\\$\\{?[A-Za-z_][A-Za-z0-9_]*\\}?$"
+                      }
+                    ],
+                    "description": "Largest increase over the size baseline, as a percentage (\"2%\") or a size (\"5kb\")."
+                  }
+                }
               }
             ]
           },
@@ -496,6 +595,12 @@
           "maximum": 100,
           "default": 90,
           "description": "Percentage of a budget above which AVX_W94 warns before it is exceeded; 100 turns the early warning off."
+        },
+        "baseline": {
+          "type": "string",
+          "pattern": "\\S",
+          "default": ".avenx/size-baseline.json",
+          "description": "Size baseline that growth budgets compare with, relative to the project root or absolute. Written by avenx stats --save."
         }
       }
     }

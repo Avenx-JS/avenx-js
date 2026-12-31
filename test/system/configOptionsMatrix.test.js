@@ -2012,6 +2012,26 @@ registerConfigTest(
   },
   { step: 3 },
 );
+registerConfigTest(
+  'budgets.baseline',
+  async (fixture) => {
+    fixture.writeFile(
+      'src/main.app.js',
+      "import { AvenxApp } from 'avenx-core/runtime'; const app = new AvenxApp({ target: '#app' });",
+    );
+    const total = { growth: '0%' };
+    fixture.writeFile('avenx.config.json', { budgets: { total, baseline: 'sizes.json' } });
+    const saved = await fixture.invokeAvenx(['stats', '--save', '--build']);
+    assert.equal(saved.status, 0, saved.output);
+    const compared = await fixture.invokeAvenx(['build']);
+    assert.ok(compared.output.includes('growth budget 0%'), compared.output);
+
+    fixture.writeFile('avenx.config.json', { budgets: { total } });
+    const missing = await fixture.invokeAvenx(['build']);
+    assert.ok(missing.output.includes('There is no size baseline at .avenx/size-baseline.json'), missing.output);
+  },
+  { step: 3 },
+);
 
 /* ---------------------------------------------------------------------------
  * 7. Test Suite Execution

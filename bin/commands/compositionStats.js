@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { bundleHash } from '../../lib/compiler/bundle/composition.js';
 import { evaluateBudgets, formatBudget } from '../../lib/compiler/build/budgets.js';
+import { checkGrowth, formatGrowthCheck } from '../../lib/compiler/build/growth.js';
 
 /**
  * Reads the last build's composition only when it describes the requested
@@ -78,10 +79,18 @@ export function readBudgetStats(cli, report) {
   const config = cli.config || {};
   if (!config.budgets) return undefined;
   if (!report.available) return { available: false, message: report.message };
-  const dist = path.resolve(cli.baseDir || process.cwd(), config.distDir || 'dist');
+  const rootDir = cli.baseDir || process.cwd();
+  const dist = path.resolve(rootDir, config.distDir || 'dist');
   try {
     const evaluated = evaluateBudgets(config.budgets, report.budgetInputs, (file) => fs.readFileSync(path.join(dist, file)));
-    return { available: true, measure: 'raw', ...evaluated };
+    const growth = checkGrowth({
+      budgets: config.budgets,
+      inputs: report.budgetInputs,
+      sizeOf: (file) => fs.statSync(path.join(dist, file)).size,
+      rootDir,
+      production: report.mode === 'production',
+    });
+    return { available: true, measure: 'raw', ...evaluated, ...(growth ? { growth } : {}) };
   } catch {
     // Built before budgets were configured, or a file has been removed since.
     const command = `avenx build --${report.mode === 'development' ? 'dev' : 'prod'}`;
@@ -103,4 +112,8 @@ export function printBudgetStats(budgets, mode) {
   }
   for (const result of budgets.results) console.log(formatBudget(result));
   for (const key of budgets.unknownPages) console.log(`pages.${key}: no page has this name, so it is not checked`);
+  if (budgets.growth) {
+    console.log(`\nSize Growth (raw, against ${budgets.growth.baseline})`);
+    for (const line of formatGrowthCheck(budgets.growth)) console.log(line);
+  }
 }

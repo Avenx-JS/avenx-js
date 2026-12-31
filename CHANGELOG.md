@@ -16,6 +16,22 @@ rest of that directory, and nothing replaced it, so the reference was dead.)
 Production-readiness cycle. No public API was removed and no documented feature
 was dropped. Behaviour changes are listed with their migration.
 
+### Added — growth budgets against a stored size baseline
+
+A budget can be an object, `{ "max": "80kb", "growth": "5kb" }`, where `growth` is a size
+or a percentage. A production build that adds more than that to the sizes in the baseline
+file fails with `AVX_W94`, which gives both sizes, the growth, the budget and the changed
+files. Pages that grew because of a file they share are reported once, as shared code. A
+missing baseline and a new page pass with a note; a damaged baseline or one from a
+development build fails. The baseline is the file `avenx stats --save` writes, at
+`budgets.baseline` (default `.avenx/size-baseline.json`). `avenx stats --save --build`
+builds and saves in one step, to accept an increase. Budgets given as a plain size work as
+before. (#2665)
+
+`avenx stats --save` now records the build mode, lists files in the same order on every
+machine, and writes `total` before `assets`. Baselines saved earlier still work with
+`--compare`. `--compare` now refuses a baseline saved from the other build mode.
+
 ### Added — `data-ax-bind` modifiers `.number`, `.trim` and `.lazy`, and `AVX_C41`
 
 `data-ax-bind.number` writes a number from a text input, or `null` when the field is
