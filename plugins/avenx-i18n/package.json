@@ -45,6 +45,40 @@
   "peerDependencies": {
     "avenx-core": "^1.0.0-rc.1"
   },
+  "avenx": {
+    "plugin": {
+      "name": "i18n",
+      "import": {
+        "from": "@avenx/i18n",
+        "named": "avenxI18n"
+      },
+      "register": "avenxI18n",
+      "options": {
+        "locale": "en",
+        "fallbackLocale": "en",
+        "messages": {
+          "en": {}
+        }
+      },
+      "config": {
+        "templateGlobals": [
+          "t",
+          "tHtml",
+          "n",
+          "d",
+          "rel",
+          "locale",
+          "$i18n"
+        ]
+      },
+      "detect": {
+        "factory": "createAvenxI18n",
+        "global": "AvenxI18n"
+      },
+      "postInstall": "Set your locales and add your messages in the app.use(avenxI18n, …) options.",
+      "guide": "https://docs.avenx-js.com/guides/i18n/"
+    }
+  },
   "publishConfig": {
     "access": "public"
   }

@@ -81,26 +81,36 @@ export function detectPackageManager(root) {
 
 /**
  * The arguments that add a package to a project.
+ *
+ * Without install scripts, an install only unpacks files. The flag covers every
+ * package the command installs, so the plugin's dependencies cannot run one either.
  * @param {PackageManagerName} name - The package manager.
  * @param {string} root - The project root, where the command runs.
- * @param {string} spec - The package and version, built from the plugin table and a checked version.
+ * @param {string} spec - The package and version, both checked by the caller.
+ * @param {object} [options] - How to install.
+ * @param {boolean} [options.ignoreScripts] - Do not run the install scripts of any package.
+ * @param {string} [options.directory] - The folder that holds the lockfile.
  * @returns {string[]} The arguments.
  */
-export function installArgs(name, root, spec) {
-  if (name === 'npm') return ['install', spec];
+export function installArgs(name, root, spec, { ignoreScripts = false, directory = root } = {}) {
+  const modernYarn = name === 'yarn' && [root, directory].some(isModernYarn);
+  const flags = [];
   // pnpm and Yarn 1 refuse to add to a workspace root unless told it is meant.
-  if (name === 'pnpm' && fs.existsSync(path.join(root, 'pnpm-workspace.yaml'))) return ['add', '-w', spec];
-  if (name === 'yarn' && readManifest(root).workspaces && !isModernYarn(root)) return ['add', '-W', spec];
-  return ['add', spec];
+  if (name === 'pnpm' && fs.existsSync(path.join(root, 'pnpm-workspace.yaml'))) flags.push('-w');
+  if (name === 'yarn' && readManifest(root).workspaces && !modernYarn) flags.push('-W');
+  // Yarn 2 and later refuse --ignore-scripts, so a wrong guess fails and runs nothing.
+  if (ignoreScripts) flags.push(modernYarn ? '--mode=skip-build' : '--ignore-scripts');
+  return [name === 'npm' ? 'install' : 'add', ...flags, spec];
 }
 
 /**
- * Whether a project uses Yarn 2 or later, which has no `-W` flag.
- * @param {string} root - The project root.
+ * Whether a folder uses Yarn 2 or later, which has other flags than Yarn 1.
+ * @param {string} root - The project root or the workspace root.
  * @returns {boolean} True for Yarn 2 and later.
  */
 function isModernYarn(root) {
   if (fs.existsSync(path.join(root, '.yarnrc.yml'))) return true;
+  if (/^yarn@(?:[2-9]|\d\d)/.test(readManifest(root).packageManager ?? '')) return true;
   try {
     return /^__metadata:/m.test(fs.readFileSync(path.join(root, 'yarn.lock'), 'utf8'));
   } catch {
@@ -113,8 +123,8 @@ function isModernYarn(root) {
  *
  * On Windows npm, pnpm and Yarn are `.cmd` files, which Node refuses to start
  * directly, so `cmd.exe` is started with them as arguments. That is only safe
- * because no argument contains a character `cmd.exe` interprets: the name and
- * the package come from fixed tables and the version is checked first.
+ * because no argument contains a character `cmd.exe` interprets: the program and
+ * the flags are fixed, and the package's name and version are checked first.
  * @param {PackageManagerName} name - The package manager.
  * @param {string[]} args - Its arguments.
  * @param {string} [platform] - `process.platform`.
@@ -155,6 +165,60 @@ export function runInstall(root, name, args) {
       else resolve(signal ? `${name} was stopped by ${signal}.` : `${name} exited with code ${code}.`);
     });
   }).finally(() => process.off('SIGINT', wait));
+}
+
+/** What `avenx add` reads of a package before it installs it. */
+const VIEW_FIELDS = ['name', 'version', 'avenx', 'peerDependencies', 'scripts'];
+const VIEW_TIMEOUT_MS = 60_000;
+const VIEW_MAX_BYTES = 1_000_000;
+
+/**
+ * Reads a package's published package.json from the registry, without
+ * downloading or installing the package.
+ *
+ * npm is asked whatever the project's package manager is, because it comes with
+ * Node and `npm view` prints the same everywhere. It follows the project's .npmrc.
+ * @param {string} root - The project root.
+ * @param {string} spec - The package and its version or tag, both checked by the caller.
+ * @returns {Promise<{manifest: object}|{problem: string}>} The fields `avenx add` needs, or what
+ *   went wrong. The problem can contain text from the registry.
+ */
+export function viewPackage(root, spec) {
+  const command = installCommand('npm', ['view', spec, ...VIEW_FIELDS, '--json']);
+  return new Promise((resolve) => {
+    const child = spawn(command.file, command.args, {
+      cwd: root,
+      stdio: ['ignore', 'pipe', 'ignore'],
+      shell: false,
+      env: { ...process.env, NoDefaultCurrentDirectoryInExePath: '1' },
+      timeout: VIEW_TIMEOUT_MS,
+    });
+    const chunks = [];
+    let size = 0;
+    child.stdout.on('data', (chunk) => {
+      size += chunk.length;
+      if (size <= VIEW_MAX_BYTES) chunks.push(chunk);
+      else child.kill();
+    });
+    child.on('error', (err) => {
+      resolve({ problem: err.code === 'ENOENT' ? 'npm was not found. Is it installed?' : err.message });
+    });
+    child.on('close', (code, signal) => {
+      if (size > VIEW_MAX_BYTES) return resolve({ problem: 'the answer of the registry is too large.' });
+      if (signal) return resolve({ problem: 'npm did not answer in time.' });
+      let answer;
+      try {
+        answer = JSON.parse(Buffer.concat(chunks).toString('utf8'));
+      } catch {
+        // npm prints nothing for a version that does not exist, or a plain-text error.
+      }
+      if (Array.isArray(answer) && answer.length === 1) [answer] = answer;
+      if (answer?.error) return resolve({ problem: `npm says: ${answer.error.summary ?? answer.error.code}` });
+      if (code !== 0) return resolve({ problem: `npm exited with code ${code}.` });
+      if (typeof answer?.name !== 'string') return resolve({ problem: 'the registry has no such version.' });
+      return resolve({ manifest: answer });
+    });
+  });
 }
 
 /**

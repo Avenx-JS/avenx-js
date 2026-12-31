@@ -3,12 +3,18 @@
  * @description How `avenx add` edits main.app.js, and when it refuses to.
  */
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import { mainAppSnippet, planMainApp } from '../../bin/plugins/mainApp.js';
-import { findPlugin } from '../../bin/plugins/registry.js';
+import { readPluginManifest } from '../../bin/plugins/manifest.js';
 
-const persistence = findPlugin('persistence');
-const charts = findPlugin('charts');
-const i18n = findPlugin('i18n');
+const wiringOf = (id) =>
+  readPluginManifest(
+    JSON.parse(fs.readFileSync(new URL(`../../plugins/avenx-${id}/package.json`, import.meta.url), 'utf8')),
+  ).wiring;
+
+const persistence = wiringOf('persistence');
+const charts = wiringOf('charts');
+const i18n = wiringOf('i18n');
 const lines = (...items) => `${items.join('\n')}\n`;
 const RUNTIME = "import { AvenxApp } from 'avenx-core/runtime';";
 const APP = "const app = new AvenxApp({ target: '#app' });";
@@ -196,5 +202,64 @@ for (const plugin of [persistence, charts, i18n]) {
   const pasted = lines(RUNTIME, APP, ...snippet);
   assert.equal(planMainApp(pasted, plugin).status, 'registered');
 }
+
+// A third-party plugin: a default import from a subpath, a factory call and options.
+const toastManifest = (plugin) => ({
+  name: 'avenx-toast',
+  version: '1.0.0',
+  avenx: {
+    plugin: {
+      name: 'toast',
+      import: { from: 'avenx-toast/plugin', default: 'toast' },
+      register: 'toast({"position": "top", "max": 3})',
+      peerRange: { 'avenx-core': '^1.0.0' },
+      ...plugin,
+    },
+  },
+});
+const toast = readPluginManifest(
+  toastManifest({ options: { 'aria-label': "it's", 'line\nbreak': '`${x}` \u2028 \u202e "q" \\' } }),
+).wiring;
+const TOAST_USE = [
+  "app.use(toast({ position: 'top', max: 3 }), {",
+  "  'aria-label': 'it\\'s',",
+  "  'line\\nbreak': '`${x}` \\u2028 \\u202e \"q\" \\\\',",
+  '});',
+];
+edits(
+  'default import, factory arguments, options that need escaping',
+  lines(RUNTIME, '', APP),
+  lines(RUNTIME, "import toast from 'avenx-toast/plugin';", '', APP, '', ...TOAST_USE),
+  toast,
+);
+const values = {};
+new Function('toast', 'app', TOAST_USE.join('\n'))((value) => value, {
+  use: (first, second) => Object.assign(values, { first, second }),
+});
+assert.deepEqual(values, { first: toast.args[0], second: toast.options }, 'the code means what the manifest says');
+edits(
+  'the same in double quotes',
+  lines('import { AvenxApp } from "avenx-core/runtime";', APP),
+  lines(
+    'import { AvenxApp } from "avenx-core/runtime";',
+    'import toast from "avenx-toast/plugin";',
+    APP,
+    '',
+    'app.use(toast({ position: "top", max: 3 }), {',
+    '  "aria-label": "it\'s",',
+    '  "line\\nbreak": "`${x}` \\u2028 \\u202e \\"q\\" \\\\",',
+    '});',
+  ),
+  toast,
+);
+const plain = readPluginManifest(toastManifest({ register: 'toast()' })).wiring;
+edits(
+  'an empty call',
+  lines(RUNTIME, APP),
+  lines(RUNTIME, "import toast from 'avenx-toast/plugin';", APP, '', 'app.use(toast());'),
+  plain,
+);
+// A name the file already uses for something else is not taken over.
+assert.match(planMainApp(lines(RUNTIME, "import { toast } from './toast.js';", APP), plain).reason, /name "toast"/);
 
 console.log('avenx add main.app.js tests passed!');

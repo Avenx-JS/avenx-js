@@ -3,11 +3,17 @@
  * @description How `avenx add` edits avenx.config.json without reformatting it.
  */
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import { planConfig } from '../../bin/plugins/configFile.js';
-import { findPlugin } from '../../bin/plugins/registry.js';
+import { readPluginManifest } from '../../bin/plugins/manifest.js';
 
-const i18n = findPlugin('i18n').config;
-const charts = findPlugin('charts').config;
+const wiringOf = (id) =>
+  readPluginManifest(
+    JSON.parse(fs.readFileSync(new URL(`../../plugins/avenx-${id}/package.json`, import.meta.url), 'utf8')),
+  ).wiring;
+
+const i18n = wiringOf('i18n').config;
+const charts = wiringOf('charts').config;
 const GLOBALS = '"t", "tHtml", "n", "d", "rel", "locale", "$i18n"';
 
 /**
@@ -91,9 +97,28 @@ const created = planConfig(null, i18n);
 assert.deepEqual(JSON.parse(created.after).templateGlobals, i18n.templateGlobals);
 assert.ok(JSON.parse(created.after).$schema);
 assert.equal(
-  planConfig(null, findPlugin('persistence').config).status,
+  planConfig(null, wiringOf('persistence').config).status,
   'complete',
   'no file for a plugin that needs none',
 );
+
+// Two plugins that write to the same options, one after the other.
+const first = { templateGlobals: ['t', 'toast'], voidTags: ['toast-icon'], warnings: { AVX_W46: 'off' } };
+const second = { templateGlobals: ['toast', 'chart'], warnings: { AVX_W46: 'error', AVX_W03: 'warn' } };
+const afterFirst = planConfig('{\n  "srcDir": "src"\n}\n', first).after;
+const both = planConfig(afterFirst, second);
+assert.equal(both.status, 'edit');
+assert.deepEqual(JSON.parse(both.after), {
+  srcDir: 'src',
+  templateGlobals: ['t', 'toast', 'chart'],
+  voidTags: ['toast-icon'],
+  warnings: { AVX_W46: 'off', AVX_W03: 'warn' },
+});
+assert.deepEqual(both.kept, ['warnings.AVX_W46: "off"'], 'the value that was there is kept and reported');
+for (const wanted of [first, second]) {
+  const again = planConfig(both.after, wanted);
+  assert.equal(again.status, 'complete', 'running either again adds nothing');
+  assert.equal(again.after, undefined);
+}
 
 console.log('avenx add avenx.config.json tests passed!');
