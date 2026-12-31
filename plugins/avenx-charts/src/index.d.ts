@@ -44,6 +44,29 @@ export default avenxCharts;
 /* Components                                                                  */
 /* -------------------------------------------------------------------------- */
 
+/** Detail of the `hover` event. */
+export interface ChartHoverDetail {
+  index: number;
+  /** The row of the data. */
+  data: unknown;
+  /** The label of the row. */
+  x: string;
+}
+
+/** Detail of the `point-click` event. */
+export interface ChartPointDetail extends ChartHoverDetail {
+  /** Key of the series. */
+  series: string;
+  value: number;
+}
+
+export interface MarkBounds {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
 export class BaseChart {
   constructor(
     bridges?: Record<string, unknown>,
@@ -52,6 +75,7 @@ export class BaseChart {
 
   onMount(): void;
   onUpdate(): void;
+  onUnmount(): void;
   onDestroy(): void;
 
   initResizeObserver(): void;
@@ -61,11 +85,17 @@ export class BaseChart {
   onPointerMove(event: MouseEvent | TouchEvent): void;
   onPointerLeave(): void;
   onLegendClick(event: MouseEvent): void;
+  onChartMouseDown(): void;
+  onChartClick(event: MouseEvent): void;
+  onChartKeyDown(event: KeyboardEvent): void;
+  onChartFocus(): void;
+  onChartBlur(): void;
 
   isPropTrue(propName: string): boolean;
   getData(): unknown[];
   getLayout(): Record<string, number | object>;
 
+  render(): string;
   renderChart(): void;
   protected buildPlotModel(
     data: unknown[],
@@ -74,6 +104,16 @@ export class BaseChart {
   protected getDefaultLabel(): string;
   protected updateAccessibility(points: unknown[]): void;
   protected wantsDataTable(): boolean;
+  /** Whether Enter and Space activate a point. */
+  protected isSelectable(): boolean;
+  /** Whether the points can be reached from the keyboard. */
+  protected isNavigable(): boolean;
+  /** Whether the arrow keys move the tooltip of a chart nobody listens to. */
+  protected hasTooltipKeys(): boolean;
+  /** Whether the categories run from top to bottom, which swaps the arrow keys. */
+  protected isHorizontal(): boolean;
+  /** Where a point is drawn, in SVG units, or null when its value is missing. */
+  protected getMarkBounds(index: number, key: string): MarkBounds | null;
   protected renderGrid(layout: unknown, xScale: unknown, yScale: unknown): string;
   protected findPointerIndex(clientX: number, clientY: number, rect: DOMRect): number;
   renderDefs(layout: unknown, seriesList: unknown[]): string;

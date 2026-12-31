@@ -16,6 +16,28 @@ rest of that directory, and nothing replaced it, so the reference was dead.)
 Production-readiness cycle. No public API was removed and no documented feature
 was dropped. Behaviour changes are listed with their migration.
 
+### Added — point clicks and keyboard navigation in `@avenx/charts`
+
+Charts emit `point-click` with `{ index, data, x, series, value }` when a data point is
+clicked. A chart whose template handles `@point-click`, `@click`, or `@hover` with
+`tooltip`, can now be operated from the keyboard. It is one tab stop. The arrow keys move
+between points and series, Home and End go to the ends, Page Up and Page Down cross dense
+series, and Enter or Space fires what a click fires. The focused point has a ring around
+it and is announced with its series, label and value. The `keyboard` prop switches this on
+or off yourself. (#2663)
+
+**Migration:** a chart with one of these handlers is a new tab stop and has
+`role="application"` instead of `role="img"`. Use `:keyboard="false"` to keep it as it
+was. In a bar or area chart that handles `@hover`, the arrow keys now also move between
+series. Charts without handlers render as before.
+
+### Fixed — `@avenx/charts` listeners, focus and shorthand events
+
+- Charts never released their `ResizeObserver` and listeners when they were unmounted.
+- `<chart.line @hover="..." />` turned the handler into a prop, so it never ran.
+- Bar and area charts no longer take over shortcuts such as Alt+Left, and those without
+  `tooltip` are no longer an empty tab stop in Chrome. (#2663)
+
 ### Added — `data-ax-bind` modifiers `.number`, `.trim` and `.lazy`, and `AVX_C41`
 
 `data-ax-bind.number` writes a number from a text input, or `null` when the field is

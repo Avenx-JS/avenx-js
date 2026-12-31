@@ -416,6 +416,18 @@ try {
     return event;
   };
 
+  // A component host records what its parent listens for, so that a component
+  // can ask. Other elements do not, nor do listeners that sit elsewhere.
+  const hostOf = (attribute) => ({ addEventListener() {}, hasAttribute: (name) => name === attribute });
+  const componentHost = hostOf('data-avenx-comp');
+  attachEvent(componentHost, { n: 'point-click' }, () => {});
+  attachEvent(componentHost, { n: 'hover', m: ['once'] }, () => {});
+  attachEvent(componentHost, { n: 'click', m: ['window'] }, () => {})?.();
+  assert.deepStrictEqual([...componentHost.__axEvents], ['point-click', 'hover']);
+  const plainElement = hostOf('class');
+  attachEvent(plainElement, { n: 'click' }, () => {});
+  assert.strictEqual(plainElement.__axEvents, undefined);
+
   const enterPrevent = compiledListener(['enter', 'prevent', 'stop']);
   const typed = keyEvent('a');
   enterPrevent.listener(typed);

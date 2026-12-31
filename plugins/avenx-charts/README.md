@@ -119,8 +119,21 @@ export class DashboardPage extends AvenxPage {
 | `title` | `string` | none | Names the chart for screen readers. Not drawn. |
 | `summary` | `string` | none | Describes the chart for screen readers. Not drawn. |
 | `data-table` | `boolean` | `false` | Adds a visually hidden table of the data (at most 100 points and 20 series). |
+| `keyboard` | `boolean` | automatic | Switches keyboard navigation between points on or off. By default it follows from `@point-click`, `@click` and `@hover` handlers. |
 | `width` | `number` | `600` | SVG viewBox width. |
 | `height` | `number` | `320` | SVG viewBox height. |
+
+---
+
+## Point Clicks and the Keyboard
+
+`@point-click` receives `{ index, data, x, series, value }`. A chart that handles it is one tab stop: the arrow keys, Home, End, Page Up and Page Down move between points and series, and Enter or Space fires the same event.
+
+```html
+<chart.line data={sales} x="month" y="value" title="Monthly sales" @point-click="open(event.detail)" />
+```
+
+The key map is in the [charts guide](https://avenx-js.com/guides/charts/#keyboard-navigation).
 
 ---
 

@@ -33,6 +33,48 @@ export function createChartId() {
   return `ax-chart-${chartCount}`;
 }
 
+/** Read after the summary of a chart whose points can be reached from the keyboard. */
+export const MOVE_HINT = 'Use the arrow keys to move between points.';
+
+/** The same for a chart whose points can be selected as well. */
+export const SELECT_HINT = 'Use the arrow keys to move between points and Enter to select one.';
+
+/**
+ * Finds out whether the template that uses a component listens for an event on
+ * it. The string renderer leaves the handlers on the host as attributes, and
+ * the compiled renderer records their names in `__axEvents`. Listeners added
+ * with `addEventListener` cannot be found.
+ * @param {Element|null} host - The element the component is mounted on.
+ * @param {string} eventName - Event to look for.
+ * @returns {boolean} Whether there is a handler.
+ */
+export function hasListener(host, eventName) {
+  if (!host) return false;
+  if (host.__axEvents?.has(eventName)) return true;
+  const names = [...host.attributes].filter(({ name }) => name.startsWith('@')).map(({ name }) => name.slice(1));
+  try {
+    names.push(...Object.keys(JSON.parse(host.getAttribute('data-ax-event') || '{}')));
+  } catch {
+    // Not written by the compiler, so it binds nothing.
+  }
+  return names.some((name) => {
+    const [base, ...modifiers] = name.split('.');
+    // These listen elsewhere on the page, not on the chart.
+    return base === eventName && !modifiers.some((m) => m === 'outside' || m === 'window' || m === 'document');
+  });
+}
+
+/**
+ * Describes one point the way it is announced.
+ * @param {string} series - Name of the series.
+ * @param {string} label - Label of the point.
+ * @param {number|null} value - Its value, null when missing.
+ * @returns {string} Plain text, not escaped.
+ */
+export function describePoint(series, label, value) {
+  return `${series}, ${label}: ${value === null ? 'No data' : formatValue(value)}`;
+}
+
 /**
  * Reads a prop that holds text. A bare attribute arrives as `true`, which is
  * not a name.
