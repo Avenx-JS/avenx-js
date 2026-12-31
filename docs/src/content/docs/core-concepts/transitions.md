@@ -390,5 +390,6 @@ const app = new AvenxApp({
 | Cleanup trigger  | `transitionend` / `animationend` events or computed duration + 50 ms timeout                                           |
 | Class sequence   | `-enter` → `-enter-active` → `-enter-to` (enter); `-leave` → `-leave-active` → `-leave-to` (leave)                     |
 | Rapid toggle     | In-progress transitions are cancelled immediately via `_cleanupTransition`                                             |
+| Class updates    | `class` and `data-ax-class` may change while an element animates; the transition's own classes stay until it ends      |
 | List transitions | Keyed `<@for transition="name">` animates insert (`-enter`), remove (`-leave`, held in layout), and reorder (`-move`)  |
 | Visibility hooks | Works with `data-ax-show`; restores `__originalDisplay` on enter, defers `display: none` until leave callback finishes |
