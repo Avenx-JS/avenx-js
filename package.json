@@ -145,7 +145,7 @@
     "esbuild": "^0.28.1",
     "eslint": "^10.5.0",
     "eslint-plugin-jsdoc": "^65.5.5",
-    "fast-check": "^4.10.2",
+    "fast-check": "^5.0.1",
     "happy-dom": "^20.10.6",
     "jsdoc": "^4.0.2",
     "prettier": "^3.8.4",
