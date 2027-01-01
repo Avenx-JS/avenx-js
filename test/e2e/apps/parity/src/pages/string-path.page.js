@@ -14,7 +14,7 @@
   drives them under test.fail(), so a fix turns the run red until the pin is
   removed.
 -->
-<state attrName="'data-tone'" attrValue="'warm'" color="'rgb(255, 0, 0)'" refReport="'unread'" username="''" currentView="ProfileCard" owner="'Ada'" note="'typed before mount'" optIn="true" cityCode="'b'" period="null" status="'idle'" outsideArmed="false" outsideHits="0" timedText="''" timedSeen="''" debounced="0" throttled="0" heard="''" />
+<state attrName="'data-tone'" attrValue="'warm'" color="'rgb(255, 0, 0)'" refReport="'unread'" username="''" currentView="ProfileCard" owner="'Ada'" note="'typed before mount'" optIn="true" cityCode="'b'" period="null" status="'idle'" outsideArmed="false" outsideHits="0" timedText="''" timedSeen="''" debounced="0" throttled="0" heard="''" listRows="[{ id: 1, label: 'first' }, { id: 2, label: 'second' }]" picked="null" />
 
 <action name="change">attrValue = 'cool'; color = 'rgb(0, 0, 255)';</action>
 <action name="readRef">refReport = this.$refs.probe.dataset.mark + '/' + this.$refs.probe.tagName.toLowerCase();</action>
@@ -23,6 +23,8 @@
 <action name="cycleStatus">
   status = status === 'idle' ? 'done' : status === 'done' ? 'cancelled' : status === 'cancelled' ? 'unknown' : 'idle';
 </action>
+<action name="addRow">listRows.push({ id: 3, label: 'third' });</action>
+<action name="pickRow">picked = args[0];</action>
 <action name="onOutside">if (outsideArmed) { outsideHits = outsideHits + 1; outsideArmed = false; }</action>
 
 <main>
@@ -89,6 +91,15 @@
   <section data-construct="component-key-on-string-path">
     <DraftCard :owner="owner" :key="owner"><i data-testid="keyed-slot">{{ owner }}</i></DraftCard>
     <DraftCard :owner="owner" key="fixed" />
+  </section>
+
+  <section data-construct="prop-binding-on-string-path">
+    <button data-testid="add-row" @click="addRow()">add</button>
+    <data-list data-testid="list" .rows="listRows" @row-select="pickRow(event.detail)"></data-list>
+    <late-list data-testid="late" .rows="listRows"></late-list>
+    <@for row in listRows key="row.id"><data-list data-testid="row-list" .rows="[row]"></data-list></@for>
+    <p data-testid="picked">{{ picked ? picked.label : 'none' }}</p>
+    <p data-testid="same">{{ picked === listRows[0] }}</p>
   </section>
 
   <!-- Known gaps. -->

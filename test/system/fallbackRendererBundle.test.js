@@ -365,7 +365,9 @@ app.mount('Plain');
   const FALLBACK_GZIP_CEILING_KB = 144;
   // Raised from 70 to 75 KB: PortalManager (#2408) joined the string-renderer fallback
   // bundle (~8 KB raw), bringing overhead over compiled-only from ~61 KB to ~69.8 KB.
-  const FALLBACK_OVERHEAD_CEILING_KB = 78;
+  // Raised from 78 to 81 KB: it measured 77.91 KB before property bindings (#2672), whose
+  // half of the string renderer adds 2.3 KB raw. The gzipped ceiling above is unchanged.
+  const FALLBACK_OVERHEAD_CEILING_KB = 81;
 
   const cleanBundleBytes = Buffer.byteLength(cleanBundle);
   const cleanGzipKb = zlib.gzipSync(cleanBundle).length / 1024;

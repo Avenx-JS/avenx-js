@@ -4,8 +4,10 @@
   <template slot> forms of slot projection, and <@portal>. Scoped slots and
   <Component :is> cannot be lowered and live on the string-path page.
 -->
-<state title="'Quarterly'" />
+<state title="'Quarterly'" listRows="[{ id: 1, label: 'first' }, { id: 2, label: 'second' }]" picked="null" />
 <action name="rename">title = 'Annual';</action>
+<action name="addRow">listRows.push({ id: 3, label: 'third' });</action>
+<action name="pickRow">picked = args[0];</action>
 
 <main>
   <h1 data-testid="heading">Components</h1>
@@ -32,6 +34,15 @@
         <i data-testid="wrapped-second">second wrapped</i>
       </template>
     </FrameCard>
+  </section>
+
+  <section data-construct="prop-binding">
+    <button data-testid="add-row" @click="addRow()">add</button>
+    <data-list data-testid="list" .rows="listRows" @row-select="pickRow(event.detail)"></data-list>
+    <late-list data-testid="late" .rows="listRows"></late-list>
+    <@for row in listRows key="row.id"><data-list data-testid="row-list" .rows="[row]"></data-list></@for>
+    <p data-testid="picked">{{ picked ? picked.label : 'none' }}</p>
+    <p data-testid="same">{{ picked === listRows[0] }}</p>
   </section>
 
   <section data-construct="component-key">
