@@ -265,7 +265,19 @@ async function runTest() {
 
     console.log('🧪 Testing avenx generate component with global template...');
 
+    // The options on several lines, as in the documentation. The build below reads the result.
+    const mainAppPath = path.join(TEST_DIR, 'src/main.app.js');
+    const appCreation = "const app = new AvenxApp({\n  target: '#app',\n});\n";
+    fs.writeFileSync(mainAppPath, `import { AvenxApp } from 'avenx-core/runtime';\n\n${appCreation}`);
+
     runCliSuccessfully(['generate', 'component', 'default-box']);
+
+    const generatedMainApp = fs.readFileSync(mainAppPath, 'utf-8');
+
+    assert.ok(
+      generatedMainApp.includes(`${appCreation}\napp.register('DefaultBox', DefaultBox);\n`),
+      `The registration should go behind the whole statement:\n${generatedMainApp}`,
+    );
 
     const defaultBoxJsPath = path.join(
       TEST_DIR,
@@ -328,6 +340,12 @@ async function runTest() {
     assert.ok(
       !forcedDefaultBoxJs.includes('// MODIFIED BY TEST'),
       'Force generation should remove the modified component content',
+    );
+
+    assert.strictEqual(
+      fs.readFileSync(mainAppPath, 'utf-8'),
+      generatedMainApp,
+      'Force generation should not register the component a second time',
     );
 
     console.log('✅ Component --force test passed!');
