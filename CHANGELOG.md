@@ -16,6 +16,22 @@ rest of that directory, and nothing replaced it, so the reference was dead.)
 Production-readiness cycle. No public API was removed and no documented feature
 was dropped. Behaviour changes are listed with their migration.
 
+### Added — built-in date validation rules
+
+`data-ax-validate` now supports `date`, `before`, `after`, `beforeOrEqual`, and
+`afterOrEqual`. `date` validates strict `YYYY-MM-DD` calendar dates and rejects
+impossible dates and datetime strings. `before` and `after` are exclusive and
+`beforeOrEqual` and `afterOrEqual` are inclusive, comparing by calendar date
+against a literal `YYYY-MM-DD` date, local `today`, or another state field name
+without `Date(string)` parsing or UTC shifts. (#2660)
+
+**Migration:** applications that registered a custom rule named `date`, `before`,
+`after`, `beforeOrEqual`, or `afterOrEqual` (case-insensitive) via
+`app.validationRule()` now throw `AVX_R44` because those names are built in;
+rename the custom rule (or remove it to use the built-in rule). Because `date`
+is now a built-in rule without an argument, `date:x` treats `x` as an inline
+custom error message rather than a rule argument.
+
 ### Fixed - what `avenx generate component` writes to `main.app.js`
 
 - In a project whose `new AvenxApp({ ... })` options are on several lines, the first
