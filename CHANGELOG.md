@@ -16,6 +16,101 @@ rest of that directory, and nothing replaced it, so the reference was dead.)
 Production-readiness cycle. No public API was removed and no documented feature
 was dropped. Behaviour changes are listed with their migration.
 
+### Highlights
+
+- **Templates:** `<@switch>`, `<@portal>` with an optional focus trap, list transitions on `<@for>`,
+  property bindings with `.prop`, `key` on components, and `<provide>` / `<inject>` in single-file
+  components.
+- **Forms:** custom and asynchronous validation rules, date rules, `touched` / `dirty` / `submitted`
+  state, and `data-ax-bind` for numbers, files, multiple selects and editable text.
+- **Events:** `.debounce`, `.throttle`, `.outside`, `.window`, `.document`, `.middle` and `.exact`.
+- **Routing:** nested layouts at any depth, one file per page with code splitting, restored scroll
+  positions, accessible focus and announcements, and `router.beforeResolve()`.
+- **Data:** automatic `retry` for resources; expiry, debounced writes and sync between tabs in
+  `@avenx/persistence`.
+- **CLI:** `avenx add` for plugins, `avenx check --fix`, `--staged` and `--sarif`, bundle size
+  budgets, `avenx doctor --fix`, and build errors shown in the browser during `avenx serve`.
+- **Checks:** accessibility rules, translation checks, and warnings for many mistakes that used to
+  be silent.
+- **Size and security:** no third-party dependencies, more templates on the compiled render path,
+  CSP-strict builds, and the fixes listed next.
+
+### Security fixes to know about
+
+- A route guard given as a name (`guards: ['AuthGuard']`) was ignored and left the route open. An
+  unknown name now denies the navigation. Check routes that use this form.
+- `avenx serve` refuses requests for a foreign host, which closes a DNS rebinding hole.
+- `avenx env` showed the first characters of secrets. They are now masked completely.
+- `avenx generate` could write outside the project through a name containing `../`.
+- `@avenx/charts` escapes labels, series names, colours and theme values.
+- A bound `srcdoc` is escaped, and bound inline event handlers such as `onclick="{{ x }}"` are
+  refused.
+
+### Breaking changes at a glance
+
+The sections below explain each change in full.
+
+**Routing**
+
+| Change | What to do |
+|---|---|
+| Child routes inherit the parent's `meta`, and the guards and layouts of all outer routes apply | Set a `meta` key again on the child where it should differ |
+| `keepAlive` on a child route caches the page, not its layout | Set `keepAlive` on the parent route to cache the layout |
+| The most specific route wins, not the first declared | Check tables that relied on the order |
+| Query values such as `01234` stay text, and a repeated key gives an array | Convert the value yourself; accept an array where a key can repeat |
+| Back, Forward and reload restore the scroll position | `scrollRestoration: 'top'` for the old behaviour |
+| Focus moves to the new page, and its title is announced | `focus: 'none'` or `announce: false` if the application does this itself |
+| A `data-ax-link` click that was prevented no longer navigates | Call `this.$router.navigate()` |
+| The router is only linked when it is used | With another bundler, `import 'avenx-core/runtime/router';` |
+
+**Forms**
+
+| Change | What to do |
+|---|---|
+| Number and range inputs write a number or `null`, multiple selects an array, file inputs an array of files | Remove conversions, and expect `null` for an empty number field |
+| `min` and `max` compare the value in number fields, not its length | Use `pattern` to limit the number of digits |
+| The `url` rule accepts only `http` and `https` addresses | Use `pattern` for other schemes |
+| `date`, `before`, `after`, `beforeOrEqual` and `afterOrEqual` are built-in rules | Rename custom rules with these names |
+| `pending` stays `false` until the field is touched or the form is submitted | Read `submitted` and `touched` as well |
+| `data-ax-bind` on an element that cannot be edited fails the build | Use a form control or an interpolation |
+
+**Templates and components**
+
+| Change | What to do |
+|---|---|
+| `key` on a component rebuilds it when the value changes | Rename the prop if the component should be updated in place |
+| An attribute starting with a dot is a property binding | Rename the attribute |
+| State that the template does not use no longer causes a render | `<contract unconditional />` restores it |
+| `data-ax-html` renders sanitized markup instead of escaped text | Use `{{ value }}` to show markup as text |
+| A JavaScript literal in `<state>` becomes an object or array | Quote it to keep a string |
+| Bound `on*` attributes, malformed templates, declarations without a `name`, and `<state>` or `<computed>` with a body fail the build | Follow the message; it names the file and line |
+| A production build fails on an expression it cannot run | Move the logic into an `<action>` |
+| `.capture` handlers run before the handlers of descendants | Use a normal handler where the order matters |
+| Transitions are skipped when the user prefers reduced motion | `reducedMotion: 'ignore'` |
+| `info` in error handlers is `eventHandler:<action>`, not the source of the handler | Adapt code that compares it |
+
+**Styles**
+
+| Change | What to do |
+|---|---|
+| Rules in `@layer`, `@starting-style` and `@scope`, and selectors with `&` in a quoted attribute, are scoped | Move styles meant for other components into `<@global>` |
+| `@keyframes` in `<@css>` are renamed per component | Declare shared ones in `<@global>` |
+
+**CLI and plugins**
+
+| Change | What to do |
+|---|---|
+| `avenx check` exits `0` when there are only warnings | `avenx check --max-warnings 0` in CI |
+| `avenx init` refuses to overwrite a project | `--force`, or `avenx init <name>` for a new directory |
+| `avenx destroy` stops when other files still use the target, and keeps files it did not create | Remove the references, or pass `--force` |
+| An unknown command, or declining the working-tree prompt, exits `1` | Correct the command; `--force` skips the prompt |
+| Size baselines from `avenx stats --save` have a new format | Save them again |
+| `avenx serve` refuses a foreign `Host` | Let a proxy or tunnel send `localhost` |
+| `@avenx/persistence` refuses unknown options | Correct the option name |
+
+New warnings may appear in existing projects. They do not fail a build, and each can be turned off
+under `"warnings"` in `avenx.config.json`.
+
 ### Added — property bindings with `.prop` and `AVX_W109`
 
 `.rows="state.rows"` assigns a DOM property instead of an attribute, so a custom element can
@@ -50,6 +145,37 @@ without `Date(string)` parsing or UTC shifts. (#2660)
 rename the custom rule (or remove it to use the built-in rule). Because `date`
 is now a built-in rule without an argument, `date:x` treats `x` as an inline
 custom error message rather than a rule argument.
+
+### Added — nested routes at any depth
+
+Routes can nest beyond one level, with a layout at each level. Navigating keeps every layout
+above the first changed segment mounted, with its DOM, state and scroll position. Guards run
+from the outermost route inward, `to.meta` is merged in the same order with the inner route
+winning, and `keepAlive`, its `priority` and `remountOnParams` work at every level. Cached
+pages are kept per layout chain, so the same page under two layouts has two entries. (#2661)
+
+**Migration:** three details change for routes that are already nested.
+
+- A child route now inherits its parent's `meta`. Set a key again on the child if it should
+  differ, for example `requiresAuth: false`.
+- With more than one level of `children`, only the direct parent's layout and guards used to
+  apply. Those of the outer routes now apply too.
+- `keepAlive` on a child route now caches that page, and no longer its layout. Set
+  `keepAlive` on the parent route to cache the layout.
+
+### Added — `touched`, `dirty` and `submitted` in `$validation`
+
+Each field in `$validation.fields` has `touched` and `dirty`, and `$validation` itself has
+`touched`, `dirty` and `submitted`, so a form can hold back an error until the user has been
+in the field or tried to submit. Text inputs become touched on `blur`; checkboxes, radio
+buttons and selects on `change`. `dirty` compares with the value the field had when it was
+first validated. `submitted` is set by `this.$validate()` and by the form's `submit` event.
+The new `this.$resetValidation()` clears all three and takes the current values as the new
+baseline; a native form reset does the same for the fields of that form. (#2659)
+
+**Migration:** `pending` of a field with an asynchronous rule stays `false` until the field is
+touched or the form is submitted. `$resetValidation` is now a component member, so rename an
+action or method of that name.
 
 ### Fixed - what `avenx generate component` writes to `main.app.js`
 
@@ -191,13 +317,30 @@ With `i18n.defaultLocale` and `i18n.locales` in `avenx.config.json`, `avenx chec
 and `avenx build` check literal template keys against local JSON resources,
 including lazy locales. Missing default translations and unreadable resources
 fail by default. Other missing keys, unused messages, mismatched placeholders
-and dynamic lookups warn. Projects without this configuration are unchanged.
+and dynamic lookups warn (`AVX_W96`–`AVX_W99`). Projects without this configuration are
+unchanged.
 
 Both commands now check cardinal plural forms. A missing category in the
 default locale fails the build. Other missing forms, unused categories,
 plural versus string mismatches and unavailable locale data produce warnings.
 To keep building while completing the default locale, set
 `"warnings": { "AVX_W102": "warn" }`. (#2664)
+
+### Added — `trap-focus` on `<@portal>`
+
+`<@portal to="body" trap-focus>` moves focus into its content when it appears, keeps Tab and
+Shift+Tab inside, and returns focus when the content is removed. Nested traps hand focus back
+to the outer one. `autofocus` inside such a portal chooses the first focused element and is
+exempt from `AVX_W84`. Escape and the dialog's ARIA attributes remain with the application, and
+a portal without the attribute does not touch focus. (#2584)
+
+### Added — `.window`, `.document` and `.middle` event modifiers
+
+`@resize.window="measure()"` and `@keydown.document.escape="close()"` listen on `window` or
+`document`, and the listener is removed when the component unmounts. Both combine with the key
+modifiers and with `.prevent`, `.stop`, `.once`, `.capture` and `.passive`; using both on one
+binding fails the build with `AVX_C37`. `.middle` runs a handler only for the middle mouse
+button. (#2580)
 
 ### Added — `avenx add <plugin>`
 
@@ -255,6 +398,20 @@ overage and the largest contributors, and leaves `distDir` untouched. It warns f
 of a limit (`budgets.warnAtPercent`). Development builds, `avenx serve` and `avenx watch`
 report without failing, `avenx stats` shows the margin of each budget, and `warnings` can
 demote, escalate or silence the code. Projects without `budgets` are unaffected. (#2600)
+
+### Added — `<@switch>`, `<@case>` and `<@default>`
+
+`<@switch status>` evaluates its subject once and renders the first `<@case>` that equals it
+(`===`), or `<@default>`, or nothing. There is no fall-through; one case can list several values,
+as in `<@case 'done', 'cancelled'>`. A missing expression, or a `<@default>` that is repeated or
+not last, fails the build with `AVX_C38`, and a branch outside a `<@switch>` with `AVX_C39`.
+`AVX_W93` warns about a repeated case value. (#2582)
+
+### Added — explanations and runtime errors in the `avenx serve` overlay
+
+The error overlay shows the summary, causes and remedies that `avenx explain` prints for a
+diagnostic. It now also appears for a runtime error that neither `onErrorCaptured` nor
+`app.onError` handled. (#2602)
 
 ### Added — `.outside` event modifier and `AVX_C37`
 
@@ -342,9 +499,12 @@ that class, the rule has no statically matching host, and the compiler reports
 `avenx.config.json`). The check reads only static templates. It stays silent for
 components with script, actions, imports, slots, component tags, custom or event
 attributes (including inline `on*` handlers), dynamic bindings, entity-encoded
-class values, malformed or implicitly closed markup, or a
-preprocessed stylesheet, and it cannot see a class that code outside the component
+class values, and malformed or implicitly closed markup, and it cannot see a class that code outside the component
 adds at runtime. No rendering changes.
+
+The check covers every scoped selector of a used `<@css>` block, not only top-level nested
+rules, and reads the CSS after preprocessing, so Sass, Less and PostCSS rules are included.
+Selectors in `:deep()`, `::v-deep`, `:global(...)` and `<@global>` are not reported. (#2599)
 
 ### Fixed — Prettier preserves `@click` and `@css` in text
 
@@ -353,6 +513,29 @@ in a template, including prose, comments and attribute values, to
 `data-avenx-click` and `data-avenx-css`, because only those attribute names
 were restored after formatting. Directive attributes are now encoded by their
 markup spans, so only real `@click` and `@css` attributes are transformed.
+
+### Added — `retry` for resources
+
+`<resource name="users" retry="3">` repeats a failed request up to three times before the
+resource is rejected, with exponential backoff and jitter. An options object sets `attempts`,
+`backoff`, `initialDelay`, `maxDelay` and `jitter`, and `Resource` also accepts `retryIf`.
+Network errors and the statuses 408, 429 and 5xx are retried, and a `Retry-After` header sets
+the delay. For the status to be known, the thrown error must carry `status` (and `headers`).
+Meanwhile `status` is `'retrying'`, `loading` stays `true` and `<@suspense>` stays visible.
+`mutate()` is never retried. Without `retry` nothing changes. (#2601)
+
+### Added — list transitions with `<@for transition="...">`
+
+A keyed `<@for>` with `transition="slide"` animates rows that are inserted (`slide-enter`),
+removed (`slide-leave`) and moved (`slide-move`). A removed row stays in place until its leave
+transition ends. Without a stable `key` the attribute is ignored and `AVX_W91` is
+reported. (#2306)
+
+### Added — `@load` and `name` on `<@defer>`
+
+`@load` runs a handler once after the deferred content is in the document. `event.detail`
+holds the trigger that fired and the block's optional `name`. Traces recorded with
+`avenx serve --trace` contain a `defer` node for each load. (#2305)
 
 ### Added — explicit declarative validation rules
 
@@ -413,6 +596,38 @@ to its closing quote, and backticks work as quotes, as in dotenv.
 The new `ttl` option, such as `ttl: '7d'`, discards state that was last saved
 longer ago than that. State without a `ttl` is stored and restored as before.
 (#2592)
+
+### Security — `avenx serve` refuses requests for a foreign host
+
+The development server answered any `Host` header, so a website could read the project through
+DNS rebinding. It now answers 403 unless the header names `localhost`, an address or the host
+name of this machine, or the host the server was started with. (#2553)
+
+**Migration:** a tunnel or proxy that forwards its own domain in `Host` is refused; let it send
+`localhost` instead.
+
+### Security — `@avenx/charts` escapes series colours and theme values
+
+Series colours and theme values are now escaped in the SVG, the legend and the tooltip, as
+labels and series names already were.
+
+### Fixed — `avenx destroy component` keeps files it did not create
+
+The whole component folder used to be deleted, including helpers, images and other files added
+by hand. Only the files `avenx generate` creates are deleted now, and the folder only when it is
+empty afterwards. `--dry-run` lists what is kept. (#2563)
+
+**Migration:** use `--force` to delete the whole folder.
+
+### Fixed — `includes()`, `indexOf()` and `lastIndexOf()` on reactive arrays
+
+These methods did not find an object that was passed in its raw, non-reactive form. They now
+find it in either form. (#2564)
+
+### Fixed — a trailing slash in a route
+
+`#/about/` now matches the route `/about`. A single trailing slash is ignored on every route
+but the root.
 
 ### Fixed — the most specific route wins, not the first declared
 
@@ -608,6 +823,52 @@ runtime table (`AVX_R12`–`AVX_R34` rendered as plain text).
   Adding it back or enabling it validates the current value again. If you read
   a field that can disappear, use `$validation.fields[name]?.isValid`. (#2498)
 
+### Added — `sync` in `@avenx/persistence`
+
+With `sync: true`, a persisted bridge takes over changes that another tab writes to
+`localStorage`, after the same version and migration checks as on startup. It is off by
+default, where the last tab to write wins. It has no effect with `browserSessionStorage()` or
+`memoryStorage()`, which logs a warning. (#2374)
+
+### Added — `debounce` in `@avenx/persistence`
+
+`debounce: 300` waits until a bridge has not changed for 300 ms before writing it. It can be set
+for the plugin or for one `persist()` call. Waiting writes are saved when the bridge is
+disposed and when the page is hidden or left, and `app.$persistence.flush()` saves them
+immediately. (#2375)
+
+### Added — a notice for stylesheet updates in `avenx serve`
+
+When a rebuild changes only the CSS, the page shows "Styles updated" for a moment after the
+stylesheet was swapped.
+
+### Fixed — a `__proto__` key merged into reactive state
+
+Merging parsed JSON with a `__proto__` key into reactive state replaced the prototype of the
+target object. The key is now stored as ordinary data. (#2405)
+
+### Added — warnings for `autofocus` (`AVX_W84`) and `accesskey` (`AVX_W85`)
+
+Both attributes can disorient keyboard and screen-reader users. Silence an intended use through
+`"warnings"` in `avenx.config.json`. (#2369)
+
+### Added — `app.unregister()` and an inverse for every registry
+
+`unregister`, `unregisterPage`, `unregisterGuard`, `unregisterDirective` and
+`unregisterBridge` remove a registration by name and return whether there was one. What is
+already mounted keeps working. (#2308)
+
+### Added — `router.beforeResolve()`
+
+The hook runs after every guard has allowed a navigation and before the page mounts, and delays
+the mount while its promise is pending, for up to `guardTimeout`. It cannot cancel the
+navigation. (#2310)
+
+### Added — keep-alive priority
+
+`keepAlive: { priority: 'high' }` (or `'low'`) on a route decides which cached page is evicted
+first when `keepAliveLimit` is reached. `keepAlive: true` means `'normal'`. (#2309)
+
 ### Added — `app.unmount()` tears down a mounted application
 
 - `app.unmount()` is the inverse of `mount()` and `mountPage()`. It destroys
@@ -786,7 +1047,8 @@ runtime table (`AVX_R12`–`AVX_R34` rendered as plain text).
 - `<@portal to="...">` renders block content into `document.body` or a matching
   CSS selector target such as `#overlays` while keeping component reactivity,
   actions, scoped CSS classes, child components, and lifecycle cleanup across
-  both compiled and string-rendered paths. (#2408)
+  both compiled and string-rendered paths. `AVX_W81` warns when no template and no
+  `index.html` contains the target, and `AVX_R40` reports it at runtime. (#2408)
 
 ### Added — `<@suspense>` `delay` and `min-duration` attributes
 
@@ -1007,6 +1269,83 @@ runtime table (`AVX_R12`–`AVX_R34` rendered as plain text).
   many nodes matched, `--roots=<n>` counts the roots left after filtering, and
   `--json` still prints the whole trace. (#2316)
 
+### Added — warning for a component event nobody emits (`AVX_W82`)
+
+`<Child @save="..." />` is reported when `Child` never emits `save`. Native DOM events and
+events emitted by nested components are not reported. (#2303)
+
+### Added — `overscan` on `<VirtualList>`
+
+`overscan` sets how many rows are rendered beyond the visible ones in each direction, from 0
+to 100. The default stays at 5. (#2312)
+
+### Fixed — `<VirtualList>` paging controls
+
+- Previous and Next did nothing when a `page` prop was set. (#2131)
+- `show-controls="false"` did not hide the paging bar. (#2132)
+
+### Added — `avenx serve --open [path]`
+
+`--open` (`-o`) opens the browser when the server is ready, at the root or at a given route
+such as `--open /orders/4312`. `server.open` in `avenx.config.json` sets a default.
+
+### Added — paths for `avenx check`
+
+`avenx check <paths...>` checks only the given files or directories. Components and bridges
+they refer to are still resolved.
+
+### Added — `avenx explain --list`
+
+`--list` prints every diagnostic code, and can be narrowed with `--category`, `--severity`,
+`--configurable` and `--search <text>`. With `--json` it prints an array. Every code now has an
+explanation. (#1256, #2318)
+
+### Added — `--top` and `--sort` for `avenx stats`, and the contents of the bundle
+
+`--top 10 --sort css` limits and ranks the table of components by `file`, `template`, `css` or
+`state`. The report also lists the modules in the last build's main bundle with their sizes,
+and the optional runtime parts that were linked. Colocated `*.test.js` files are no longer
+counted as components. (#2183)
+
+### Changed — more blocks keep the compiled render path
+
+`<@suspense>`, `<@errorBoundary>`, `<@deadlock>`, `<transition>`, `<VirtualList>` and
+`data-ax-ref` no longer make the whole component use the string renderer, so updates touch
+only what changed and a build that uses nothing else leaves that renderer out. (#2023, #2133, #2210)
+
+### Changed — smaller CSS output
+
+Neighbouring rules with the same selector are merged in the emitted CSS. (#2161)
+
+### Security — `avenx env` no longer shows parts of a secret
+
+Masked values now have a fixed width and reveal neither characters nor length. (#2209)
+
+### Fixed — diagnostics
+
+- `data-ax-link="#/about"` was read as an expression and reported as an undeclared name
+  (`AVX_W03`). (#2283)
+- Findings on repeated tags and on `<@deadlock>`, including `AVX_W35`, now point at the right
+  line of the source file. (#2160)
+- `AVX_W87` warns about `data-ax-for` on an element other than `<template>`, where it has no
+  effect. Use `<@for>`.
+- `AVX_C16` and `AVX_R10` explain the conflict they report more clearly. (#2179, #2185)
+
+### Fixed — plugins
+
+- `@avenx/vite` compiled every `.html` file that was not a page, which broke builds with more
+  than one HTML entry. Only `*.component.*` files are compiled as components.
+- `@avenx/vite` prints its banner and hot-update log only with `debug`. (#2136)
+- `@avenx/persistence` reports the error of a failing bridge `setup()` directly. Unknown
+  options in `persist()` and `app.use(avenxPersistence)` are now refused instead of ignored;
+  correct the name if a typo surfaces. (#1798)
+
+### Fixed — `avenx destroy` and `avenx generate`
+
+- `avenx destroy page` also deletes the page's test file. (#2180)
+- `avenx generate component` no longer adds an `app.mount()` call to an application with a
+  router, where it had no effect. (#2164)
+
 ### Added — `VirtualList.scrollToIndex`
 
 - `scrollToIndex(index, { align })` brings a row into view, in paginated lists too. (#2290)
@@ -1153,6 +1492,230 @@ component now report `null`. Pass `{ componentName }` in the location options to
   the tag name's. The span now covers `<` and the name, in the compiler and in
   the ESLint accessibility rule.
 
+### Added — code splitting by page
+
+With `"codeSplitting": true`, or `avenx build --code-splitting` (`--split`), each page becomes
+its own file in `dist/pages/`, which the browser loads on the first visit. Pages, and layouts
+used by routes, can also be registered as functions that import them, with an optional
+loading placeholder. It is off by default. (#132)
+
+### Added — `<provide>` and `<inject>` in single-file components
+
+`<provide> theme setTheme </provide>` offers values to all descendants, and
+`<inject> theme setTheme </inject>` reads them. `<inject currentTheme="theme" />` renames a
+value. (#1997)
+
+### Added — build errors in the browser during `avenx serve`
+
+A failed rebuild is shown over the page with its code, file, line and source excerpt, and
+disappears with the next successful build. Warnings appear in a panel that can be closed, and
+uncaught runtime errors are shown too. Turn it off with `--no-error-overlay` or
+`server.errorOverlay`. (#1173)
+
+### Added — component tree and timeline in the inspector
+
+`/__avenx-inspect` shows the mounted components with their state and props, and a limited
+history of updates with their cause. (#1181)
+
+### Changed — `avenx serve` and `avenx watch`
+
+- A change to CSS alone replaces the stylesheet without reloading the page.
+- `index.html`, `avenx.config.json`, `package.json` and project templates are watched too.
+  Other files in the project root, such as logs, no longer cause a reload.
+- With `--host 0.0.0.0`, the addresses other devices can open are printed. (#1913)
+- Build warnings stay visible after the reload that follows the rebuild. (#2135)
+
+### Added — accessibility checks for templates
+
+`avenx check`, `avenx build` and the ESLint rule `templateAccessibilityRule` report:
+
+| Code | Reported |
+|---|---|
+| `AVX_W65` | An image without `alt` |
+| `AVX_W66` | A click handler on an element such as `<div>` without a role or keyboard handler |
+| `AVX_W67` | A link without `href` |
+| `AVX_W68`, `AVX_W69` | A form control without a label, a button without a name |
+| `AVX_W70` | A positive `tabindex` |
+| `AVX_W72`, `AVX_W73`, `AVX_W74` | An unknown ARIA role, an unknown ARIA attribute, an invalid ARIA value |
+| `AVX_W75` | A focusable element with `aria-hidden="true"` |
+
+(#1171, #1648)
+
+**Migration:** existing projects may get new warnings. They do not fail a build; each can be
+turned off under `"warnings"`.
+
+### Added — `warnings` by category and rule name
+
+`"warnings"` in `avenx.config.json` also accepts a category such as `"accessibility"` and a rule
+name such as `"img-alt"`. A code wins over a rule name, and a rule name over a category. A key
+that names no warning is reported instead of ignored.
+
+### Added — new warnings for mistakes that used to be silent
+
+| Code | Reported |
+|---|---|
+| `AVX_W71` | A name starting with `$` that is not an injected helper, such as `$destroy` without `this.` |
+| `AVX_W77` | `data-ax-static`, `data-ax-key` or `data-ax-skip` written by hand |
+| `AVX_W78` | An entry file that mounts nothing and starts no router |
+| `AVX_W79` | An unknown trigger in `<@defer when="...">`, which falls back to `idle` |
+| `AVX_W80` | `process.env.X` without the `AVX_PUBLIC_` prefix, which throws in the browser |
+
+### Added — several triggers for `<@defer>`
+
+`<@defer when="visible; interaction; timer(4000)">` shows its content at the first trigger and
+cancels the others. An empty or repeated entry, or an expression in the list, fails the build
+with `AVX_C34`. Triggers are also cancelled when the component unmounts.
+
+### Added — `scaffold` defaults and new `avenx init` options
+
+- `scaffold.test`, `scaffold.style` and `scaffold.template` in `avenx.config.json` set defaults
+  for `avenx generate`. Flags override them. (#1909)
+- `avenx init <name>` creates the project in a new directory. (#1858)
+- `avenx init --git` creates a repository with a first commit. (#1911)
+- The scaffolded `.gitignore` contains `.env` and `.avenx/traces/`.
+
+### Added — `--json` for `avenx inspect`, `avenx env` and `avenx doctor`
+
+All three print one JSON document. `avenx doctor` also checks `$schema` in
+`avenx.config.json`, and `--fix` repairs it. (#1801, #1836, #1999)
+
+### Changed — `avenx destroy` refuses to break other files (breaking)
+
+It lists the files that still use the component, page, bridge or guard and exits `1` without
+deleting anything. **Migration:** remove the references first, or pass `--force`.
+
+### Changed — other CLI behaviour
+
+- `avenx format --dry-run` lists the files it would change; it used to write them.
+- `avenx clean --dry-run` no longer deletes the build output. (#1894)
+- `avenx generate` fails when the template named with `--template` does not exist. (#1896)
+- An invalid flag value is reported in one line instead of a stack trace. (#1898)
+- `avenx format` and `avenx doctor` accept `--no-color`.
+- Scaffolded files pass `avenx format --check`.
+
+### Security — a route guard given as a name is no longer ignored
+
+With `guards: ['AuthGuard']` the route used to be open to everyone. The name is now looked up
+among the registered guards, and an unknown name denies the navigation. `AVX_W76` reports
+guards written as a string; pass the class instead. (#1769)
+
+### Security — blocked URLs in `data-ax-html`
+
+The sanitizer follows the same URL rules as bound attributes and reports what it removes as
+`AVX_W45`. An SVG `data:` URL on an `<img>` is now removed as well. (#1982)
+
+### Changed — state the template does not use no longer causes a render
+
+Changing state that neither the template nor a rendered computed value reads skips the render.
+`onUpdate` does not run for such a change. (#1167)
+
+**Migration:** if a component relied on the extra render, add `<contract unconditional />`.
+
+### Changed — the router is only linked when it is used
+
+A production build without pages, guards or router calls leaves the router out.
+
+**Migration:** with another bundler, or when a router API is reached through a computed name,
+add `import 'avenx-core/runtime/router';`. Without it, `AVX_R39` is raised.
+
+### Changed — `data-ax-bind` keeps the type of the value
+
+Number and range inputs write a number, or `null` while the field is empty or incomplete, and a
+multiple select writes an array. (#1724)
+
+**Migration:** these controls used to write a string. Remove conversions such as
+`Number(state.age)` where `null` must not become `0`.
+
+### Changed — `info` in error handlers
+
+For an error in an event handler, `onErrorCaptured` and the application's error handler receive
+`eventHandler` or `eventHandler:<action>` instead of the source of the handler. (#1788)
+
+### Added — runtime additions
+
+- `flush: 'pre' | 'post' | 'sync'` on watchers decides whether they run before or after the DOM
+  update, or at once. It was documented but had no effect. (#1979)
+- `this.el` is an alias for `this.$element`. (#1980)
+- `$refs`, `$element`, `$slots`, `$router` and `$app` can be used without `this.` in templates and
+  actions. (#1659)
+- `maxDepth`, `action` and `isolated` on `<@deadlock>` now take effect. With
+  `action="fallback"` the fallback appears without further code. (#1254)
+- A route's `children` can share a `layout` given as a page name or a component class; `layout`
+  was documented but ignored.
+- `Resource`, `isReactiveTarget`, `formatMessage`, `setExpressionCacheCapacity` and the
+  inspector functions `getInspectorData`, `buildComponentTree` and `getTimeline` are exported
+  from `avenx-core/runtime`, and the `runtime/*` paths have type declarations.
+
+### Added — bundler and compiler
+
+- JSON files can be imported.
+- Entries in `alias` are applied to imports in all modules. (#1712)
+- `.component.js` files are compiled anywhere under `src/`, not only in `src/components/`.
+- `import.meta` is reported as `AVX_C33`, and `node:` modules and paths such as `fs/promises` as
+  `AVX_C17`.
+- `sourcesContent` and `expressionCacheCapacity` were accepted but had no effect; they do now.
+
+### Fixed — error messages name the place
+
+`AVX_R08` and the warnings for failing directives name the component, the expression and its
+position, also in production. `AVX_R09` names the action. A rejected async action is now
+reported as `AVX_R09` or `AVX_R12` instead of being lost. `AVX_R37` explains that a component
+cannot render without a DOM. `AVX_R17` names a plugin that fails to install, and `AVX_R38` a
+component skipped because the one around it is not mounted. (#1178, #1617, #1757, #2041)
+
+### Fixed — rendering
+
+- `<@for [key, value] in source>` over an object or a Map, and `<@for i in 5>`, rendered empty
+  or not at all in compiled templates.
+- `<@suspense>` and `<@errorBoundary>` replace only their own content with the fallback, not the
+  whole component. `<@suspense>` also reacts to a pending value in a `<@for>`. (#2019)
+- Components inside one mounted with `app.mount()` are mounted.
+- `data-ax-validate` results are rendered on the first render.
+- Page transitions work in builds without the string renderer. (#1796)
+- `<VirtualList>` rendered no rows when its items came from a nested component's props. (#1749)
+- `<@defer>` with `visible` or `interaction` works without a placeholder. (#2043)
+
+### Fixed — events
+
+- `@keydown.enter.prevent` cancelled every key in compiled templates. Key filters are now
+  checked before `.prevent` and `.stop`, and system keys such as `.ctrl` are respected.
+- A `.passive` handler no longer disables `.prevent` on other elements for the same event.
+
+### Fixed — expressions and actions
+
+- `const [first] = args` in an action was compiled to the wrong code. (#2060)
+- A template literal with a brace inside a string, such as `${open ? "}" : ""}`, failed to
+  compile.
+- A `<resource>` body with several statements is used as written.
+- A `<state>` value that looks like code but is not in brackets is reported as `AVX_W51`.
+  (#2126)
+- `<state>` and `<computed>` with a body fail with `AVX_C35`; the body used to be dropped. (#2100)
+
+### Fixed — routing
+
+- Global `beforeEach` guards also run for the first route. (#1778)
+- With two applications or routers on a page, each page is registered with the application
+  whose router names it, duplicate patterns are only reported within one prefix, and a router
+  ignores addresses outside its prefix without a warning. (#1813, #1814, #1815)
+
+### Fixed — styles
+
+- `@media` and other at-rules at the top level of `<@css>` were dropped. They are kept in order.
+
+### Fixed — Atlas
+
+- Props bound with `:`, dynamic attributes and `<@defer when>` count as reads of state. (#1725)
+- Routes are listed per router, and guards are found by class name instead of file name. (#1770,
+  #1816)
+- A graph shows one arrow per relationship. (#2045)
+
+### Fixed — testing and traces
+
+- `AvenxMock.createMockBridge()` works on a copy of a real bridge, and
+  `AvenxMock.createMockRouter()` no longer replaces the other routers. (#1779, #1780)
+- Traces with redacted values can be replayed without a false divergence. (#1766)
+- A bridge whose `setup()` fails still updates the templates that read it.
+
 ### Added — the official plugins can be published
 
 - **A release now publishes `@avenx/i18n`, `@avenx/persistence`,
@@ -1219,6 +1782,63 @@ component now report `null`. Pass `{ componentName }` in the location options to
   resolves anything that is not development-only, or if a file that ships
   imports a bare specifier that is not a Node builtin.
 
+### Added — warnings for slots, routes, computed values and environment variables
+
+| Code | Reported |
+|---|---|
+| `AVX_W57` | An assignment to `this.x` that is not declared in `<state>` and so does not update the page |
+| `AVX_W58` | An `@def` variable in a stylesheet that is not defined |
+| `AVX_W59` | A route pattern declared twice; the last one applies |
+| `AVX_W60` | `process.env.AVX_PUBLIC_*` without a value, which becomes `undefined` |
+| `AVX_W61` | An unknown event modifier such as `.prevnt` |
+| `AVX_W62` | Content for a slot the component does not have |
+| `AVX_W63` | A plain JavaScript module saved as `.component.js` |
+| `AVX_W64` | Computed values that depend on each other in a circle |
+
+`<@for>` rows with the same key (`AVX_W20`) and side effects in the actions of a `pure` or
+`deterministic` component are now reported in compiled builds too. (#1455, #1456, #1462, #1470)
+
+### Added — `--layout` and `--style` for `avenx init`
+
+`avenx init --layout routing --style sass` chooses the template and the CSS preprocessor without
+the wizard.
+
+### Security
+
+- Names passed to `avenx generate` are checked, so `../` cannot write outside the project. (#1458)
+- Configuration values shown in the inspector can no longer break out of its script.
+
+### Fixed — runtime
+
+- `user?.profile.name` is `undefined` when `user` is missing, as in JavaScript. It used to throw.
+- A router with the prefix `/widget` no longer claims `#/widgets/list`.
+- Values computed from the query string update when the page was first opened without one. (#1524)
+- Rows with a duplicate key in `<@for>` no longer pile up in the page.
+- Custom directives run in compiled templates, and other `data-ax-*` attributes are kept. (#1574)
+- `<template slot="header">` and scoped slots work in compiled templates.
+- `<VirtualList>` renders only the visible rows in a compiled application. (#1583)
+- Transition hooks declared as an `<action>` run, and `onErrorCaptured` of a nested component is
+  respected.
+- `html` and `SafeHtml` can be used in actions.
+- `app.onWarn()` is called for runtime warnings.
+- Replacing `this.state` as a whole is reported as `AVX_R16`.
+
+### Fixed — tooling
+
+- `process.env['AVX_PUBLIC_X']` is replaced like the form with a dot.
+- `avenx format` no longer fails when a project lacks one kind of file, and works on Windows.
+- `avenx <command> --help` shows help instead of running the command.
+- `avenx init` reads answers from piped input. An existing `package.json` without a
+  `type` gets `"type": "module"`.
+- `avenx doctor` checks every section of the configuration for unknown keys, and warns when
+  `index.html` does not load the bundle. (#1350)
+- The Prettier plugin keeps `<@if>` chains and the bodies of `<action>`, `<computed>` and
+  `<resource>`.
+- Other bundlers no longer remove parts of the runtime that are needed (`sideEffects`).
+- The standalone builds of `@avenx/i18n` and `@avenx/persistence` work beside an application
+  bundle. (#1558)
+- `AVX_W24` is printed once for each missing preprocessor.
+
 ### Fixed — found by an adversarial pass over the release candidate
 
 A second review followed the documentation literally, built a realistic
@@ -1261,7 +1881,7 @@ first pass and the whole test suite had missed.
   page on every load.
 - `avenx init my-app` discarded the name and scaffolded into the current
   directory, exiting 0 — the routing tutorial opened with exactly that command.
-  It now refuses an argument it does not use and prints the recipe that works.
+  It now creates the project in `./my-app`.
 - `AVX_W24` now names both the configured CSS preprocessor and the npm package
   to install. A `style.preprocessor` value of `"scss"` points users at `sass`
   with an install command instead of telling them to install a nonexistent
@@ -1413,7 +2033,7 @@ console. Four separate defects met there, each individually invisible.
 
 | Change | Migration |
 |---|---|
-| `avenx init <name>` exits 1 instead of ignoring the name | `mkdir <name> && cd <name> && npx avenx init` |
+| `avenx init <name>` creates the project in `./<name>` instead of ignoring the name | To set up the current directory, run `avenx init` without a name |
 | `AVX_W56` may appear on an existing project | Register the component, or silence the code |
 | `this.$router` now exists | None; it previously threw |
 | `''`, `'/'` and `'/about'` route patterns now match | None. They previously matched nothing; a table declaring the root twice still works |
