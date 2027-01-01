@@ -442,11 +442,18 @@ export class AvenxComponent<S extends Record<string, any> = Record<string, any>>
   $validateElement(el: Element): string[];
 
   /**
-   * Validates every field, starts the asynchronous rules that have no answer
-   * for the current value and waits for them. Resolves to whether the form is
-   * valid, and to `false` when the component is unmounted meanwhile.
+   * Validates every field, marks the form submitted, starts the asynchronous
+   * rules that have no answer for the current value and waits for them.
+   * Resolves to whether the form is valid, and to `false` when the component
+   * is unmounted meanwhile.
    */
   $validate(): Promise<boolean>;
+
+  /**
+   * Clears `touched`, `dirty`, and `submitted` flags and re-baselines each
+   * validated field to its current control value.
+   */
+  $resetValidation(): void;
 
   /**
    * Internal method to set mount target element.
@@ -1918,6 +1925,8 @@ export type ValidationRuleFunction = (
 export interface ValidationField {
   isValid: boolean;
   errors: string[];
+  touched: boolean;
+  dirty: boolean;
   /** Whether an asynchronous rule is running. Only on fields with registered rules. */
   pending?: boolean;
   /** Why a registered rule gave no verdict, such as a failed request. */
@@ -1927,6 +1936,9 @@ export interface ValidationField {
 /** The shape of `state.$validation`. */
 export interface ValidationState {
   isValid: boolean;
+  touched: boolean;
+  dirty: boolean;
+  submitted: boolean;
   errors: Record<string, string[]>;
   fields: Record<string, ValidationField>;
 }
@@ -1953,7 +1965,13 @@ export function getFieldName(element: Element): string;
 /**
  * Writes validation errors for a field into the component's `$validation` state.
  */
-export function updateValidationState(state: Record<string, any>, fieldName: string, errors: string[]): void;
+export function updateValidationState(
+  state: Record<string, any>,
+  fieldName: string,
+  errors: string[],
+  check?: { isValid: boolean; pending: boolean; error: string | null },
+  interaction?: { touched?: boolean; dirty?: boolean; submitted?: boolean },
+): void;
 
 /**
  * Matches hash routes against route definitions.

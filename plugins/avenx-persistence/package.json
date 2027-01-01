@@ -45,6 +45,22 @@
   "peerDependencies": {
     "avenx-core": "^1.0.0-rc.1"
   },
+  "avenx": {
+    "plugin": {
+      "name": "persistence",
+      "import": {
+        "from": "@avenx/persistence",
+        "named": "avenxPersistence"
+      },
+      "register": "avenxPersistence",
+      "detect": {
+        "factory": "createAvenxPersistence",
+        "global": "AvenxPersistence"
+      },
+      "postInstall": "Choose what to keep: return persist(this, { key: '<name>' }) from the setup() of each bridge to persist.",
+      "guide": "https://docs.avenx-js.com/guides/persistence/"
+    }
+  },
   "publishConfig": {
     "access": "public"
   }

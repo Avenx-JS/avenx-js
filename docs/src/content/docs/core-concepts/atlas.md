@@ -245,6 +245,10 @@ and honour the `warnings` setting like every other code:
 
 Run `avenx explain AVX_W40` for causes and remedies.
 
+A third absence claim, a component that is registered and never used, is
+[`AVX_W108`](/troubleshooting/errors/#avx_w108--atlas_unused_component). Only
+`avenx check` reports it.
+
 ### When they stay quiet
 
 Deliberately, and this is the important half:

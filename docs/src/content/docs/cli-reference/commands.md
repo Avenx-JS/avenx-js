@@ -235,7 +235,7 @@ Generates boilerplate code for components, pages, global state bridges, and navi
 
 #### Subtypes
 
-- **Component (`component`, `c`)**: Creates `src/components/<name>/<name>.component.js` and `.css`, and registers it in `main.app.js`.
+- **Component (`component`, `c`)**: Creates `src/components/<name>/<name>.component.js` and `.css`, and registers it in `main.app.js` unless it is registered there already.
 - **Page (`page`, `p`)**: Creates `src/pages/<name>.page.js` and `.css` for client-side routing.
 - **Bridge (`bridge`)**: Creates a shared reactive state module at `src/global/<name>.bridge.js` built with the `bridge()` factory.
 - **Guard (`guard`)**: Creates a navigation guard class at `src/guards/<name>.guard.js` extending `AvenxGuard`.
@@ -1557,12 +1557,15 @@ The command exits with a non-zero status if Prettier fails. Because it uses `--w
 
 ### 20. `avenx add`
 
-Installs an official plugin and wires it into the project: the package, the import and `app.use()` call in `src/main.app.js`, and the `avenx.config.json` entries the compiler needs. It ends with the step only you can do, such as adding messages.
+Installs a plugin and wires it into the project: the package, the import and `app.use()` call in `src/main.app.js`, and the `avenx.config.json` entries the compiler needs. It ends with the step only you can do, such as adding messages.
 
 ```bash
 npx avenx add <persistence|charts|i18n> [--dry-run] [--force]
+npx avenx add <npm package>[@<version>] [--dry-run] [--yes] [--force]
 npx avenx add --list
 ```
+
+It works for the official plugins and for every npm package that publishes a [plugin manifest](/guides/plugin-authoring/#the-plugin-manifest), which says how the plugin is imported, registered and configured. The official plugins have short names:
 
 | Plugin        | `src/main.app.js`                                       | `avenx.config.json`                     |
 | :------------ | :------------------------------------------------------ | :-------------------------------------- |
@@ -1570,17 +1573,35 @@ npx avenx add --list
 | `charts`      | Import, the string renderer and `app.use(avenxCharts)`  | `"warnings": { "AVX_W46": "off" }`      |
 | `i18n`        | Import and `app.use(avenxI18n, { … })` with one locale  | The seven names under `templateGlobals` |
 
-- `--list` prints the official plugins with one line each. It works outside a project.
-- `--dry-run` (or `-d`) prints the install command and every line it would add. It writes and installs nothing.
+- `--list` prints the official plugins with one line each. It works outside a project. Third-party plugins are not listed, because npm has no list of packages with a manifest.
+- `--dry-run` (or `-d`) prints the install command and a diff of each file. It writes and installs nothing.
+- `--yes` (or `-y`) answers yes to the questions below.
 - `--force` (or `-f`) skips the check for uncommitted Git changes.
 
+The version is an exact version or a tag such as `next`, and defaults to `latest` for third-party plugins. A name one letter away from an official plugin is taken for a typo; write `<name>@latest` if you mean that package.
+
 :::note
-The plugins are not on npm yet, so the install step fails with a 404. Install the package from a checkout as the plugin's guide describes, then run `avenx add`: it skips the install and does the wiring.
+The plugins are not on npm yet, so looking them up fails with a 404. Install the package from a checkout as the plugin's guide describes, then run `avenx add`: it skips the install and does the wiring.
 :::
+
+#### What happens
+
+1. The manifest is read: from `node_modules` if the package is installed and in your `package.json`, otherwise from the registry with `npm view`, which downloads and installs nothing. `--dry-run` does this too, so it needs the network for a plugin that is not installed. If the lookup fails, install the package yourself and run the command again.
+2. An invalid manifest, a package without one, or a plugin that does not accept your `avenx-core` version is refused. Nothing has been changed at that point.
+3. A summary shows the install command and every line that will be added.
+4. For a third-party plugin you are asked whether to go on. Without a terminal, as in CI, the command goes on without asking.
+5. The exact version from step 1 is installed, and its manifest is compared with the one you were shown. If they differ, `package.json` and the lockfile are put back and nothing is wired.
+6. The files are edited, and the plugin's note is printed.
+
+#### Third-party plugins and trust
+
+The manifest is data. The CLI applies a fixed set of edits from it and never runs code from the package. Third-party plugins are also installed without running install scripts, neither theirs nor those of their dependencies (`--ignore-scripts`, or `--mode=skip-build` for Yarn 2 and later). If a package needs its script, the summary says that it has one, and you can run it with `npm rebuild <package>`.
+
+This does not make an unknown package safe. The plugin's code becomes part of your application and runs wherever that runs, including your tests, and a later install without `--ignore-scripts` runs the scripts of every package. Check who publishes a plugin before you add it.
 
 #### What it edits
 
-Both files are edited in place: your formatting, comments, quote style and line endings stay, arrays are added to, and a severity you set for `AVX_W46` is kept. `main.app.js` is only edited when there is one clear place for the code, which means one `new AvenxApp()` assigned to a top-level variable. Otherwise the file is left alone and the exact code to paste is printed. The same goes for a configuration that is not in `avenx.config.json`, such as a Vite project's. If `avenx.config.json` is not valid JSON, nothing is installed or edited.
+Both files are edited in place: your formatting, comments, quote style and line endings stay, arrays gain the entries they lack, and a warning severity you set yourself is kept and reported. `main.app.js` is only edited when there is one clear place for the code, which means one `new AvenxApp()` assigned to a top-level variable. Otherwise the file is left alone and the exact code to paste is printed. The same goes for a configuration that is not in `avenx.config.json`, such as a Vite project's. If `avenx.config.json` is not valid JSON, nothing is installed or edited.
 
 If the plugin is already registered, in `main.app.js` or another module under `srcDir`, the command says so, lists anything its setup lacks, and changes nothing.
 
@@ -1588,7 +1609,7 @@ If the plugin is already registered, in `main.app.js` or another module under `s
 
 The lockfile decides between npm, pnpm, Yarn and Bun, including the one at a workspace root. `packageManager` in `package.json` settles a project with several lockfiles or none; without it, several are an error and none means npm.
 
-The plugins are released in step with `avenx-core`, so the version installed is that of the project's `avenx-core`. A plugin that is already installed but does not accept that `avenx-core`, or an `avenx-core` older than the plugins, is reported as a mismatch and nothing is changed.
+The official plugins are released in step with `avenx-core`, so the version installed is that of the project's `avenx-core`. A plugin that is already installed but does not accept that `avenx-core`, or an `avenx-core` older than the plugins, is reported as a mismatch and nothing is changed.
 
 #### When the install fails
 

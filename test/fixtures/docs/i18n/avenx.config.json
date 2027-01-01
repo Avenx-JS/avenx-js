@@ -2,5 +2,6 @@
   "srcDir": "src",
   "distDir": "dist",
   "templateGlobals": ["t", "tHtml", "n", "d", "rel", "locale", "$i18n"],
+  "publicComponents": ["LanguageSwitcher"],
   "bundleSizeWarningKb": 620
 }

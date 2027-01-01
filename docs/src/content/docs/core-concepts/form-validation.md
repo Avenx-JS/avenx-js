@@ -3,7 +3,7 @@ title: 'Form Validation & $validation'
 description: 'Learn how to use Avenx-JS declarative form validation with data-ax-validate, built-in and custom validation rules, asynchronous checks, and the reactive this.state.$validation schema.'
 ---
 
-Avenx-JS includes a built-in declarative form validation engine (`lib/core/validation/validator.js`) integrated directly into `AvenxComponent`. Form input elements specify validation constraints using the `data-ax-validate` attribute. On user interaction (`input`/`change` events) and component updates, Avenx-JS automatically evaluates rules and populates the reactive `this.state.$validation` state object.
+Avenx-JS includes a built-in declarative form validation engine (`lib/core/validation/validator.js`) integrated directly into `AvenxComponent`. Form input elements specify validation constraints using the `data-ax-validate` attribute. On user interaction (`input`/`change`/`blur` events) and component updates, Avenx-JS automatically evaluates rules and populates the reactive `this.state.$validation` state object, including interaction flags (`touched`, `dirty`, and `submitted`) so errors wait until the user has had a chance to fill in each field.
 
 ---
 
@@ -265,7 +265,7 @@ app.mountPage('Home');
   />
 
   <p role="status">{{ state.$validation?.fields?.username?.pending ? 'Checking…' : '' }}</p>
-  <p role="alert">{{ state.$validation?.errors?.username?.[0] || '' }}</p>
+  <p role="alert">{{ (state.$validation?.fields?.username?.touched || state.$validation?.submitted) ? (state.$validation?.errors?.username?.[0] || '') : '' }}</p>
 
   <p data-ax-show="state.$validation?.fields?.username?.error">
     We could not check that name.
@@ -313,7 +313,13 @@ A field with an asynchronous rule has two more properties, `pending` and `error`
 
 `$validation.isValid` is `true` only when every field's current value has passed,
 so a form with a pending or unchecked field is **not submittable**. To mark a
-field as wrong, look at `errors.length` rather than at `isValid === false`.
+field as wrong, look at `errors.length` rather than at `isValid === false`, and
+gate error display on `touched || submitted`.
+
+`pending` uses the same gate: a field with an in-flight asynchronous rule does
+not surface `pending: true` while `touched` is `false` and the form has not been
+submitted, so a spinner does not appear before the user leaves the field or
+attempts to submit.
 
 An edit takes effect at once. The old verdict no longer applies, a running check
 is abandoned, and its answer is ignored however late it arrives. The same happens
@@ -403,20 +409,37 @@ interface ValidationState {
   isValid: boolean;
 
   /**
+   * True if any validated field in the component has been touched.
+   */
+  touched: boolean;
+
+  /**
+   * True if any validated field differs from its initial baseline value.
+   */
+  dirty: boolean;
+
+  /**
+   * True after a submit attempt (`$validate()` or a native form `submit`).
+   */
+  submitted: boolean;
+
+  /**
    * Maps field names to arrays of active validation error strings.
    */
   errors: Record<string, string[]>;
 
   /**
-   * Detailed per-field validity information.
+   * Detailed per-field validity and interaction information.
    */
   fields: Record<
     string,
     {
       isValid: boolean;
       errors: string[];
+      touched: boolean;
+      dirty: boolean;
 
-      /** An asynchronous rule is running. Only on fields with custom rules. */
+      /** An asynchronous rule is running (gated by `touched || submitted`). Only on fields with custom rules. */
       pending?: boolean;
 
       /** Why a custom rule gave no verdict. Only on fields with custom rules. */
@@ -431,6 +454,9 @@ interface ValidationState {
 ```json
 {
   "isValid": false,
+  "touched": true,
+  "dirty": true,
+  "submitted": false,
   "errors": {
     "email": ["Invalid email address"],
     "password": []
@@ -438,15 +464,51 @@ interface ValidationState {
   "fields": {
     "email": {
       "isValid": false,
-      "errors": ["Invalid email address"]
+      "errors": ["Invalid email address"],
+      "touched": true,
+      "dirty": true
     },
     "password": {
       "isValid": true,
-      "errors": []
+      "errors": [],
+      "touched": false,
+      "dirty": false
     }
   }
 }
 ```
+
+### Interaction State: `touched`, `dirty`, and `submitted`
+
+Each field tracks `touched` and `dirty`, and `$validation` exposes form-level `touched`, `dirty`, and `submitted` rollups (so a navigation guard can inspect `dirty` and a submit button or error banner can inspect `touched` and `submitted`).
+
+#### When `touched` is set per control type
+
+| Control Type | Event that sets `touched` |
+| :--- | :--- |
+| Text-like inputs (`text`, `email`, `password`, `search`, `tel`, `url`, `number`, `range`, date/time inputs) | `blur` |
+| `<textarea>` | `blur` |
+| File inputs (`<input type="file">`) | `blur` |
+| Checkboxes (`<input type="checkbox">`) | `change` |
+| Radio groups (`<input type="radio">`) | `change` (including selecting another radio sharing the same `name`) |
+| Single and multiple selects (`<select>`, `<select multiple>`) | `change` |
+
+#### How `dirty` tracks the initial value (and asynchronously populated forms)
+
+Each field captures its initial baseline value the first time it is validated (normally at mount, or when conditionally rendered or enabled). `dirty` is `true` whenever the current control value differs from that baseline, and returns to `false` if the user restores the original value. Arrays (`<select multiple>`, `<input type="file">`) are compared by length and item identity.
+
+If a form is populated asynchronously (for example, after loading a record from a resource or `fetch`), updating state changes the control values from the initial empty baseline and marks those fields `dirty: true`. After writing the loaded values to state, wait one flush so the controls reflect them and call `this.$resetValidation()` to re-baseline:
+
+```javascript
+const profile = await fetch('/api/profile').then((res) => res.json());
+this.state.email = profile.email;
+await this.$nextTick();
+this.$resetValidation(); // Re-baselines `dirty` to the loaded values and clears `touched` / `submitted`
+```
+
+#### Form-level `submitted`
+
+`submitted` starts as `false` and becomes `true` when you call `this.$validate()` or when the `<form>` fires a `submit` event. While `submitted` is `true`, every field can display its errors (and surface `pending` for active async rules) even if the user never visited that field.
 
 ---
 
@@ -468,13 +530,27 @@ Calling `$validateElement` evaluates the element's rules against its current val
 
 ### Validating the Whole Form (`this.$validate()`)
 
-`this.$validate()` validates every field, runs the [asynchronous rules](#submitting) that have no answer for the current value, and returns a promise of `true` when the form is valid and `false` otherwise.
+`this.$validate()` marks `$validation.submitted` as `true`, validates every field, runs the [asynchronous rules](#submitting) that have no answer for the current value, and returns a promise of `true` when the form is valid and `false` otherwise.
+
+### Resetting Validation State (`this.$resetValidation()`)
+
+`this.$resetValidation()` clears `touched`, `dirty`, and `submitted` across the component and re-baselines every validated field to its current control value. Call it after clearing a submitted form or after populating a form asynchronously (await `this.$nextTick()` first so state writes have reached the DOM controls):
+
+```javascript
+// Clear after a successful submit
+this.state.email = '';
+this.state.password = '';
+await this.$nextTick();
+this.$resetValidation();
+```
+
+A native `<form>.reset()` also clears `touched`, `dirty`, and `submitted` and re-baselines the controls inside that form once the reset completes.
 
 ---
 
 ## Full Form Submit Example
 
-The following Single File Component example demonstrates form validation, error message rendering, dynamic CSS class binding (`data-ax-class`), and submit handling:
+The recommended pattern gates error messages and error styling on `touched || submitted`, so users do not see errors on fields they have not visited yet, while calling `await this.$validate()` on submit reveals every remaining error:
 
 ```javascript
 // src/components/login-form.component.js
@@ -482,24 +558,28 @@ export default {
   state: {
     email: '',
     password: '',
-    submitted: false,
   },
 
   methods: {
-    handleSubmit(event) {
+    async handleSubmit(event) {
       event.preventDefault();
-      this.state.submitted = true;
 
-      // Check form validity before submission
-      if (!this.state.$validation.isValid) {
-        console.warn('Form validation failed:', this.state.$validation.errors);
+      // Marks `submitted = true`, validates all fields, and awaits async rules
+      const isValid = await this.$validate();
+      if (!isValid) {
         return;
       }
 
+      // Submit the form, then clear values and reset validation flags
       console.log('Submitting form with data:', {
         email: this.state.email,
         password: this.state.password,
       });
+
+      this.state.email = '';
+      this.state.password = '';
+      await this.$nextTick();
+      this.$resetValidation();
     },
   },
 
@@ -512,14 +592,14 @@ export default {
           name="email"
           data-ax-bind="email"
           data-ax-validate="required|email"
-          data-ax-class="{ 'has-error': state.$validation?.fields?.email?.isValid === false }"
+          data-ax-class="{ 'has-error': (state.$validation?.fields?.email?.touched || state.$validation?.submitted) && !state.$validation?.fields?.email?.isValid }"
           placeholder="you@example.com"
         />
         <span
-          data-ax-show="state.$validation?.errors?.email?.length > 0"
+          data-ax-show="(state.$validation?.fields?.email?.touched || state.$validation?.submitted) && !state.$validation?.fields?.email?.isValid"
           class="error-text"
         >
-          {{ state.$validation?.errors?.email?.[0] }}
+          {{ state.$validation?.fields?.email?.errors?.[0] }}
         </span>
       </div>
 
@@ -530,21 +610,18 @@ export default {
           name="password"
           data-ax-bind="password"
           data-ax-validate="required:Password is required|min:8:Minimum 8 characters"
-          data-ax-class="{ 'has-error': state.$validation?.fields?.password?.isValid === false }"
+          data-ax-class="{ 'has-error': (state.$validation?.fields?.password?.touched || state.$validation?.submitted) && !state.$validation?.fields?.password?.isValid }"
           placeholder="••••••••"
         />
         <span
-          data-ax-show="state.$validation?.errors?.password?.length > 0"
+          data-ax-show="(state.$validation?.fields?.password?.touched || state.$validation?.submitted) && !state.$validation?.fields?.password?.isValid"
           class="error-text"
         >
-          {{ state.$validation?.errors?.password?.[0] }}
+          {{ state.$validation?.fields?.password?.errors?.[0] }}
         </span>
       </div>
 
-      <button
-        type="submit"
-        data-ax-disabled="!state.$validation?.isValid"
-      >
+      <button type="submit">
         Sign In
       </button>
     </form>

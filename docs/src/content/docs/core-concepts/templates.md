@@ -988,10 +988,10 @@ Inside a flex or grid container, that extra box changes `gap`, `align-items`, an
 | `<@for>` | No | A `<template data-ax-for>` (and an optional `<template data-ax-empty>`), which generate no box. |
 | `<@portal>` | No | Renders its children into the target container without adding a wrapper box in the layout. |
 | `<transition>` | No | Does not render an element itself. It puts `data-ax-transition` on its child. See [Transition Animations](./transitions.md). |
-| `<@static>` | Yes | `<div data-ax-static="true">`. The attribute form (`<header static>`) marks the existing element instead. See [Compiler Contracts](./compiler-contracts.md). |
-| `<@isolated>` | Yes | `<div data-ax-isolated="true">`. The attribute form (`<div isolated>`) does not add a wrapper. |
-| `<@pure>` | Yes | `<div data-ax-pure="true">`. The attribute form does not add a wrapper. |
-| `<@deterministic>` | Yes | `<div data-ax-deterministic="true">`. The attribute form does not add a wrapper. |
+| `<@static>` | Yes | `<div data-ax-static="true">`. The attribute form (`<header static>`) marks the existing element instead. See [`<@static>`](#static) and [Compiler Contracts](./compiler-contracts.md). |
+| `<@isolated>` | Yes | `<div data-ax-isolated="true">`. The attribute form (`<div isolated>`) does not add a wrapper. See [`<@isolated>`](#isolated-and-data-ax-deadlock-isolated). |
+| `<@pure>` | Yes | `<div data-ax-pure="true">`. The attribute form does not add a wrapper. See [`<@pure>`](#pure). |
+| `<@deterministic>` | Yes | `<div data-ax-deterministic="true">`. The attribute form does not add a wrapper. See [`<@deterministic>`](#deterministic). |
 | `<@defer>` | Yes | `<div data-ax-defer="true">`, with deferred content in a `<template data-ax-defer-content>`. See [Deferred Loading](./defer.md). |
 | `<@suspense>` | Yes | `<div data-ax-suspense="true">`. See [Resources](./resources.md). |
 | `<@errorBoundary>` | Yes | `<div data-ax-error-boundary="true">`. The fallback is also wrapped in `<div class="ax-error-boundary">`. See [Resources](./resources.md). |
@@ -1050,3 +1050,80 @@ When several `<@portal>` blocks target the same container (for example `#overlay
   - Restores focus to the previously focused element when the content is removed or the portal unmounts. If that element is gone, disabled, or hidden, focus falls back to: (1) the next active enclosing trap on the stack, (2) the first focusable element inside the nearest connected non-`body` ancestor of the portal's local anchor, or (3) `<main>` / `[role="main"]` (its first focusable descendant, or itself with `tabindex="-1"`).
   - **`autofocus` and `AVX_W84`:** `autofocus` inside `<@portal trap-focus>` is honoured for initial modal focus and is exempt from `AVX_W84`. Outside `trap-focus` portals (including plain `<@portal>` blocks), `autofocus` still emits `AVX_W84`.
   - **What remains with the application:** Portals without `trap-focus` do not touch focus. `trap-focus` deliberately does **not** handle `Escape` (because dismissal policy belongs to the dialog — use `@keydown.document.escape="close()"` declaratively instead) and does not add `role="dialog"` / `aria-modal="true"` / `aria-labelledby` semantics.
+
+## 17. Optimization and Purity Directives
+
+`<@static>`, `<@pure>`, `<@deterministic>`, and `<@isolated>` declare [compiler contracts](./compiler-contracts.md) on a template subtree. Each has an attribute form (`<header static>`, `<div pure deterministic>`, `<section isolated>`) that marks the element in place without adding a wrapper `<div>`, and a component-level form (`<contract static />`).
+
+### `<@static>`
+
+- **Asserts:** The subtree never changes after the first render — no `{{ }}`/`{% %}` expressions, `@event` listeners, `data-ax-bind`, dynamic `:[attr]` names, or `<slot>`.
+- **What the compiler does:** Emits `<div data-ax-static="true">` (or marks the element with `static`). The render compiler emits a verbatim static skeleton with no patch ops; on the string-renderer path, `DomPatcher` skips attribute and child diffing for the subtree.
+- **If false / checked:** Checked at build time as error **[`AVX_C04`](/troubleshooting/errors#avx_c04--compiler_contract_static_violation)**, which fails the build. Nesting another contract inside a `static` ancestor warns with **[`AVX_W34`](/troubleshooting/errors#avx_w34--compiler_contract_redundant)**. Imperative DOM changes made outside Avenx inside a static subtree are never reconciled.
+
+```html avenx-build name=contract-static-ok
+<@static><footer><p>Copyright Example Corp.</p></footer></@static>
+```
+
+```html avenx-build name=contract-static-wrong expect=AVX_C04
+<state year="2026" />
+<@static><footer><p>Copyright {{ year }}</p></footer></@static>
+```
+
+### `<@pure>`
+
+- **Asserts:** Evaluating expressions in the subtree performs no side effects — no assignments (`=`, `++`, `--`, `+=`, `-=`) and no `window.*`, `document.*`, `localStorage.*`, `sessionStorage.*`, `fetch()`, `XMLHttpRequest`, or `navigator.sendBeacon()`. Event handlers (`@click`, etc.) are excluded from this check.
+- **What the compiler does:** Emits `<div data-ax-pure="true">` (or removes the raw `pure` attribute). On its own, `<@pure>` performs no DOM skipping; paired with `deterministic` on the same element (`<div pure deterministic>`), the compiler emits `data-ax-memo="true"` so `DomPatcher` skips child diffing when `oldNode.isEqualNode(newNode)` is true. Recorded traces (`avenx trace`) also check `pure` units for reactive state writes.
+- **If false / checked:** Checked by a build-time pattern scan as warning **[`AVX_W32`](/troubleshooting/errors#avx_w32--compiler_contract_pure_violation)** (and in trace recordings). The build still succeeds, and side effects hidden inside called helper functions are not caught statically — if paired with `deterministic`, a hidden side effect can run inconsistently or leave memoized output stale.
+
+```html avenx-build name=contract-pure-ok
+<state price="12" qty="3" />
+<@pure><p>Total: {{ price * qty }}</p></@pure>
+```
+
+```html avenx-build name=contract-pure-wrong expect=AVX_W32
+<state count="0" />
+<@pure><p>Render #{{ count++ }}</p></@pure>
+```
+
+### `<@deterministic>`
+
+- **Asserts:** Rendering the subtree always produces the same output for the same inputs — no `Math.random()`, `Date.now()`, `new Date()`, `Date()`, `performance.now()`, `crypto.getRandomValues()`, or `crypto.randomUUID()`.
+- **What the compiler does:** Emits `<div data-ax-deterministic="true">`. Alone, it validates the subtree and marks it for trace verification; paired with `pure` (`<div pure deterministic>`), it enables `data-ax-memo="true"` child-diff skipping in `DomPatcher`.
+- **If false / checked:** Checked by a build-time pattern scan as warning **[`AVX_W33`](/troubleshooting/errors#avx_w33--compiler_contract_deterministic_violation)** (and in trace recordings for `Date.now()`, `new Date()`, and `Math.random()`). The build still succeeds, and indirect calls inside helper functions are not caught statically — non-deterministic values break trace replay and can produce unexpected output when combined with `pure` memoization.
+
+```html avenx-build name=contract-deterministic-ok
+<state total="19.5" />
+<@deterministic><p>${{ total.toFixed(2) }}</p></@deterministic>
+```
+
+```html avenx-build name=contract-deterministic-wrong expect=AVX_W33
+<@deterministic><p>Token: {{ Math.random() }}</p></@deterministic>
+```
+
+### `<@isolated>` and `data-ax-deadlock-isolated`
+
+- **Asserts:** The subtree depends only on local state and explicit props, never on ambient `$bridges`, `this.$bridges`, `$parent`, or `this.$parent`.
+- **What the compiler does:** Emits `<div data-ax-isolated="true">` and rejects `$bridges`/`$parent` references in the subtree. Disconnecting global bridge subscriptions from runtime scope and forbidding `.bridge.js` imports (`AVX_C10`) applies at component level via `<contract isolated />`.
+- **If false / checked:** Checked at build time as error **[`AVX_C05`](/troubleshooting/errors#avx_c05--compiler_contract_isolated_violation)** for `$bridges`/`$parent` references in template text or attributes (and `AVX_C10` for bridge imports on an `isolated` component). Values passed indirectly through props or external modules are not flagged.
+- **Not the same as `data-ax-deadlock-isolated`:** Despite the shared word, `<@isolated>` and `data-ax-deadlock-isolated` are unrelated features. `<@isolated>` is a compiler contract restricting ambient bridge/`$parent` reads. `data-ax-deadlock-isolated` is emitted by `<@deadlock isolated="true">` and controls runtime scheduler fault containment so a tripped reactive cycle does not abort updates outside that boundary (see [`<@deadlock>` Reactive Boundary](./deadlock.md)).
+
+```html avenx-build name=contract-isolated-ok
+<state badge="Pro" />
+<@isolated><span>{{ badge }}</span></@isolated>
+```
+
+```html avenx-build name=contract-isolated-wrong expect=AVX_C05
+<@isolated><span>{{ this.$bridges.auth.name }}</span></@isolated>
+```
+
+### Comparison with Reconciliation Markers
+
+| Marker / Directive | Authored by | Asserts / Purpose | Runtime Effect | Build / Trace Check |
+| :--- | :--- | :--- | :--- | :--- |
+| `<@static>` / `static` | Author | Subtree never changes after mount | Verbatim static skeleton; `DomPatcher` skips diffing | Error `AVX_C04` (nested contract warns `AVX_W34`) |
+| `<@pure>` / `pure` | Author | Expressions have no side effects | None alone; with `deterministic`, emits `data-ax-memo="true"` | Warning `AVX_W32` (static scan + trace) |
+| `<@deterministic>` / `deterministic` | Author | Same inputs always yield same output | None alone; with `pure`, emits `data-ax-memo="true"` | Warning `AVX_W33` (static scan + trace) |
+| `<@isolated>` / `isolated` | Author | No `$bridges` or `$parent` access | Block checks references; `<contract isolated />` omits bridge scope | Error `AVX_C05` (component bridge import: `AVX_C10`) |
+| `data-ax-static` | Compiler | Internal static-subtree marker | `DomPatcher` skips attribute and child diffing | Warning [`AVX_W77`](/troubleshooting/errors#avx_w77--compiler_reconciliation_marker) if written by hand |
+| `data-ax-skip` | Renderer / Directives | Internal child-diff bypass for imperative DOM | `DomPatcher` skips recursive child diffing | Warning [`AVX_W77`](/troubleshooting/errors#avx_w77--compiler_reconciliation_marker) if written by hand |

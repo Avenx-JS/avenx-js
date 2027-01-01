@@ -46,36 +46,117 @@ export function compareVersions(a, b) {
   return 0;
 }
 
+const PART = '(?:0|[1-9]\\d*|[xX*])';
+const COMPARATOR = new RegExp(
+  `^(\\^|~|>=|<=|>|<|=)?v?(${PART})(?:\\.(${PART})(?:\\.(${PART})(?:-([0-9A-Za-z-]+(?:\\.[0-9A-Za-z-]+)*))?(?:\\+[0-9A-Za-z.-]+)?)?)?$`,
+);
+
 /**
- * Whether a version is inside a peer range.
+ * One bound of a range.
+ * @typedef {object} Bound
+ * @property {'>='|'>'|'<'|'<='} operator - How a version is compared.
+ * @property {string} version - What it is compared with.
+ */
+
+/**
+ * Turns one comparator, such as `^1.2.3`, `>=1` or `1.x`, into bounds.
+ * @param {string} text - The comparator.
+ * @returns {Bound[]|null} The bounds, or null when it is written another way.
+ */
+function parseComparator(text) {
+  const match = COMPARATOR.exec(text);
+  if (!match) return null;
+  const operator = match[1] ?? '=';
+  const parts = match.slice(2, 5);
+  // How many numbers are given: everything after an `x` is open too.
+  const open = parts.findIndex((part) => part === undefined || /^[xX*]$/.test(part));
+  const given = open === -1 ? 3 : open;
+  const numbers = parts.map((part, i) => (i < given ? Number(part) : 0));
+  const pre = given === 3 && match[5] ? `-${match[5]}` : '';
+  const low = numbers.join('.') + pre;
+  // The first version behind a group of versions. `-0` is before every other
+  // prerelease, so `^1.0.0` does not reach 2.0.0-rc.1.
+  const behind = (index) => `${numbers.map((n, i) => (i < index ? n : i === index ? n + 1 : 0)).join('.')}-0`;
+
+  if (given === 0) return operator === '<' || operator === '>' ? [{ operator: '<', version: '0.0.0-0' }] : [];
+  if (operator === '^' || operator === '~') {
+    const nonZero = numbers.slice(0, given).findIndex((n) => n !== 0);
+    const fixed = operator === '~' ? Math.min(given - 1, 1) : nonZero === -1 ? given - 1 : nonZero;
+    return [
+      { operator: '>=', version: low },
+      { operator: '<', version: behind(fixed) },
+    ];
+  }
+  if (operator === '=') {
+    return [
+      { operator: '>=', version: low },
+      given === 3 ? { operator: '<=', version: low } : { operator: '<', version: behind(given - 1) },
+    ];
+  }
+  if (given === 3) return [{ operator, version: low }];
+  if (operator === '>') return [{ operator: '>=', version: behind(given - 1).slice(0, -2) }];
+  if (operator === '<=') return [{ operator: '<', version: behind(given - 1) }];
+  return [{ operator, version: operator === '<' ? `${low}-0` : low }];
+}
+
+/**
+ * Splits a range into its `||` alternatives.
+ * @param {unknown} range - A range from a `package.json`.
+ * @returns {Array<Bound[]|null>|null} The bounds of each alternative, null for one that is written
+ *   in a way that is not understood, or null when the range is not a text of a sensible length.
+ */
+function parseRange(range) {
+  if (typeof range !== 'string' || range.length > 256) return null;
+  return range.split('||').map((alternative) => {
+    const text = alternative
+      .trim()
+      .replace(/^(\S+)\s+-\s+(\S+)$/, '>=$1 <=$2')
+      .replace(/([<>=^~])\s+/g, '$1');
+    const bounds = (text || '*').split(/\s+/).map(parseComparator);
+    return bounds.includes(null) ? null : bounds.flat();
+  });
+}
+
+/**
+ * Whether every part of a version range is understood.
+ * @param {unknown} range - A range from a `package.json`.
+ * @returns {boolean} False for `workspace:*`, a tag, or anything that is not a range.
+ */
+export function isRange(range) {
+  return parseRange(range)?.every(Boolean) ?? false;
+}
+
+/**
+ * Whether a version is inside a range, by the rules npm uses for peers.
  *
- * Reads what the official plugins declare, `^1.2.3` and exact versions, joined
- * with `||`. The CLI has no dependencies, and this is all it needs of SemVer.
+ * The CLI has no dependencies, so this reads the forms packages use: exact and
+ * partial versions, `^`, `~`, comparisons, `a - b`, and `||` between them.
+ *
+ * A prerelease only matches when the range names a prerelease of the same
+ * version: `^1.0.0-rc.1` accepts 1.0.0-rc.2 and 1.4.0, but not 1.4.0-rc.1.
  * @param {unknown} range - A range from a `package.json`.
  * @param {string} version - A valid version.
  * @returns {boolean|null} The answer, or null when the range is written another way.
  */
 export function satisfies(range, version) {
-  if (typeof range !== 'string') return null;
+  const alternatives = parseRange(range);
+  if (!alternatives) return null;
   const { numbers, pre } = parseVersion(version);
-  let known = true;
-  for (const part of range.split('||').map((item) => item.trim())) {
-    const base = parseVersion(part.replace(/^\^/, ''));
-    if (!base) {
-      known = false;
-      continue;
-    }
-    if (compareVersions(version, base.text) === 0) return true;
-    if (!part.startsWith('^') || compareVersions(version, base.text) < 0) continue;
-    // `^` fixes everything up to the first number that is not zero.
-    const fixed = base.numbers.findIndex((number) => number !== 0);
-    const upTo = fixed === -1 ? 3 : fixed + 1;
-    if (!base.numbers.slice(0, upTo).every((number, i) => number === numbers[i])) continue;
-    // A prerelease only matches a range that names a prerelease of the same version.
-    if (pre.length > 0 && !(base.pre.length > 0 && base.numbers.every((number, i) => number === numbers[i]))) continue;
-    return true;
-  }
-  return known ? false : null;
+  const matches = (bounds) => {
+    const inside = bounds.every(({ operator, version: bound }) => {
+      const order = compareVersions(version, bound);
+      if (operator === '>=') return order >= 0;
+      if (operator === '<=') return order <= 0;
+      return operator === '>' ? order > 0 : order < 0;
+    });
+    if (!inside || pre.length === 0) return inside;
+    return bounds.some(({ version: bound }) => {
+      const other = parseVersion(bound);
+      return other.pre.length > 0 && other.numbers.every((number, i) => number === numbers[i]);
+    });
+  };
+  if (alternatives.some((bounds) => bounds && matches(bounds))) return true;
+  return alternatives.includes(null) ? null : false;
 }
 
 /**
