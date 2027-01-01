@@ -301,6 +301,15 @@
       "default": [],
       "description": "Validation rules registered outside the source directory."
     },
+    "publicComponents": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "default": [],
+      "description": "Components registered on purpose although nothing in the project uses them."
+    },
     "warnings": {
       "type": "object",
       "additionalProperties": {

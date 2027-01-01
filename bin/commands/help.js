@@ -19,7 +19,7 @@ ${bold(cyan('Commands:'))}
   ${green('destroy page <name>')}       ${gray('Delete a page (alias: d p)')}
   ${green('destroy bridge <name>')}     ${gray('Delete a shared reactive bridge')}
   ${green('destroy guard <name>')}      ${gray('Delete a route guard')}
-  ${green('add <plugin>')}              ${gray('Install an official plugin and wire it into the app (persistence, charts, i18n)')}
+  ${green('add <plugin>')}              ${gray('Install a plugin and wire it into the app: persistence, charts, i18n, or an npm package with an Avenx manifest')}
   ${green('build (b)')}                 ${gray('Build for production: minified runtime, optimized output')}
   ${green('clean')}                     ${gray('Clear build output directory (--dry-run previews without deleting)')}
   ${green('check [paths...] (lint)')}   ${gray('Validate templates (or specific files/directories) without building')}
@@ -46,7 +46,7 @@ ${bold(cyan('Options:'))}
   ${green('--layout <blank|routing>')}  ${gray('Specify project layout template for init (default: blank)')}
   ${green('--style <none|sass|...>')}   ${gray('Specify CSS preprocessor for init (none, sass, less, postcss)')}
   ${green('--git')}                     ${gray('After init, create a git repository and make the first commit')}
-  ${green('--yes, -y')}                 ${gray('Skip the "init" wizard and take the defaults (none, blank)')}
+  ${green('--yes, -y')}                 ${gray('init: skip the wizard and take the defaults (none, blank); add: answer yes to the questions')}
   ${green('--interactive, -i')}         ${gray('Run the "init" wizard even when stdin or stdout is not a TTY')}
   ${green('--dev')}                     ${gray('Build for development: readable runtime, inline CSS source maps')}
   ${green('--prod')}                    ${gray('Build for production (the default for "build")')}

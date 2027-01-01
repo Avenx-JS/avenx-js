@@ -63,7 +63,7 @@ if (command === '-v' || command === '--version') {
   // Loading an invalid configuration ends the process, so this has to be first.
   command !== 'add' ||
   args.includes('--help') ||
-  !reportUnreadableConfig(loadConfig.findProjectRoot(process.cwd()), args)
+  !(await reportUnreadableConfig(loadConfig.findProjectRoot(process.cwd()), args))
 ) {
   const options = {};
   if (command === 'init') {

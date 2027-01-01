@@ -690,7 +690,7 @@ compresses best, so the gap on the wire is much narrower than on disk.
 | `avenx generate bridge <name>` | Generate a shared reactive bridge. |
 | `avenx generate guard <name>` | Generate a route guard. |
 | `avenx destroy <type> <name>` | Delete a component, page, bridge or guard and its registrations (alias `d`). |
-| `avenx add <plugin>` | Install and wire an official plugin: `persistence`, `charts` or `i18n` (`--list` describes them). |
+| `avenx add <plugin>` | Install and wire a plugin: `persistence`, `charts`, `i18n` (`--list` describes them), or any npm package with a plugin manifest. |
 
 ### Build and serve
 
@@ -852,13 +852,13 @@ migration.
   Windows and macOS as well.
 
 The repository's own verification, as it stands on the default branch
-`main` (counts verified 2026-12-30):
+`main` (counts verified 2026-12-31):
 
 | Suite | Count | How to run |
 | :--- | ---: | --- |
-| Unit | 416 files | `npm run test:unit` |
+| Unit | 417 files | `npm run test:unit` |
 | Integration | 27 files | `npm run test:integration` |
-| System / CLI | 107 files | `npm run test:system` |
+| System / CLI | 108 files | `npm run test:system` |
 | Browser (E2E, Chromium) | ~230 test declarations | `npm run test:e2e` |
 | Plugins | 4 suites | `npm run test:plugins` |
 
