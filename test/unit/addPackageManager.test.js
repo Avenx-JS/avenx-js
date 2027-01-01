@@ -78,6 +78,21 @@ try {
   const berry = repository({ ...yarnRoot, 'yarn.lock': '__metadata:\n  version: 8\n' });
   assert.deepEqual(installArgs('yarn', berry, spec), ['add', spec], 'Yarn 2 has no -W');
 
+  // Plugins that are not official are installed without running install scripts.
+  const noScripts = { ignoreScripts: true };
+  for (const name of ['npm', 'pnpm', 'yarn', 'bun']) {
+    const verb = name === 'npm' ? 'install' : 'add';
+    assert.deepEqual(installArgs(name, none, spec, noScripts), [verb, '--ignore-scripts', spec]);
+  }
+  assert.deepEqual(installArgs('yarn', berry, spec, noScripts), ['add', '--mode=skip-build', spec]);
+  assert.deepEqual(
+    installArgs('yarn', none, spec, { ...noScripts, directory: berry }),
+    ['add', '--mode=skip-build', spec],
+    'the lockfile of a workspace tells which Yarn it is',
+  );
+  const yarn4 = repository({ 'package.json': '{"packageManager":"yarn@4.5.0"}' });
+  assert.deepEqual(installArgs('yarn', yarn4, spec, noScripts), ['add', '--mode=skip-build', spec]);
+
   assert.deepEqual(installCommand('npm', ['install', spec], 'linux'), { file: 'npm', args: ['install', spec] });
   assert.deepEqual(installCommand('npm', ['install', spec], 'win32', { ComSpec: 'C:\\cmd.exe' }), {
     file: 'C:\\cmd.exe',

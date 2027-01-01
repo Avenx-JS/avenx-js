@@ -16,6 +16,21 @@ rest of that directory, and nothing replaced it, so the reference was dead.)
 Production-readiness cycle. No public API was removed and no documented feature
 was dropped. Behaviour changes are listed with their migration.
 
+### Added — a plugin manifest, so `avenx add` works for any plugin
+
+A plugin can publish an `avenx.plugin` object in its `package.json` that declares its import,
+its `app.use()` call, its `avenx.config.json` entries and the `avenx-core` versions it accepts.
+`avenx add <npm package>` reads it from the registry before installing, shows what will change,
+asks, and then installs and wires the plugin. The manifest is only data: values are checked
+against a narrow format, nothing from the package is run, and third-party packages are
+installed without their install scripts. The official plugins now use a manifest too. The
+format is documented in the plugin authoring guide. (#2666)
+
+**Behaviour changes in `avenx add`:** adding an official plugin that is not installed yet looks
+it up with `npm view` first, also with `--dry-run`, which now prints a diff. When the installed
+version turns out not to accept the project's `avenx-core`, `package.json` and the lockfile are
+put back instead of keeping the package.
+
 ### Added — a warning for components that are registered and never used, `AVX_W108`
 
 `avenx check` warns at the `app.register()` call in `main.app.js` when no

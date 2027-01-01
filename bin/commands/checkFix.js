@@ -171,7 +171,7 @@ export function unifiedDiff(name, before, after) {
  * @param {string} diff - A unified diff.
  * @returns {string} The same text, coloured when colours are on.
  */
-function colourDiff(diff) {
+export function colourDiff(diff) {
   return diff
     .split('\n')
     .map((line, index) => {
@@ -187,7 +187,7 @@ function colourDiff(diff) {
  * Whether there is someone to ask. A CI job never is, even with a terminal.
  * @returns {boolean} True on an interactive terminal outside CI.
  */
-function canAsk() {
+export function canAsk() {
   const ci = process.env.CI;
   return Boolean(process.stdin.isTTY && process.stdout.isTTY && (!ci || ci === 'false' || ci === '0'));
 }
