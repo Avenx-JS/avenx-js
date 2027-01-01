@@ -43,6 +43,18 @@ with `AVX_W101`. This is separate from the `key` of a `<@for>`, which identifies
 `props.key`, but a component that is passed a prop of that name is now rebuilt when the
 value changes. Rename the prop if the component should be updated in place.
 
+### Fixed - components are unmounted with the block they are in
+
+A component inside `<@if>`, `<@switch>`, `<@for>` or another block, or passed to a slot in
+one, is now unmounted when the block is removed, after its leave transition if it has one.
+On a page, `onUnmount` ran late, for example when something else mounted or the page was
+left, so timers and listeners of a removed component kept running. Inside a component
+mounted with `app.mount()`, and inside a layout, it usually never ran. In templates that
+fall back to the string renderer, all blocks but `<@portal>` work as before.
+
+`app.unmount()` now also unmounts the components inside a mounted one, and waits for an
+async `onBeforeLeave` of theirs.
+
 ### Fixed — updates to an element while a transition runs on it
 
 Changing `class` or `data-ax-class` on an element during an enter, leave or move transition
