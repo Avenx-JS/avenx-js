@@ -1578,6 +1578,13 @@ Evaluates a value against an array of parsed validation rules and returns an arr
 | `in` | Comma-separated choices | Requires an exact match with one of the listed choices. |
 | `different` | `targetProp` | Requires strict inequality with `context.state[targetProp]`. |
 | `accepted` | — | Requires a checked checkbox (boolean `true`). |
+| `date` | — | Requires a strict `YYYY-MM-DD` calendar date (rejects impossible dates and datetime strings). |
+| `before` | `YYYY-MM-DD`, `today`, or `targetProp` | Requires a strict `YYYY-MM-DD` date strictly before (`<`) the target calendar date. |
+| `after` | `YYYY-MM-DD`, `today`, or `targetProp` | Requires a strict `YYYY-MM-DD` date strictly after (`>`) the target calendar date. |
+| `beforeOrEqual` | `YYYY-MM-DD`, `today`, or `targetProp` | Requires a strict `YYYY-MM-DD` date on or before (`<=`) the target calendar date. |
+| `afterOrEqual` | `YYYY-MM-DD`, `today`, or `targetProp` | Requires a strict `YYYY-MM-DD` date on or after (`>=`) the target calendar date. |
+
+For the date rules, a valid rule skips blank input unless `required` is present, while a missing or invalid digit-led literal argument still errors even on blank input. Literal comparison arguments must be date-only (`YYYY-MM-DD`), because `:` separates the argument from an inline custom error message (for example, `before:2026-05-10T00:00:00Z` parses `arg: '2026-05-10T00'` and `customMsg: '00:00Z'`). Field-name references read own properties of `context.state` (ignoring inherited prototype properties), `today` (case-insensitive) takes precedence over a state property named `today`, and a missing, blank, or invalid target fails when the validated value is non-blank. Applications that registered custom rules named `date`, `before`, `after`, `beforeOrEqual`, or `afterOrEqual` (case-insensitive) via `app.validationRule()` now throw `AVX_R44` and should rename them; `date:x` now parses `x` as an inline custom error message.
 
 ```javascript
 const rules = parseValidationRules('required|email');
