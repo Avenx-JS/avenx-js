@@ -470,6 +470,7 @@ const app = new AvenxApp({
 | `[AVX_W103]`<span id="avx_w103" class="avx-code-anchor"></span> | Translation key "{0}" in locale "{1}" ({2}) has unused plural forms {3}. | **Identifier:** `COMPILER_UNUSED_PLURAL_FORMS` |
 | `[AVX_W104]`<span id="avx_w104" class="avx-code-anchor"></span> | Translation key "{0}" in locale "{1}" ({2}) is {3}. In locale "{4}" it is {5}. | **Identifier:** `COMPILER_TRANSLATION_KIND` |
 | `[AVX_W105]`<span id="avx_w105" class="avx-code-anchor"></span> | Cannot check plural forms for locale "{0}" ({1}). Intl.PluralRules has no matching language data. | **Identifier:** `COMPILER_PLURAL_LOCALE` |
+| `[AVX_W108]`<span id="avx_w108" class="avx-code-anchor"></span> | Component "{0}" is registered at {1} and never used. | **Identifier:** `ATLAS_UNUSED_COMPONENT`.<br />**Cause:** `main.app.js` registers a component that no template, route or script in use refers to.<br />**Resolution:** Render it, delete its registration, or list it under [`publicComponents`](/getting-started/configuration/#components-registered-on-purpose-publiccomponents). |
 | `[AVX_W94]`<span id="avx_w94" class="avx-code-anchor"></span> | Bundle size budget: {0} | **Identifier:** `COMPILER_BUNDLE_BUDGET`.<br />**Cause:** A size limit under `budgets` in `avenx.config.json` is exceeded or nearly used up, or a key under `budgets.pages` names no page.<br />**Resolution:** Reduce the contributors the message lists, turn on `codeSplitting`, or raise the limit. An exceeded budget fails a production build unless `warnings` sets `AVX_W94`. |
 | `[AVX_W101]`<span id="avx_w101" class="avx-code-anchor"></span> | The key on <{0}> is of type {1} and is ignored, so <{0}> is not rebuilt when it changes. Use a string or a number, such as an id. | **Identifier:** `COMPONENT_KEY_NOT_PRIMITIVE`.<br />**Cause:** The `key` on a component tag evaluates to an object, an array or a function.<br />**Resolution:** Use a string or a number that identifies the data, such as `:key="user.id"`. |
 | `[AVX_W92]`<span id="avx_w92" class="avx-code-anchor"></span> | Scoped selector ".{1}" in style block "{2}" of {0} cannot match any element in its template ({3}, line {4}). | **Identifier:** `COMPILER_UNMATCHED_NESTED_CLASS`.<br />**Cause:** A scoped selector in a used `<@css>` block matches no element in the component template: the class or element was removed or renamed, the selector is misspelled, or a simple nested class was written on a child or sibling rather than the element carrying `@css`. Pseudo-classes, pseudo-elements, media queries and compound selectors are matched on their base selector.<br />**Resolution:** Add the class or element to the template, correct the selector, or delete the rule. The check runs after preprocessing for Sass, Less and PostCSS. This is a reading of the static template, not a proof: selectors inside `:deep()`/`::v-deep`/`:global()`, `<@global>` blocks, unreadable dynamic classes, components with script, actions or imports, component tags, slots, events, structural directives, entity-encoded class values, malformed markup, `@keyframes`, custom properties and root elements are not reported. Silence the warning with `"warnings": { "AVX_W92": "off" }` in `avenx.config.json` when a class is added outside the component. |
@@ -3986,6 +3987,64 @@ Use the same message shape in both files. A language with only one category can 
 The build cannot determine the required plural forms for this locale. The locale tag is invalid or this Node.js installation lacks plural data for its language.
 
 Check the locale tag and run the build with ICU data for that language. See [Checking translation keys](/guides/i18n/#checking-translation-keys).
+
+### AVX_W108 — ATLAS_UNUSED_COMPONENT
+
+`main.app.js` registers a component and nothing in the application uses it, so it is
+compiled, shipped and maintained for nothing. The warning points at the `app.register()`
+call:
+
+```text
+[AVX_W108] Component "PromoBanner" is registered at src/main.app.js:9 and never used. Unused along with it: PromoIcon.
+```
+
+**Resolution:** render the component, or delete its `app.register()` call and its import.
+`avenx destroy component promo-banner` does that and deletes its files too. If it is
+registered on purpose, list it under
+[`publicComponents`](/getting-started/configuration/#components-registered-on-purpose-publiccomponents).
+`"warnings": { "AVX_W108": "off" }` turns the check off. `avenx check --fix` does not
+remove registrations.
+
+**What counts as a use.** The compiler reads the source directory, the files it imports
+from elsewhere in the project, and `index.html`. A component is used when one of these
+mentions it:
+
+- a page or component, with a tag, with the name as a whole quoted string
+  (`<state view="PromoBanner" />`), or by importing its file. Plain text and HTML comments
+  do not count. Every page counts, routed or not.
+- any other script, such as `main.app.js`, a guard, a bridge or a helper, with the name
+  anywhere outside a comment. That covers `app.mount('PromoBanner')`, a route's `page` or
+  `layout`, and options passed to a plugin.
+
+This errs on the side of silence: an unused `Card` is not reported while a script has a
+variable of that name.
+
+**Test files are not references.** A component that only `*.test.js` or `*.spec.js` files,
+or files in a `__tests__` folder, mention is reported, because the application does not use it.
+
+**Unused components that use each other.** A component that only unused components render is
+not reported on its own. The warning names the one at the top and lists the rest after
+"Unused along with it". Components that only render each other have no top, so the first
+one registered is reported and the message names the others.
+
+**Dynamic components.** `<Component :is="{{ view }}" />` can render any registered
+component, so while a page or a used component contains one, no component is reported. The
+same goes for `app.mount(name)` with a computed name, for a `data-avenx-comp` attribute
+that is not a plain name, and for code that reads `app.components` or
+`app.getRegisteredComponents()`. An expression that spells out every name it can have, such
+as `wide ? 'Card' : 'List'`, uses only those. A dynamic component inside an unused
+component does not hide that component.
+
+**Which registrations are checked.** Calls in `main.app.js` with a literal name and an
+imported class: `app.register('PromoBanner', PromoBanner)`. Components registered in a loop,
+under a computed name, by a plugin, or by another module are never reported.
+
+**Where it is reported.** By `avenx check`, in every output format and with `--watch`.
+`avenx check <paths>` reads the whole project for uses, and reports only when `main.app.js`
+is among the paths. `avenx build`, `avenx serve` and `avenx watch` do not report it, even
+with the severity set to `"error"`: a new component is registered before it is placed, and
+the build is correct either way. Run `avenx check` in CI to enforce it. A bundler plugin
+such as `@avenx/vite` compiles one file at a time and does not run it.
 
 ### AVX_W94 — COMPILER_BUNDLE_BUDGET
 

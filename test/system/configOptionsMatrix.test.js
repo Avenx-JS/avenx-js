@@ -832,6 +832,26 @@ registerConfigTest(
   { step: 2 },
 );
 
+registerConfigTest(
+  'publicComponents',
+  (fixture) => {
+    fixture.writeFile(
+      'src/main.app.js',
+      "import { AvenxApp } from 'avenx-core/runtime'; import Card from './card.component.js'; const app = new AvenxApp({ target: '#app' }); app.register('Card', Card);",
+    );
+    fixture.writeFile('src/card.component.js', '<p>Card</p>');
+
+    for (const [publicComponents, expected] of [
+      [[], 1],
+      [['Card'], 0],
+    ]) {
+      const compiler = new AvenxCompiler({ rootDir: fixture.root, publicComponents, logging: { silent: true } });
+      assert.equal(compiler.reportUnusedComponents(), expected, `publicComponents ${JSON.stringify(publicComponents)}`);
+    }
+  },
+  { step: 2 },
+);
+
 // Each i18n field changes whether the same missing translation blocks the build.
 for (const field of ['defaultLocale', 'locales']) {
   registerConfigTest(

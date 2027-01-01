@@ -78,6 +78,7 @@ publication step; this local reference works without it.
 | `preprocessors`           | `function` or `object` | `{}`                | Synchronous template transform, or a map of transforms keyed by template language. Functions must be supplied from JavaScript, not JSON. See [Template preprocessors](#template-preprocessors-preprocessors).                                                                                                  |
 | `templateGlobals`         | `string[]`             | `[]`                | Identifiers a plugin publishes into every component's template scope through `app.mixin()`. Declaring them lets template validation accept `{{ t('home.title') }}` without weakening the check for anything else. See [Plugin-provided template globals](#plugin-provided-template-globals).                   |
 | `validationRules`         | `string[]`             | `[]`                | Names of [validation rules](/core-concepts/form-validation/#where-the-compiler-looks-for-rules) registered where the compiler does not look, such as in an installed plugin, so that `AVX_W90` does not report them. |
+| `publicComponents`        | `string[]`             | `[]`                | Names of components registered on purpose although nothing in the project uses them, so that `AVX_W108` does not report them. See [Components registered on purpose](#components-registered-on-purpose-publiccomponents). |
 | `warnings`                | `object`               | `{}`                | Map of warning codes, categories, or named accessibility rules to severity overrides (`"off"`, `"ignore"`, `"warn"`, or `"error"`).                                                                                                                                                                            |
 | `expressionCacheCapacity` | `number`               | `1000`              | Sets the maximum capacity of the compiled-expression cache, the cache of parsed expressions a build holds. Must be a positive integer. A larger capacity keeps more parsed expressions between builds, which can reduce recompilation at the cost of memory.                                                   |
 | `sourcesContent`          | `boolean`              | `true`              | Includes original source code in generated source maps. Set to `false` to omit the original source content.                                                                                                                                                                                                    |
@@ -817,6 +818,22 @@ Be sure to update your `index.html` file to reference the customized bundle file
 When both `silent` and `level` are provided, setting `silent` to `true` suppresses all log output regardless of the configured log level.
 
 ---
+
+## Components registered on purpose (`publicComponents`)
+
+A component that `main.app.js` registers and nothing uses is reported as
+[`AVX_W108`](/troubleshooting/errors/#avx_w108--atlas_unused_component). A component
+library, or an application whose host page or plugins mount components, registers some
+that nothing in the project renders. List them by the name they are registered under:
+
+```json avenx-build
+{
+  "publicComponents": ["DatePicker", "Dialog"]
+}
+```
+
+What a listed component renders counts as used as well. To turn the check off for the
+whole project, set `"warnings": { "AVX_W108": "off" }` instead.
 
 ## Compiler Warning Configurations (`warnings`)
 

@@ -16,6 +16,21 @@ rest of that directory, and nothing replaced it, so the reference was dead.)
 Production-readiness cycle. No public API was removed and no documented feature
 was dropped. Behaviour changes are listed with their migration.
 
+### Added — a warning for components that are registered and never used, `AVX_W108`
+
+`avenx check` warns at the `app.register()` call in `main.app.js` when no
+template, route or script in use refers to the component. Of several unused components that
+render each other, only the topmost is reported, and the message lists the rest. Nothing is
+reported while a dynamic component could render any of them, and test files do not count as
+uses. `avenx build`, `avenx serve` and `avenx watch` do not report it.
+
+The new `publicComponents` option lists components that are registered on purpose, and
+`"warnings": { "AVX_W108": "off" }` turns the check off. (#2674)
+
+**Migration:** a project with an unused registration gets a new warning, which matters to a
+CI job that runs `avenx check --max-warnings 0`. Delete the registration or list the
+component in `publicComponents`.
+
 ### Added — `data-ax-bind` modifiers `.number`, `.trim` and `.lazy`, and `AVX_C41`
 
 `data-ax-bind.number` writes a number from a text input, or `null` when the field is
