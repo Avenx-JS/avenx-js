@@ -708,7 +708,7 @@ app.initRouter({
 
 ## 11. Nested Routes & Layout Components
 
-`AvenxRouter` supports one level of nested routes with a persistent parent layout (`children: [...]`, `layout: Component`). Child views can share surrounding UI — such as navigation headers, sidebars, breadcrumbs, and footers — without re-rendering or unmounting the wrapper during sibling transitions. The layout can be a component class, as shown below, or the name of a registered page.
+`AvenxRouter` supports nested routes to arbitrary depth with persistent layouts at every level (`children: [...]`, `layout: Component`). Child views share surrounding UI — such as navigation headers, sidebars, breadcrumbs, and footers — and unchanged layouts stay mounted during sibling transitions. Each layout can be a component class, as shown below, or the name of a registered page.
 
 ### Route Configuration Schema
 
@@ -807,9 +807,44 @@ app.initRouter({
 });
 ```
 
-#### 4. One Parent Layout Per Route Branch
+#### 4. Multi-Level Nesting (Three-Level Example)
 
-Use one parent route with child routes for a shared layout. For additional visual nesting, compose components inside that layout; nested layout wrappers are not currently supported.
+Routes can nest beyond one level. Each layout renders its direct child inside its own `<slot>` (or `[data-ax-router-view]` outlet), and relative child paths resolve against their parent. Navigating between siblings reuses every unchanged layout above the deepest changed segment, preserving its DOM, reactive state, and scroll position.
+
+```javascript
+import SettingsLayout from './layouts/settings-layout.component.js';
+import BillingLayout from './layouts/billing-layout.component.js';
+
+app.initRouter({
+  '/settings': {
+    layout: SettingsLayout,
+    meta: { requiresAuth: true, section: 'settings' },
+    guards: [authGuard],
+    children: [
+      { path: 'profile', page: 'ProfilePage' },
+      {
+        path: 'billing',
+        layout: BillingLayout,
+        meta: { section: 'billing' },
+        guards: [billingGuard],
+        children: [
+          { path: 'invoices', page: 'InvoicesPage', keepAlive: { priority: 'high' } },
+          { path: 'methods', page: 'MethodsPage', guards: [ownerGuard] },
+          { path: 'invoices/:invoiceId', page: 'InvoiceDetailPage', remountOnParams: true },
+        ],
+      },
+    ],
+  },
+});
+```
+
+With this configuration:
+
+- **Prefix reuse**: Navigating from `#/settings/billing/invoices` to `#/settings/billing/methods` keeps both `SettingsLayout` and `BillingLayout` mounted and swaps only the leaf page inside `BillingLayout`'s outlet. Moving to `#/settings/profile` keeps `SettingsLayout` mounted and tears down `BillingLayout` and its child.
+- **Guard order**: Guards run from outermost route inward — global `beforeEach` hooks, then `authGuard`, then `billingGuard`, then `ownerGuard`. Returning `false`, cancelling, or redirecting at any level stops the remaining guards.
+- **Metadata merging**: `to.meta` and `currentRoute.meta` merge metadata from outermost ancestor inward, so `InvoicesPage` receives `{ requiresAuth: true, section: 'billing' }`.
+- **Keep-alive & `remountOnParams`**: Keep-alive caching, `priority`, and `remountOnParams` work at every depth. Cached entries are keyed by the full layout chain, so a cached leaf restores into its own layout outlet without colliding with the same page under another layout.
+- **Relative paths & deep ranking**: Child paths may be relative (`'invoices'`) or start with `'/'`, and dynamic parameters at multiple levels are ranked segment by segment and merged into `$route.params`.
 
 ## 12. Scroll Position
 

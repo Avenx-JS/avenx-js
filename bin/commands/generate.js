@@ -12,6 +12,7 @@ import {
 } from '../scaffoldPaths.js';
 import { generateExistingBridgeTest, generateExistingPageTest, hasCustomTestTemplate } from './generateExistingTest.js';
 import { ensureTestRunnerSetup } from './testRunnerSetup.js';
+import { addComponent } from '../plugins/mainApp.js';
 /**
  * Renders generator placeholders while preserving runtime bindings in component and page templates.
  * @param {string} template
@@ -109,35 +110,16 @@ export function registerInMainApp(
   if (!fs.existsSync(mainPath)) return;
 
   const content = fs.readFileSync(mainPath, 'utf-8').replace(/\r\n/g, '\n');
-  const importStatement = `import ${className} from '${importPath}';`;
-  const registerStatement = `app.register('${className}', ${className});`;
-
-  const lines = content.split('\n');
-  let lastImportIndex = -1;
-  for (let i = 0; i < lines.length; i++) {
-    if (lines[i].startsWith('import ')) lastImportIndex = i;
+  const { after, added } = addComponent(content, className, importPath);
+  if (added.length === 0) {
+    console.log(gray(`ℹ️ ${cli.config.srcDir}/main.app.js already uses '${className}', so it was not changed.`));
+    // Whether a loop or a computed name covers this component cannot be told.
+    if (!new RegExp(`\\.register\\(\\s*['"\`]${className}['"\`]`).test(content)) {
+      console.log(gray(`   If it is not registered there yet, add: app.register('${className}', ${className});`));
+    }
+    return;
   }
-
-  if (lastImportIndex !== -1) {
-    lines.splice(lastImportIndex + 1, 0, importStatement);
-  } else {
-    lines.unshift(importStatement);
-  }
-
-  let lastRegisterIndex = -1;
-  let appInstanceIndex = -1;
-  for (let i = 0; i < lines.length; i++) {
-    if (lines[i].includes('app.register(')) lastRegisterIndex = i;
-    if (lines[i].includes('new AvenxApp')) appInstanceIndex = i;
-  }
-
-  if (lastRegisterIndex !== -1) {
-    lines.splice(lastRegisterIndex + 1, 0, registerStatement);
-  } else if (appInstanceIndex !== -1) {
-    lines.splice(appInstanceIndex + 1, 0, '', registerStatement);
-  } else {
-    lines.push('', registerStatement);
-  }
+  const lines = after.split('\n');
 
   // With a router, the router owns the mount target, so a mount call would be dead.
   const routed = /\binitRouter\s*\(/.test(content);
@@ -531,9 +513,12 @@ export function generateComponent(
     if (willGenerateTest) {
       console.log(`  ${display}/${lowerName}.component.test.js`);
     }
-    console.log(cyan(`🧪 [Dry Run] ${cli.config.srcDir}/main.app.js would be updated with:`));
-    console.log(`  import ${capitalizedName} from '${importPath}';`);
-    console.log(`  app.register('${capitalizedName}', ${capitalizedName});`);
+    const mainPath = path.join(cli.baseDir, cli.config.srcDir, 'main.app.js');
+    const source = fs.existsSync(mainPath) ? fs.readFileSync(mainPath, 'utf-8') : '';
+    const { added } = addComponent(source, capitalizedName, importPath);
+    const effect = added.length > 0 ? 'would be updated with:' : `already uses '${capitalizedName}'.`;
+    console.log(cyan(`🧪 [Dry Run] ${cli.config.srcDir}/main.app.js ${effect}`));
+    for (const statement of added) console.log(`  ${statement}`);
 
     if (willGenerateTest) {
       ensureTestRunnerSetup(cli, { dryRun: true });

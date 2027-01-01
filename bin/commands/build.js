@@ -506,6 +506,7 @@ export function runCheckPass(cli, args = [], options = {}) {
     }
 
     reportAtlasDiagnostics(model, checkConfig);
+    compiler.reportUnusedComponents();
     reportRewindDiagnostics(model, checkConfig);
     reportTranslationDiagnostics(model, checkConfig);
   } catch (err) {

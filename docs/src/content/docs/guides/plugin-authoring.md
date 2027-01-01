@@ -240,6 +240,120 @@ Always declare `avenx-core` as a `peerDependency`:
 }
 ```
 
+### The Plugin Manifest
+
+A manifest lets `avenx add <your package>` install and wire your plugin in one step: the import, the `app.use()` call, and the compiler configuration that is easy to miss. It is the `avenx.plugin` object in your `package.json`. The official plugins use the same format.
+
+Here is a complete example. The plugin publishes a template global, `notify`, and is configured with options:
+
+```javascript avenx-build
+// src/index.js
+export const toastPlugin = {
+  name: "toastPlugin",
+  install(app, options = {}) {
+    const timeout = options.timeout ?? 3000;
+    app.mixin({
+      notify: (text) => console.log(`[Toast ${timeout}ms]: ${text}`)
+    });
+  }
+};
+```
+
+<!-- avenx-build-skip: Plugin package manifest. -->
+
+```json
+{
+  "name": "avenx-toast",
+  "version": "1.0.0",
+  "type": "module",
+  "exports": "./src/index.js",
+  "files": ["src/"],
+  "keywords": ["avenx", "avenx-plugin"],
+  "peerDependencies": {
+    "avenx-core": "^1.0.0"
+  },
+  "avenx": {
+    "plugin": {
+      "name": "toast",
+      "import": { "from": "avenx-toast", "named": "toastPlugin" },
+      "register": "toastPlugin",
+      "options": { "timeout": 5000 },
+      "config": { "templateGlobals": ["notify"] },
+      "postInstall": "Call notify('Saved') from a template.",
+      "guide": "https://example.com/avenx-toast"
+    }
+  }
+}
+```
+
+`avenx add avenx-toast` then adds this to `src/main.app.js`, and `"templateGlobals": ["notify"]` to `avenx.config.json`:
+
+<!-- avenx-build-skip: App entry requiring an installed plugin package. -->
+
+```javascript
+import { toastPlugin } from 'avenx-toast';
+
+app.use(toastPlugin, {
+  timeout: 5000,
+});
+```
+
+#### Fields
+
+| Field | Required | Meaning |
+| :--- | :--- | :--- |
+| `name` | Yes | A short name: lower-case letters, digits and hyphens. |
+| `import` | Yes | `from` is your package or a path inside it, such as `avenx-toast/plugin`. `named` is the export to import; use `default` instead of it to import the default export under that name. |
+| `register` | Yes | What is passed to `app.use()`: the imported name, or a call of it with JSON arguments, such as `"toast({\"position\": \"top\"})"`. |
+| `options` | No | The second argument of `app.use()`, as an object. |
+| `sideEffectImports` | No | Modules the application has to import besides the plugin, inside your package or `avenx-core/runtime`. A plugin that ships uncompiled components needs `avenx-core/runtime/string-renderer`. |
+| `config` | No | What to add to `avenx.config.json`; see below. |
+| `peerRange` | See below | `{ "avenx-core": "<range>" }`, the versions the plugin works with. |
+| `detect` | No | Helps to recognise an existing registration: `factory` is another export that returns the plugin, `global` is the global your script build defines. |
+| `postInstall` | No | One line of text printed at the end, for the step only the user can do. |
+| `guide` | No | The `https://` address of your documentation. |
+
+Unknown fields are ignored, so later versions can add some. A known field with a wrong value stops the command before it changes anything, with a message that names the field.
+
+#### Why the values are restricted
+
+A manifest leads to edits in somebody else's source, so it is data and nothing else. `avenx add` never imports or runs anything from your package, and there is no field for a script. In particular:
+
+* `register` and `options` accept JSON values only. The CLI parses them and writes the code itself. Variables, functions, template literals and comments are refused, and so are the keys `__proto__`, `constructor` and `prototype`. If your plugin needs a function as an option, leave it out and say so in `postInstall`.
+* `import.from` cannot name another package or a file of the project.
+* `postInstall` cannot contain line breaks, terminal escape sequences or invisible formatting characters.
+
+#### Configuration
+
+`config` can add to three options, which are the ones that tell the compiler what a plugin brings:
+
+| Option | Value | When the project already has the option |
+| :--- | :--- | :--- |
+| `templateGlobals` | Array of names | Missing names are added at the end. |
+| `voidTags` | Array of tag names with a hyphen | Missing tags are added at the end. |
+| `warnings` | `AVX_W` codes and a severity | Missing codes are added. A code that is set to another severity is kept and reported. |
+
+So two plugins can add to the same option, nothing is added twice, and running the command again changes nothing. If two plugins want a different severity for the same code, the one that was there first stays and the user is told.
+
+Any other option is an error rather than ignored, because the plugin would be installed and then not work. `hooks`, `validationRules`, `alias` and the directories would let a package run commands or reach other files. The remaining options are decisions of the application. A [preprocessor](#6-compiler-preprocessors) is a function, which `avenx.config.json` cannot hold; describe that step in `postInstall` and your guide.
+
+#### Versions
+
+The `avenx-core` range is read from `peerRange` and from your `peerDependencies`. One of them is required, `peerDependencies` is enough, and if both are there both have to match. An incompatible project is refused before anything is installed.
+
+Exact and partial versions, `^`, `~`, comparisons, `a - b` and `||` are understood. As in npm, a range only accepts a prerelease if it names one of the same version: `^1.0.0` does not accept `1.0.0-rc.1`, and `^1.0.0-rc.1` accepts it as well as every later `1.x` release.
+
+#### Trying it out
+
+An installed package is wired from its own `package.json`, without asking the registry. Install your plugin from its folder in a test project, then preview the result:
+
+```bash
+npm install ../avenx-toast
+npx avenx add avenx-toast --dry-run
+```
+
+`avenx add --list` shows the official plugins only. Finding third-party plugins is not supported, because npm has no list of packages with a manifest. The keyword `avenx-plugin` makes yours easy to find in an npm search, but the CLI does not use it.
+
 ---
 
 ## 8. Testing Plugins
@@ -295,7 +409,7 @@ export default toastPlugin;
 
 ### Consuming the Plugin
 
-[`avenx add`](/cli-reference/commands/#20-avenx-add) covers the official plugins only, because their wiring is built into the CLI. A way for third-party plugins to declare theirs does not exist and is out of scope for that command, so document the install, the `app.use()` call and any `avenx.config.json` entries in your README.
+With a [plugin manifest](#the-plugin-manifest), `avenx add avenx-toast` does the installation and the wiring. Document the steps in your README as well, for projects where the command cannot edit a file:
 
 <!-- avenx-build-skip: App entry requiring an installed plugin package and its app component. -->
 

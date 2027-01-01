@@ -358,7 +358,11 @@ app.mount('Plain');
   // Raised from 132 to 139 KB: custom and asynchronous validation rules (#2586) add
   // ~2.5 KB gzipped, bringing the fallback bundle to ~133.8 KB gzipped.
   // 139 restores ~4% headroom across zlib versions.
-  const FALLBACK_GZIP_CEILING_KB = 139;
+  //
+  // Raised from 139 to 144 KB: `$validation` interaction state (#2659) and nested route
+  // layouts (#2661) took the fallback bundle to ~140.0 KB gzipped.
+  // 144 restores ~3% headroom across zlib versions.
+  const FALLBACK_GZIP_CEILING_KB = 144;
   // Raised from 70 to 75 KB: PortalManager (#2408) joined the string-renderer fallback
   // bundle (~8 KB raw), bringing overhead over compiled-only from ~61 KB to ~69.8 KB.
   // Raised from 78 to 81 KB: it measured 77.91 KB before property bindings (#2672), whose

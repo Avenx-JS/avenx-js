@@ -48,6 +48,30 @@
   "peerDependencies": {
     "avenx-core": "^1.0.0-rc.1"
   },
+  "avenx": {
+    "plugin": {
+      "name": "charts",
+      "import": {
+        "from": "@avenx/charts",
+        "named": "avenxCharts"
+      },
+      "register": "avenxCharts",
+      "sideEffectImports": [
+        "avenx-core/runtime/string-renderer"
+      ],
+      "config": {
+        "warnings": {
+          "AVX_W46": "off"
+        }
+      },
+      "detect": {
+        "factory": "createAvenxCharts",
+        "global": "AvenxCharts"
+      },
+      "postInstall": "Add a chart to a page: <ChartLine title=\"Sales\" :data=\"sales\" x=\"month\" y=\"value\" />.",
+      "guide": "https://docs.avenx-js.com/guides/charts/"
+    }
+  },
   "publishConfig": {
     "access": "public"
   }

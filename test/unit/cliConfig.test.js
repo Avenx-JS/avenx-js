@@ -182,7 +182,7 @@ try {
         `Unexpected warning: ${warnings[0]}`
       );
       assert.ok(
-        warnings[0].includes('Supported top-level options are: $schema, srcDir, distDir, templatesDir, scaffold, mode, server, style, debug, outputName, logging, voidTags, i18n, templateGlobals, validationRules, warnings, treeShakeComponents, codeSplitting, preprocessors, alias, hooks, trace, rewind, csp, expressionCacheCapacity, sourceMap, sourcesContent, incremental, bundleSizeWarningKb, budgets.'),
+        warnings[0].includes('Supported top-level options are: $schema, srcDir, distDir, templatesDir, scaffold, mode, server, style, debug, outputName, logging, voidTags, i18n, templateGlobals, validationRules, publicComponents, warnings, treeShakeComponents, codeSplitting, preprocessors, alias, hooks, trace, rewind, csp, expressionCacheCapacity, sourceMap, sourcesContent, incremental, bundleSizeWarningKb, budgets.'),
         `Unexpected warning options list: ${warnings[0]}`
       );
       warnings.length = 0;

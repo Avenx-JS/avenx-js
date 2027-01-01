@@ -96,9 +96,14 @@ const cases = [
       const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
       manifest.dependencies['@avenx/i18n'] = '1.0.0';
       fs.writeFileSync(manifestPath, JSON.stringify(manifest));
-      for (const name of ['avenx-core', '@avenx/i18n']) {
+      // The wiring comes from the plugin's own package.json, so this has to be the real one.
+      const plugin = fs.readFileSync(new URL('../../plugins/avenx-i18n/package.json', import.meta.url), 'utf8');
+      for (const [name, content] of [
+        ['avenx-core', '{"version":"1.0.0"}'],
+        ['@avenx/i18n', plugin],
+      ]) {
         fs.mkdirSync(path.join(root, 'node_modules', name), { recursive: true });
-        fs.writeFileSync(path.join(root, 'node_modules', name, 'package.json'), '{"version":"1.0.0"}');
+        fs.writeFileSync(path.join(root, 'node_modules', name, 'package.json'), content);
       }
     },
   },

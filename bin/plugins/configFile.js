@@ -27,7 +27,7 @@ function isObject(value) {
  * Arrays gain the items they lack. An object's key is only set when the project
  * does not set it: a severity the author chose stays as it is and is reported.
  * @param {object} config - The parsed file.
- * @param {object} wanted - The plugin's `config` from the registry.
+ * @param {object} wanted - The plugin's checked `config`, see manifest.js.
  * @returns {{edits: Array<{key: string, value: unknown}>, added: string[], kept: string[], conflict: string|null}}
  *   The missing part of each option, and the option whose type leaves no place for it.
  */
@@ -154,7 +154,7 @@ function applyToText(text, { key, value }, style) {
  * The text is edited in place rather than printed again from the parsed value,
  * so everything the author wrote keeps its layout.
  * @param {string|null} text - The file's contents, or null when there is no file.
- * @param {object} wanted - The plugin's `config` from the registry.
+ * @param {object} wanted - The plugin's checked `config`, see manifest.js.
  * @returns {ConfigPlan} What to do.
  */
 export function planConfig(text, wanted) {

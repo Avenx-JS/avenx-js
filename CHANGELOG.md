@@ -35,6 +35,45 @@ did nothing. It is now a binding. `data-ax-dom-props` is a reserved directive na
 behaves as before; if a custom element reads JSON from an attribute, write
 `JSON.stringify(...)`, or silence `AVX_W109`.
 
+### Fixed - what `avenx generate component` writes to `main.app.js`
+
+- In a project whose `new AvenxApp({ ... })` options are on several lines, the first
+  component was registered inside those options, which is a syntax error. A line that
+  would end up in the middle of a statement now goes behind the whole statement.
+- Generating a component again, for example with `--force`, added its import and its
+  `app.register()` call a second time, and the application stopped with `AVX_C03`. Lines
+  that are there already are not added again now.
+  
+### Added — a plugin manifest, so `avenx add` works for any plugin
+
+A plugin can publish an `avenx.plugin` object in its `package.json` that declares its import,
+its `app.use()` call, its `avenx.config.json` entries and the `avenx-core` versions it accepts.
+`avenx add <npm package>` reads it from the registry before installing, shows what will change,
+asks, and then installs and wires the plugin. The manifest is only data: values are checked
+against a narrow format, nothing from the package is run, and third-party packages are
+installed without their install scripts. The official plugins now use a manifest too. The
+format is documented in the plugin authoring guide. (#2666)
+
+**Behaviour changes in `avenx add`:** adding an official plugin that is not installed yet looks
+it up with `npm view` first, also with `--dry-run`, which now prints a diff. When the installed
+version turns out not to accept the project's `avenx-core`, `package.json` and the lockfile are
+put back instead of keeping the package.
+
+### Added — a warning for components that are registered and never used, `AVX_W108`
+
+`avenx check` warns at the `app.register()` call in `main.app.js` when no
+template, route or script in use refers to the component. Of several unused components that
+render each other, only the topmost is reported, and the message lists the rest. Nothing is
+reported while a dynamic component could render any of them, and test files do not count as
+uses. `avenx build`, `avenx serve` and `avenx watch` do not report it.
+
+The new `publicComponents` option lists components that are registered on purpose, and
+`"warnings": { "AVX_W108": "off" }` turns the check off. (#2674)
+
+**Migration:** a project with an unused registration gets a new warning, which matters to a
+CI job that runs `avenx check --max-warnings 0`. Delete the registration or list the
+component in `publicComponents`.
+
 ### Added — `data-ax-bind` modifiers `.number`, `.trim` and `.lazy`, and `AVX_C41`
 
 `data-ax-bind.number` writes a number from a text input, or `null` when the field is
@@ -61,6 +100,18 @@ with `AVX_W101`. This is separate from the `key` of a `<@for>`, which identifies
 **Migration:** `key` on a component used to be an ordinary prop. It is still delivered as
 `props.key`, but a component that is passed a prop of that name is now rebuilt when the
 value changes. Rename the prop if the component should be updated in place.
+
+### Fixed - components are unmounted with the block they are in
+
+A component inside `<@if>`, `<@switch>`, `<@for>` or another block, or passed to a slot in
+one, is now unmounted when the block is removed, after its leave transition if it has one.
+On a page, `onUnmount` ran late, for example when something else mounted or the page was
+left, so timers and listeners of a removed component kept running. Inside a component
+mounted with `app.mount()`, and inside a layout, it usually never ran. In templates that
+fall back to the string renderer, all blocks but `<@portal>` work as before.
+
+`app.unmount()` now also unmounts the components inside a mounted one, and waits for an
+async `onBeforeLeave` of theirs.
 
 ### Fixed — updates to an element while a transition runs on it
 
