@@ -72,9 +72,12 @@ import { PUBLIC_GLOBALS, NAMESPACE_GLOBAL, NAMESPACE_MEMBERS } from '../../lib/c
  *
  * Raised from 525 to 535 for `$validation` interaction state (`touched`, `dirty`,
  * `submitted`, and `$resetValidation()`, #2659), which took the raw bundle to ~527.8 KB.
+ *
+ * Raised from 535 to 550 for nested route layouts (#2661), which landed together with
+ * #2659 and took the raw bundle to ~532.5 KB. 550 restores ~3% headroom.
  * @type {number}
  */
-const PRODUCTION_SIZE_CEILING_KB = 535;
+const PRODUCTION_SIZE_CEILING_KB = 550;
 
 /**
  * Ceiling for the same bundle over the wire, in KB.
@@ -130,9 +133,13 @@ const PRODUCTION_SIZE_CEILING_KB = 535;
  * Raised from 115 to 122 for `<@portal trap-focus>` (#2584) and custom/asynchronous
  * validation rules (#2586), which brought the gzipped bundle to ~117.1 KB.
  * 122 restores ~4% headroom across zlib versions.
+ *
+ * Raised from 122 to 127 for `$validation` interaction state (#2659) and nested route
+ * layouts (#2661), which together brought the gzipped bundle to ~123.1 KB.
+ * 127 restores ~3% headroom across zlib versions.
  * @type {number}
  */
-const GZIPPED_CEILING_KB = 122;
+const GZIPPED_CEILING_KB = 127;
 
 /**
  * Source that must never appear in a production bundle.
