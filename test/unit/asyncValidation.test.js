@@ -117,6 +117,8 @@ async function testTriggersAndVerdicts(compiled) {
   assert.deepEqual(JSON.parse(JSON.stringify(form.field())), {
     isValid: false,
     errors: [],
+    touched: true,
+    dirty: true,
     pending: false,
     error: null,
   });
@@ -693,8 +695,11 @@ async function testSynchronousForms(compiled) {
   await type(form.find('input'), 'a@b.co');
   assert.deepEqual(JSON.parse(JSON.stringify(form.component.state.$validation)), {
     isValid: true,
+    touched: false,
+    dirty: true,
+    submitted: false,
     errors: { email: [] },
-    fields: { email: { isValid: true, errors: [] } },
+    fields: { email: { isValid: true, errors: [], touched: false, dirty: true } },
   });
   const field = form.field('email');
   const settled = updates;
