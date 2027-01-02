@@ -255,6 +255,19 @@ fall back to the string renderer, all blocks but `<@portal>` work as before.
 `app.unmount()` now also unmounts the components inside a mounted one, and waits for an
 async `onBeforeLeave` of theirs.
 
+### Fixed - slot content that renders after the component has mounted
+
+Content that showed nothing when a component mounted stayed out of its `<slot>` for good,
+for example a list that loads later, an `<@if>` that turns true or a `{{ }}` without a value
+yet. In a slot without a fallback it now shows as soon as it renders, unless a block with
+elements for more than one slot is next to it. A slot with a fallback still keeps showing the
+fallback.
+
+A block around elements for a named slot, like a `<@for>` around `<h2 slot="title">`, now keeps
+rendering into that slot. Only its first render used to get there. Later ones were lost or
+ended up in the default slot. `$slots.has()` no longer counts such a block as default content,
+unless there is white space around it.
+
 ### Fixed — updates to an element while a transition runs on it
 
 Changing `class` or `data-ax-class` on an element during an enter, leave or move transition
