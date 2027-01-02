@@ -185,6 +185,58 @@ function testSlotFallbackIsInline() {
   console.log('  ✅ a binding inside fallback content updates without re-rendering the slot');
 }
 
+function testSlotContentNamesItsSlot() {
+  console.log('🧪 what renders in slot content records its slot');
+  const slots = (template) => {
+    const { program } = lower(template);
+    const ops = [program, ...programBlocks(program)].flatMap((block) => block.ops);
+    return ops.filter((candidate) => candidate.t !== undefined).map((candidate) => [candidate.k, candidate.slot]);
+  };
+  const title = '<h2 slot="title">T</h2>';
+
+  assert.deepStrictEqual(slots('<Card>{{ a }}</Card>'), [['text', '']]);
+  assert.deepStrictEqual(slots(`<Card><@if a>\n<!-- x -->${title}<@else><h3 slot="title">{{ b }}</h3></@if></Card>`), [
+    ['if', 'title'],
+    ['text', undefined],
+  ]);
+  assert.deepStrictEqual(slots(`<Card><@if a><@for x in b>${title}</@for></@if></Card>`), [
+    ['if', 'title'],
+    ['for', 'title'],
+  ]);
+  assert.deepStrictEqual(slots('<Card><@if a><p slot="default">b</p><p slot>c</p></@if></Card>'), [['if', '']]);
+  const portal = '<@portal to="#over"><p>b</p></@portal>';
+  const [withPortal] = slots(`<Card><@if a>${title}${portal}</@if></Card>`);
+  assert.deepStrictEqual(withPortal, ['if', 'title'], 'a portal shows elsewhere');
+  assert.deepStrictEqual(slots('<slot>{{ a }}</slot>'), [['text', '']], 'the fallback of an outlet counts too');
+  assert.deepStrictEqual(slots(`<div><@if a>${title}</@if></div>`), [['if', undefined]], 'no component, no slot');
+
+  // Elements for more than one slot, in any part of a block, or a name only known at run time.
+  for (const block of [
+    `<@if a>${title}<p>b</p></@if>`,
+    `<@if a>${title}<@else><p>b</p></@if>`,
+    `<@for x in a>${title}<@empty><p>b</p></@empty></@for>`,
+    `<@switch a><@case 1>${title}</@case><@default><p>b</p></@default></@switch>`,
+    `<@defer when="a">${title}<@placeholder><p>b</p></@placeholder></@defer>`,
+    `<@suspense>${title}<@fallback><p>b</p></@fallback></@suspense>`,
+    '<@if a><p slot="{{ b }}">b</p></@if>',
+  ]) {
+    assert.strictEqual(slots(`<Card>${block}</Card>`)[0][1], null, block);
+  }
+  // In the rows of such a list nothing has a place of its own, in an `<@if>` it has.
+  const inner = `<@if b><@switch c><@case 1>${title}</@case></@switch></@if><p>d</p>`;
+  assert.deepStrictEqual(slots(`<Card><@for x in a>${inner}</@for></Card>`).sort(), [
+    ['for', null],
+    ['if', null],
+    ['switch', null],
+  ]);
+  assert.deepStrictEqual(slots(`<Card><@if a>${inner}</@if></Card>`).sort(), [
+    ['if', null],
+    ['if', 'title'],
+    ['switch', 'title'],
+  ]);
+  console.log('  ✅ a block for one slot names it, a block for several names none');
+}
+
 function testStaticSubtree() {
   console.log('🧪 a static subtree costs no ops and no markers');
   const { program } = lower('<div data-ax-static="true"><b>x</b><i>y</i></div>');
@@ -287,6 +339,7 @@ testEventsAreOps();
 testBindingsAndBooleans();
 testComponentsAndSlots();
 testSlotFallbackIsInline();
+testSlotContentNamesItsSlot();
 testStaticSubtree();
 testVirtualListLowering();
 
